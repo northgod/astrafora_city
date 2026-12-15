@@ -36,8 +36,20 @@ struct Field {
     unsigned seed;
     int count;
     Outlet pipe[16];
-    bool clearing;
+    bool clearing,painted;
     float humidity;
 };
+HD V solarVector(float dusk){
+    return unit(mix(V(.96f,.18f,-.46f),V(-1,.055f,-.26f),dusk)+up(.435f*sinf(3.14159265f*dusk)));
+}
+// The local patch is aligned to the same texel centres as the full solar map.
+constexpr float sunStep=10;
+constexpr int patch=16,probes=M+patch*patch;
+inline V anchor(V sun){
+    V p=world(0,start+.5f*H*cell)-sun*(6/sun.y);
+    return {(floorf((p.x+16)/sunStep)-patch/2+.5f)*sunStep-16,0,
+            (floorf((p.z-944)/sunStep)-patch/2+.5f)*sunStep+944};
+}
+void irradiance(const Field& front,V sun,float* out);
 }
 extern "C" void setStorm(rain::Field);

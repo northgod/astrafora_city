@@ -1079,9 +1079,9 @@ void release(){
     numThreads=numStitches=0;gpu={};freeFilm();gpuAllocations=0;lastOptics=-1;
 }
 extern bool detailedMaterials,livedIn,showUpkeep,materialLight,gardenDetail,treeDetail,lampShadows;
-extern void weatherAt(float);
+extern void weatherAt(float,float);
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality){
-    weatherAt(time);
+    weatherAt(time,dusk);
     if(lastOptics!=plan.mode||plan.pose!=poses){
         plan.pose=poses;check(cudaMemcpyToSymbol(river,&plan,sizeof(plan)));lastOptics=plan.mode;
     }
@@ -1120,7 +1120,7 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     }
     V f=unit(camera.look-camera.eye),r=unit(cross(up(),f)),u=cross(f,r);
     float s=2*tanf(camera.fov*pi/360);
-    V sun=unit(mix(V(.96f,.18f,-.46f),V(-1,.055f,-.26f),dusk)+up(.435f*sinf(3.14159265f*dusk)));
+    V sun=rain::solarVector(dusk);
     breaks::expose(sun,dusk);
     gpu.eye=camera.eye;gpu.lens=900.f/s;gpu.quality=quality;
     gpu.gardenScale=gardenDetail?gpu.lens*gpu.lens:0.f;

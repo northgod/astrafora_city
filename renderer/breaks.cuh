@@ -4,7 +4,7 @@
 namespace {void check(cudaError_t);}
 namespace breaks {
 constexpr int tile=128,mapSize=512;
-constexpr float floorY=344,thickness=300,stepM=10;
+constexpr float floorY=344,thickness=300,stepM=rain::sunStep;
 struct Textures {cudaTextureObject_t flocks,air,light;};
 __constant__ Textures bank;
 D float cell(int x,int y,int z,int mask){
@@ -44,37 +44,69 @@ __global__ void billows(uchar2 *out){
     float b=.57f*puffs(q,8)+.23f*puffs(q,16)+.12f*v32+.08f*v64;
     out[(z*tile+y)*tile+x]=make_uchar2((unsigned char)(sat(a)*255+.5f),(unsigned char)(sat(b)*255+.5f));
 }
-D float mass(V p){
+// Historical samples pass their own immutable parameters. No frame or camera
+// state travels back into the water solver.
+struct Front {float drift,minute,humidity;unsigned seed;bool painted;};
+HD Front shape(const rain::Field& w){return {w.drift,w.minute,w.humidity,w.seed,w.painted};}
+D float mass(V p,Front w){
     float height=(p.y-floorY)/thickness;
-    if(height<=0||height>=1||storm.humidity<=0)return 0;
+    if(height<=0||height>=1||w.humidity<=0)return 0;
     float4 air=tex2D<float4>(bank.air,rain::airX(p)+.5f,rain::airZ(p)+.5f);
     // Outside the forecast, dissolve to the broken fine-weather layer.
     float edge=1-smooth(2070.f,2520.f,fmaxf(fabsf(p.x+16),fabsf(p.z-944)));
     float front=sat(air.z*.63f)*edge;
-    V q=V(p.x-storm.drift,p.y*1.24f,p.z-storm.minute*1.5f)*(1.f/1590.f);
-    q+=V(hash(storm.seed,19),hash(storm.seed,47),hash(storm.seed,73));
+    V q=V(p.x-w.drift,p.y*1.24f,p.z-w.minute*1.5f)*(1.f/1590.f);
+    q+=V(hash(w.seed,19),hash(w.seed,47),hash(w.seed,73));
     float2 b=tex3D<float2>(bank.flocks,q.x,q.y,q.z);
-    float2 c=tex3D<float2>(bank.flocks,q.z*3.76f+.21f,q.y*3.76f-storm.minute*.0017f,q.x*3.76f);
+    float2 c=tex3D<float2>(bank.flocks,q.z*3.76f+.21f,q.y*3.76f-w.minute*.0017f,q.x*3.76f);
+    if(w.painted){
+        // A broad flat base, rising cauliflower heads, then torn small edges.
+        // Keep the parcel envelope and wind, including the advancing rain front.
+        float lift=smooth(.29f,.68f,b.x+.17f*(c.x-.5f));
+        float top=smooth(.23f+.24f*lift,.97f,height);
+        float base=1-smooth(.065f,.20f,height+.069f*front+.052f*(c.x-.5f));
+        // Wind combs the smaller tufts horizontally. Leave large connected
+        // masses between them so the light and shade read at street scale.
+        float2 comb=tex3D<float2>(bank.flocks,q.x*4.4f+.11f,q.y*9.6f,q.z*5.3f);
+        float bulk=.52f*b.x+.37f*b.y+.11f*c.x+.098f*(c.y-.48f)+.047f*(comb.y-.48f);
+        float fill=bulk-.561f+.259f*front+.116f*(w.humidity-1)-.22f*base-.238f*top;
+        return smooth(-.004f,.040f,fill)*smooth(0,.075f,height)*(1-smooth(.83f,1,height))*sat(w.humidity*1.5f);
+    }
     float structure=.67f*b.x+.255f*b.y+.075f*c.x+.123f*(c.y-.48f);
     float base=1-smooth(.035f,.27f,height+.10f*front);
     float cap=smooth(.36f,.985f,height);
     float density=structure-.548f+.265f*front+.115f*(storm.humidity-1)-.23f*base-.25f*cap;
     return smooth(-.014f,.088f,density)*smooth(0,.088f,height)*(1-smooth(.80f,1,height))*sat(storm.humidity*1.5f);
 }
+D float mass(V p){return mass(p,shape(storm));}
 constexpr float absorption=.027f;
 // Ground intercept of solar rays. Read the same field at the appropriate
 // offset for upper floors, spires, ground level and mist along sight lines.
-__global__ void project(float* field,V sun){
-    int x=blockIdx.x*blockDim.x+threadIdx.x,z=blockIdx.y*blockDim.y+threadIdx.y;
-    V a((x+.5f-mapSize*.5f)*stepM-16,0,(z+.5f-mapSize*.5f)*stepM+944);
+D float transmit(V a,V sun,Front w){
     V slope=sun/sun.y;
     float sum=0;
     constexpr int layers=24;
     for(int i=0;i<layers;i++){
-        sum+=mass(a+slope*(floorY+thickness*((i+.5f)/layers)));
+        sum+=mass(a+slope*(floorY+thickness*((i+.5f)/layers)),w);
         if(sum*absorption*thickness/(layers*sun.y)>7.f)break;
     }
-    field[z*mapSize+x]=expf(-sum*(absorption*thickness/layers)/sun.y);
+    return expf(-sum*(absorption*thickness/layers)/sun.y);
+}
+__global__ void project(float* field,V sun){
+    int x=blockIdx.x*blockDim.x+threadIdx.x,z=blockIdx.y*blockDim.y+threadIdx.y;
+    V a((x+.5f-mapSize*.5f)*stepM-16,0,(z+.5f-mapSize*.5f)*stepM+944);
+    field[z*mapSize+x]=transmit(a,sun,shape(storm));
+}
+// One ray per city reservoir plus a small cut-out of the 10 m map under
+// the street. No need to shade 512 x 512 pixels for every unobserved tick.
+__global__ void historyLight(float* field,V sun,V anchor,Front w){
+    int k=blockIdx.x*blockDim.x+threadIdx.x;
+    if(k>=rain::probes)return;
+    int j=k-rain::M;
+    V a=j<0?V((k%rain::A-.5f*(rain::A-1))*rain::spacing-16,0,
+              (k/rain::A-.5f*(rain::A-1))*rain::spacing+944)
+           :anchor+V((j%rain::patch)*stepM,0,(j/rain::patch)*stepM);
+    field[k]=transmit(a,sun,w);
 }
 D float sunAt(V p,V sun){
     V a=p-sun*(p.y/sun.y);
@@ -96,6 +128,16 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
     zenith=mix(zenith,V(.012f,.023f,.092f),blue);
     V clear=mix(zenith,horizon,expf(-4.8f*h));
     clear+=V(1.46f,.303f,.125f)*(late*expf(-36*(h-.146f)*(h-.146f))*(.20f+.8f*halo)*(1-.85f*blue));
+    if(storm.painted){
+        // A clear strip of turquoise above the warm horizon, deepening to
+        // ultramarine. The high translucent streaks remain above this wash.
+        V overhead=mix(V(.009f,.080f,.381f),V(.033f,.025f,.179f),late);
+        V strip=mix(V(.038f,.387f,.811f),V(.365f,.128f,.356f),late);
+        V air=mix(strip,overhead,smooth(.18f,.88f,h));
+        air=mix(air,horizon,expf(-8.4f*h));
+        air+=V(1.67f,.413f,.122f)*(late*expf(-33*(h-.155f)*(h-.155f))*(.25f+.75f*halo));
+        clear=mix(air,clear,blue);
+    }
     // A brushed high veil well above the heavier clouds.
     float u=(d.x/(.19f+h)+o.x*.00047f)-storm.drift*.00024f;
     float v=d.z/(.19f+h)+o.z*.00047f+float(storm.seed%811);
@@ -109,9 +151,11 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
     float nearSun=powf(mu,22.f),silver=powf(mu,76.f);
     float total=last-first;
     int steps=reflection?18:f.live?30:52;
+    if(storm.painted&&!reflection)steps+=int((f.live?12:38)*(1-smooth(.11f,.39f,h)));
     float ds=total/steps;
     V sum=0;
     float tr=1;
+    float tone=0,direct=0,crest=0;
     float dusk=1-.86f*blue;
     V shade=mix(V(.086f,.151f,.288f),V(.068f,.051f,.159f),late)*(.99f-.50f*blue);
     V pearl=mix(V(.781f,.882f,1.02f),V(.88f,.431f,.344f),late)*dusk;
@@ -127,11 +171,38 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
         float a=1-expf(-rho*ds*absorption);
         float top=smooth(.04f,.82f,y);
         float round=smooth(.03f,.51f,rho-sideDensity);
+        if(storm.painted){
+            // Group the values after integration. Stepping the individual
+            // samples would leave stripes as the eye crosses a march layer.
+            float weight=tr*a;
+            tone+=weight*(.41f*top+.41f*scatter+.18f*beam);
+            direct+=weight*beam;
+            crest+=weight*round*scatter;
+            tr*=1-a;
+            continue;
+        }
         float wash=.58f*top+.38f*scatter+.09f*(1-rho);
         V body=mix(shade,pearl,.68f*wash+.18f*smooth(.31f,.52f,wash));
         float glint=beam*(.52f+.63f*top+1.33f*nearSun+2.83f*silver)+scatter*.072f*(1+halo);
         body+=rim*(dusk*(glint+(.63f+.38f*halo)*round*scatter));
         sum+=body*(tr*a);tr*=1-a;
+    }
+    if(storm.painted&&tr<1){
+        float opacity=1-tr,inv=1/fmaxf(.0001f,opacity);
+        float key=tone*inv;
+        V deep=mix(V(.046f,.091f,.224f),V(.063f,.041f,.157f),late)*(.95f-.62f*blue);
+        V mist=mix(V(.220f,.354f,.719f),V(.395f,.127f,.275f),late)*dusk;
+        V ivory=mix(V(1.02f,1.24f,1.52f),V(1.65f,.503f,.294f),late)*dusk;
+        float base=.57f*smooth(.065f,.42f,key)+.43f*smooth(.188f,.227f,key);
+        float cap=.39f*smooth(.31f,.87f,key)+.61f*smooth(.474f,.529f,key);
+        V colour=mix(mix(deep,mist,base),ivory,cap);
+        // Sun-facing edges only. Thin cloud transmits light through the
+        // scallops, even where the adjacent body is in blue shadow.
+        float line=4*tr*opacity;
+        float silvering=line*line*(.095f+.82f*direct*inv)*(.36f+1.12f*halo);
+        silvering+=smooth(.50f,.78f,key)*(.24f+.76f*halo)*opacity*sat(1.7f*crest*inv);
+        float sparkle=direct*(.52f+1.64f*nearSun+3.02f*silver)+crest*(.64f+.92f*halo);
+        sum=colour*opacity+rim*(dusk*(sparkle+silvering));
     }
     float highBank=smooth(.035f,.234f,h);
     V bankColour=mix(horizon,sum+clear*tr,.34f+.66f*highBank);
@@ -262,3 +333,11 @@ void close(){
     handles={};enabled=false;dirty=true;
 }
 } // namespace breaks
+void rain::irradiance(const Field& front,V sun,float* out){
+    using namespace breaks;
+    static_assert(probes<=mapSize*mapSize);
+    upload(front);
+    historyLight<<<(probes+127)/128,128>>>(shadow,sun,anchor(sun),shape(front));
+    check(cudaGetLastError());
+    check(cudaMemcpy(out,shadow,probes*sizeof(float),cudaMemcpyDeviceToHost));
+}

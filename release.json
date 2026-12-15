@@ -1,11 +1,11 @@
 {
-  "version": "v022",
-  "title": "雲の切れ間",
-  "renderer": "Scarlet Renderer v022",
+  "version": "v023",
+  "title": "雲の通り道",
+  "renderer": "Scarlet Renderer v023",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "86d497f0e898c36834c03d1356d72e205f01e592c66d9921c2015a7fa075860c",
+    "Astrafora.exe": "a56b6af7b582a11715a26b076ef104ed6693a2d821d7d445e89b5a33c633bba0",
     "Astrafora.glb": "7c0670886e9a9b1fa69ce3fb0b98b12685199932bc265435b352975ad9984df2"
   }
 }

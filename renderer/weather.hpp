@@ -16,6 +16,7 @@ struct State {
     int tick=0;
     std::array<Parcel,9> sky{};
     std::vector<Tile> road=std::vector<Tile>(N),air=std::vector<Tile>(M);
+    double sunMinutes=0; // effective minutes of full sun, averaged over the road
     double incoming=0,lost=0;
     double roof[8]{};
     drift::Litter litter;
@@ -43,6 +44,47 @@ struct Solver {
     State low,high,view;
     std::vector<State> keys;
     float sampled=-1;
+    bool solar=false,paint=false;
+    float cue=-1,power=0;
+    V sun;
+    struct Receiver {int index;float x,z,open;};
+    std::vector<Receiver> receivers;
+    std::array<float,probes> light{};
+    void surveySun(float dusk){
+        if(!receivers.empty()&&cue==dusk)return;
+        cue=dusk;sun=solarVector(cue);V origin=anchor(sun);
+        power=sat(sun.y/.82f)*(1-smooth(.78f,.98f,cue));
+        receivers.resize(N);
+        std::vector<float> visible(N);
+        for(int k=0;k<N;k++){
+            V p=city::on(stone[k].p)+up(.055f);
+            float hitDistance=0;
+            visible[k]=street->clear(p,p+sun*430,hitDistance)?1.f:0.f;
+            V uv=(p-sun*(p.y/sun.y)-origin)/sunStep;
+            if(!(uv.x>=0&&uv.x<patch-1&&uv.z>=0&&uv.z<patch-1))
+                throw std::runtime_error("Solar patch outside street");
+            receivers[k]={M+int(uv.z)*patch+int(uv.x),uv.x-int(uv.x),uv.z-int(uv.z),0};
+        }
+        // Soft penumbra from the static silhouettes. Avoid baking a particular
+        // wind pose into the evaporation of the entire shower.
+        for(int k=0;k<N;k++){
+            float total=0;
+            for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+                int x=std::clamp(k%W+i,0,W-1),z=std::clamp(k/W+j,0,H-1);
+                total+=visible[z*W+x]*(i?1:2)*(j?1:2);
+            }
+            receivers[k].open=total/16;
+        }
+    }
+    float through(int k)const{
+        auto r=receivers[k];auto p=light.data()+r.index;
+        return (p[0]*(1-r.x)+p[1]*r.x)*(1-r.z)+(p[patch]*(1-r.x)+p[patch+1]*r.x)*r.z;
+    }
+    // Artistic millimetres per weather minute. Diffuse drying continues
+    // in shade. Direct drying is limited by clouds, obstructions and altitude.
+    static float loss(float cloud,float direct){
+        return dt*(.008f+.006f*(1-sat(cloud*.8f))+.062f*direct);
+    }
 
     // Survey once, independent of the weather. Repeated passes compress the
     // bed in two soft bands. Small shifts in steering and old repairs break
@@ -170,21 +212,35 @@ struct Solver {
         float sink=fminf(b.water,dt*(.012f+.018f*edge+outlet)+dry);
         b.water-=sink;
         float evap=fminf(b.pores+intake,dry*(b.water>.001f?.34f:1.14f));
-        b.pores+=intake-evap;
+        // Subtracting a fully emptied store in a different order can leave
+        // a negative fraction of an ulp on sheltered stones.
+        b.pores=fmaxf(0.f,b.pores+(intake-evap));
         return sink+evap;
     }
     void step(State& s){
         // Coarse reservoirs cover the city. Only the hero street additionally
         // resolves lateral flow, roof catchments and individual drain outlets.
-        for(auto& b:s.air){
+        if(solar){
+            float t=s.tick*dt;
+            Field front{s.air.data(),nullptr,nullptr,t*wind/.267f,t,seed};
+            front.clearing=true;front.painted=paint;front.humidity=vapour*.01f;
+            irradiance(front,sun,light.data());
+        }
+        for(int k=0;k<M;k++){
+            auto& b=s.air[k];
             b.water+=b.b*(dt/60);
-            soak(b,.31f,dt*(.009f+.026f*(1-sat(b.a*.8f))),0);
+            float dry=solar?loss(b.a,power*light[k]):dt*(.009f+.026f*(1-sat(b.a*.8f)));
+            soak(b,.31f,dry,0);
         }
         for(int k=0;k<N;k++){
             const auto& b=stone[k];
             Tile a=skyCell(s.air.data(),b.p);
             float r=a.b*(dt/60);
-            flux[k]=dt*(.009f+.026f*(1-sat(a.a*.8f)))*(1-.45f*b.roof);
+            if(solar){
+                float direct=power*through(k)*receivers[k].open;
+                s.sunMinutes+=direct*(dt/N);
+                flux[k]=loss(a.a,direct)*(1-.45f*b.roof);
+            }else flux[k]=dt*(.009f+.026f*(1-sat(a.a*.8f)))*(1-.45f*b.roof);
             s.incoming+=r;s.roof[b.shop]+=r*b.roof;
             s.road[k].water+=r*(1-b.roof);
         }
@@ -207,12 +263,15 @@ struct Solver {
         }else flow<false>(s);
         advanceSky(s);
     }
-    void reset(unsigned number,int moisture,bool fallen){
+    void reset(unsigned number,int moisture,bool fallen,bool dry=false,bool painted=false,float dusk=0){
         if(number>999999||!number||moisture<0||moisture>160)throw std::runtime_error("Use sky 1..999999, vapour 0..160");
-        if(!keys.empty()&&seed==number&&vapour==moisture&&leaves==fallen)return;
+        if(!keys.empty()&&seed==number&&vapour==moisture&&leaves==fallen&&solar==dry&&
+           (!dry||(paint==painted&&cue==dusk)))return;
+        solar=dry;paint=painted;
         leaves=fallen;
         seed=number;vapour=moisture;sampled=-1;
         if(stone.empty())survey();
+        if(solar)surveySun(dusk);
         low=State{};
         for(int j=0;j<H;j++)for(int i=0;i<W;i++){
             int k=j*W+i;
@@ -248,14 +307,23 @@ inline bool active=false,bound=false;
 inline float fixedMinute=-1;
 inline bool detailed=false;
 inline float uploadedMinute=-1;
-inline bool clearing=false;
-inline void enable(unsigned seed=1450,int moisture=100,bool fallen=false,bool spray=false,bool light=false){
-    model.reset(seed,moisture,fallen);active=true;clearing=light;detailed=spray;uploadedMinute=-1;
+inline bool clearing=false,painted=false;
+inline void enable(unsigned seed=1450,int moisture=100,bool fallen=false,bool spray=false,bool light=false,
+                   bool art=false,bool dry=false,float dusk=0){
+    if((art||dry)&&!light)throw std::runtime_error("Solar weather requires the volume");
+    model.reset(seed,moisture,fallen,dry,art,dusk);
+    active=true;clearing=light;painted=art;detailed=spray;uploadedMinute=-1;
 }
-inline void upload(float clock){
+inline void upload(float clock,float dusk=0){
     static float lastExposure=-1;
     static Field scene{};
     if(active){
+        // A cue is held for the whole take. Lighting changes invalidate the
+        // stored history, while camera changes and repeated samples do not.
+        if(model.solar&&model.cue!=dusk){
+            model.reset(model.seed,model.vapour,model.leaves,true,painted,dusk);
+            uploadedMinute=-1;
+        }
         float t=std::clamp(fixedMinute>=0?fixedMinute:clock,0.f,duration);
         bool update=!bound||uploadedMinute!=t||model.sampled!=t;
         if(!update&&(!detailed||lastExposure==clock))return;
@@ -270,7 +338,7 @@ inline void upload(float clock){
                 if(scene.count>=int(std::size(scene.pipe)))throw std::runtime_error("More outlets than the hero block");
                 scene.pipe[scene.count++]={p.x,p.y,p.z,mark.out.x,mark.out.z,float(model.view.roof[shop])*.0041f};
             }
-            scene.clearing=clearing;scene.humidity=model.vapour*.01f;
+            scene.clearing=clearing;scene.painted=painted;scene.humidity=model.vapour*.01f;
             setStorm(scene);
             if(model.leaves)drift::lane.draw(model.low.litter,model.high.litter,t/dt-model.low.tick,t,model.view.road.data());
             else setDrift(nullptr,0,nullptr,0);
@@ -293,14 +361,17 @@ struct Take {
     bool leaves=false;
     bool spray=false;
     bool light=false;
+    bool art=false,dry=false;
+    void start()const{enable(seed,moisture,leaves,spray,light,art,dry,dusk);}
     void write(const std::filesystem::path& path)const{
         if(std::filesystem::exists(path))throw std::runtime_error("Choose a new weather file");
         std::ofstream out(path);
-        out<<std::setprecision(9)<<(light?"ASTRAFORA_RAIN_022 ":spray?"ASTRAFORA_RAIN_021 ":leaves?"ASTRAFORA_RAIN_020 ":"ASTRAFORA_RAIN_019 ")<<seed<<" "<<moisture<<" "<<minute<<" "<<time<<" "<<dusk;
+        out<<std::setprecision(9)<<(art||dry?"ASTRAFORA_RAIN_023 ":light?"ASTRAFORA_RAIN_022 ":spray?"ASTRAFORA_RAIN_021 ":leaves?"ASTRAFORA_RAIN_020 ":"ASTRAFORA_RAIN_019 ")<<seed<<" "<<moisture<<" "<<minute<<" "<<time<<" "<<dusk;
         for(V p:{camera.eye,camera.look})out<<" "<<p.x<<" "<<p.y<<" "<<p.z;
         out<<" "<<camera.fov;
         if(light)out<<" "<<int(leaves)<<" "<<int(spray);
         else if(spray)out<<" "<<int(leaves);
+        if(art||dry)out<<" "<<int(art)<<" "<<int(dry);
         out<<"\n";out.close();
         if(!out)throw std::runtime_error("Could not save weather");
     }
@@ -311,15 +382,17 @@ struct Take {
         in>>c.eye.x>>c.eye.y>>c.eye.z>>c.look.x>>c.look.y>>c.look.z>>c.fov;
         t.leaves=version=="ASTRAFORA_RAIN_020";
         t.spray=version=="ASTRAFORA_RAIN_021";
-        t.light=version=="ASTRAFORA_RAIN_022";
+        bool latest=version=="ASTRAFORA_RAIN_023";
+        t.light=latest||version=="ASTRAFORA_RAIN_022";
         if(t.light)in>>t.leaves>>t.spray;
         else if(t.spray)in>>t.leaves;
+        if(latest)in>>t.art>>t.dry;
         if(!in||(!t.light&&!t.spray&&!t.leaves&&version!="ASTRAFORA_RAIN_019")||!t.seed||t.seed>999999||t.moisture<0||t.moisture>160||
            !(t.minute>=0&&t.minute<=duration&&t.time>=0&&t.time<1.e6f&&t.dusk>=0&&t.dusk<=1&&
              c.fov>=10&&c.fov<=100&&len(c.eye)<1.e5f&&len(c.look)<1.e5f&&len(c.eye-c.look)>.001f)||(in>>extra))
-            throw std::runtime_error("Invalid v019/v020/v021/v022 weather file");
+            throw std::runtime_error("Invalid v019/v020/v021/v022/v023 weather file");
         return t;
     }
 };
 } // namespace rain
-void weatherAt(float time){rain::upload(time);}
+void weatherAt(float time,float dusk){rain::upload(time,dusk);}
