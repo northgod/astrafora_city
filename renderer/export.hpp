@@ -12,34 +12,108 @@ struct KeyHash{
         return scramble(k[0])^scramble(k[1]+7733u)^scramble(k[2]+84439u)^a.c;
     }
 };
+
+// Unpack the two slopes into an ordinary coverage mask for DCC tools.
+static std::vector<unsigned> atlasBGRA(const Mesh& m){
+    std::vector<unsigned> p(m.atlas.size());
+    for(int j=0;j<AtlasWidth;++j)for(int i=0;i<AtlasWidth;++i){
+        // V grows upwards in the renderer. Encode each tile upright for image editors.
+        int row=(j/Tile)*Tile+(Tile-1-j%Tile);
+        unsigned x=m.atlas[row*AtlasWidth+i];
+        p[j*AtlasWidth+i]=x?(0xff000000u|((x&255)<<16)|(x&0xff00)|((x>>16)&255)):0;
+    }
+    return p;
+}
+static std::vector<unsigned char> atlasPNG(const Mesh& m){
+    auto p=atlasBGRA(m);
+    ComPtr<IWICImagingFactory> factory;
+    expect(CoCreateInstance(CLSID_WICImagingFactory,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&factory)));
+    ComPtr<IStream> stream;expect(CreateStreamOnHGlobal(nullptr,TRUE,&stream));
+    encodePNG(factory.Get(),stream.Get(),AtlasWidth,AtlasWidth,p.data());
+    STATSTG info{};expect(stream->Stat(&info,STATFLAG_NONAME));
+    std::vector<unsigned char> bytes(size_t(info.cbSize.QuadPart));
+    if(bytes.empty()||info.cbSize.HighPart)throw std::runtime_error("Invalid atlas size");
+    expect(stream->Seek(LARGE_INTEGER{},STREAM_SEEK_SET,nullptr));
+    ULONG count=0;expect(stream->Read(bytes.data(),info.cbSize.LowPart,&count));
+    if(count!=bytes.size())throw std::runtime_error("Incomplete atlas");
+    return bytes;
+}
+static uint32_t tint(V c){
+    auto u=[](float x){return (uint32_t)roundf(255*powf(sat(x),2.2f));};
+    return u(c.x)|(u(c.y)<<8)|(u(c.z)<<16)|0xff000000;
+}
 void exportGLB(const Mesh& m,const std::filesystem::path& path){
     if(std::filesystem::exists(path))throw std::runtime_error("Choose a new GLB file.");
-    V mn=1e10f,mx=-1e10f;std::vector<V> vertices;
-    std::vector<uint32_t> colors;vertices.reserve(m.tris.size()*3);colors.reserve(m.tris.size()*3);
-    std::vector<uint32_t> indices;indices.reserve(m.tris.size()*3);
+    struct Bounds{ V mn=1e10f,mx=-1e10f; } bounds[2];
+    std::vector<V> vertices;
+    std::vector<uint32_t> colors,indices;
+    std::vector<float> uv;
+    vertices.reserve(m.tris.size()*5/4);colors.reserve(vertices.capacity());indices.reserve(m.tris.size()*3);
+    auto vertex=[&](int layer,V p,uint32_t color){
+        auto& b=bounds[layer];
+        p.z=-p.z;b.mn=lo(b.mn,p);b.mx=hi(b.mx,p);
+        vertices.push_back(p);colors.push_back(color);
+    };
     std::unordered_map<Key,uint32_t,KeyHash> ids;ids.reserve(34000);
     for(const auto& t:m.tris){
+        if(t.mat.mode>=Card)continue;
         if(ids.size()>32000)ids.clear();
-        V c=t.mat.albedo;
-        auto u=[](float x){return (uint32_t)roundf(255*powf(sat(x),2.2f));};
-        uint32_t col=u(c.x)|(u(c.y)<<8)|(u(c.z)<<16)|0xff000000;
+        uint32_t col=tint(t.mat.albedo);
         for(V p:{t.a,t.a+t.e,t.a+t.f}){
-            p.z=-p.z;mn=lo(mn,p);mx=hi(mx,p);
             auto id=ids.emplace(Key{p,col},uint32_t(vertices.size()));
-            if(id.second){vertices.push_back(p);colors.push_back(col);}
+            if(id.second)vertex(0,p,col);
             indices.push_back(id.first->second);
         }
     }
-    uint32_t n=(uint32_t)vertices.size(),idx=(uint32_t)indices.size(),size=n*16+4*idx;
-    std::ostringstream stream;stream.precision(9);
-    stream<<R"({"asset":{"version":"2.0","generator":"Scarlet Renderer"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0,"name":"Astrafora City"}],"meshes":[{"primitives":[{"attributes":{"POSITION":0,"COLOR_0":1},"indices":2,"material":0}]}],"materials":[{"doubleSided":true,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":0.85}}],"buffers":[{"byteLength":)"<<size
-        <<R"(}],"bufferViews":[{"buffer":0,"byteLength":)"<<12*n<<R"(,"target":34962},{"buffer":0,"byteLength":)"<<n*4<<R"(,"byteOffset":)"<<n*12
-        <<R"(,"target":34962},{"buffer":0,"byteLength":)"<<idx*4<<R"(,"byteOffset":)"<<n*16<<R"(,"target":34963}],"accessors":[{"bufferView":0,"componentType":5126,"count":)"<<n<<R"(,"type":"VEC3","min":[)"<<mn.x<<","<<mn.y<<","<<mn.z<<R"(],"max":[)"<<mx.x<<","<<mx.y<<","<<mx.z
-        <<R"(]},{"bufferView":1,"componentType":5121,"normalized":true,"count":)"<<n<<R"(,"type":"VEC4"},{"bufferView":2,"componentType":5125,"count":)"<<idx<<R"(,"type":"SCALAR"}]})";
-    auto js=stream.str();while(js.size()%4)js+=' ';
+    uint32_t n0=uint32_t(vertices.size()),i0=uint32_t(indices.size());
+    // Four shared corners per patch. Atlas coordinates have their origin at the upper left.
+    for(const auto& t:m.tris){
+        if(t.mat.mode<Card)continue;
+        const int tile=t.mat.mode-Card;
+        auto corner=[&](V p,int x,int y){
+            vertex(1,p,tint(t.mat.albedo));
+            uv.push_back(((tile%4)*Tile+.5f+x*(Tile-1))/AtlasWidth);
+            uv.push_back(((tile/4)*Tile+.5f+(1-y)*(Tile-1))/AtlasWidth);
+        };
+        uint32_t base=uint32_t(vertices.size())-n0;
+        corner(t.a,0,0);corner(t.a+t.e,1,0);corner(t.a+t.f,0,1);corner(t.a+t.e+t.f,1,1);
+        for(int v:{0,1,2,3,2,1})indices.push_back(base+v);
+    }
+    auto png=atlasPNG(m);
+    uint32_t n=uint32_t(vertices.size()),idx=uint32_t(indices.size());
+    uint32_t uvStart=n*16+4*idx,bytesUV=uint32_t(uv.size())*4,pngStart=uvStart+bytesUV;
+    uint32_t pngBytes=uint32_t(png.size()),size=(pngStart+pngBytes+3u)&~3u;
+    std::ostringstream s;s.precision(9);
+    s<<R"({"asset":{"version":"2.0","generator":"Scarlet Renderer v003"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0,"name":"Astrafora"}],"meshes":[{"primitives":[)"
+     <<R"({"attributes":{"POSITION":0,"COLOR_0":1},"indices":2,"material":0},)"
+     <<R"({"attributes":{"POSITION":3,"COLOR_0":4,"TEXCOORD_0":6},"indices":5,"material":1}]}],)"
+     <<R"("materials":[{"name":"City","doubleSided":true,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":0.85}},)"
+     <<R"({"name":"Garden","doubleSided":true,"alphaMode":"MASK","alphaCutoff":0.5,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":1,"baseColorTexture":{"index":0}}}],)"
+     <<R"("images":[{"bufferView":4,"mimeType":"image/png"}],"textures":[{"sampler":0,"source":0}],"samplers":[{"magFilter":9729,"minFilter":9729,"wrapS":33071,"wrapT":33071}],)"
+     <<R"("buffers":[{"byteLength":)"<<size<<R"(}],"bufferViews":[)";
+    auto view=[&](uint32_t offset,uint32_t bytes,int target){
+        s<<R"({"buffer":0,"byteOffset":)"<<offset<<R"(,"byteLength":)"<<bytes;
+        if(target)s<<R"(,"target":)"<<target;
+        s<<(target?"},":"}");
+    };
+    view(0,n*12,34962);view(n*12,n*4,34962);view(n*16,idx*4,34963);
+    view(uvStart,bytesUV,34962);view(pngStart,pngBytes,0);
+    s<<R"(],"accessors":[)";
+    auto layer=[&](int part,uint32_t first,uint32_t count,uint32_t begin,uint32_t len){
+        auto& b=bounds[part];
+        s<<R"({"bufferView":0,"byteOffset":)"<<12*first<<R"(,"componentType":5126,"count":)"<<count<<R"(,"type":"VEC3","min":[)"
+         <<b.mn.x<<","<<b.mn.y<<","<<b.mn.z<<R"(],"max":[)"<<b.mx.x<<","<<b.mx.y<<","<<b.mx.z<<R"(]},)"
+         <<R"({"bufferView":1,"byteOffset":)"<<4*first<<R"(,"componentType":5121,"normalized":true,"count":)"<<count<<R"(,"type":"VEC4"},)"
+         <<R"({"bufferView":2,"byteOffset":)"<<4*begin<<R"(,"componentType":5125,"count":)"<<len<<R"(,"type":"SCALAR"},)";
+    };
+    layer(0,0,n0,0,i0);layer(1,n0,n-n0,i0,idx-i0);
+    s<<R"({"bufferView":3,"componentType":5126,"count":)"<<n-n0<<R"(,"type":"VEC2"}]})";
+    auto js=s.str();while(js.size()%4)js+=' ';
     std::ofstream file(path,std::ios::binary);file.exceptions(std::ios::badbit|std::ios::failbit);
     auto ui=[&](uint32_t a){file.write((const char*)&a,4);};
     ui(0x46546c67);ui(2);ui((uint32_t)js.size()+size+28);ui((uint32_t)js.size());ui(0x4e4f534a);file.write(js.data(),js.size());
-    ui(size);ui(0x004e4942);file.write((char*)vertices.data(),12*n);file.write((char*)colors.data(),4*n);file.write((char*)indices.data(),idx*4);file.close();
-    printf("Wrote %u vertices\n",n);
+    ui(size);ui(0x004e4942);file.write((char*)vertices.data(),12*n);file.write((char*)colors.data(),4*n);file.write((char*)indices.data(),idx*4);
+    file.write((char*)uv.data(),bytesUV);file.write((char*)png.data(),pngBytes);
+    file.write("\0\0\0",size-pngStart-pngBytes);file.close();
+    printf("GLB %u vertices (%u textured), %u triangles, %u PNG bytes\n",n,n-n0,idx/3,pngBytes);
 }

@@ -9,29 +9,32 @@
 #include <array>
 #include "core.hpp"
 #include "project.hpp"
-#include "export.hpp"
 
 using Microsoft::WRL::ComPtr;
 using namespace std::chrono;
-extern "C" void upload(const Tri*,int,const Node*,int,const Lamp*,int);
+extern "C" void upload(const Tri*,int,const Node*,int,const Lamp*,int,const unsigned*);
 void startup(const Mesh& mesh){
-    upload(mesh.tris.data(),int(mesh.tris.size()),mesh.tree.data(),int(mesh.tree.size()),mesh.lamps.data(),int(mesh.lamps.size()));
+    upload(mesh.tris.data(),int(mesh.tris.size()),mesh.tree.data(),int(mesh.tree.size()),mesh.lamps.data(),int(mesh.lamps.size()),mesh.atlas.data());
 }
 static void expect(HRESULT r){if(FAILED(r))throw std::runtime_error("WIC error "+std::to_string(unsigned(r)));}
-void png(const std::wstring& path,int w,int h,const unsigned* image){
-    if(std::filesystem::exists(path))throw std::runtime_error("Output already exists. Select a new filename.");
-    ComPtr<IWICImagingFactory> fac;
-    expect(CoCreateInstance(CLSID_WICImagingFactory,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&fac)));
-    ComPtr<IWICStream> stream;expect(fac->CreateStream(&stream));
-    expect(stream->InitializeFromFilename(path.c_str(),GENERIC_WRITE));
+static void encodePNG(IWICImagingFactory* fac,IStream* stream,int w,int h,const unsigned* image){
     ComPtr<IWICBitmapEncoder> enc;expect(fac->CreateEncoder(GUID_ContainerFormatPng,nullptr,&enc));
-    expect(enc->Initialize(stream.Get(),WICBitmapEncoderNoCache));
+    expect(enc->Initialize(stream,WICBitmapEncoderNoCache));
     ComPtr<IWICBitmapFrameEncode> frame;expect(enc->CreateNewFrame(&frame,nullptr));
     expect(frame->Initialize(nullptr));expect(frame->SetSize(w,h));
     WICPixelFormatGUID fmt=GUID_WICPixelFormat32bppBGRA;expect(frame->SetPixelFormat(&fmt));
     if(!IsEqualGUID(fmt,GUID_WICPixelFormat32bppBGRA))throw std::runtime_error("BGRA encoding unavailable");
     expect(frame->WritePixels(h,w*4,w*h*4,(BYTE*)image));expect(frame->Commit());expect(enc->Commit());
 }
+void png(const std::wstring& path,int w,int h,const unsigned* image){
+    if(std::filesystem::exists(path))throw std::runtime_error("Output already exists. Select a new filename.");
+    ComPtr<IWICImagingFactory> fac;
+    expect(CoCreateInstance(CLSID_WICImagingFactory,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&fac)));
+    ComPtr<IWICStream> stream;expect(fac->CreateStream(&stream));
+    expect(stream->InitializeFromFilename(path.c_str(),GENERIC_WRITE));
+    encodePNG(fac.Get(),stream.Get(),w,h,image);
+}
+#include "export.hpp"
 void shoot(Camera c,int w,int h,int samples,float dusk,float time,const std::wstring& path){
     std::vector<unsigned> img(w*h);
     auto start=steady_clock::now();
@@ -116,7 +119,7 @@ struct Editor{
             std::wstring chosen=(route==12?std::wstring(L"  B"):std::wstring(L"  F")+std::to_wstring(route+1))+L"   "+city::routes[route].title+(dir<0?L"   逆方向  ":L"  ");
             TextOutW(dc,left+12,top+39,chosen.c_str(),int(chosen.size()));
             if(map&&width>=620&&height>=360)chart(dc,left+width-216,top+12,204);
-            const std::wstring keys=L"  1–9 視点   Tab 切替   Space 出発/停止   R/G 経路   ← → 50m   F 反転   WASD・QE 飛行   Shift 加速   T 朝夕   M 地図   P 撮影   H 表示   Esc 終了  ";
+            const std::wstring keys=L"  1–9 視点   Tab 切替   V 植栽   Space 出発/停止   R/G 経路   ← → 50m   F 反転   WASD・QE 飛行   Shift 加速   T 朝夕   M 地図   P 撮影   H 表示   Esc 終了  ";
             TextOutW(dc,left+12,top+height-34,keys.c_str(),int(keys.size()));
             SelectObject(dc,old);DeleteObject(font);
         }
@@ -147,6 +150,7 @@ struct Editor{
             if(wp>='1'&&wp<='9')preset((index/9)*9+int(wp-'1'));
             if(wp==VK_TAB)preset((index+9)%city::shotCount);
             if(wp==VK_HOME)preset(0);
+            if(wp=='V')preset(45);
             if(wp=='M'){map=!map;refresh=true;}
             if(wp=='R'||wp=='G'){
                 route=(route+(wp=='R'?1:city::routeCount-1))%city::routeCount;dir=1;travel(0,false);
@@ -218,6 +222,12 @@ struct Editor{
                 if(step==4){
                     if(!dusk||index!=3||w!=1344||samples<2)throw std::runtime_error("Window test failed");
                     SendMessageW(window,WM_KEYDOWN,VK_TAB,0);if(index!=12)throw std::runtime_error("Tab");
+                    SendMessageW(window,WM_KEYDOWN,'V',0);
+                    if(index!=45)throw std::runtime_error("Grove page");
+                    SendMessageW(window,WM_KEYDOWN,'9',0);
+                    if(index!=53)throw std::runtime_error("Canal view");
+                    SendMessageW(window,WM_KEYDOWN,VK_TAB,0);
+                    if(index!=8)throw std::runtime_error("Page wrap");
                     for(int i=0;i<city::routeCount;i++){
                         SendMessageW(window,WM_KEYDOWN,'R',0);SendMessageW(window,WM_KEYDOWN,VK_RIGHT,0);
                         if(walk!=50||!locked)throw std::runtime_error("route");
@@ -227,7 +237,7 @@ struct Editor{
                 }
                 if(step==6){
                     if(!following||walk>=50||walk<=0)throw std::runtime_error("autotravel");
-                    printf("Viewer smoke PASS: preset 4 / dusk / progressive / 13 paths / jump / reverse / playback\n");quit=true;
+                    printf("Viewer smoke PASS: preset 4 / V9 / dusk / progressive / 13 paths / jump / reverse / playback\n");quit=true;
                 }
             }else MsgWaitForMultipleObjects(0,nullptr,FALSE,samples>=20?120:1,QS_ALLINPUT);
         }
@@ -239,10 +249,43 @@ int wmain(int argc,wchar_t** argv){
     int ret=0;try{
         std::wstring mode=argc>1?argv[1]:L"--view";
         city::Block cityMesh;cityMesh.construct();
-        if(mode==L"--check"){cityMesh.build();return city::validate(cityMesh)?0:1;}
+        if(mode==L"--atlas"&&argc==3){
+            auto p=atlasBGRA(cityMesh);
+            png(argv[2],AtlasWidth,AtlasWidth,p.data());return 0;
+        }
+        if(mode==L"--budget"){
+            cityMesh.build();cityMesh.budget();return 0;
+        }
+        if(mode==L"--check"){cityMesh.build();cityMesh.budget();return city::validate(cityMesh)?0:1;}
         if(mode==L"--glb"&&argc==3){exportGLB(cityMesh,argv[2]);return 0;}
         cityMesh.build();startup(cityMesh);
-        if(mode==L"--view"||mode==L"--smoke"){Editor viewer;viewer.run(mode==L"--smoke");}
+        if(mode==L"--bench"){
+            std::vector<unsigned> image(1280*720);
+            for(int index:{3,20,26,39,47,49}){
+                Camera c=city::shots[index-1].camera;
+                float sky=index==26?1.f:0;
+                for(int kind=0;kind<2;kind++){
+                    int width=kind==0?768:1280,h=width*9/16,spp=kind==0?1:4;
+                    double times[11];
+                    for(int loop=-2;loop<11;loop++){
+                        auto t=steady_clock::now();
+                        for(int s=0;s<spp;s++)draw(c,width,h,sky,0,s,kind==0,s==spp-1?image.data():nullptr);
+                        if(loop>=0)times[loop]=duration<double,std::milli>(steady_clock::now()-t).count();
+                    }
+                    std::sort(times,times+11);
+                    printf("TIME %d %s %.3f ms\n",index,kind?"still":"moving",times[5]);fflush(stdout);
+                }
+            }
+        }
+        else if(mode==L"--grove"&&argc==5){
+            int width=std::clamp(_wtoi(argv[2]),320,3840),spp=std::clamp(_wtoi(argv[3]),1,128);
+            if(!std::filesystem::create_directory(argv[4]))throw std::runtime_error("Choose a new study directory");
+            for(int i:{2,3,20,22,23,24,26,39,40,46,47,48,49,50,51,52,53,54}){
+                shoot(city::shots[i-1].camera,width,width*9/16,spp,i==26||i==54?1.f:0.f,0,
+                    (std::filesystem::path(argv[4])/(std::to_wstring(i)+L".png")).wstring());
+            }
+        }
+        else if(mode==L"--view"||mode==L"--smoke"){Editor viewer;viewer.run(mode==L"--smoke");}
         else if(mode==L"--routes"&&argc==3){
             if(!std::filesystem::create_directory(argv[2]))throw std::runtime_error("Choose a new route directory");
             for(int i=0;i<city::routeCount;i++)for(int j=0;j<9;j++){
@@ -250,12 +293,15 @@ int wmain(int argc,wchar_t** argv){
                     (std::filesystem::path(argv[2])/(std::to_wstring(i*9+j+1)+L".png")).wstring());
             }
         }
-        else if(mode==L"--reel"&&argc==6){
+        else if((mode==L"--reel"||mode==L"--garden")&&argc==6){
+            bool foliage=mode==L"--garden";
+            const int count=foliage?city::gardenCount:city::movieCount;
+            auto path=foliage?city::garden:city::reel;
             int fpshot=_wtoi(argv[2]),w=_wtoi(argv[3]),spp=_wtoi(argv[4]);
             if(fpshot<2||fpshot>480||w<320||w>4096||spp<1||spp>128)throw std::runtime_error("Bad reel parameters");
             if(!std::filesystem::create_directory(argv[5]))throw std::runtime_error("Select a new reel directory");
-            for(int i=0;i<city::movieCount*fpshot;i++){
-                float dusk=0;Camera cam=city::reel(i/fpshot,float(i%fpshot)/(fpshot-1),dusk);
+            for(int i=0;i<count*fpshot;i++){
+                float dusk=0;Camera cam=path(i/fpshot,float(i%fpshot)/(fpshot-1),dusk);
                 wchar_t name[64];swprintf_s(name,L"%04d.png",i);
                 shoot(cam,w,w*9/16,spp,dusk,i/24.f,(std::filesystem::path(argv[5])/name).wstring());
             }
@@ -281,7 +327,7 @@ int wmain(int argc,wchar_t** argv){
             for(int j=0;j<city::shotCount;j++){
                 shoot(city::shots[j].camera,w,w*9/16,spp,(float)_wtof(argv[4]),0,(std::filesystem::path(argv[5])/(std::to_wstring(j+1)+L".png")).wstring());
             }
-        }else throw std::runtime_error("Usage: --view | --smoke | --check | --glb file.glb | --reel frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
+        }else throw std::runtime_error("Usage: --view | --atlas output.png | --grove width spp folder | --bench | --budget | --smoke | --check | --glb file.glb | --reel/--garden frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
     }catch(const std::exception& ex){
         if(argc==1)MessageBoxA(nullptr,ex.what(),"Scarlet Renderer",MB_ICONERROR);
         fprintf(stderr,"Scarlet: %s\n",ex.what());ret=1;

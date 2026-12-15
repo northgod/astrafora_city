@@ -38,7 +38,16 @@ HD V tangent(V n){return unit(cross(n,fabsf(n.y)>.9f?side():up()));}
 HD V rgb(unsigned c){return V(float((c>>16)&255),float((c>>8)&255),float(c&255))/255.f;}
 HD uint32_t scramble(uint32_t x){x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;return x^(x>>16);}
 HD float rnd(uint32_t &s){s=s*1664525u+1013904223u;return (scramble(s)>>8)*5.96046448e-8f;}
-enum Surface:int {Plain,Wall,Stone,Wood,Shingle,Street,Metal,Leaf,Glass,Bulb,Stream,Foam,Fabric,Gilt,Brick,Skin,Marble,Town};
+enum Surface:int {Plain,Wall,Stone,Wood,Shingle,Street,Metal,Leaf,Glass,Bulb,Stream,Foam,Fabric,Gilt,Brick,Skin,Marble,Town,Botanical};
+// Each leaf patch is one parallelogram in the tracer, two triangles in a GLB.
+// Its two edges form the UV and tangent frame. Ordinary geometry stays unchanged.
+constexpr int Card=64, Tile=320, AtlasWidth=Tile*4;
+HD unsigned atlasSample(const unsigned *atlas,int mode,float u,float v){
+    const int id=mode-Card;
+    const int x=(id%4)*Tile+int(sat(u)*(Tile-1)+.5f);
+    const int y=(id/4)*Tile+int(sat(v)*(Tile-1)+.5f);
+    return atlas[x+y*AtlasWidth];
+}
 struct Paint{
     V albedo;int mode;
     HD Paint(V v,int m=Plain):albedo(v),mode(m){}
@@ -50,7 +59,7 @@ struct Node {V low;int start;V high;int count;};
 struct Lamp {V p;float power;};
 struct Camera {V eye,look;float fov;};
 struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live;};
-struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;};
+struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;const unsigned *atlas;};
 #ifndef __CUDACC__
 #include <vector>
 #include <algorithm>
@@ -60,6 +69,16 @@ struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;}
 #include <utility>
 struct Mesh {
     std::vector<Tri> tris;
+    std::vector<unsigned> atlas;
+    size_t patches=0;
+    size_t triangleCount()const{return tris.size()+patches;}
+    void spray(V ctr,V span,V rise,int tile,V tint=V(1)){
+        if(tile<0||tile>=16)throw std::runtime_error("Unknown foliage pattern");
+        V n=cross(span,rise);
+        if(dot(n,n)<1e-16f)throw std::runtime_error("Degenerate foliage patch");
+        tris.push_back({ctr-span-rise,span*2,rise*2,Paint(tint,Card+tile)});
+        ++patches;
+    }
     std::vector<Node> tree;
     std::vector<Lamp> lamps;
     void triangle(V a,V b,V c,Paint m){

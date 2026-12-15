@@ -5,15 +5,44 @@ int lots=0, alongRoad=0;
         box(p,rightOf(f)*(w/2),up(h/2),f*(d/2),m);
     }
     void copse(V base,float h,bool pine=false){
+        Scope batch(*this,Orchards);
         V a=on(base);
         rod(a-up(.61f),a+up(h*.6f),h*.03f,oak,5,h*.017f);
-        Paint m=pick(2)?grass:grass2;
+        V hue=pick(2)?V(.99f,.97f,.83f):V(.88f,.94f,.96f);
+        uint32_t s=scramble(seed);
         if(pine){
-            rod(a+up(h*.22f),a+up(h),h*.194f,m,7,.04f);
-            rod(a+up(h*.5f),a+up(h*1.12f),h*.149f,m*1.1f,7,.04f);
+            float phase=rnd(s)*pi;
+            for(int i=0;i<4;i++){
+                float angle=phase+pi*i*.25f;
+                V u=disk(angle)*(.25f*h);
+                V v=disk(angle+pi*.5f)*(.027f*h*(i%2?1:-1));
+                spray(a+up(h*.644f),u,v+up(.534f*h),4+(i%2),hue);
+            }
         }else{
-            globe(a+up(h*.68f),V(.31f,.38f,.32f)*h,m,6,4);
-            for(int j=0;j<3;j++)globe(a+up(h*R(.48f,.82f))+disk(j*tau/3)*(.243f*h),V(.21f*h),m*R(.82f,1.2f),5,3);
+            advance(6);
+            // Three limbs, nine clusters. Local gaps and smaller clumps break up the silhouette.
+            float phase=rnd(s)*tau;
+            for(int k=0;k<3;k++){
+                float angle=phase+k*tau/3;
+                V axis=disk(angle),sideways=disk(angle+pi*.5f);
+                V branch=a+up(h*.612f)+axis*(.171f*h);
+                rod(a+up(h*.315f),branch,h*.018f,oak,4,h*.005f);
+                for(int j=0;j<3;j++){
+                    V p=branch+up(h*((j-1)*.152f+.058f*rnd(s)))+
+                        sideways*(h*((j==1?.14f:-.045f)+.057f*rnd(s)))+axis*(h*(j==2?-.106f:.048f));
+                    float rot=angle+rnd(s)*pi;
+                    for(int c=0;c<2;c++){
+                        float u=rot+c*pi*.5f;
+                        V across=disk(u)*(.29f*h);
+                        V rise=up(.248f*h)+disk(u+pi*.5f)*((c?1.f:-1.f)*h*(.104f+.067f*rnd(s)));
+                        spray(p,across,rise,int(4*rnd(s)),hue*(.86f+j*.064f+.07f*rnd(s)));
+                    }
+                }
+            }
+            for(int k:{-1,1}){
+                spray(a+up(h*(.675f+.117f*k)),disk(phase)*(.36f*h),
+                      (disk(phase+pi*.5f)+up(.53f*k))*(.36f*h),int(4*rnd(s)),hue);
+            }
         }
     }
     void farHome(V base,V f,float w,float d,float h,bool noble){

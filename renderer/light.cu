@@ -18,7 +18,7 @@ D float bound(const Node& b,V a,V inv,float limit){
     float s=fmaxf(fmaxf(l.x,l.y),fmaxf(l.z,0)),e=fminf(fminf(h.x,h.y),fminf(h.z,limit));
     return s<=e?s:1e10f;
 }
-D int trace(const Geo& geo,V a,V d,float& t,bool any=false){
+D int trace(const Geo& geo,V a,V d,float& t,bool any=false,unsigned *botany=nullptr){
     V inv(1.f/(fabsf(d.x)<1e-11f?1e-11f:d.x),1.f/(fabsf(d.y)<1e-11f?1e-11f:d.y),1.f/(fabsf(d.z)<1e-11f?1e-11f:d.z));
     int stack[48],sp=0,id=0,hit=-1;
     for(;;){
@@ -31,9 +31,17 @@ D int trace(const Geo& geo,V a,V d,float& t,bool any=false){
                 V r=a-b.a;
                 float u=dot(q,r)/det;if(u<0||u>1)continue;
                 V p=cross(r,b.e);float v=dot(p,d)/det;
-                if(v>=0&&v+u<=1){
+                if(v>=0&&(b.mat.mode>=Card?v:v+u)<=1){
                     float dist=dot(p,b.f)/det;
-                    if(dist>.00045f&&dist<t){t=dist;hit=k;if(any)return k;}
+                    if(dist>.00045f&&dist<t){
+                        unsigned texel=0;
+                        if(b.mat.mode>=Card){
+                            texel=atlasSample(geo.atlas,b.mat.mode,u,v);
+                            if(!texel)continue;
+                        }
+                        if(botany)*botany=texel;
+                        t=dist;hit=k;if(any)return k;
+                    }
                 }
             }
         }else{
@@ -119,9 +127,18 @@ D V fog(V color,float dist,V d,const Film& f){
                  -(.079f+.101f*m)*(1-expf(-dist*.006f))*(1.f-skyView));
     return color*a+haze*(1-a);
 }
+// The same world-space cutout and normal field are used in primary and reflected rays.
+D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
+    const float a=(((value>>24)&15)-8.f)*.122f,b=((value>>28)-8.f)*.122f;
+    V tilt=unit(tri.e)*a+unit(tri.f)*b;
+    n=unit(n*.62f+up(.36f)+tilt);
+    mat.albedo=mat.albedo*V(value&255,(value>>8)&255,(value>>16)&255)/255.f;
+    mat.mode=Botanical;
+}
 D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t& seed,bool secondary){
     float dusk=f.dusk;int k=mat.mode;
-    V color=textureAt(mat,pos,n,t);
+    const bool sprig=k==Botanical;
+    V color=sprig?mat.albedo*mat.albedo:textureAt(mat,pos,n,t);
     if(k==Town&&fabsf(n.y)<.16f){
         // Timber frames and glazed bays on the simple houses outside the hero streets.
         float x=dot(pos,V(n.z,0,-n.x)), y=pos.y;
@@ -149,13 +166,15 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t&
         V behind=V(1.94f,.802f,.241f)*(.081f+1.24f*dusk)*variation;
         return glass+mix(color*.31f,behind,light);
     }
-    bool leaf=k==Leaf;
+    bool leaf=k==Leaf||sprig;
     V sun=unit(f.sun+V(rnd(seed)-.5f,rnd(seed)-.5f,rnd(seed)-.5f)*.027f);
     float incidence=dot(n,sun),lit=leaf?fabsf(incidence)*.85f+.12f:sat(incidence);
     V origin=pos+n*.0021f;
+    if(sprig)origin=pos+sun*.006f;
     if(lit>.001f){
         float maxT=1400;
         if(trace(g,origin,sun,maxT,true)>=0)lit=0;
+        else if(sprig)lit+=.37f*sat(dot(d,sun));
     }
     float vis=1;
     V bounce=0;
@@ -164,11 +183,11 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t&
         V s=tangent(n),w=cross(n,s);
         V ambientDir=unit(n*sqrtf(1-r)+(s*cosf(a)+w*sinf(a))*sqrtf(r));
         float distance=10;
-        int q=trace(g,origin,ambientDir,distance,false);
+        int q=trace(g,sprig?pos+ambientDir*.006f:origin,ambientDir,distance,false);
         if(q>=0){
             Paint contact=g.tris[q].mat;
             vis=.11f+.89f*(1-expf(-distance*.44f));
-            bounce=contact.albedo*(.136f*(1-distance*.098f));
+            bounce=(contact.mode>=Card?V(.24f,.41f,.13f):contact.albedo)*(.136f*(1-distance*.098f));
             if(contact.mode==Bulb)bounce+=V(1,.44f,.11f)*2;
         }
     }
@@ -177,6 +196,12 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t&
         mix(V(.062f,.039f,.068f),V(.149f,.158f,.337f),hemi),dusk);
     V direct=mix(V(1.97f,1.48f,.894f),V(2.02f,.85f,.314f),dusk)*lit;
 
+    if(sprig){
+        // Thin leaves transmit light and keep a green underside in a dense crown.
+        vis=.44f+.56f*vis;
+        ambient=ambient*V(1.25f,1.26f,1.05f);
+        direct=direct*V(1.12f,1.11f,.88f);
+    }
     V light=ambient*vis+bounce+direct;
     if(!secondary&&dusk>.05f){
         for(int i=0;i<g.lightCount;i++){
@@ -192,21 +217,24 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t&
 }
 
 D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
-    float t=13500;int hit=trace(g,origin,d,t);
+    unsigned foliage=0;
+    float t=13500;int hit=trace(g,origin,d,t,false,&foliage);
     V result;
     if(hit<0)result=sky(d,f);
     else{
         Tri tri=g.tris[hit];V pos=origin+d*t,n=unit(cross(tri.e,tri.f));if(dot(n,d)>0)n=-n;
+        if(foliage)botanical(tri,foliage,n,tri.mat);
         if(tri.mat.mode==Stream){
             float x=pos.x,z=pos.z,tick=f.time;
             float ax=.048f*(fbm(x*4+tick*.7f,z*13)-.5f)+.014f*sinf(5*x+z*9+tick);
             float az=.26f*(fbm(x*1.6f,z*10+tick)-.52f)+.02f*sinf(z*17-x*2+tick*1.7f);
             n=unit(V(ax,1,az));V rd=reflected(d,n);rd.y=fabsf(rd.y);
             V o=pos+up(.009f);
-            float length=3700;int ref=trace(g,o,rd,length);
+            float length=3700;int ref=trace(g,o,rd,length,false,&foliage);
             V image=sky(rd,f);
             if(ref>=0){
                 Tri m=g.tris[ref];V rn=unit(cross(m.e,m.f));if(dot(rd,rn)>0)rn=-rn;
+                if(foliage)botanical(m,foliage,rn,m.mat);
                 image=fog(surface(g,f,rd,o+rd*length,rn,m.mat,length,seed,true),length,rd,f);
             }
             float fresnel=.34f+.65f*powf(1-sat(dot(-d,n)),2.15f);
@@ -274,13 +302,13 @@ template<class T> T* device(int n,const T* src=nullptr){
 }
 void freeFilm(){cudaFree(acc);cudaFree(tmp);cudaFree(glow);cudaFree(out);capacity=0;acc=tmp=glow=nullptr;out=nullptr;}
 }
-extern "C" void upload(const Tri* triangles,int tris,const Node* nodes,int count,const Lamp* lights,int lamps){
+extern "C" void upload(const Tri* triangles,int tris,const Node* nodes,int count,const Lamp* lights,int lamps,const unsigned* atlas){
     int deviceId=0;check(cudaGetDevice(&deviceId));cudaDeviceProp p;check(cudaGetDeviceProperties(&p,deviceId));
     printf("CUDA %s\n",p.name);
-    gpu={device(tris,triangles),device(count,nodes),device(lamps,lights),lamps};
+    gpu={device(tris,triangles),device(count,nodes),device(lamps,lights),lamps,device(AtlasWidth*AtlasWidth,atlas)};
 }
 void release(){
-    cudaFree((void*)gpu.tris);cudaFree((void*)gpu.tree);cudaFree((void*)gpu.lights);
+    cudaFree((void*)gpu.tris);cudaFree((void*)gpu.tree);cudaFree((void*)gpu.lights);cudaFree((void*)gpu.atlas);
     gpu={};freeFilm();
 }
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra){

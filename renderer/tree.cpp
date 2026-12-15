@@ -55,13 +55,14 @@ void Mesh::build(){
     Builder b(tree);tree.resize(2*tris.size());b.items.reserve(tris.size());
     int i=0;for(auto &t:tris){
         Bounds bounds;bounds.add(t.a);bounds.add(t.a+t.e);bounds.add(t.a+t.f);
+        if(t.mat.mode>=Card)bounds.add(t.a+t.e+t.f);
         bounds.low=bounds.low-V(.0002f);bounds.high=bounds.high+V(.0002f);
         b.items.push_back({bounds,(bounds.low+bounds.high)*.5f,i++});
     }
     b.split(0,0,i,0);tree.resize(b.used.load());
     std::vector<Tri> ordered;ordered.reserve(i);
     for(auto& item:b.items)ordered.push_back(tris[item.index]);tris.swap(ordered);
-    printf("%d triangles, %zu nodes, depth %d, %zu lamps\n",i,tree.size(),b.depth.load(),lamps.size());
+    printf("%d primitives (%zu leaf patches), %zu nodes, depth %d, %zu lamps\n",i,patches,tree.size(),b.depth.load(),lamps.size());
 }
 // Use the same geometry as the GPU for the longer street inspections.
 bool Mesh::clear(V a,V b,float &distance)const{
@@ -80,9 +81,12 @@ bool Mesh::clear(V a,V b,float &distance)const{
             // A vertical ray may land exactly on a radial seam. Permit only roundoff at a shared edge.
             constexpr float epsilon=2e-6f;
             float x=dot(g,s)/det; if(x< -epsilon||x>1+epsilon)continue;
-            V q=cross(s,tri.e);float y=dot(q,d)/det;if(y< -epsilon||x+y>1+epsilon)continue;
+            V q=cross(s,tri.e);float y=dot(q,d)/det;if(y< -epsilon||(tri.mat.mode>=Card?y:x+y)>1+epsilon)continue;
             float z=dot(q,tri.f)/det;
-            if(z>.0003f&&z<distance-.0003f){visible=false;distance=z;}
+            if(z>.0003f&&z<distance-.0003f){
+                if(tri.mat.mode>=Card&&!atlasSample(atlas.data(),tri.mat.mode,x,y))continue;
+                visible=false;distance=z;
+            }
         }
     }
     return visible;

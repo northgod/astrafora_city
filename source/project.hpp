@@ -14,56 +14,125 @@ float bank(float x,float sign){
     return S::clock.z-sqrtf(fmaxf(0,r*r-dx*dx));
 }
 #include "field.hpp"
+#include "flora.hpp"
 struct Block:Mesh {
+    // Group triangles by placement function, not by the grass material used on the terrain.
+    enum Group{Sprays,Climbers,StreetTrees,Orchards,GroupCount};
+    size_t amounts[GroupCount]{},instances[GroupCount]{},lastPlain=0;
+    uint64_t fixedHash=14695981039346656037ULL;
+    int nesting=0;
+    void hashPlain(){
+        for(;lastPlain<tris.size();++lastPlain){
+            auto raw=reinterpret_cast<const unsigned char*>(&tris[lastPlain]);
+            for(size_t j=0;j<sizeof(Tri);j++)fixedHash=(fixedHash^raw[j])*1099511628211ULL;
+        }
+    }
+    struct Scope{
+        Block& b;Group group;size_t first;
+        Scope(Block& b,Group g):b(b),group(g),first(b.triangleCount()){
+            if(!b.nesting++)b.hashPlain();
+        }
+        ~Scope(){
+            if(--b.nesting==0){
+                b.lastPlain=b.tris.size();
+                b.amounts[group]+=b.triangleCount()-first;
+                if(b.triangleCount()>first)++b.instances[group];
+            }
+        }
+    };
+    void budget(){
+        size_t sum=0;
+        const char* labels[]={"beds","vines","street","otherTrees"};
+        for(int j=0;j<GroupCount;j++){
+            printf("PLANTS %s %zu batches %zu tris\n",labels[j],instances[j],amounts[j]);sum+=amounts[j];
+        }
+        printf("PLANTS all %zu tris; REST %zu tris hash %016llx\n",sum,triangleCount()-sum,(unsigned long long)fixedHash);
+        printf("Mesh %zu bytes; acceleration %zu bytes; lights %zu bytes; atlas %zu bytes\n",tris.size()*sizeof(Tri),tree.size()*sizeof(Node),lamps.size()*sizeof(Lamp),atlas.size()*sizeof(unsigned));
+    }
     uint32_t seed=120814;
     float R(float a=0,float b=1){return a+(b-a)*rnd(seed);}
     int pick(int n){return std::min(int(R()*n),n-1);}
     V random(){return {R(-1,1),R(-1,1),R(-1,1)};}
+    // Advance the old layout stream exactly, so changing foliage cannot move a single house.
+    void advance(int n){
+        uint32_t a=1664525u,b=1013904223u;
+        for(;n;n>>=1){
+            if(n&1)seed=seed*a+b;
+            b*=(1u+a);a*=a;
+        }
+    }
+    void oldSpray(int amount,int flourish){
+        advance(amount*11+(flourish?7*((amount+flourish-1)/flourish):0));
+    }
     void leaves(V p,V extent,int amount,int flourish=0){
-        const unsigned greens[]={0x416737,0x65833d,0x284d37,0x8fa646,0x496334,0x516834};
-        const unsigned blossoms[]={0xca4457,0xf69178,0xffd785,0xebe5cb,0xb7a3ed,0xfff4df,0xc54762};
+        Scope batch(*this,Sprays);
         int base=pick(7);
-        for(int j=0;j<amount;j++){
-            V a=p+extent*random(),v=unit(random()+up(.3f))*.1f;
-            V w=unit(cross(random(),v))*R(.03f,.068f);
-            Paint leaf(greens[pick(6)],Leaf);
-            quad(a-v,a+w,a+v+up(.05f),a-w,leaf);
-            if(flourish&&j%flourish==0){
-                V o=a+up(.105f);Paint flower(blossoms[(base+pick(2))%7],Fabric);
-                V g=unit(random())*.06f,r=unit(cross(g,random()))*.055f;
-                quad(o-g,o+r,o+g,o-r,flower);
-                quad(o-g,o+up(.04f),o+g,o-up(.04f),flower);
+        oldSpray(amount,flourish);
+        if(!amount)return;
+        uint32_t s=scramble(seed);
+        int tile=flourish?(base==6?8:8+base):14;
+        float x=extent.x,z=extent.z,y=extent.y+.095f;
+        int nx=std::max(1,int(ceilf(x/.55f))),nz=std::max(1,int(ceilf(z/.54f)));
+        for(int i=0;i<nx;i++)for(int j=0;j<nz;j++){
+            V a=p+side(((2*i+1.f)/nx-1)*x)+along(((2*j+1.f)/nz-1)*z);
+            float r=.17f+rnd(s)*.7f;
+            for(int k=0;k<4;k++){
+                float angle=r+pi*k*.25f;
+                V u=disk(angle)*V(x/nx+.073f,0,z/nz+.064f);
+                V v=disk(angle+pi*.5f)*V(x/nx,0,z/nz);
+                // Crossed sprays lean away from the centre. An inclined top closes the view from above.
+                V center=a+v*(k%2?.29f:-.24f)+up(.02f+rnd(s)*.061f);
+                spray(center,u*1.22f,up(y*(.92f+.24f*rnd(s)))+v*(k%2?-.47f:.48f),k==2?14:tile,V(.86f+.14f*rnd(s)));
             }
+            spray(a+up(y*.29f),side((x/nx+.017f)*.99f)+up(.43f*y),along((z/nz+.02f)*1.05f)+up(.37f*y),tile);
         }
     }
     void vines(V a,float span,int strands){
+        Scope batch(*this,Climbers);
         for(int i=0;i<strands;i++){
             V root=a+V(R(-.22f,.22f),0,R(-.18f,.18f));
             float t=R(.3f,1.3f)*span;
-            for(float y=0;y<t;y+=.17f)leaves(root-up(y),V(.13f,.09f,.12f)*(1-y*.6f/t),9,i%2?6:0);
+            for(float y=0;y<t;y+=.17f){advance(1);oldSpray(9,i%2?6:0);}
+            int n=std::max(1,int(ceilf(t/1.27f)));
+            uint32_t s=scramble(seed);
+            for(int j=0;j<n;j++){
+                float half=t/(2*n),stretch=1.f-.38f*j/n;
+                V center=root-up(half*(2*j+1)-.06f);
+                float angle=rnd(s)*pi;
+                for(int k=0;k<2;k++)
+                    spray(center,disk(angle+pi*k*.5f)*(.245f*stretch),up(half*1.19f+.047f),i%2?7:6,V(.79f+.21f*rnd(s)));
+            }
+        }
+    }
+    void crown(V p,V e,uint32_t &s,int layers,V hue){
+        float phase=rnd(s)*pi;
+        for(int j=0;j<layers;j++){
+            float t=phase+pi*j/layers;
+            V u=disk(t)*e,v=disk(t+pi*.5f)*e;
+            float tilt=(j%2?1.f:-1.f)*(.27f+.51f*rnd(s));
+            V a=p+v*((rnd(s)-.5f)*.72f)+up((rnd(s)-.55f)*e.y*.51f);
+            spray(a,u*1.19f+up(e.y*.11f*(rnd(s)-.5f)),up(e.y*1.06f)+v*tilt,int(4*rnd(s)),hue*(.88f+.12f*rnd(s)));
+        }
+        // Oblique patches keep the crown dense from balconies and aerial cameras.
+        for(int k:{1,-1}){
+            float a=phase+k*.86f;
+            spray(p+up(e.y*.32f*k),disk(a)*e*1.01f,disk(a+pi*.5f)*e+up(e.y*.3f*k),int(4*rnd(s)),hue);
         }
     }
     void treeAt(V p,float h,bool spire=false){
         if(nearest(p)<2.8f)return;
+        Scope batch(*this,StreetTrees);
         rod(p,p+up(h*.82f),h*.036f,oak,8,.07f);
         for(int i=0;i<9;i++){
-            float s=R(.45f,.9f);
-            V a=p+up(h*s)+disk(i*2.4f)*(h*(spire?.057f:.185f));
+            float level=R(.45f,.9f);
+            V a=p+up(h*level)+disk(i*2.4f)*(h*(spire?.057f:.185f));
             rod(p+up(h*.33f),a,.11f,oak,5,.035f);
             float size=h*R(.142f,.245f)*(spire?.35f:1.f);
             V e(size,h*(spire?.19f:.163f),size);
-            Paint m(pick(2)?0x4c7535:0x6d8d3d,Leaf);
-            globe(a,e*.89f,m,7,5);
-            uint32_t keep=seed;
-            for(int k=0;k<6;k++){
-                V b=a+unit(random())*e*.73f;
-                globe(b,e*R(.265f,.43f),m*R(.8f,1.27f),5,3);
-            }
-            seed=keep;
-            for(int j=0;j<22;j++){
-                V q=a+unit(random())*e,d=unit(random())*R(.09f,.32f);
-                triangle(q-d,q+d,q+unit(cross(d,random()))*.32f,m*R(.72f,1.35f));
-            }
+            V tint=pick(2)?V(.91f,.98f,.84f):V(.99f,.95f,.77f);
+            uint32_t s=scramble(seed);
+            advance(22*11);
+            crown(a,e,s,4,tint);
         }
     }
     void lantern(V p,float h=3.4f,bool cast=true){
@@ -115,9 +184,14 @@ struct Block:Mesh {
         panel(0,-h*.5f-.144f,.14f,width+.44f,.14f,.465f,trim);
         if(fancy){
             panel(0,-h*.5f-.02f,.37f,width+.16f,.24f,.36f,plank);
-            for(int i=0;i<42;i++){
-                V c=p-up(h*.5f-.15f)+x*R(-.49f*width,.49f*width)+f*.46f;
-                leaves(c,V(.077f,.112f,.09f),4,3);
+            Scope batch(*this,Sprays);
+            uint32_t s=scramble(seed);
+            advance(42*(2+4*11+2*7));
+            for(int k=0;k<3;k++){
+                V a=p-up(h*.5f-.17f)+x*((k-1)*width*.307f)+f*.46f;
+                int tint=8+int(rnd(s)*6);
+                spray(a,x*(width*.246f),up(.235f)+f*.102f,tint);
+                spray(a+up(.07f),x*(width*.21f),f*.245f+up(.046f),k==1?15:tint);
             }
         }
     }

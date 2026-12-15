@@ -1,11 +1,11 @@
 {
-  "version": "v002",
-  "title": "全市と城外",
-  "renderer": "Scarlet Renderer v002",
+  "version": "v003",
+  "title": "石段から夕暮れの運河へ",
+  "renderer": "Scarlet Renderer v003",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "a149fc0eb09ed49b83fc387e4fb4270a7fc292d4ceaaf2f228165d30440f299c",
-    "Astrafora.glb": "c2946f860417bed0f2179456c28536c1c34500bb968c44a079b62d98b1ef3dea"
+    "Astrafora.exe": "994297a4f58463d83f54755d608a0da20036511f7bfa34e19e8dffab69b6cb91",
+    "Astrafora.glb": "6a6e9726990f1ea91e4f1d74d4bcaa977c827513a90ddf86b879f88a64326a49"
   }
 }

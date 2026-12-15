@@ -216,13 +216,14 @@ void avenue(){
         }
     }
     void construct(){
+        Nursery{atlas}.bake();
         terrain.setup();
-        tris.reserve(3700000);
+        tris.reserve(2800000);
         land();seed=120814;landscape();viaduct(0,0,0,len(S::bridgeN-S::bridgeS)/31.32f,true);
         spring();dressing();edges();
         for(V p:{V(-21,0,-3.6f),V(14,0,7.3f),V(46,0,-4),V(-56,0,7)})boat(p);
-        printf("Terrain and canal: %zu triangles\n",tris.size());
-        seed=16471;surroundings();town();highTown();steps();avenue();townsfolk();extensions();
-        printf("Outer houses %d, street frontages %d, geometry %zu triangles\n",lots,alongRoad,tris.size());
+        printf("Terrain and canal: %zu triangles\n",triangleCount());
+        seed=16471;surroundings();town();highTown();steps();avenue();townsfolk();extensions();hashPlain();
+        printf("Outer houses %d, street frontages %d, geometry %zu triangles\n",lots,alongRoad,triangleCount());
     }
 };

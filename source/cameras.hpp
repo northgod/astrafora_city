@@ -46,7 +46,16 @@ const Shot shots[]={
     {L"西南の街道",{world(-1452,-2088,46),S::annex+up(86),36}},
     {L"実技校の丘",{S::annex-N*108+E*8+up(3.5f),S::annex+up(41),56}},
     {L"学園地下への入口",{S::under-N*15+up(2.39f),S::under+up(2.92f),48}},
-    {L"南の水路と商業区",{world(352,-1740,332),world(62,-1012,15),48}}
+    {L"南の水路と商業区",{world(352,-1740,332),world(62,-1012,15),48}},
+    {L"木漏れ日の並木",{{-1.8f,10.08f,71.3f},{-6,14,99},46}},
+    {L"橋詰の花壇",{{2.72f,6.62f,15.38f},{4.6f,6.64f,19.75f},37}},
+    {L"桟橋とツタ",{{-14,2.39f,-5.3f},{-4.1f,5.5f,1.9f},41}},
+    {L"街路樹を見上げる",{{2.05f,9.56f,55.0f},{7.9f,14.68f,40.8f},43}},
+    {L"噴水の花",{{-6.1f,9.27f,54.75f},{-11.2f,8.80f,54.55f},33}},
+    {L"ベンチ横の木立",{S::bench+E*8+N*4+up(2.13f),S::bench-E*5+N*9+up(3.25f),47}},
+    {L"西の通りと時計塔",{world(-698,1,24),world(-520,2,47),44}},
+    {L"石橋の欄干",{{-1.95f,6.64f,-10.28f},{-4.22f,6.49f,-6.71f},37}},
+    {L"内環運河の夕映え",{{-26.4f,2.67f,-6.37f},{1,7.14f,5},44}}
 };
 constexpr int shotCount=sizeof(shots)/sizeof(Shot);
 constexpr int shotPageSize=9;
@@ -58,6 +67,28 @@ Camera reel(int i,float t,float& dusk){
     V x=unit(cross(up(),c.look-c.eye));
     float travel[]={430,6,4,132,130,8};
     c.eye+=x*((t-.5f)*travel[i])+unit(c.look-c.eye)*((t-.5f)*travel[i]*.42f);
+    return c;
+}
+// One continuous camera motion per shot. Angles and distances are specified in world space.
+constexpr int gardenCount=4;
+Camera garden(int shot,float t,float& dusk){
+    const int pose[]={3,47,23,26};
+    Camera c=shots[pose[shot]-1].camera;
+    V forward=unit(flat(c.look-c.eye)),right=unit(cross(up(),forward));
+    float a=t-.5f;
+    dusk=0;
+    if(shot==0){
+        c.eye+=forward*(a*3.8f)+right*(a*1.6f)-up(a*.44f);
+        c.look+=up(2.6f);c.fov=54-3*t;
+    }else if(shot==1){
+        c.eye+=right*(.73f*a)+forward*(a*.54f)+up(.26f*a);
+        c.look+=right*(-a*1.1f)+up(.22f*a);c.fov=36;
+    }else if(shot==2){
+        c.eye+=forward*(2.32f*a)+right*(a*.47f);c.look+=up(.51f*t);
+    }else{
+        c.eye+=right*(6.48f*a-.69f)+forward*(4.33f*a)+up(.58f*a);
+        c.look+=up(.28f*a);dusk=1;
+    }
     return c;
 }
 Camera cruise(float t){return track(0,routes[0].length*t);}
@@ -98,6 +129,13 @@ bool validate(const Block& mesh){
         if(a.eye.y<groundLevel+.32f){printf("Camera %d ground clearance %.2f\n",i+1,a.eye.y-groundLevel);ok=false;}
         if(!mesh.clear(a.eye,a.eye+unit(a.look-a.eye)*1.32f,d)){
             printf("Camera %d blocked %.3f\n",i+1,d);ok=false;
+        }
+    }
+    for(int i=0;i<gardenCount;++i)for(int j=0;j<=72;++j){
+        float dusk;
+        Camera a=garden(i,j/72.f,dusk);
+        if(!mesh.clear(a.eye,a.eye+unit(a.look-a.eye)*.75f,d)){
+            printf("Garden %d at %d blocked %.3f\n",i+1,j,d);ok=false;break;
         }
     }
     printf("City audit %s\n",ok?"PASS":"FAIL");return ok;
