@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>窓辺の暮らし ｜ 学園都市アストラフォラ　v018</title>
+<style>
+:root{color-scheme:dark;--gold:#e4bb7b;--paper:#f7ead4;--quiet:#b1b7bb;--edge:#3b4045}
+*{box-sizing:border-box}
+body{background:#14191d;color:var(--paper);margin:0;font:14px/1.65 "Yu Gothic UI",Meiryo,sans-serif}
+main{max-width:1480px;padding:26px 3.7vw 34px;margin:auto}
+button,a{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--gold);text-decoration-thickness:1px;text-underline-offset:4px}
+button{border:none;background:transparent;padding:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+small, .code{font:12px/1.35 Georgia,serif;letter-spacing:.17em;color:var(--gold)}
+header{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+h1,h2,b{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-weight:500}
+h1{font-size:clamp(23px,2.4vw,36px);margin:.18em 0 0;line-height:1.28;letter-spacing:.1em}
+.switch{display:flex;gap:0;padding:3px;border:1px solid var(--edge);border-radius:6px;background:#101418}
+.switch button{padding:7px 13px;color:var(--quiet);font-weight:500;border-radius:3px}
+.switch button[aria-pressed=true]{background:var(--paper);color:#26231f}
+#scenes{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;padding:20px 0 14px}
+#scenes button{font-size:clamp(12px,1vw,15px);border-bottom:2px solid var(--edge);padding:6px 0 10px;color:var(--quiet)}
+#scenes button[aria-pressed=true],#scenes button:hover{color:var(--paper);border-color:var(--gold)}
+#scenes small{margin-right:9px;letter-spacing:.08em;font-size:12px}
+#about{color:var(--quiet);margin:0 0 12px;min-height:1.65em;letter-spacing:.03em}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.plate img,.pair img,#folio img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#202830}
+.plate{text-align:left}
+.plate img{outline:1px solid #dee3dc0e;outline-offset:-1px}
+.plate:hover img{outline-color:var(--gold)}
+.plate span,.cap{display:flex;align-items:center;gap:10px;margin:7px 0 0}
+.plate em{font-size:12px;font-style:normal;color:var(--quiet);margin-left:auto}
+b{font-size:18px;letter-spacing:.12em}
+#bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0 12px}
+#times button{padding:6px 20px}
+.pair{position:relative;overflow:hidden;--cut:50%;user-select:none;isolation:isolate}
+.pair #before{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.pair input{position:absolute;width:100%;height:100%;inset:0;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+.pair:focus-within{outline:2px solid var(--gold);outline-offset:3px}
+#divider{position:absolute;top:0;height:100%;left:var(--cut);border-left:2px solid var(--paper);pointer-events:none;box-shadow:0 0 6px #000b}
+#divider::after{content:"◂  ▸";text-align:center;line-height:36px;font-size:16px;color:#2d2721;position:absolute;top:50%;left:0;transform:translate(-52%,-50%);width:36px;height:36px;background:var(--paper);border-radius:50%}
+.badge{position:absolute;top:14px;padding:3px 10px;background:#11191dd6;letter-spacing:.09em;pointer-events:none}
+#bad1{left:14px}#bad2{right:14px;color:#f7ca82}
+#help,footer{display:flex;gap:15px;align-items:center;justify-content:space-between;color:var(--quiet);font-size:13px;flex-wrap:wrap}
+#help{margin:10px 0}#help button{color:var(--gold);padding:5px 7px;border-bottom:1px solid var(--edge)}
+footer{margin-top:20px;padding-top:14px;border-top:1px solid var(--edge)}
+#film video{display:block;width:100%;aspect-ratio:16/9;max-height:68vh;background:#070b12}
+.chapters{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.chapters button{color:var(--quiet);border-bottom:1px solid var(--edge);padding:6px 10px}
+.chapters button[aria-pressed=true]{color:var(--paper);border-color:var(--gold)}
+.chapters small{margin-right:7px}
+#folio{width:1440px;padding:28px 36px 26px;background:linear-gradient(135deg,#131a22,#241c21)}
+#folio h1{font-size:34px;letter-spacing:.18em}
+#folio header{margin:0 0 22px}
+#folio .still{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px}
+#folio figure{margin:0}
+#folio figcaption{display:flex;align-items:baseline;gap:14px;margin:9px 0 0}
+#folio figcaption span{color:#c5bdb3;letter-spacing:.1em;margin-left:auto;font-size:14px}
+#folio b{font-size:20px}
+#folio small{font-size:14px}
+@media(max-width:1100px){main{padding:18px 4vw}#scenes{grid-template-columns:repeat(3,1fr);padding:12px 0;gap:5px}#scenes button{font-size:13px}#times button{padding:6px 10px}#grid{gap:12px}.plate em{display:none}}
+@media(max-width:590px){#grid{grid-template-columns:1fr}#scenes small{display:none}b{font-size:16px}.plate em{display:block}#about{font-size:13px}#times{width:100%}#times button{flex:1 1 auto;padding:6px 0}}
+</style>
+<main>
+<header>
+ <div><div class="code">ASTRAFORA　 /　 WINDOWS AT DUSK　 ·　 018</div><h1>窓辺の暮らし</h1></div>
+ <div class="switch" aria-label="見比べ方"><button id="four">4つの時間帯</button><button id="two">窓を見比べる</button><button id="watch">▶ 映像</button></div>
+</header>
+<nav id="scenes" aria-label="撮影地点"></nav>
+<p id="about" aria-live="polite"></p>
+<section id="grid" aria-label="時刻別の試写"></section>
+<section id="detail" hidden>
+ <div id="bar">
+  <div id="times" class="switch" aria-label="時間帯"></div>
+  <div><a id="beforeLink" target="_blank" rel="noopener">従来 原寸 ↗</a>　　 <a id="afterLink" target="_blank" rel="noopener">v018 原寸 ↗</a></div>
+ </div>
+ <div class="pair">
+  <img id="after" alt="新版"><img id="before" alt="旧版">
+  <div id="divider"></div>
+  <div id="bad1" class="badge">従来</div><div id="bad2" class="badge">v018</div>
+  <input id="range" type="range" min="0" max="1000" value="500" aria-label="左の旧版が占める幅">
+ </div>
+ <div id="help"><span>左右にドラッグすると窓の奥と路面の変化を追えます。</span><div><button id="oldOnly">従来</button>　<button id="half">左右に分割</button>　<button id="newOnly">v018</button></div></div>
+</section>
+<section id="film" aria-label="通りを歩く映像" hidden>
+ <video controls playsinline loop preload="none" poster="1_3_in.png" src="windows.mp4"></video>
+ <div class="chapters"></div>
+</section>
+<footer><span id="props"></span><span>学園都市アストラフォラ　 ·　 Scarlet Renderer</span></footer>
+</main>
+<div id="folio" hidden></div>
+<script>
+const $=s=>document.querySelector(s);
+const scenes=[
+ ['食堂の窓辺','扉の向こうにふたつの席。夕方、向かいの建物の輪郭が薄くなると、吊り灯の下の器が見えてきます。',2],
+ ['ふたりの食卓','赤い敷布を挟んだスープと匙。曇りの残るガラスに、通りの看板と暮れかけた空が重なります。',3],
+ ['白猫の喫茶店','朝のガラスには向かいの天幕。日が傾くと、青緑のカーテンと卓上の花が見えてきます。',2],
+ ['製本屋の棚','店先の本棚の脇から、奥に並ぶ背表紙と、金の箔が拾う光をのぞきます。',3],
+ ['パン屋の朝','焼きたてのパンと瓶の隙間に、白く曇る朝の窓。外と中で棚がどこにあるかも見比べられます。',0],
+ ['花屋の窓','鉢の向こうに映る向かいの壁。吊り鉢の葉を目印に、明るさが入れ替わる様子を追います。',1],
+ ['河岸の家','夜の窓が一斉に同じ色にならないよう、カーテンと部屋の明るさに差をつけています。',3],
+ ['灯りの落ちる道','窓から離れ、軒灯の光と外の大鍋が遮る窓明かりを石畳の上で見比べます。',3],
+ ['窓のかたち','白猫のテラスに届く光。窓枠と腰掛けの影を、手前の石の目地に沿ってたどってください。',3]
+];
+const times=['朝霧','晴れ間','残照','宵灯り'];
+const url=(i,t,on=true)=>i+'_'+t+(on?'_in.png':'_out.png');
+const num=i=>String(i+1).padStart(2,'0');
+function button(root,html,cb,cls=''){
+ const el=document.createElement('button');el.className=cls;el.innerHTML=html;el.onclick=cb;$(root).append(el);return el;
+}
+function present(){
+ $('main').hidden=true;
+ const folio=$('#folio');folio.hidden=false;
+ folio.innerHTML='<header><h1>窓辺の暮らし</h1><div class="code">ASTRAFORA　 /　 WINDOWS AT DUSK　 ·　 018</div></header><div class="still"></div>';
+ const picks=[[2,0,'向かいの天幕'],[0,2,'灯りのともる頃'],[1,3,'ふたつのスープ'],[8,3,'白猫のテラス']];
+ picks.forEach(([i,t,caption],n)=>$('.still').insertAdjacentHTML('beforeend','<figure><img src="'+url(i,t)+'" alt="'+scenes[i][0]+'"><figcaption><small>'+num(n)+'</small><b>'+caption+'</b><span>'+times[t]+'</span></figcaption></figure>'));
+}
+function gallery(){
+ let scene=0,time=2,mode='four';
+ const player=$('video');
+ const places=scenes.map(([title,note,hour],i)=>button('#scenes','<small>'+num(i)+'</small>'+title,()=>{
+  scene=i;if(mode==='watch'){time=hour;mode='four'}render();
+ }));
+ const hours=times.map((t,i)=>button('#times',t,()=>{time=i;render()}));
+ const grid=times.map((t,i)=>button('#grid','<img><span><small>'+num(i)+'</small><b>'+t+'</b><em>見比べる　↗</em></span>',()=>{time=i;mode='two';split(500);render()},'plate'));
+ const chapters=['朝の喫茶店','食堂の夕支度','湯気の向こう','テラスの灯り','通りの宵'];
+ const cues=chapters.map((t,i)=>button('.chapters','<small>'+num(i)+'</small>'+t,()=>{
+  if(!Number.isFinite(player.duration))return;
+  player.currentTime=i*player.duration/chapters.length;player.play().catch(()=>{});
+ }));
+ function mark(node,on){node.setAttribute('aria-pressed',String(on))}
+ function cue(){
+  const active=Math.floor(player.currentTime/player.duration*chapters.length);
+  cues.forEach((node,i)=>mark(node,i===active));
+ }
+ player.ontimeupdate=cue;player.onloadedmetadata=cue;
+ function render(){
+  const shown=mode==='watch';
+  places.forEach((node,i)=>mark(node,!shown&&i===scene));hours.forEach((node,i)=>mark(node,i===time));
+  for(const tab of ['two','four','watch'])mark($('#'+tab),mode===tab);
+  $('#grid').hidden=mode!=='four';$('#detail').hidden=mode!=='two';$('#film').hidden=!shown;
+  $('#about').textContent=shown?'朝の喫茶店から宵の食堂へ。下の章を選ぶと、その場面から再生します。':scenes[scene][1];
+  $('#props').textContent=shown?'24 fps　 ·　 無音':'同じ構図・光・風・水の時刻で撮影　　従来は v018 で窓の新表現を切った状態';
+  if(shown){player.play().catch(()=>{});return}
+  player.pause();
+  if(mode==='two'){
+   for(const [id,on] of [['before',false],['after',true]]){
+    const img=$('#'+id);img.alt=scenes[scene][0]+'　'+times[time]+(on?'　v018':'　従来');img.src=url(scene,time,on);$('#'+id+'Link').href=img.src;
+   }
+  }else grid.forEach((n,i)=>{const img=n.querySelector('img');img.alt=scenes[scene][0]+'　'+times[i];img.src=url(scene,i)});
+ }
+ function split(value){
+  $('#range').value=value;$('.pair').style.setProperty('--cut',value/10+'%');
+  $('#range').setAttribute('aria-valuetext','従来 '+value/10+'%');
+  $('#bad1').hidden=value<130;$('#bad2').hidden=value>870;$('#divider').hidden=value===0||value===1000;
+ }
+ $('#four').onclick=()=>{mode='four';render()};
+ $('#two').onclick=()=>{if(mode!=='two')time=scenes[scene][2];mode='two';split(500);render()};
+ $('#watch').onclick=()=>{mode='watch';render()};
+ $('#range').oninput=e=>split(Number(e.target.value));
+ $('#oldOnly').onclick=()=>split(1000);$('#half').onclick=()=>split(500);$('#newOnly').onclick=()=>split(0);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode!=='four')$('#four').click()});
+ grid[0].querySelector('img').onerror=()=>{$('#props').textContent='このHTMLを --windows の出力先に置いてください。'};
+ player.onerror=()=>{$('#props').textContent='同じフォルダに windows.mp4 を置いてください。'};
+ render();
+}
+if(location.search==='?folio')present();else gallery();
+</script>
+</html>

@@ -188,7 +188,7 @@ __device__ __noinline__ V wetPaving(const Geo& g,const Film& f,V p,V n,V d,float
         if(id<0)patch=sky(ray,f)*.89f;
         else{
             Paint h=g.tris[id].mat;
-            if(response>0)h.mode=baseMode(h.mode);
+            if(response>0||baseMode(h.mode)==Glass)h.mode=baseMode(h.mode);
             patch=skyWash*(.16f+.13f*smooth(5.f,31.f,distance));
             if(h.mode==Bulb)patch=V(.82f,.34f,.067f)*lampsOn(f.dusk);
             else if(h.mode==Glass)patch+=V(.57f,.236f,.042f)*((1-.24f*response)*lampsOn(f.dusk)*smooth(.31f,.97f,h.albedo.x));

@@ -67,6 +67,9 @@ constexpr int Panel=Card+16, MaxForms=24, BakeSize=512, Cell=8, Grid=BakeSize/Ce
 // The five original sprays remain untouched for the static model and distance.
 enum TreeKind {Linden, Maple, Oak, Willow, TreeForms};
 constexpr int PlantCode=256, FlowerForms=4, PlantForms=FlowerForms+TreeForms;
+constexpr int RoomFirst=MaxForms+PlantForms, RoomForms=10, CatalogCount=RoomFirst+RoomForms;
+constexpr int SupperRoom=4;
+extern bool windowLife;
 struct Plant {
     Tri frame;
     V tint;
@@ -172,7 +175,7 @@ struct Camera {V eye,look;float fov;};
 // Balanced preview integrates this many views of a stationary camera.
 // The next frame measures the fixed ray. Later frames reuse the difference.
 constexpr int ViewSamples=16;
-struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live,finish,weathered,upkeep,materialLight,garden;};
+struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live,finish,weathered,upkeep,materialLight,garden,windows;};
 struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;const unsigned *atlas; V eye; float lens; int quality; V hearth,hearthFacing;
     const unsigned short* ink; const Thread *threads; const Stitch *seams; const V *normals;
     float gardenScale,crownScale; int lampShadows;};

@@ -106,6 +106,23 @@ static void run(const std::filesystem::path& dir){
             printf("BEND view=%d restored=exact live8=%.4f\n",i,movement.fraction());
         }
     }
+    if(!previousTown){
+        for(int i=0;i<windows::count;i++){
+            auto f=windows::look(i);
+            auto pane=[&](bool on,float t,Frame& dst){
+                windowLife=on;
+                draw(f.camera,width,height,f.light,t,0,false,dst.data());
+            };
+            pane(true,.75f,held);pane(false,.75f,reference);pane(true,.75f,current);
+            if(current!=held||current==reference)throw std::runtime_error("Window toggle");
+            if(i==1){
+                pane(true,1.25f,adjacent);pane(true,.75f,current);
+                if(current!=held||current==adjacent)throw std::runtime_error("Supper clock");
+            }
+            Changes change;change.add(current,reference);
+            printf("PANE view=%d restored=exact change8=%.4f\n",i,change.fraction());
+        }
+    }
     puts("Preview stability PASS");
 }
 } // namespace stability

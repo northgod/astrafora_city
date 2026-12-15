@@ -21,7 +21,7 @@ D float bound(const Node& b,V a,V inv,float limit){
     return s<=e?s:1e10f;
 }
 
-__constant__ Pattern catalog[MaxForms+PlantForms];
+__constant__ Pattern catalog[CatalogCount];
 // Intersect an upright master in its own unit box. The instance, projection
 // and falloff are independent of the order in which pixels are visited.
 __device__ __noinline__ unsigned ornament(const Tri& panel,V a,V d,float limit,const Geo& geo,float &where,bool any){
@@ -304,6 +304,7 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
 #include "upkeep.cuh"
 #include "materials.cuh"
 #include "reflections.cuh"
+#include "window.cuh"
 D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint32_t& seed,bool secondary,int lot,bool cachedAO=false){
     Paint mat=tri.mat;
     V geometric=n;float gloss=0;
@@ -316,6 +317,8 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     }
     float dusk=f.dusk,night=evening(dusk),lantern=lampsOn(dusk);int k=mat.mode;
     const bool sprig=k==Botanical;
+    int address=lot;
+    if(k==Glass)lot=-1;
     if(!f.upkeep||!f.finish||t>=52.f)lot=-1;
     float response=0;
     if(f.materialLight&&f.finish&&!secondary&&t<32.f&&(dressed(k)||k==Gilt||k==Metal))
@@ -353,7 +356,10 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         float warmth=smooth(.22f,.94f,noise(u*.317f,fl(pos.y*.3012f)));
         float shade=.62f+.38f*smooth(.2f,.72f,noise(u*.46f,pos.y*.35f));
         V behind=mix(V(1.53f,.39f,.067f),V(2.22f,1.04f,.374f),warmth)*(.045f+1.17f*lantern)*variation*shade;
-        return glass+mix(color*(.23f-.173f*night),behind,light);
+        V flatPane=glass+mix(color*(.23f-.173f*night),behind,light);
+        if(f.windows&&address>=0&&t<64&&fabsf(n.y)<.05f)
+            return windowPane(g,f,flatPane,mat.albedo,address,pos,n,d,t,secondary);
+        return flatPane;
     }
     bool leaf=k==Leaf||sprig;
     V sun=unit(f.sun+V(rnd(seed)-.5f,rnd(seed)-.5f,rnd(seed)-.5f)*.027f);
@@ -454,6 +460,8 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     }
     if(response>0)
         result+=surfaceReflection(f,k,n,d,color,gloss,vis,direct,geometric)*response;
+    if(f.windows&&lantern>0&&!secondary&&t<24&&geometric.y>.82f&&(k==Street||k==Stone||k==Marble))
+        result+=windowSpill(g,f,color,pos,t);
     if(!secondary&&(k==Stone||k==Wood||k==Marble))result=wetEdge(result,pos,n,t,f);
     return result;
 }
@@ -763,7 +771,8 @@ Pose* tipPose=nullptr;
 int *tipJobs=nullptr,tipCount=0,jointCount=0;
 std::vector<std::vector<int>> tipLevels;
 std::vector<int> tipStart{0};
-Pattern books[MaxForms+PlantForms]{};
+Pattern books[CatalogCount]{};
+int *paneBins=nullptr;
 Plant *plantsGPU=nullptr;
 LeafFace *leafGPU=nullptr;
 unsigned char *rigMask=nullptr;
@@ -796,6 +805,26 @@ extern "C" void bindPlants(const Plant* plants,int n,const LeafFace* records,int
     check(cudaMemcpyToSymbol(gardenFaces,&leafGPU,sizeof(leafGPU)));
 }
 extern "C" void bindUpkeep(const Upkeep* data,int n){
+    // Index only actual ground-floor window fronts. Duplicate slot IDs from
+    // hash collisions must not stack two pools of light from the same address.
+    std::vector<int> bins[ContactBins];
+    for(int j=0;j<n;j++){
+        const auto& h=data[j];if(h.trade<0)continue;
+        V c=h.p+h.f*2.3f;
+        float r=h.width*.56f+3.2f;
+        for(int x=contactCell(c.x-r);x<=contactCell(c.x+r);x++)
+            for(int z=contactCell(c.z-r);z<=contactCell(c.z+r);z++){
+                auto& v=bins[contactBin(x,z)];
+                if(v.empty()||v.back()!=j)v.push_back(j);
+            }
+    }
+    std::vector<int> table(ContactBins+1);
+    for(int j=0;j<ContactBins;j++){
+        table[j]=int(table.size());table.insert(table.end(),bins[j].begin(),bins[j].end());
+    }
+    table[ContactBins]=int(table.size());
+    paneBins=device(int(table.size()),table.data());
+    check(cudaMemcpyToSymbol(spillBins,&paneBins,sizeof(paneBins)));
     housesGPU=device(n,data);
     check(cudaMemcpyToSymbol(houseData,&housesGPU,sizeof(housesGPU)));
     printf("UPKEEP %d records %zu bytes\n",n,n*sizeof(Upkeep));
@@ -869,7 +898,7 @@ extern "C" void bindCloth(const Thread *v,int nv,const Stitch *f,int nf,const un
 }
 extern "C" void bindHearth(V c,V n){gpu.hearth=c;gpu.hearthFacing=n;}
 extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int n,const unsigned *grid,const unsigned *pixels,int amount,int size){
-    if(id>=MaxForms){
+    if(id>=MaxForms&&id<RoomFirst){
         std::vector<int> depth(n);
         for(int j=n-1;j>=0;--j){
             const Node& b=nodes[j];
@@ -889,6 +918,7 @@ void release(){
     tipLevels.clear();tipStart.assign(1,0);
     cudaFree(plantsGPU);cudaFree(leafGPU);plantsGPU=nullptr;leafGPU=nullptr;
     cudaFree(housesGPU);housesGPU=nullptr;
+    cudaFree(paneBins);paneBins=nullptr;
     cudaFree((void*)contacts.source);cudaFree((void*)contacts.start);cudaFree((void*)contacts.ids);contacts={};
     for(auto& b:books)if(b.tri){
         cudaFree((void*)b.tri);cudaFree((void*)b.bvh);cudaFree((void*)b.index);cudaFree((void*)b.samples);b={};
@@ -946,7 +976,7 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     gpu.gardenScale=gardenDetail?gpu.lens*gpu.lens:0.f;
     gpu.crownScale=treeDetail?gpu.lens*gpu.lens:0.f;
     gpu.lampShadows=int(lampShadows);
-    Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live,(int)detailedMaterials,(int)livedIn,(int)showUpkeep,(int)materialLight,(int)gardenDetail};
+    Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live,(int)detailedMaterials,(int)livedIn,(int)showUpkeep,(int)materialLight,(int)gardenDetail,(int)windowLife};
     dim3 tile(16,8),grid((w+15)/16,(h+7)/8);
     for(int i=0;i<h;i+=256)
         renderSamples<<<dim3(grid.x,min(32,(h-i+7)/8)),tile>>>(gpu,film,acc,i,historyStep,history,rigMask);

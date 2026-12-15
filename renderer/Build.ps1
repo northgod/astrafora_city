@@ -38,12 +38,12 @@ $nvcc = (Get-Command nvcc.exe).Source
 $cudaLib = Join-Path (Split-Path (Split-Path $nvcc)) 'lib\x64'
 if (Test-Path -LiteralPath $build) { throw 'Choose a new run number.' }
 New-Item -ItemType Directory -Path $build | Out-Null
-foreach ($name in @('light.cu','plant_light.cuh','water.cuh','atmosphere.cuh','materials.cuh','reflections.cuh','patina.cuh','wear.hpp','upkeep.hpp','upkeep.cuh','core.hpp','tree.cpp')) {
+foreach ($name in @('light.cu','plant_light.cuh','window.cuh','water.cuh','atmosphere.cuh','materials.cuh','reflections.cuh','patina.cuh','wear.hpp','upkeep.hpp','upkeep.cuh','core.hpp','tree.cpp')) {
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Physics/Wind.h') -Destination $build
 if (!$KernelOnly) {
-  foreach ($name in @('main.cpp','export.hpp','avenue.hpp','flex.hpp','breeze.hpp','ink.hpp','playback.hpp','twilight.hpp','study.hpp','aging.hpp','house_study.hpp','preview_check.hpp')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build }
+  foreach ($name in @('main.cpp','export.hpp','avenue.hpp','window_study.hpp','flex.hpp','breeze.hpp','ink.hpp','playback.hpp','twilight.hpp','study.hpp','aging.hpp','house_study.hpp','preview_check.hpp')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build }
   Get-ChildItem -LiteralPath (Join-Path $Project 'source') -Filter '*.hpp' -File | Copy-Item -Destination $build
   & python (Join-Path $Project 'source\survey.py') $Coordinates (Join-Path $build 'survey.hpp')
   if ($LASTEXITCODE) { throw 'Survey failed.' }
@@ -52,7 +52,7 @@ Push-Location -LiteralPath $build
 try {
   $hash = ((Get-FileHash 'Wind.h').Hash + (Get-FileHash 'core.hpp').Hash + (Get-FileHash 'light.cu').Hash + ((& $nvcc --version) -join '') + $vs)
   $hash += (Get-FileHash 'water.cuh').Hash + (Get-FileHash 'atmosphere.cuh').Hash + (Get-FileHash 'materials.cuh').Hash + (Get-FileHash 'patina.cuh').Hash + (Get-FileHash 'wear.hpp').Hash + (Get-FileHash 'upkeep.hpp').Hash + (Get-FileHash 'upkeep.cuh').Hash
-  $hash += (Get-FileHash 'reflections.cuh').Hash + (Get-FileHash 'plant_light.cuh').Hash
+  $hash += (Get-FileHash 'reflections.cuh').Hash + (Get-FileHash 'plant_light.cuh').Hash + (Get-FileHash 'window.cuh').Hash
   $cache = Get-ChildItem -LiteralPath $work -Directory -Filter 'build_r*' | Where-Object {
      (Test-Path -LiteralPath (Join-Path $_.FullName 'kernel.hash')) -and
      ((Get-Content -LiteralPath (Join-Path $_.FullName 'kernel.hash') -Raw).Trim() -eq $hash)

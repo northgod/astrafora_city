@@ -329,7 +329,7 @@ void Mesh::build(bool decorate){
             if(r.id<0||r.id>=(HouseStop-HouseStart)/Card)throw std::runtime_error("House ID overflow");
             for(size_t k=r.first;k<r.end;++k){
                 int& m=tris[owner[k]].mat.mode;
-                if(!structural(m))continue;
+                if(!structural(m)&&m!=Glass)continue;
                 int label=withHouse(r.id,m),code=label;
                 if(readHouse(code)!=r.id||code!=m)throw std::runtime_error("House ID round trip");
                 m=label;++decorated;
