@@ -56,6 +56,7 @@ struct Paint{
     HD Paint operator*(float t)const{return Paint(albedo*t,mode);}
 };
 struct Tri {V a,e,f;Paint mat;};
+#include "upkeep.hpp"
 struct Node {V low;int start;V high;int count;};
 struct Lamp {V p;float power;};
 // A master is stored once, in a centred unit box. For a placement, a is
@@ -142,7 +143,7 @@ inline V motionMargin(const Thread& a){
 }
 #endif
 struct Camera {V eye,look;float fov;};
-struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live,finish,weathered;};
+struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live,finish,weathered,upkeep;};
 struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;const unsigned *atlas; V eye; float lens; int quality; V hearth,hearthFacing;
     const unsigned short* ink; const Thread *threads; const Stitch *seams; const V *normals;};
 struct Pattern {
@@ -184,6 +185,13 @@ inline V turn(V a,V axis,float angle){
 
 struct Mesh {
     std::vector<Tri> tris;
+    struct Span {size_t first,end;int id;};
+    std::vector<Span> frontage;
+    void assignLot(size_t start,int id){
+        if(start>=tris.size()||(!frontage.empty()&&frontage.back().end>start))
+            throw std::runtime_error("House spans must be non-empty and disjoint");
+        frontage.push_back({start,tris.size(),id});
+    }
     std::vector<Rig> rigs;
     std::vector<MovingPart> parts;
     int animateFrom(size_t begin,Rig rig){
@@ -267,7 +275,7 @@ struct Mesh {
             for(int i=0;i<n;i++)quad(at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1),m);
         }
     }
-    void build();
+    void build(bool decorate=false);
     bool clear(V a,V b,float &distance)const;
 };
 struct Form:Mesh {

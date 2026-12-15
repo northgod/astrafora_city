@@ -153,7 +153,7 @@ void Mesh::auditPoses()const{
     if(drift>.0001f||extension>.0001f||loop>.0001f)throw std::runtime_error("Mooring or loop tolerance");
 }
 
-void Mesh::build(){
+void Mesh::build(bool decorate){
     if(tris.empty())throw std::runtime_error("empty mesh");
     Builder b(tree);tree.resize(2*tris.size());b.items.reserve(tris.size());
     std::vector<int> owner;
@@ -206,6 +206,27 @@ void Mesh::build(){
         for(auto &part:parts)part.index=owner[part.index];
     }
     for(int j=0;j<i;++j)if(tris[j].mat.mode<0)seams[-1-tris[j].mat.mode].tri=j;
+    // Material stamps are only used by the renderer. Reuse the inverse
+    // permutation after all cloth and mechanical references are resolved.
+    if(decorate){
+        if(seams.size()>=size_t(-HouseStop))throw std::runtime_error("Cloth ID overflow");
+        if(owner.empty()){
+            owner.resize(tris.size());
+            for(int j=0;j<i;++j)owner[b.items[j].index]=j;
+        }
+        size_t decorated=0;
+        for(auto r:frontage){
+            if(r.id<0||r.id>=(HouseStop-HouseStart)/Card)throw std::runtime_error("House ID overflow");
+            for(size_t k=r.first;k<r.end;++k){
+                int& m=tris[owner[k]].mat.mode;
+                if(!structural(m))continue;
+                int label=withHouse(r.id,m),code=label;
+                if(readHouse(code)!=r.id||code!=m)throw std::runtime_error("House ID round trip");
+                m=label;++decorated;
+            }
+        }
+        printf("TAGGED %zu faces, %zu addresses\n",decorated,frontage.size());
+    }
     printf("%d primitives (%zu leaf patches), %zu nodes, depth %d, %zu lamps\n",i,patches,tree.size(),b.depth.load(),lamps.size());
 }
 // Use the same geometry as the GPU for the longer street inspections.

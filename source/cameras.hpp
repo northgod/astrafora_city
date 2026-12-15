@@ -108,7 +108,10 @@ Shot shots[]={
     {L"アーチの根元",{}},{L"壁と梁",{}},{L"橋を渡る灯",{}},
     {L"水やりのあと",{}},{L"朝のパン屋",{}},{L"花壇の木陰",{}},
     {L"白猫の看板",{}},{L"蜂蜜色の縁",{}},{L"工房の鉄と火",{}},
-    {L"敷居をまたぐ",{}},{L"花屋の店先",{}},{L"灯がともる頃",{}}
+    {L"敷居をまたぐ",{}},{L"花屋の店先",{}},{L"灯がともる頃",{}},
+    {L"食堂の敷居",{}},{L"白猫の店の取っ手",{}},{L"工房の扉",{}},
+    {L"塗り直した窓",{}},{L"剥がれた漆喰",{}},{L"パン屋の二階",{}},
+    {L"葺き直した瓦",{}},{L"水路沿いの二軒",{}},{L"食堂の夕支度",{}}
 };
 constexpr int shotCount=sizeof(shots)/sizeof(Shot);
 constexpr int shotPageSize=9;
@@ -123,8 +126,10 @@ void shopShots(){
 }
 float sceneDusk(int i){
     const float sky[]={.0f,.884f,0.f,0.f,0.f,.0f,.0f,.962f,.898f};
+    if(i>=135){constexpr float cue[]={.735f,.42f,.34f,.631f,.631f,.34f,.306f,.662f,.875f};
+        static_assert(sizeof(cue)/sizeof(*cue)==shotCount-135);return cue[i-135];}
     if(i>=126){constexpr float cue[]={.28f,.29f,.31f,.26f,.33f,.68f,.26f,.34f,.913f};
-        static_assert(sizeof(cue)/sizeof(*cue)==shotCount-126);return cue[i-126];}
+        static_assert(sizeof(cue)/sizeof(*cue)==9);return cue[i-126];}
     if(i>=117){constexpr float cue[]={.29f,.16f,.94f,.035f,.34f,.81f,.27f,.34f,.96f};
         static_assert(sizeof(cue)/sizeof(*cue)==9);return cue[i-117];}
     if(i>=108){constexpr float cue[]={.0f,.01f,.29f,.32f,.81f,.96f,.97f,.94f,.96f};
@@ -203,6 +208,34 @@ void details(){
     stage(51,Bakery,{-4.43f,1.37f,3.09f},{-3.11f,.314f,.81f},37);
     stage(52,Flowers,{-3.391f,1.08f,4.72f},{1.51f,1.18f,2.29f},42);
     stage(53,Bakery,{-7.96f,1.563f,4.286f},{-1.09f,1.987f,2.61f},47);
+    stage(54,Kitchen,{-4.694f,1.053f,2.98f},{-3.123f,.551f,.578f},34);
+    stage(55,MilkCafe,{-3.793f,1.432f,2.165f},{-2.945f,1.074f,.295f},26);
+    stage(56,Smith,{-5.16f,1.207f,3.82f},{-2.404f,1.166f,.38f},39);
+    auto quay=[](int id,int wharf,V e,V t,float fov){
+        auto& h=properties[wharfLots[wharf]];
+        Front b{h.p,h.f,h.width};
+        shots[id-1].camera={b.pt(e.x,e.y,e.z),b.pt(t.x,t.y,t.z),fov};
+    };
+    quay(139,1,{-4.55f,5.569f,3.69f},{-2.59f,4.999f,.29f},36);
+    quay(140,2,{-3.23f,5.747f,4.18f},{-.674f,4.984f,.29f},41);
+    stage(59,Bakery,{3.47f,5.51f,4.283f},{.02f,4.93f,.349f},42);
+    auto& roof=properties[shopLots[Bakery]];
+    stage(60,Bakery,{8.67f,roof.height+11.3f,2.89f},{1.11f,roof.height+4.89f,-3.29f},45);
+    quay(143,2,{-7.95f,5.64f,12.28f},{-3.73f,4.54f,0},47);
+    stage(62,Kitchen,{-6.12f,1.566f,4.069f},{-1.45f,1.481f,1.26f},45);
+}
+constexpr int houseClips=5;
+Camera keeperClip(int shot,float t,float& dusk){
+    constexpr int takes[]={136,137,140,143,144};
+    static_assert(sizeof(takes)/sizeof(*takes)==houseClips);
+    int index=takes[shot]-1;
+    Camera c=shots[index].camera;
+    V f=unit(c.look-c.eye),slide=unit(cross(up(),f));
+    constexpr float travel[]={.49f,-.309f,.9f,2.51f,1.15f};
+    V delta=(shot==4?f:slide)*travel[shot]*(t-.5f);
+    c.eye+=delta;c.look+=delta*(shot==1?.085f:.52f);
+    dusk=sceneDusk(index);
+    return c;
 }
 Camera downspout(){
     auto& b=heroFront[Bakery];float u=b.width*-.5f+.176f;
@@ -429,6 +462,12 @@ bool validate(const Block& mesh){
         float light;auto c=tideClip(j,k/72.f,light);
         if(!mesh.clear(c.eye,c.eye+unit(c.look-c.eye)*.72f,d)){
             printf("Tide %d at %d blocked %.3f\n",j,k,d);ok=false;break;
+        }
+    }
+    if(!previousTown)for(int j=0;j<houseClips;j++)for(int k=0;k<=72;k++){
+        float cue;auto c=keeperClip(j,k/72.f,cue);
+        if(!mesh.clear(c.eye,c.eye+unit(c.look-c.eye)*.75f,d)){
+            printf("House %d at %d blocked %.3f\n",j,k,d);ok=false;break;
         }
     }
     if(!previousTown)for(int j=0;j<lifeClips;j++)for(int k=0;k<=72;k++){

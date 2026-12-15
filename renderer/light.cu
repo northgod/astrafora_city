@@ -263,13 +263,19 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
     mat.albedo=mat.albedo*V(value&255,(value>>8)&255,(value>>16)&255)/255.f;
     mat.mode=Botanical;
 }
+#include "upkeep.cuh"
 #include "materials.cuh"
-D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint32_t& seed,bool secondary){
+D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint32_t& seed,bool secondary,int lot){
     Paint mat=tri.mat;
     V geometric=n;float gloss=0;
     float dusk=f.dusk,night=evening(dusk),lantern=lampsOn(dusk);int k=mat.mode;
     const bool sprig=k==Botanical;
-    V color=(sprig||k==Textile)?mat.albedo*mat.albedo:streetFinish(tri,mat,pos,n,d,f,t,gloss);
+    if(!f.upkeep||!f.finish||t>=52.f)lot=-1;
+    V color=(sprig||k==Textile)?mat.albedo*mat.albedo:streetFinish(tri,mat,pos,n,d,f,t,gloss,lot);
+    if(lot>=0&&k!=Shingle){
+        float fp=t*len(f.vertical)/(f.h*sqrtf(fmaxf(.086f,fabsf(dot(geometric,d)))));
+        color=housePaint(lot,k,color,pos,geometric,fp,t,n,gloss);
+    }
     if(k==Town&&fabsf(n.y)<.16f){
         // Timber frames and glazed bays on the simple houses outside the hero streets.
         float x=dot(pos,V(n.z,0,-n.x)), y=pos.y;
@@ -409,6 +415,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
     if(hit<0)result=sky(d,f);
     else{
         Tri tri=g.tris[hit];V pos=origin+d*t,n=unit(cross(tri.e,tri.f));if(dot(n,d)>0)n=-n;
+        int lot=readHouse(tri.mat.mode);
         if(tri.mat.mode>=Panel)carved(tri,d,foliage,n,g,pos,f.weathered);
         else if(tri.mat.mode<0)fabric(g,tri,pos,d,n);
         else if(foliage)botanical(tri,foliage,n,tri.mat);
@@ -430,10 +437,11 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
             V image=sky(rd,f);
             if(ref>=0){
                 Tri m=g.tris[ref];V rn=unit(cross(m.e,m.f));if(dot(rd,rn)>0)rn=-rn;
+                int mirrorLot=readHouse(m.mat.mode);
                 if(m.mat.mode>=Panel)carved(m,rd,foliage,rn,g,o+rd*length,f.weathered);
                 else if(m.mat.mode<0)fabric(g,m,o+rd*length,rd,rn);
                 else if(foliage)botanical(m,foliage,rn,m.mat);
-                image=fog(surface(g,f,rd,o+rd*length,rn,m,length,seed,true),length,rd,f,o);
+                image=fog(surface(g,f,rd,o+rd*length,rn,m,length,seed,true,mirrorLot),length,rd,f,o);
             }
             float c=sat(dot(-d,n));
             float fresnel=modern?fresnelWater(c):.34f+.65f*powf(1-c,2.15f);
@@ -454,7 +462,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
                 float stroke=expf(-7580*ax*ax-147*ay*ay)*gate*(1-smooth(78.f,97.f,sqrtf(d2)));
                 result+=V(1.77f,.627f,.116f)*(shine*stroke*g.lights[j].power/(1+.0015f*d2));
             }
-        }else result=surface(g,f,d,pos,n,tri,t,seed,false);
+        }else result=surface(g,f,d,pos,n,tri,t,seed,false,lot);
         result=fog(result,t,d,f,origin);
     }
     if(lampsOn(f.dusk)>0)for(int j=0;j<g.lightCount;j++){
@@ -605,7 +613,12 @@ template<class T> T* device(int n,const T* src=nullptr){
 }
 void freeFilm(){cudaFree(acc);cudaFree(tmp);cudaFree(glow);cudaFree(out);cudaFree(history);capacity=0;history=acc=tmp=glow=nullptr;out=nullptr;}
 }
-namespace { ContactMap contacts{}; }
+namespace { ContactMap contacts{}; Upkeep* housesGPU=nullptr; }
+extern "C" void bindUpkeep(const Upkeep* data,int n){
+    housesGPU=device(n,data);
+    check(cudaMemcpyToSymbol(houseData,&housesGPU,sizeof(housesGPU)));
+    printf("UPKEEP %d records %zu bytes\n",n,n*sizeof(Upkeep));
+}
 extern "C" void bindContacts(const Contact* src,int count){
     // Build once, in placement order. A hash collision can cost a few bounds
     // tests, but may never deposit the same mark twice in a pixel.
@@ -646,7 +659,7 @@ extern "C" void upload(const Tri* triangles,int tris,const Node* nodes,int count
         if(b.count){
             // Tighten only leaves touched by cloth or moving hardware. The
             // upper levels retain their conservative full-motion envelope.
-            for(int k=b.start;k<b.start+b.count;k++)if(active[k]||triangles[k].mat.mode<0){level=1;break;}
+            for(int k=b.start;k<b.start+b.count;k++)if(active[k]||baseMode(triangles[k].mat.mode)<0){level=1;break;}
         }else{
             int child=max(int(depth[b.start]),int(depth[b.start+1]));
             if(child)level=child+1;
@@ -678,6 +691,7 @@ extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int 
     check(cudaMemcpyToSymbol(catalog,&books[id],sizeof(Pattern),sizeof(Pattern)*id));
 }
 void release(){
+    cudaFree(housesGPU);housesGPU=nullptr;
     cudaFree((void*)contacts.source);cudaFree((void*)contacts.start);cudaFree((void*)contacts.ids);contacts={};
     for(auto& b:books)if(b.tri){
         cudaFree((void*)b.tri);cudaFree((void*)b.bvh);cudaFree((void*)b.index);cudaFree((void*)b.samples);b={};
@@ -689,7 +703,7 @@ void release(){
     cudaFree(drapeTrack);drapeTrack=nullptr;cudaFree(drapeXYZ);cudaFree(drapeN);drapeXYZ=drapeN=nullptr;
     numThreads=numStitches=0;gpu={};freeFilm();gpuAllocations=0;lastOptics=-1;
 }
-extern bool detailedMaterials,livedIn;
+extern bool detailedMaterials,livedIn,showUpkeep;
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality){
     if(lastOptics!=plan.mode||plan.pose!=poses){
         plan.pose=poses;check(cudaMemcpyToSymbol(river,&plan,sizeof(plan)));lastOptics=plan.mode;
@@ -718,7 +732,7 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     float s=2*tanf(camera.fov*pi/360);
     V sun=unit(mix(V(.96f,.18f,-.46f),V(-1,.055f,-.26f),dusk)+up(.435f*sinf(3.14159265f*dusk)));
     gpu.eye=camera.eye;gpu.lens=900.f/s;gpu.quality=quality;
-    Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live,(int)detailedMaterials,(int)livedIn};
+    Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live,(int)detailedMaterials,(int)livedIn,(int)showUpkeep};
     dim3 tile(16,8),grid((w+15)/16,(h+7)/8);
     for(int i=0;i<h;i+=256)
         renderSamples<<<dim3(grid.x,min(32,(h-i+7)/8)),tile>>>(gpu,film,acc,i,historyStep);

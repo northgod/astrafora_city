@@ -104,6 +104,8 @@ void waterfront(){
                 if((j+k)%3==0)vines(pt(dx-.48f,y+.13f,.779f),1.7f,3);
             }
         }
+        // Shutters and flower boxes belong to this house as well.
+        frontage.back().end=tris.size();
         // Light attached to a triangular bracket, far enough from the wall
         // for its reflection to remain visible above the pier's shadow.
         if(j!=2&&j!=6){

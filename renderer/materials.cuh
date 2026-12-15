@@ -17,7 +17,7 @@ D bool dressed(int k){
 }
 struct Finish { V paint, normal; float shine; float seam=0; };
 
-__device__ __noinline__ Finish dressedBlock(int k,V dye,V p,V n,float fp,float dusk){
+__device__ __noinline__ Finish dressedBlock(int k,V dye,V p,V n,float fp,float dusk,int lot,float distance){
     bool road=k==Street,brick=k==Brick,tile=k==Shingle;
     bool path=fabsf(n.y)>.8f&&!tile;
     V tangent=path?side():unit(V(n.z,0,-n.x)),bit=path?along():unit(cross(n,tangent));
@@ -80,6 +80,7 @@ __device__ __noinline__ Finish dressedBlock(int k,V dye,V p,V n,float fp,float d
     V seam=mix(dye*(road?.211f:brick?.67f:tile?.14f:.394f),V(.071f,.098f,.039f),moss);
     mineral=mineral*(1-.288f*wet);
     if(damp>0)mineral=mix(mineral,V(.048f,.104f,.082f)*(.643f+.5f*value+.13f*large),damp*(.57f+.32f*moss));
+    if(tile&&lot>=0)mineral=mendRoof(mineral,lot,p-tangent*(hu*w)-bit*(hv*h),n,row,col,fp,distance);
     V colOut=mix(seam,mineral*(1+roll*relief*.16f),face);
     colOut=mix(mineral*.888f,colOut,full);
     return {colOut,cut,(wet+(road?.10f:.02f))*(.22f+face*.78f),(1-face)*full};
@@ -125,7 +126,7 @@ __device__ __noinline__ Finish rubbed(int k,V dye,V p,V n,V axis,float fp){
     return {pigment,unit(n+(tx*(.103f*flour+.082f*pores)+ty*(.10f*grain+.053f*pores))*sparse),k==Marble?.14f:.008f};
 }
 
-D V streetFinish(const Tri& tri,Paint mat,V p,V& n,V d,const Film& f,float distance,float& gloss){
+D V streetFinish(const Tri& tri,Paint mat,V p,V& n,V d,const Film& f,float distance,float& gloss,int lot){
     int k=mat.mode;
     float blend=1-smooth(24.f,72.f,distance);
     if(k==Gilt&&f.weathered&&f.finish&&distance<24){
@@ -138,7 +139,7 @@ D V streetFinish(const Tri& tri,Paint mat,V p,V& n,V d,const Film& f,float dista
     Finish detail;
     if(k==Wall||k==Marble||k==Wood){
         detail=rubbed(k,dye,p,n,k==Wood?longSide(tri.e,tri.f):side(),footprint);
-    }else detail=dressedBlock(k,dye,p,n,footprint,f.dusk);
+    }else detail=dressedBlock(k,dye,p,n,footprint,f.dusk,lot,distance);
     if(f.weathered&&distance<24&&footprint<.072f&&(k==Street||k==Stone||k==Brick||k==Marble||k==Wood))
         detail.paint=contactFinish(k,detail.paint,p,n,detail.seam,footprint,detail.shine,detail.normal,distance);
     gloss=detail.shine*blend;

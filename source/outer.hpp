@@ -47,6 +47,7 @@ int lots=0, alongRoad=0;
     }
     void farHome(V base,V f,float w,float d,float h,bool noble){
         // Only 16 triangles per massing. A real gable casts shadows on the neighbouring block.
+        size_t shell=tris.size();
         ++lots;
         V x=rightOf(f)*(w*.5f),z=f*(d*.5f),a=base+up(h);
         const unsigned roofs[]={0xa35137,0x823626,0xb55c3a,0x7e3b30,0x553b3d,0x425071,0xa9563e};
@@ -61,6 +62,7 @@ int lots=0, alongRoad=0;
             V b=a+x*g;quad(b-z,b+z,b+z-y,b-z-y,wall);
             quad(b-z,b+z,top+z,top-z,roof);
         }
+        assignLot(shell,keepAddress(base,f,w,h,d,-2,-1,-1,noble));
     }
     void riverWall(V a,V b,float level){
         quad(a,b,flat(b)+up(level-.54f),flat(a)+up(level-.54f),stone);

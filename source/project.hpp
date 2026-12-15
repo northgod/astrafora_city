@@ -18,6 +18,7 @@ float bank(float x,float sign){
 #include "flora.hpp"
 #include "carving.hpp"
 #include "signs.hpp"
+#include "owners.hpp"
 inline V heroFlag;
 inline V moored[2],quayLamp[2],bowLine[2],cafePane,cafeFace,treeTop,treeBase;
 inline float treeDistance=1e8f;
@@ -274,6 +275,7 @@ struct Block:Mesh {
             heroFront[tenant]={p,f,w};
             printf("SHOP %d %s %.2f %.2f %.2f\n",tenant,livery[tenant].name,p.x,p.y,p.z);
         }
+        size_t facadeBegin=tris.size();
         bool merchant=!previousTown&&(shop!=0||tenant>=0);
         V x=rightOf(f);float story=3.32f,h=floors*story+.27f,depth=w*R(.91f,1.28f);
         // Pigment belongs to a whole address. Keep the layout RNG sequence.
@@ -421,6 +423,8 @@ struct Block:Mesh {
             shopfront({p,f,w},h,pitch,depth,tenant,detail);
             seed=keepLayout;
         }
+        int trade=merchant?addresses.back().id:-1;
+        assignLot(facadeBegin,keepAddress(p,f,w,h,depth,trade,tenant,wharf));
     }
     #include "canal_houses.hpp"
     void spire(V base,float h,float r){

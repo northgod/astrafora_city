@@ -1,11 +1,11 @@
 {
-  "version": "v011",
-  "title": "水やりのあと",
-  "renderer": "Scarlet Renderer v011",
+  "version": "v012",
+  "title": "店先の歳月",
+  "renderer": "Scarlet Renderer v012",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "14963104f0a28a7876537f4a9e85b4688bab89919c31663834355114550eae15",
+    "Astrafora.exe": "977c9fa7f2ed13f218b9fca5cdd10b2783a783d6a182225a2c4f29f48dfca17c",
     "Astrafora.glb": "7c0670886e9a9b1fa69ce3fb0b98b12685199932bc265435b352975ad9984df2"
   }
 }

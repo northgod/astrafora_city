@@ -117,7 +117,8 @@ D V shallowLight(const Geo& g,const Film& f,V p,V d,V n,float dist,float bank,fl
         int hit=trace(g,p-up(.006f),ray,limit,false);
         if(hit>=0){
             const Tri& a=g.tris[hit];
-            if(a.mat.mode!=Stream&&a.mat.mode>=0&&a.mat.mode<Card){
+            int mode=baseMode(a.mat.mode);
+            if(mode!=Stream&&mode>=0&&mode<Card){
                 object=true;path=limit;
                 V al=a.mat.albedo;
                 bottom=al*al*.52f;

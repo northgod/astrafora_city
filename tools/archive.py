@@ -1,0 +1,93 @@
+"""Pack the original viewer and static mesh with their matching local Git tag."""
+import argparse
+from hashlib import sha256
+from io import BytesIO
+import json
+from pathlib import Path
+import re
+import subprocess
+from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+DEST = ROOT / "archive"
+LIMIT = 3
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT)
+
+
+def digest(data):
+    return sha256(data).hexdigest()
+
+
+def pack(tag, viewer, mesh):
+    if not re.fullmatch(r"v\d{3,}", tag, re.ASCII):
+        raise ValueError("Expected a release tag such as v012")
+    tags = sorted((t for t in git("tag", "--merged", "HEAD").decode().splitlines()
+                   if re.fullmatch(r"v\d{3,}", t, re.ASCII)), key=lambda t: int(t[1:]))
+    if tag not in tags[-LIMIT:]:
+        raise ValueError(f"Select one of {tags[-LIMIT:]}")
+    if DEST.resolve() != DEST:
+        raise ValueError("Use a local archive/ directory")
+    DEST.mkdir(exist_ok=True)
+    out = DEST / f"Astrafora_{tag}.zip"
+    existing = [p for p in DEST.iterdir() if p.suffix.lower() == ".zip"]
+    if out.resolve() != out or out.is_symlink():
+        raise ValueError("Cannot write to a linked ZIP")
+    if not out.exists() and len(existing) >= LIMIT:
+        raise ValueError("Three ZIPs already exist. Review the oldest archive before adding a release.")
+
+    commit = git("rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}").strip()
+    with ZipFile(BytesIO(git("archive", "--format=zip", commit.decode()))) as source:
+        files = {n: source.read(n) for n in source.namelist() if not n.endswith("/")}
+        stamp = source.getinfo("release.json").date_time
+    if any(n.startswith(("tmp/", "archive/", "/")) or ".." in n.split("/") for n in files):
+        raise ValueError("Unexpected path in release")
+    release = json.loads(files["release.json"])
+    if release["version"] != tag:
+        raise ValueError("Tag and release.json disagree")
+    for name, path in [("Astrafora.exe", viewer), ("Astrafora.glb", mesh)]:
+        data = path.read_bytes()
+        if name in files or digest(data) != release["sha256"][name]:
+            raise ValueError(f"{path} does not match the original {tag} release")
+        files[name] = data
+    license_path = "renderer/Physics/Jolt-LICENSE.txt"
+    if license_path in files:
+        files["Jolt-LICENSE.txt"] = files[license_path]
+    files["REVISION.txt"] = commit + b"\n"
+    files["SHA256SUMS.txt"] = "".join(
+        f"{digest(files[n])}  {n}\n" for n in sorted(files)
+    ).encode()
+
+    buffer = BytesIO()
+    with ZipFile(buffer, "w") as archive:
+        archive.comment = commit
+        for name in sorted(files):
+            info = ZipInfo(name, stamp)
+            info.create_system = 0
+            info.external_attr = 0x20
+            archive.writestr(info, files[name], compress_type=ZIP_DEFLATED, compresslevel=4)
+    with ZipFile(buffer) as check:
+        for name, expected in files.items():
+            if check.read(name) != expected:
+                raise IOError(name)
+    ready = buffer.getvalue()
+    if out.exists():
+        if out.read_bytes() != ready:
+            raise FileExistsError(f"Existing archive differs: {out}")
+    else:
+        with out.open("xb") as stream:
+            stream.write(ready)
+        if digest(out.read_bytes()) != digest(ready):
+            raise IOError(out)
+    print(f"{tag}  {len(files)} files  {len(ready):,} bytes  {digest(ready)}  {out.name}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("tag")
+    parser.add_argument("viewer", type=Path)
+    parser.add_argument("mesh", type=Path)
+    args = parser.parse_args()
+    pack(args.tag, args.viewer, args.mesh)
