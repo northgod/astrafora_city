@@ -93,7 +93,11 @@ Shot shots[]={
     {L"坂から見た棟飾り",{}},
     {L"通りの連なり",{}},
     {L"軒灯と食堂",{}},
-    {L"橋へ向かう夕べ",{}}
+    {L"橋へ向かう夕べ",{}},
+    {L"運河の風",{}},{L"商店街の三角旗",{}},{L"蜂蜜パンの縞庇",{}},
+    {L"風に揺れる花屋の裾",{}},{L"ミルの店の染め布",{}},{L"橋から見た星章",{}},
+    {L"喫茶店の看板",{}},{L"鍛冶場の金具",{}},{L"宵の風",{}}
+
 };
 constexpr int shotCount=sizeof(shots)/sizeof(Shot);
 constexpr int shotPageSize=9;
@@ -108,6 +112,7 @@ void shopShots(){
 }
 float sceneDusk(int i){
     const float sky[]={.0f,.884f,0.f,0.f,0.f,.0f,.0f,.962f,.898f};
+    if(i>=90)return i==98?.92f:i==97?.72f:0;
     return i>=81?sky[i-81]:i>=63?tradeDusk((i-63)%9):i==62?1.f:0;
 }
 void details(){
@@ -124,6 +129,30 @@ void details(){
     stage(6,Bakery,{-10.667f,2.688f,6.68f},{6.81f,3.041f,6.33f},49);
     stage(7,Kitchen,{-6.62f,2.272f,4.031f},{-2.91f,2.734f,1.431f},41);
     stage(8,MilkCafe,{-5.67f,1.689f,4.914f},{8.674f,2.475f,5.57f},49);
+    V d=unit(flat(S::bridgeS-S::bakery)),x=rightOf(d);
+    V line=mix(S::bakery,S::bridgeS,.128f)+up(4.49f);
+    V b=heroFlag;
+    shots[90].camera={b+V(1.93f,-.25f,-3.24f),b+side(.24f),35};
+    shots[91].camera={line-d*2.24f-x*1.8f-up(.39f),line+x*.34f,35};
+    stage(11,Bakery,{-3.5f,2.11f,4.65f},{.41f,2.54f,1.74f},30);
+    stage(12,Flowers,{-1.68f,2.12f,3.86f},{.26f,2.47f,1.96f},32);
+    stage(13,MilkCafe,{-1.31f,1.83f,5.48f},{2.3f,2.5f,1.89f},33);
+    shots[95].camera={b+V(2.76f,.24f,2.67f),b+side(.12f),35};
+    shots[96].camera=shots[73].camera;
+    shots[97].camera=shots[74].camera;
+    shots[98].camera={line-d*4.6f+x*.81f-up(1.03f),line+d*6-up(1.32f),43};
+}
+constexpr int windClips=5;
+Camera breezeClip(int j,float t,float& dusk){
+    int view[]={90,91,92,96,98};
+    int i=view[j];
+    Camera c=shots[i].camera;
+    V f=unit(flat(c.look-c.eye)),x=unit(cross(up(),f));
+    float along[]={.49f,.55f,.33f,.26f,2.64f},slide[]={.93f,1.26f,1.9f,.91f,.54f};
+    float u=t-.5f;
+    c.eye+=x*(slide[j]*u)+f*(along[j]*u);
+    if(j==1||j==2)c.look+=x*(slide[j]*u*.79f);
+    dusk=sceneDusk(i);return c;
 }
 constexpr int streetClips=9;
 Camera parade(int j,float t,float& dusk){
@@ -260,6 +289,12 @@ bool validate(const Block& mesh){
         auto c=parade(j,k/72.f,dusk);
         if(!mesh.clear(c.eye,c.eye+unit(c.look-c.eye)*.68f,d)){
             printf("Parade %d at %d blocked %.3f\n",j,k,d);ok=false;break;
+        }
+    }
+    for(int j=0;j<windClips;j++)for(int k=0;k<=72;k++){
+        float light;auto c=breezeClip(j,k/72.f,light);
+        if(!mesh.clear(c.eye,c.eye+unit(c.look-c.eye)*.72f,d)){
+            printf("Breeze %d at %d blocked %.3f\n",j,k,d);ok=false;break;
         }
     }
     if(!previousTown){

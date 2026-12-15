@@ -8,7 +8,7 @@ from PIL import Image
 import numpy as np
 
 
-def test(path, atlas):
+def test(path, atlas, paint):
     data = Path(path).read_bytes()
     magic, version, length, n, tag = unpack_from("<4s4I", data)
     assert (magic, version, length, tag) == (b"glTF", 2, len(data), 0x4e4f534a)
@@ -32,7 +32,7 @@ def test(path, atlas):
 
     vertices = faces = 0
     meshes = manifest["meshes"]
-    assert len(meshes) == 21 and len(meshes[0]["primitives"]) == 2
+    assert len(meshes) == 21 and len(meshes[0]["primitives"]) == 3
     assert len(set(m["name"] for m in meshes[1:])) == 20
     assert all(len(m["primitives"]) == 1 for m in meshes[1:])
     nodes = manifest["nodes"]
@@ -65,7 +65,17 @@ def test(path, atlas):
     print("Copies", copies[1:].tolist(), "stored ornament tris", sum(tri_counts[1:]),
           "expanded ornament tris", np.dot(tri_counts[1:], copies[1:]))
     prims = [p for m in meshes for p in m["primitives"]]
-    for p in prims:
+    assert meshes[0]['primitives'][2]['material']==2
+    assert all(m['primitives'][0]['material']==2 for m in meshes[8:17])
+    art = Path(paint).read_bytes()
+    img = manifest['images'][1]
+    buf = manifest['bufferViews'][img['bufferView']]
+    start=buf['byteOffset']
+    assert bytes(raw[start:start+buf['byteLength']])==art
+    tiles = np.asarray(Image.open(BytesIO(art)).convert('RGB')).reshape(4,384,4,384,3).transpose(0,2,1,3,4).reshape(16,-1,3)
+    assert (np.ptp(tiles[:15].astype(float),axis=1).max(axis=1)>10).all()
+    assert np.all(tiles[15]==255)
+    for j,p in enumerate(prims):
         attr = p["attributes"]
         xyz = read(attr["POSITION"])
         box = manifest["accessors"][attr["POSITION"]]
@@ -74,7 +84,30 @@ def test(path, atlas):
         assert len(xyz) == len(read(attr["COLOR_0"]))
         indices = read(p["indices"])
         assert len(indices)%3 == 0 and indices.max() < len(xyz)
-        if "TEXCOORD_0" in attr:
+        if p['material']==2:
+            mat=manifest['materials'][2]
+            assert mat['doubleSided'] and mat['pbrMetallicRoughness']['baseColorTexture']['index']==1
+            uv=read(attr['TEXCOORD_0'])
+            assert len(xyz)==len(uv) and uv.min()>0 and uv.max()<1
+            cells=np.floor(uv*4).astype(int)
+            tile=cells[:,1]*4+cells[:,0]
+            if j==2:
+                assert {9,10,11,12,13,14}.issubset(set(tile))
+                assert np.ptp(tile[indices.flatten()].reshape(-1,3),axis=1).max()==0
+                print('Cloth vertices',len(xyz),'faces',len(indices)//3)
+            else:
+                sign=j-10
+                assert set(tile)=={15,sign}
+                mask=tile==sign
+                assert mask.sum()>=16
+                front=xyz[mask]
+                assert (front[:,2]>0).any() and (front[:,2]<0).any()
+                # The GLB changes handedness, so the normal of the +Z original points to -Z.
+                expect=front[:,:2]*np.stack([-np.sign(front[:,2]),-np.ones(len(front))],axis=1)+.5
+                actual=((uv[mask]*4%1)*384-.5)/383
+                assert np.max(np.abs(expect-actual))<.00002
+                assert np.allclose(np.abs(front[:,2]),.221)
+        elif "TEXCOORD_0" in attr:
             mat = manifest["materials"][p["material"]]
             assert mat["doubleSided"] and mat["alphaMode"] == "MASK"
             tex = mat["pbrMetallicRoughness"]["baseColorTexture"]["index"]
@@ -104,6 +137,6 @@ def test(path, atlas):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        raise SystemExit("Provide city.glb and atlas.png")
-    test(sys.argv[1], sys.argv[2])
+    if len(sys.argv) != 4:
+        raise SystemExit("Provide city.glb, greenery.png and ink.png")
+    test(*sys.argv[1:])

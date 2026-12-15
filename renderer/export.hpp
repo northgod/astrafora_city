@@ -24,12 +24,11 @@ static std::vector<unsigned> atlasBGRA(const Mesh& m){
     }
     return p;
 }
-static std::vector<unsigned char> atlasPNG(const Mesh& m){
-    auto p=atlasBGRA(m);
+static std::vector<unsigned char> pngBytesFor(int side,const unsigned* data){
     ComPtr<IWICImagingFactory> factory;
     expect(CoCreateInstance(CLSID_WICImagingFactory,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&factory)));
     ComPtr<IStream> stream;expect(CreateStreamOnHGlobal(nullptr,TRUE,&stream));
-    encodePNG(factory.Get(),stream.Get(),AtlasWidth,AtlasWidth,p.data());
+    encodePNG(factory.Get(),stream.Get(),side,side,data);
     STATSTG info{};expect(stream->Stat(&info,STATFLAG_NONAME));
     std::vector<unsigned char> bytes(size_t(info.cbSize.QuadPart));
     if(bytes.empty()||info.cbSize.HighPart)throw std::runtime_error("Invalid atlas size");
@@ -38,13 +37,21 @@ static std::vector<unsigned char> atlasPNG(const Mesh& m){
     if(count!=bytes.size())throw std::runtime_error("Incomplete atlas");
     return bytes;
 }
+static std::vector<unsigned char> atlasPNG(const Mesh& m){
+    auto p=atlasBGRA(m);return pngBytesFor(AtlasWidth,p.data());
+}
+static std::vector<unsigned char> printPNG(){
+    std::vector<unsigned> p(InkSide*InkSide);
+    for(size_t j=0;j<p.size();j++)p[j]=inkColor(inks[j]);
+    return pngBytesFor(InkSide,p.data());
+}
 static uint32_t tint(V c){
     auto u=[](float x){return (uint32_t)roundf(255*powf(sat(x),2.2f));};
     return u(c.x)|(u(c.y)<<8)|(u(c.z)<<16)|0xff000000;
 }
 void exportGLB(const Mesh& m,const std::filesystem::path& path){
     if(std::filesystem::exists(path))throw std::runtime_error("Choose a new GLB file.");
-    struct Bounds{ V mn=1e10f,mx=-1e10f; } bounds[2+MaxForms];
+    struct Bounds{ V mn=1e10f,mx=-1e10f; } bounds[3+MaxForms];
     std::vector<V> vertices;
     std::vector<uint32_t> colors,indices;
     std::vector<float> uv;
@@ -56,7 +63,7 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
     };
     std::unordered_map<Key,uint32_t,KeyHash> ids;ids.reserve(34000);
     for(const auto& t:m.tris){
-        if(t.mat.mode>=Card)continue;
+        if(t.mat.mode>=Card||t.mat.mode<0)continue;
         if(ids.size()>32000)ids.clear();
         uint32_t col=tint(t.mat.albedo);
         for(V p:{t.a,t.a+t.e,t.a+t.f}){
@@ -80,28 +87,56 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
         for(int v:{0,1,2,3,2,1})indices.push_back(base+v);
     }
     uint32_t n1=uint32_t(vertices.size()),i1=uint32_t(indices.size());
-    // Keep one indexed mesh per master. Instance nodes carry the local-to-city transform.
-    struct Range {uint32_t first,count,begin,length;} ranges[MaxForms]{};
+    // One vertex per physical cloth sample, preserving the UVs used at t=0.
+    auto mapInk=[&](int tile,float u,float v){
+        uv.push_back(((tile%4)*InkTile+.5f+u*(InkTile-1))/InkSide);
+        uv.push_back(((tile/4)*InkTile+.5f+v*(InkTile-1))/InkSide);
+    };
+    std::vector<int> clothIndex(m.threads.size(),-1);
+    for(auto &face:m.seams){
+        const auto& t=m.tris[face.tri];
+        for(int k:{face.a,face.b,face.c}){
+            if(clothIndex[k]<0){
+                auto &v=m.threads[k];
+                clothIndex[k]=int(vertices.size()-n1);
+                vertex(2,windPoint(v,0,winds),tint(t.mat.albedo));
+                mapInk(face.tile,v.u,v.v);
+            }
+            indices.push_back(clothIndex[k]);
+        }
+    }
+    uint32_t n2=uint32_t(vertices.size()),i2=uint32_t(indices.size());
+    // The white atlas cell leaves the brass frame's vertex colours intact.
+    struct Range {uint32_t first,count,begin,length,firstUV;bool painted;} ranges[MaxForms]{};
     for(int k=0;k<formCount;k++){
         ids.clear();
         auto& g=ranges[k];
         g.first=uint32_t(vertices.size());g.begin=uint32_t(indices.size());
+        g.firstUV=uint32_t(uv.size()/2);
+        g.painted=k>=city::SignBase&&k<city::SignBase+city::Trades;
         for(const Tri& t:forms[k].tris){
             uint32_t col=tint(t.mat.albedo);
             for(V p:{t.a,t.a+t.e,t.a+t.f}){
                 auto id=ids.emplace(Key{p,col},uint32_t(vertices.size())-g.first);
-                if(id.second)vertex(2+k,p,col);
+                if(id.second){
+                    vertex(3+k,p,col);
+                    if(g.painted){
+                        if(t.mat.mode>=InkBase)mapInk(t.mat.mode-InkBase,.5f+(p.z>0?p.x:-p.x),.5f-p.y);
+                        else mapInk(White,.5f,.5f);
+                    }
+                }
                 indices.push_back(id.first->second);
             }
         }
         g.count=uint32_t(vertices.size())-g.first;g.length=uint32_t(indices.size())-g.begin;
     }
-    auto png=atlasPNG(m);
+    auto png=atlasPNG(m),print=printPNG();
     uint32_t n=uint32_t(vertices.size()),idx=uint32_t(indices.size());
     uint32_t uvStart=n*16+4*idx,bytesUV=uint32_t(uv.size())*4,pngStart=uvStart+bytesUV;
-    uint32_t pngBytes=uint32_t(png.size()),size=(pngStart+pngBytes+3u)&~3u;
+    uint32_t pngBytes=uint32_t(png.size()),paintStart=(pngStart+pngBytes+3u)&~3u;
+    uint32_t paintBytes=uint32_t(print.size()),size=(paintStart+paintBytes+3u)&~3u;
     std::ostringstream s;s.precision(9);
-    s<<R"({"asset":{"version":"2.0","generator":"Scarlet Renderer v005"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0,"name":"Astrafora")";
+    s<<R"({"asset":{"version":"2.0","generator":"Scarlet Renderer v006"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0,"name":"Astrafora")";
     if(m.placements){
         s<<R"(,"children":[)";
         for(size_t j=1;j<=m.placements;++j)s<<(j==1?"":",")<<j;
@@ -116,16 +151,21 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
     }
     s<<R"(],"meshes":[{"primitives":[)"
      <<R"({"attributes":{"POSITION":0,"COLOR_0":1},"indices":2,"material":0},)"
-     <<R"({"attributes":{"POSITION":3,"COLOR_0":4,"TEXCOORD_0":6},"indices":5,"material":1}]})";
+     <<R"({"attributes":{"POSITION":3,"COLOR_0":4,"TEXCOORD_0":6},"indices":5,"material":1},)"
+     <<R"({"attributes":{"POSITION":7,"COLOR_0":8,"TEXCOORD_0":10},"indices":9,"material":2}]})";
+    int nAttr=11;
     for(int k=0;k<formCount;++k){
-        int nAttr=7+3*k;
         s<<R"(,{"name":")"<<forms[k].name<<R"(","primitives":[{"attributes":{"POSITION":)"<<nAttr
-         <<R"(,"COLOR_0":)"<<nAttr+1<<R"(},"indices":)"<<nAttr+2<<R"(,"material":0}]})";
+         <<R"(,"COLOR_0":)"<<nAttr+1;
+        if(ranges[k].painted)s<<R"(,"TEXCOORD_0":)"<<nAttr+3;
+        s<<R"(},"indices":)"<<nAttr+2<<R"(,"material":)"<<(ranges[k].painted?2:0)<<"}]}";
+        nAttr+=ranges[k].painted?4:3;
     }
     s<<"],"
      <<R"("materials":[{"name":"City","doubleSided":true,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":0.85}},)"
-     <<R"({"name":"Garden","doubleSided":true,"alphaMode":"MASK","alphaCutoff":0.5,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":1,"baseColorTexture":{"index":0}}}],)"
-     <<R"("images":[{"bufferView":4,"mimeType":"image/png"}],"textures":[{"sampler":0,"source":0}],"samplers":[{"magFilter":9729,"minFilter":9729,"wrapS":33071,"wrapT":33071}],)"
+     <<R"({"name":"Garden","doubleSided":true,"alphaMode":"MASK","alphaCutoff":0.5,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":1,"baseColorTexture":{"index":0}}},)"
+     <<R"({"name":"Print and textile","doubleSided":true,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":0.88,"baseColorTexture":{"index":1}}}],)"
+     <<R"("images":[{"bufferView":4,"mimeType":"image/png"},{"bufferView":5,"mimeType":"image/png"}],"textures":[{"sampler":0,"source":0},{"sampler":0,"source":1}],"samplers":[{"magFilter":9729,"minFilter":9729,"wrapS":33071,"wrapT":33071}],)"
      <<R"("buffers":[{"byteLength":)"<<size<<R"(}],"bufferViews":[)";
     auto view=[&](uint32_t offset,uint32_t bytes,int target){
         s<<R"({"buffer":0,"byteOffset":)"<<offset<<R"(,"byteLength":)"<<bytes;
@@ -133,7 +173,8 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
         s<<(target?"},":"}");
     };
     view(0,n*12,34962);view(n*12,n*4,34962);view(n*16,idx*4,34963);
-    view(uvStart,bytesUV,34962);view(pngStart,pngBytes,0);
+    view(uvStart,bytesUV,34962);
+    view(pngStart,pngBytes,0);s<<",";view(paintStart,paintBytes,0);
     s<<R"(],"accessors":[)";
     auto layer=[&](int part,uint32_t first,uint32_t count,uint32_t begin,uint32_t len){
         auto& b=bounds[part];
@@ -144,8 +185,13 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
     };
     layer(0,0,n0,0,i0);s<<",";layer(1,n0,n1-n0,i0,i1-i0);
     s<<R"(,{"bufferView":3,"componentType":5126,"count":)"<<n1-n0<<R"(,"type":"VEC2"})";
+    auto uvRange=[&](uint32_t start,uint32_t count){
+        s<<R"(,{"bufferView":3,"byteOffset":)"<<start*8<<R"(,"componentType":5126,"count":)"<<count<<R"(,"type":"VEC2"})";
+    };
+    s<<",";layer(2,n1,n2-n1,i1,i2-i1);uvRange(n1-n0,n2-n1);
     for(int k=0;k<formCount;++k){
-        const auto& g=ranges[k];s<<",";layer(2+k,g.first,g.count,g.begin,g.length);
+        const auto& g=ranges[k];s<<",";layer(3+k,g.first,g.count,g.begin,g.length);
+        if(g.painted)uvRange(g.firstUV,g.count);
     }
     s<<"]}";
     auto js=s.str();while(js.size()%4)js+=' ';
@@ -154,6 +200,7 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
     ui(0x46546c67);ui(2);ui((uint32_t)js.size()+size+28);ui((uint32_t)js.size());ui(0x4e4f534a);file.write(js.data(),js.size());
     ui(size);ui(0x004e4942);file.write((char*)vertices.data(),12*n);file.write((char*)colors.data(),4*n);file.write((char*)indices.data(),idx*4);
     file.write((char*)uv.data(),bytesUV);file.write((char*)png.data(),pngBytes);
-    file.write("\0\0\0",size-pngStart-pngBytes);file.close();
-    printf("GLB %u vertices (%u textured), %u triangles, %u PNG bytes\n",n,n1-n0,idx/3,pngBytes);
+    file.write("\0\0\0",paintStart-pngStart-pngBytes);file.write((char*)print.data(),paintBytes);
+    file.write("\0\0\0",size-paintStart-paintBytes);file.close();
+    printf("GLB %u vertices (%zu textured), %u triangles, %u PNG bytes\n",n,uv.size()/2,idx/3,pngBytes+paintBytes);
 }

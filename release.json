@@ -1,11 +1,11 @@
 {
-  "version": "v005",
-  "title": "石段から石橋へ",
-  "renderer": "Scarlet Renderer v005",
+  "version": "v006",
+  "title": "運河からの風",
+  "renderer": "Scarlet Renderer v006",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "c50da91790b7e8280360def4bfdab91f7103427b02119e908e9d3e7bd7d70967",
-    "Astrafora.glb": "e5cb38e65ca7ea1e1ebe7d99d2071bffff3ec71fa7d3f769b9b808e8a14606de"
+    "Astrafora.exe": "b307b48df242e046043d3a30cdd132c74389d2e213dae0621c102b136eceb6b5",
+    "Astrafora.glb": "441f76c8a5b5fa949af0dadf517dc0a8bf159d1f1c4f94725404266cef5c8e8e"
   }
 }

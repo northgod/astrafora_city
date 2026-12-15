@@ -17,6 +17,7 @@ float bank(float x,float sign){
 #include "flora.hpp"
 #include "carving.hpp"
 #include "signs.hpp"
+inline V heroFlag;
 struct Block:Mesh {
     // Group triangles by placement function, not by the grass material used on the terrain.
     enum Group{Sprays,Climbers,StreetTrees,Orchards,GroupCount};
@@ -43,6 +44,9 @@ struct Block:Mesh {
         }
     };
     void budget(){
+        printf("CANVAS %d standards %d pennants %d awnings, %zu vertices %zu faces, %zu GPU bytes incl motion buffers, %zu ink bytes incl mips\n",
+            banners,bunting,roofs,threads.size(),seams.size(),
+            threads.size()*(sizeof(Thread)+sizeof(V)*2)+seams.size()*sizeof(Stitch)+sizeof(winds),inks.size()*sizeof(unsigned short));
         printf("MARKET %d shopfronts, %d named studios\n",frontCount,int(Trades));
         size_t counts[MaxForms]{},expanded=0,masters=0,atlasBytes=0;
         for(const Tri &t:tris)if(t.mat.mode>=Panel)++counts[t.mat.mode-Panel];
@@ -169,18 +173,11 @@ struct Block:Mesh {
             beam(at(j,.74f),at(j+1,.74f),.033f,.013f,gold,n);
         }
     }
-    void flag(V p,V out,float length,Paint cloth){
-        V f=rightOf(out);float a=.49f;
-        V q=p+out*.77f;
+    #include "cloth.hpp"
+    void flag(V p,V out,float length,Paint cloth,float arm=.77f){
+        V f=rightOf(out),q=p+out*arm;
         beam(p,q+out*.72f,.065f,.07f,iron,f);globe(q+out*.72f,V(.083f),gold);
-        for(int j=0;j<10;j++){
-            auto at=[&](int i,int bot){float u=i/5.f-1;
-                return q+out*(a*u)-up(.07f+bot*(length-.32f*fabsf(u)))+f*(.033f*sinf(u*6)+bot*.055f);};
-            quad(at(j,0),at(j+1,0),at(j+1,1),at(j,1),cloth);
-            beam(at(j,1),at(j+1,1),.056f,.05f,gold,f);
-        }
-        for(int t:{-1,1})rod(q+out*(t*a),q+out*(t*a)-up(length-.26f),.026f,gold,5);
-        emblem(q-up(length*.47f)+f*.1f,out,f,.422f);emblem(q-up(length*.47f)-f*.06f,out,-f,.422f);
+        standard(q-up(.024f),out,f,.98f,length,.32f,cloth,false);
     }
     void window(V p,V f,float width,float h,bool fancy,bool rich){
         V x=rightOf(f);auto panel=[&](float a,float b,float c,float w,float ht,float d,Paint m){
@@ -225,14 +222,10 @@ struct Block:Mesh {
     }
     void shade(V p,V f,float w,Paint color){
         V x=rightOf(f);
+        ++roofs;
         for(int j=0;j<12;j++){
-            float step=w/12;
-            V a=p+x*(-w*.5f+step*j),b=a+x*step;
             Paint m=j%2?color:Paint(0xf7dfb0,Fabric);
-            V drop=f*1.94f-up(.72f);
-            quad(a,b,b+drop,a+drop,m);
-            quad(a+drop,b+drop,b+drop-up(.18f),a+drop-up(.18f),m);
-            triangle(a+drop-up(.18f),b+drop-up(.18f),a+drop+x*(step*.5f)-up(.30f),m);
+            canvasStrip(p,x,f*1.94f-up(.72f),f,w*(j/12.f-.5f),w*((j+1)/12.f-.5f),m,2,0,.18f,.12f,2,true,w);
         }
         for(int i:{-1,1})rod(p+x*(w*.49f*i)-up(1.55f),p+x*(w*.49f*i)+f*1.94f-up(.72f),.031f,iron);
     }
@@ -537,7 +530,7 @@ struct Block:Mesh {
                 float t=-7.7f+.7f*j;
                 rod(cord(t),cord(t+.7f),.018f,iron,4);
                 Paint colors[]={indigo,cream,Paint(0x993645,Fabric),Paint(0xe4a14b,Fabric)};
-                triangle(cord(t+.05f),cord(t+.55f),cord(t+.37f)-up(R(.47f,.69f))+along(.08f),colors[(i+j)%4]);
+                festival(cord(t+.05f),cord(t+.55f),cord(t+.37f)-up(R(.47f,.69f))+along(.08f),colors[(i+j)%4]);
             }
         }
     }
@@ -697,7 +690,8 @@ struct Block:Mesh {
                 cuboid(b+up(1.28f),V(.949f,.169f,.94f),pale);
                 if(i%2==0){
                     lantern(b+up(1.36f),1.67f,hero);
-                    if(i==0||i==2)flag(b+up(2.58f),side(float(sign)),1.71f,indigo);
+                    if(hero&&i==0&&sign==1)heroFlag=b+up(1.764f)+side(1.07f);
+                    if(i==0||i==2)flag(b+up(2.58f),side(float(sign)),1.71f,indigo,1.07f);
                 }else if(hero){
                     leaves(b+up(1.5f),V(.53f,.157f,.31f),154,2);
                     vines(b+side(sign*.495f)+up(1.33f),2.03f,6);

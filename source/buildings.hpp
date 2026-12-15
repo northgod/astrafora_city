@@ -1,11 +1,7 @@
 void pennant(V p,V f,float w,float h,Paint m){
         V x=rightOf(f);
         beam(p-x*w*.67f,p+x*w*.67f,.09f,.11f,gold,f);
-        for(int side:{1,-1}){
-            V a=p+x*(w*.5f*side),b=a-up(h*.86f),c=p-up(h);
-            quad(p,a,b,c,m);beam(a,b,.057f,.053f,gold,f);beam(b,c,.061f,.05f,gold,f);
-            emblem(p-up(.408f*h)+f*(side*.056f),x,f*float(side),w*.395f);
-        }
+        standard(p,x,f,w,h,h*.14f,m,true);
     }
     void portal(V p,V f,float width,float h,Paint m,bool college){
         V x=rightOf(f);float span=width*.5f,deep=college?1.65f:3.7f;

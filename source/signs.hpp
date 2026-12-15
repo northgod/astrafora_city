@@ -1,6 +1,6 @@
 #pragma once
 // Each shop is addressed by its trade, independently of its street number.
-// Drawings are in a 100 x 100 field. Relief depth extends equally to both sides.
+// Drawings are in a 100 x 100 field. The print is identical when approached from either direction.
 enum Trade { Bakery, MilkCafe, Smith, Guild, Kitchen, Bindery, Remedies, Flowers, Orrery, Trades };
 enum Fitting { SignBase=PatternCount, Bracket=SignBase+Trades, Crown, Garland, LanternFrame, TotalForms };
 static_assert(TotalForms<=MaxForms);
@@ -25,21 +25,12 @@ struct Front {
     V board()const{return pt(-width*.332f,3.043f,2.09f);}
 };
 inline Front heroFront[Trades]{};
-struct ShopArt:Workshop{
-    using Workshop::Workshop;
+struct Printer:Press{
+    const Paint ivory=Paint(0xfee9c6),gilt=Paint(0xe5ad52),brass=Paint(0xb57c37),
+        bronze=Paint(0x3c4044),wood=Paint(0x513022);
     const Paint milk=Paint(0xffefd0),honey=Paint(0xffbf4b,Gilt),darkLine=Paint(0x2b1d27),
         jadeInk=Paint(0x68c292), vermilion=Paint(0xd9472a),coral=Paint(0xf97a74),
         glassInk=Paint(0x50cacc),clay=Paint(0xbc532e),leafInk=Paint(0x88aa46);
-    // Extruded pieces: radial fan about an interior point.
-    void die(const std::vector<V>& outline,float z,Paint color){
-        V c=0;for(V v:outline)c+=v;c=c/float(outline.size());
-        V t=along(z);
-        V u=outline.back();
-        for(V v:outline){
-            m.triangle(c+t,u+t,v+t,color);m.triangle(c-t,v-t,u-t,color);
-            m.quad(u-t,v-t,v+t,u+t,color*.78f);u=v;
-        }
-    }
     void oval(float x,float y,float rx,float ry,float z,Paint color,float angle=0,int n=20){
         std::vector<V> edge;
         V u=polar(angle)*rx,v=ortho(polar(angle))*ry;
@@ -60,38 +51,6 @@ struct ShopArt:Workshop{
     void steam(float x,float y,float z){
         bend(xy(x,y),xy(x+4,y+5),xy(x,y+9),2.6f,0,2*z,milk);
         bend(xy(x,y+9),xy(x-4,y+13),xy(x+1,y+17),2.6f,0,2*z,milk);
-    }
-    void frame(int id){
-        std::vector<V> contour;
-        if(id==Guild||id==Bindery){
-            contour={xy(-35,32),xy(-19,36),xy(0,46),xy(19,36),xy(35,32),
-                    xy(35,-20),xy(23,-34),xy(0,-45),xy(-23,-34),xy(-35,-20)};
-        }else if(id==Smith||id==Kitchen){
-            contour={xy(-29,37),xy(29,37),xy(44,22),xy(44,-22),
-                    xy(29,-37),xy(-29,-37),xy(-44,-22),xy(-44,22)};
-        }else{
-            int sides=id==Flowers?80:48;
-            for(int i=0;i<sides;++i){
-                float a=tau*i/sides;
-                float r=id==Flowers?(.94f+.061f*cosf(a*8)):1.f;
-                contour.push_back(polar(a)*V(id==Remedies?37.f:44.f,id==Bakery?36.f:44.f,1)*r);
-            }
-        }
-        auto layer=[&](float scale,float z,Paint col){
-            auto path=contour;for(auto& p:path)p=p*scale;die(path,z,col);
-        };
-        layer(1.052f,.169f,bronze);layer(1,.187f,brass);
-        layer(.959f,.196f,blue);layer(.931f,.203f,honey);
-        layer(.904f,.221f,Paint(livery[id].enamel));
-        for(float d:{-1.f,1.f}){
-            float edge=id==Smith||id==Kitchen?32.f:id==Bakery?31.f:37.f;
-            lozenge(0,d*(edge-3),2,.28f,gilt);
-            for(float k:{-1.f,1.f}){
-                float x=(id==Guild||id==Bindery)?26.f:31.f;
-                float y=id==Bakery?12.f:id==Remedies?5.f:id==Flowers?10.f:17.f;
-                oval(x*k,y*d,1.28f,1.28f,.28f,honey,0,8);
-            }
-        }
     }
     void loaf(){
         oval(0,0,23,12,.28f,milk);oval(0,1,21.7f,10.3f,.32f,honey);
@@ -206,19 +165,132 @@ struct ShopArt:Workshop{
         star(0,0,17,0,.388f,honey);oval(0,0,4,4,.426f,honey);
         oval(25,17,4,4,.389f,milk);
     }
+    void paint(){
+        inks.resize(inkCount());
+        for(int id=0;id<Trades;id++){
+            start(Paint(livery[id].enamel));
+            for(float d:{-1.f,1.f}){
+                float edge=id==Smith||id==Kitchen?32.f:id==Bakery?31.f:37.f;
+                lozenge(0,d*(edge-3),2,.28f,gilt);
+                for(float k:{-1.f,1.f}){
+                    float x=(id==Guild||id==Bindery)?26.f:31.f;
+                    float y=id==Bakery?12.f:id==Remedies?5.f:id==Flowers?10.f:17.f;
+                    oval(x*k,y*d,1.28f,1.28f,.28f,honey,0,8);
+                }
+            }
+            switch(id){
+            case Bakery:loaf();break;
+            case MilkCafe:cat();break;
+            case Smith:anvil();break;
+            case Guild:scales();break;
+            case Kitchen:stew();break;
+            case Bindery:folio();break;
+            case Remedies:vial();break;
+            case Flowers:petals();break;
+            case Orrery:astral();break;
+            }
+            commit(id);
+        }
+        Paint cream(0xffdf8b),border(0xe4a84f);
+        for(int i=RoyalBlue;i<=Verdigris;i++){
+            start(Paint(i==RoyalBlue?0x274b84:i==Madder?0xa53538:0x24715b));
+            for(float side:{-1.f,1.f}){
+                for(float x:{48.f,44.f})block(x*side,0,x==48?3.f:1,102,0,.5f,border);
+                for(float y:{48.f,45.f})block(0,y*side,100,y==48?3.f:.76f,0,.5f,border);
+                for(int j=0;j<13;j++)lozenge(side*41.2f,j*6.45f-39,1.07f,.43f,cream);
+                for(float y:{-38.f,38.f}){
+                    stroke(31*side,y,37*side,y,1.4f,.32f,border);
+                    star(37*side,y,4,0,.42f,cream);
+                }
+                lozenge(0,side*32,2.1f,.69f,border);
+            }
+            // The canvas rectangles are roughly twice as long as they are wide.
+            for(int j=0;j<2;j++){
+                std::vector<V> ringPath;
+                for(int k=0;k<84;k++)ringPath.push_back(polar(tau*k/84)*V(31.f-j*4,16.f-j*2,1));
+                strip(ringPath,j?.84f:1.69f,0,.89f,cream,true);
+            }
+            for(int k=0;k<16;k++){
+                V tip=polar(pi*k/8),across=ortho(tip);
+                float r=k%2?18.f:(k%4?32.f:38.f);
+                auto mark=[&](float a,float b){return (tip*a+across*b)*V(1,.53f,1);};
+                die({mark(0,0),mark(7,-3),mark(r,0),mark(7,3)},.55f,k%2?border:cream);
+            }
+            oval(0,0,7,3.7f,.67f,border);oval(0,0,4.7f,2.44f,.77f,cream);
+            commit(i);
+        }
+        for(int i=Duck;i<=Streamer;i++){
+            start(Paint(0xffffff));
+            Paint hem(0xd4b895),stitch(0xe7d8b6);
+            if(i==Duck){
+                for(float s:{1.f,-1.f})block(49*s,0,1.47f,101,0,.34f,stitch);
+            }else{
+                block(0,-42,101,5.7f,0,.5f,hem);
+                block(0,-35,101,1.8f,0,.5f,hem);
+                block(0,42,101,1.8f,0,.5f,stitch);
+                for(int j=-2;j<=2;j++)lozenge(j*19.f,-27,2.7f,.38f,hem);
+                if(i==Streamer)star(0,8,22,0,.48f,hem);
+            }
+            commit(i);
+        }
+        start(Paint(0xffffff));commit(White);
+        mipmaps();
+    }
+};
+struct ShopArt:Workshop{
+    using Workshop::Workshop;
+    const Paint honey=Paint(0xffbf4b,Gilt);
+    // Extruded pieces: radial fan about an interior point.
+    void die(const std::vector<V>& outline,float z,Paint color){
+        V c=0;for(V v:outline)c+=v;c=c/float(outline.size());
+        V t=along(z);
+        V u=outline.back();
+        for(V v:outline){
+            m.triangle(c+t,u+t,v+t,color);m.triangle(c-t,v-t,u-t,color);
+            m.quad(u-t,v-t,v+t,u+t,color*.78f);u=v;
+        }
+    }
+    void stroke(float x,float y,float a,float b,float width,float z,Paint col){
+        V u=xy(x,y),v=xy(a,b),q=unit(ortho(v-u))*(.5f*width);
+        die({u+q,u-q,v-q,v+q},z,col);
+    }
+    void leaf(V p,V q,float width,float z,Paint col){
+        V d=q-p,t=unit(ortho(d))*width;
+        die({p,p+d*.39f+t,p+d*.69f+t*.77f,q,p+d*.65f-t*.77f,p+d*.31f-t},z,col);
+    }
     void trade(int id){
-        m.mapSize=256;
-        frame(id);
-        switch(id){
-        case Bakery:loaf();break;
-        case MilkCafe:cat();break;
-        case Smith:anvil();break;
-        case Guild:scales();break;
-        case Kitchen:stew();break;
-        case Bindery:folio();break;
-        case Remedies:vial();break;
-        case Flowers:petals();break;
-        case Orrery:astral();break;
+        m.mapSize=128;
+        std::vector<V> contour;
+        if(id==Guild||id==Bindery){
+            contour={xy(-35,32),xy(-19,36),xy(0,46),xy(19,36),xy(35,32),
+                    xy(35,-20),xy(23,-34),xy(0,-45),xy(-23,-34),xy(-35,-20)};
+        }else if(id==Smith||id==Kitchen){
+            contour={xy(-29,37),xy(29,37),xy(44,22),xy(44,-22),
+                    xy(29,-37),xy(-29,-37),xy(-44,-22),xy(-44,22)};
+        }else{
+            int sides=id==Flowers?80:48;
+            for(int i=0;i<sides;++i){
+                float a=tau*i/sides;
+                float r=id==Flowers?(.94f+.061f*cosf(a*8)):1.f;
+                contour.push_back(polar(a)*V(id==Remedies?37.f:44.f,id==Bakery?36.f:44.f,1)*r);
+            }
+        }
+        // Solid edge, a raised brass lip, a narrow reveal and one flat face.
+        // There are no closed plates hidden inside one another.
+        V a=contour.back();
+        for(V b:contour){
+            for(float s:{1.f,-1.f}){
+                auto band=[&](float u,float z,float v,float t,Paint c){
+                    m.quad(a*u+along(s*z),b*u+along(s*z),b*v+along(s*t),a*v+along(s*t),c);
+                };
+                band(1.052f,.19f,1,.262f,brass);
+                band(1,.262f,.949f,.262f,blue);
+                band(.949f,.262f,.903f,.221f,honey);
+                V k=along(s*.221f);
+                m.triangle(k,a*.903f+k,b*.903f+k,Paint(0xffffff,InkBase+id));
+            }
+            m.quad(a*1.052f+along(.19f),a*1.052f-along(.19f),b*1.052f-along(.19f),b*1.052f+along(.19f),bronze);
+            a=b;
         }
         finish();
     }

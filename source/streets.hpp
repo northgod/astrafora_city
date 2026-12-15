@@ -97,13 +97,12 @@ void avenue(){
         V x=rightOf(f);
         Paint cloth=k%4==0?crimson:k%4==1?jade:k%4==2?azure:Paint(0xd48735,Fabric);
         rect(p+up(.51f),f,4.21f,1.18f,1.8f,oak);rect(p+up(1.18f),f,4.45f,.17f,2.23f,plank);
+        ++roofs;
         for(int s:{-1,1}){
             rod(p+x*(s*2.1f),p+x*(s*2.1f)+up(3.61f),.078f,plank);
-            for(int i=-5;i<5;i++){
-                V a=p+x*(i*.49f)+up(3.61f),b=a+f*(s*1.86f)-up(.84f);
-                quad(a,b,b+x*.49f,a+x*.49f,i%2?cloth:cream);
-                rect(b+x*.245f-up(.154f),f,.49f,.31f,.06f,i%2?cloth:cream);
-            }
+            V normal=f*float(s);
+            for(int i=-5;i<5;i++)canvasStrip(p+up(3.61f),x,normal*1.86f-up(.84f),normal,i*.49f,(i+1)*.49f,
+                i%2?cloth:cream,3,0,.31f,0,1,false,4.9f);
         }
         for(int i=0;i<48;i++)globe(p+x*R(-1.9f,1.9f)+f*R(-.91f,.91f)+up(1.38f),V(.163f,.129f,.165f),Paint(k%3==1?0xa44a24:0xde9a38),5,3);
     }
@@ -216,6 +215,7 @@ void avenue(){
         }
     }
     void construct(){
+        setupWind();Printer{}.paint();
         if(!legacyScene)prepareOrnaments();
         if(!previousTown)prepareShops();
         Nursery{atlas}.bake();

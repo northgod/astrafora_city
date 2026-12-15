@@ -1,10 +1,11 @@
-# 学園都市アストラフォラ　v005「石段から石橋へ」
+# 学園都市アストラフォラ　v006「運河からの風」
 
 『緋色の魔法遣い』の市街ソースと、同じ版の Scarlet Renderer を当時の制作ファイルから復元しました。都市設計 v001 の座標を収録しています。
 
 ## ビルド
 
 Windows、PowerShell 7、Visual Studio C++、CUDA Toolkit、Python 3 を使用します。
+CMake と Ninja も必要です。初回に固定版の [Jolt Physics](renderer/Physics/Jolt-LICENSE.txt) を取得します。
 
 ```powershell
 ./Build.ps1 -Run build_r01

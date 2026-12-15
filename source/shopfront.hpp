@@ -95,31 +95,16 @@ void shopfront(const Front& m,float h,float pitch,float depth,int anchor,bool de
     float left=-.214f*w,right=.466f*w;
     bool stonework=id==Guild||id==Smith;
     if(!stonework){
-        // The bakery has a scalloped striped skirt. The cafe uses a curved
-        // canvas profile and the other cloths have a straight or pointed edge.
+        ++roofs;
+        bool round=id==MilkCafe||id==Flowers;
         int count=hero?18:10;
         for(int j=0;j<count;j++){
-            const float u=left+(right-left)*j/count,v=left+(right-left)*(j+1)/count;
+            float u=left+(right-left)*j/count,v=left+(right-left)*(j+1)/count;
             Paint cloth=(id==MilkCafe||id==Kitchen)?(j%6==0?linen:canvas):
                 (id==Bakery||id==Flowers||id==Remedies)?(j%2?canvas:linen):(j%5?canvas:canvas*.84f);
-            auto roof=[&](float c,float t){
-                return a(c,3.17f-.647f*t+((id==MilkCafe||id==Flowers)?.874f*t*(1-t):0),.444f+t*1.66f);
-            };
-            int slices=hero?5:1;
-            for(int k=0;k<slices;k++){
-                float t=k/float(slices),u1=(k+1)/float(slices);
-                quad(roof(u,t),roof(v,t),roof(v,u1),roof(u,u1),cloth);
-            }
-            V l=roof(u,1),r=roof(v,1);
-            quad(l,r,r-up(.164f),l-up(.164f),cloth);
-            if(!hero)continue;
-            int n=(id==Bakery||id==MilkCafe||id==Flowers)?6:2;
-            for(int k=0;k<n;k++){
-                auto edge=[&](int i){return mix(l,r,i/float(n))-up(.164f+.132f*sinf(pi*i/n));};
-                V b=edge(k),c=edge(k+1);
-                quad(b,c,mix(l,r,(k+1)/float(n))-up(.16f),mix(l,r,k/float(n))-up(.16f),cloth);
-                bar(b,c,.016f,linen);
-            }
+            float mid=.5f*(left+right);
+            canvasStrip(a(mid,3.17f,.444f),x,f*1.66f-up(.647f),f,u-mid,v-mid,cloth,
+                hero?5:2,round?.874f:0,.164f,hero?.132f:0,hero?(round||id==Bakery?6:2):1,!round&&id!=Bakery,right-left);
         }
         if(hero||detailed)for(float u:{left,right})bar(a(u,1.77f,.324f),a(u,2.49f,2.095f),.042f,sable);
         boxAt((right+left)*.5f,2.497f,2.042f,right-left,.081f,.082f,brass);

@@ -55,7 +55,13 @@ void Mesh::build(){
     Builder b(tree);tree.resize(2*tris.size());b.items.reserve(tris.size());
     int i=0;for(auto &t:tris){
         Bounds bounds;
-        if(t.mat.mode>=Panel){
+        if(t.mat.mode<0){
+            auto &s=seams.at(-1-t.mat.mode);
+            for(int k:{s.a,s.b,s.c}){
+                auto &v=threads[k];V reach=motionMargin(v);
+                bounds.add(v.rest-reach);bounds.add(v.rest+reach);
+            }
+        }else if(t.mat.mode>=Panel){
             const auto& f=forms[t.mat.mode-Panel];
             for(int j=0;j<8;j++){
                 auto &root=f.tree[0];
@@ -72,6 +78,7 @@ void Mesh::build(){
     b.split(0,0,i,0);tree.resize(b.used.load());
     std::vector<Tri> ordered;ordered.reserve(i);
     for(auto& item:b.items)ordered.push_back(tris[item.index]);tris.swap(ordered);
+    for(int j=0;j<i;++j)if(tris[j].mat.mode<0)seams[-1-tris[j].mat.mode].tri=j;
     printf("%d primitives (%zu leaf patches), %zu nodes, depth %d, %zu lamps\n",i,patches,tree.size(),b.depth.load(),lamps.size());
 }
 // Use the same geometry as the GPU for the longer street inspections.

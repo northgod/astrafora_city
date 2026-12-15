@@ -1,0 +1,17 @@
+[CmdletBinding()]
+param([Parameter(Mandatory)][string]$Project)
+$ErrorActionPreference='Stop'
+$work=(Resolve-Path -LiteralPath $Project).ProviderPath
+$folder=New-Item -ItemType Directory -Path (Join-Path $work 'tmp/jolt_r01')
+Push-Location $folder.FullName
+try {
+  $url='https://codeload.github.com/jrouwe/JoltPhysics/tar.gz/cf16769bb0ede9c45d57d06068ff0689e9702f5c'
+  curl.exe --fail --silent --show-error --location --proto '=https' --max-time 120 --output 'jolt.tar.gz' $url
+  if ($LASTEXITCODE -or (Get-FileHash -LiteralPath 'jolt.tar.gz').Hash -ne '4A6B3FED152FD0FA3D9A855F0E8ED06E74ECD5FA1021AE2E1FC3249C30D769BD') {
+    throw 'Jolt download or archive hash mismatch'
+  }
+  $source=New-Item -ItemType Directory -Path 'src'
+  $prefix='JoltPhysics-cf16769bb0ede9c45d57d06068ff0689e9702f5c'
+  tar.exe -xzf 'jolt.tar.gz' --strip-components=1 -C $source.FullName "$prefix/Jolt" "$prefix/Build/CMakeLists.txt" "$prefix/LICENSE"
+  if ($LASTEXITCODE) { throw 'Failed to extract Jolt' }
+} finally { Pop-Location }

@@ -2,6 +2,7 @@
 #include <cuda_runtime.h>
 #include <stdexcept>
 #include <string>
+#include <vector>
 #define D __device__ __forceinline__
 D float fl(float a){return floorf(a);}
 D float fract(float a){return a-fl(a);}
@@ -96,12 +97,57 @@ __device__ __noinline__ unsigned ornament(const Tri& panel,V a,V d,float limit,c
     }
     where=limit;return best;
 }
-D void carved(Tri &p,V d,unsigned face,V &n){
+// All UVs are material coordinates. Sample a single tile at a time even at
+// coarse mip levels, to avoid pulling the neighbouring shop into an edge.
+D V dyeBilinear(const unsigned short* tex,int tile,float u,float v,int level){
+    int stride=InkSide>>level,n=stride/4;
+    int offset=(InkSide*InkSide-stride*stride)*4/3;
+    float x=sat(u)*(n-1),y=sat(v)*(n-1);
+    int i=min(n-2,int(x)),j=min(n-2,int(y));
+    auto p=tex+offset+(tile%4)*n+i+((tile/4)*n+j)*stride;
+    return mix(mix(unpackInk(p[0]),unpackInk(p[1]),x-i),
+               mix(unpackInk(p[stride]),unpackInk(p[stride+1]),x-i),y-j);
+}
+D V dye(const Geo &g,int tile,float u,float v,float footprint){
+    float m=fminf(float(InkLevels-1),log2f(fmaxf(1,footprint*InkTile)));
+    int level=int(m);
+    V a=dyeBilinear(g.ink,tile,u,v,level);
+    return level==0&&m==0?a:mix(a,dyeBilinear(g.ink,tile,u,v,min(level+1,InkLevels-1)),m-level);
+}
+__device__ __noinline__ V boardInk(const Geo &g,const Tri& p,V pos,V ray,int tile){
+    V local=toLocal(p,pos-p.a);
+    float u=.5f+(local.z>0?local.x:-local.x);
+    float angle=fmaxf(.18f,fabsf(dot(ray,facing(p))));
+    return dye(g,tile,u,.5f-local.y,len(pos-g.eye)/(g.lens*p.f.x*angle));
+}
+D void carved(Tri &p,V d,unsigned face,V &n,const Geo& g,V pos){
     const Tri &s=catalog[p.mat.mode-Panel].tri[face-1];
     V q=cross(s.e,s.f)*p.mat.albedo;
     n=unit(p.e*q.x+up(q.y)+facing(p)*q.z);
     if(dot(n,d)>0)n=-n;
-    p.mat=s.mat;
+    if(s.mat.mode>=InkBase)
+        p.mat=Paint(boardInk(g,p,pos,d,s.mat.mode-InkBase),Plain);
+    else p.mat=s.mat;
+}
+__device__ __noinline__ void fabric(const Geo& g,Tri& t,V pos,V ray,V& n){
+    const Stitch &s=g.seams[-1-t.mat.mode];
+    const Thread &a=g.threads[s.a],&b=g.threads[s.b],&c=g.threads[s.c];
+    V r=pos-t.a,q=cross(t.e,t.f);
+    float inv=1.f/fmaxf(1.e-17f,dot(q,q));
+    float y=dot(cross(r,t.f),q)*inv,z=dot(cross(t.e,r),q)*inv,x=1-y-z;
+    V h=g.normals[s.a]*x+g.normals[s.b]*y+g.normals[s.c]*z;
+    if(dot(h,h)>.02f)n=unit(h);
+    if(dot(n,ray)>0)n=-n;
+    float u=sat(x*a.u+y*b.u+z*c.u),v=sat(x*a.v+y*b.v+z*c.v);
+    float pixels=len(pos-g.eye)/g.lens;
+    float du=fabsf(b.u-a.u)+fabsf(c.u-a.u),dv=fabsf(b.v-a.v)+fabsf(c.v-a.v);
+    float footprint=pixels*fmaxf(du,dv)/fmaxf(.02f,fminf(len(t.e),len(t.f)));
+    V dyeColor=dye(g,s.tile,u,v,footprint);
+    // Yarn follows the moving UVs. Fade the fine weave before it can alias.
+    float yarn=(.49f+.51f*sinf(u*232.f)*sinf(v*453.f));
+    float close=1.f-smooth(.0015f,.0055f,footprint);
+    float strand=.953f+close*(.023f-.06f*yarn)+.055f*(noise(u*66,v*99)-.5f);
+    t.mat=Paint(t.mat.albedo*dyeColor*strand,Textile);
 }
 D int trace(const Geo& geo,V a,V d,float& t,bool any=false,unsigned *botany=nullptr){
     V inv(1.f/(fabsf(d.x)<1e-11f?1e-11f:d.x),1.f/(fabsf(d.y)<1e-11f?1e-11f:d.y),1.f/(fabsf(d.z)<1e-11f?1e-11f:d.z));
@@ -232,7 +278,7 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
 D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t& seed,bool secondary){
     float dusk=f.dusk;int k=mat.mode;
     const bool sprig=k==Botanical;
-    V color=sprig?mat.albedo*mat.albedo:textureAt(mat,pos,n,t);
+    V color=(sprig||k==Textile)?mat.albedo*mat.albedo:textureAt(mat,pos,n,t);
     if(k==Town&&fabsf(n.y)<.16f){
         // Timber frames and glazed bays on the simple houses outside the hero streets.
         float x=dot(pos,V(n.z,0,-n.x)), y=pos.y;
@@ -273,7 +319,12 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t&
     float vis=1;
     V bounce=0;
     if(!secondary&&!f.live){
-        float a=tau*rnd(seed),r=rnd(seed);
+        // A low discrepancy hemisphere sequence with a shared octant inside
+        // each wavefront. Slight per-ray jitter breaks up visible banding.
+        // The same number of AO rays are cast as in the original integrator.
+        float s0=fract(.754877666f*(f.sample+.5f)+.097f*n.y+.19f*d.x);
+        float s1=fract(.569840296f*(f.sample+.5f)+.18f*d.y);
+        float a=tau*fract(s0+.19f*(rnd(seed)-.5f)),r=fract(s1+.26f*(rnd(seed)-.5f));
         V s=tangent(n),w=cross(n,s);
         V ambientDir=unit(n*sqrtf(1-r)+(s*cosf(a)+w*sinf(a))*sqrtf(r));
         float distance=10;
@@ -295,6 +346,11 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t&
         vis=.44f+.56f*vis;
         ambient=ambient*V(1.25f,1.26f,1.05f);
         direct=direct*V(1.12f,1.11f,.88f);
+    }
+    if(k==Textile){
+        // Transmitted sunlight softens the far side of a thin sail.
+        ambient+=V(.155f,.112f,.067f)*sat(-dot(n,sun))*(1-dusk*.75f);
+        vis=.25f+.75f*vis;
     }
     V light=ambient*vis+bounce+direct;
     if(!secondary&&dusk>.05f){
@@ -345,7 +401,8 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
     if(hit<0)result=sky(d,f);
     else{
         Tri tri=g.tris[hit];V pos=origin+d*t,n=unit(cross(tri.e,tri.f));if(dot(n,d)>0)n=-n;
-        if(tri.mat.mode>=Panel)carved(tri,d,foliage,n);
+        if(tri.mat.mode>=Panel)carved(tri,d,foliage,n,g,pos);
+        else if(tri.mat.mode<0)fabric(g,tri,pos,d,n);
         else if(foliage)botanical(tri,foliage,n,tri.mat);
         if(tri.mat.mode==Stream){
             float x=pos.x,z=pos.z,tick=f.time;
@@ -357,7 +414,8 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
             V image=sky(rd,f);
             if(ref>=0){
                 Tri m=g.tris[ref];V rn=unit(cross(m.e,m.f));if(dot(rd,rn)>0)rn=-rn;
-                if(m.mat.mode>=Panel)carved(m,rd,foliage,rn);
+                if(m.mat.mode>=Panel)carved(m,rd,foliage,rn,g,o+rd*length);
+                else if(m.mat.mode<0)fabric(g,m,o+rd*length,rd,rn);
                 else if(foliage)botanical(m,foliage,rn,m.mat);
                 image=fog(surface(g,f,rd,o+rd*length,rn,m.mat,length,seed,true),length,rd,f);
             }
@@ -385,7 +443,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
         result+=hotAir(hearth,d,t,g,f);
     return result;
 }
-__global__ void renderSamples(Geo g,Film f,V *acc,int y0){
+__global__ __launch_bounds__(128,5) void renderSamples(Geo g,Film f,V *acc,int y0){
     int x=blockIdx.x*blockDim.x+threadIdx.x,y=blockIdx.y*blockDim.y+threadIdx.y+y0;
     if(x>=f.w||y>=f.h)return;
     int id=y*f.w+x;uint32_t seed=scramble(id)^scramble(f.sample*131+70843);
@@ -421,8 +479,52 @@ __global__ void finish(V *acc,V *bloom,unsigned *out,Film f){
     float grain=(hash(y,x)-.5f)*.012f;
     out[i]=0xff000000u|(grade(color.x,grain)<<16)|(grade(color.y,grain)<<8)|grade(color.z,grain);
 }
+// Animate only cloth. BVH leaves contain the whole motion envelope.
+// Every sample of one exposure sees the exact same triangle positions.
+__global__ void flutter(const Thread *threads,V *p,int count,float sec,const WindSample *track){
+    int j=blockIdx.x*blockDim.x+threadIdx.x;
+    if(j<count)p[j]=windPoint(threads[j],sec,track);
+}
+__global__ void tailor(Tri *tris,const Thread *threads,const Stitch *st,const V *p,V *normals,int verts,int faces){
+    int j=blockIdx.x*blockDim.x+threadIdx.x;
+    if(j<verts){
+        auto &v=threads[j];
+        V q=cross(p[j+v.right]-p[j+v.left],p[j+v.bottom]-p[j+v.top]);
+        normals[j]=unit(q);
+    }
+    if(j<faces){
+        Stitch s=st[j];
+        Tri &t=tris[s.tri];
+        t.a=p[s.a];t.e=p[s.b]-p[s.a];t.f=p[s.c]-p[s.a];
+    }
+}
+// Tighten only all-cloth leaves and a few levels of their parents.
+__global__ void refit(Node* tree,const Tri* tris,const int *jobs,int n){
+    int i=blockIdx.x*blockDim.x+threadIdx.x;
+    if(i>=n)return;
+    auto &b=tree[jobs[i]];
+    V low(1e18f),high(-1e18f);
+    if(b.count){
+        for(int j=b.start;j<b.start+b.count;++j){
+            auto& t=tris[j];
+            V q=t.a+t.e,r=t.a+t.f;
+            low=lo(low,lo(t.a,lo(q,r)));high=hi(high,hi(t.a,hi(q,r)));
+        }
+        low=low-V(.0002f);high+=V(.0002f);
+    }else{
+        const Node &l=tree[b.start],&r=tree[b.start+1];
+        low=lo(l.low,r.low);high=hi(l.high,r.high);
+    }
+    b.low=low;b.high=high;
+}
+constexpr int RefitPasses=9;
+int *refitIDs=nullptr,firstJob[RefitPasses+1]{};
 namespace {
 Geo gpu{};
+WindSample *drapeTrack=nullptr;
+V *drapeXYZ=nullptr,*drapeN=nullptr;
+int numThreads=0,numStitches=0;
+float windTime=-1e20f;
 Pattern books[MaxForms]{};
 V *acc=nullptr,*tmp=nullptr,*glow=nullptr;unsigned* out=nullptr;int capacity=0;
 void check(cudaError_t code){if(code!=cudaSuccess)throw std::runtime_error(cudaGetErrorString(code));}
@@ -434,7 +536,33 @@ void freeFilm(){cudaFree(acc);cudaFree(tmp);cudaFree(glow);cudaFree(out);capacit
 extern "C" void upload(const Tri* triangles,int tris,const Node* nodes,int count,const Lamp* lights,int lamps,const unsigned* atlas){
     int deviceId=0;check(cudaGetDevice(&deviceId));cudaDeviceProp p;check(cudaGetDeviceProperties(&p,deviceId));
     printf("CUDA %s\n",p.name);
+    std::vector<unsigned char> depth(count,0);
+    std::vector<int> list[RefitPasses],work;
+    for(int j=count-1;j>=0;--j){
+        auto& b=nodes[j];
+        int level=0;
+        if(b.count){
+            level=1;
+            for(int k=b.start;k<b.start+b.count;k++)if(triangles[k].mat.mode>=0){level=0;break;}
+        }else{
+            int child=max(int(depth[b.start]),int(depth[b.start+1]));
+            if(child)level=child+1;
+        }
+        if(level>0)depth[j]=(unsigned char)level;
+        if(level>0&&level<=RefitPasses)list[level-1].push_back(j);
+    }
+    for(int j=0;j<RefitPasses;j++){
+        work.insert(work.end(),list[j].begin(),list[j].end());firstJob[j+1]=int(work.size());
+    }
+    if(!work.empty())refitIDs=device(int(work.size()),work.data());
+    printf("REFIT %zu nodes %zu bytes\n",work.size(),work.size()*sizeof(int));
     gpu={device(tris,triangles),device(count,nodes),device(lamps,lights),lamps,device(AtlasWidth*AtlasWidth,atlas)};
+}
+extern "C" void bindCloth(const Thread *v,int nv,const Stitch *f,int nf,const unsigned short *tex,const WindSample *track){
+    drapeTrack=device(WindCount,track);
+    gpu.threads=device(nv,v);gpu.seams=device(nf,f);
+    gpu.ink=device(inkCount(),tex);numThreads=nv;numStitches=nf;
+    drapeXYZ=device<V>(nv);drapeN=device<V>(nv);gpu.normals=drapeN;windTime=-1e20f;
 }
 extern "C" void bindHearth(V c,V n){gpu.hearth=c;gpu.hearthFacing=n;}
 extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int n,const unsigned *grid,const unsigned *pixels,int amount,int size){
@@ -447,9 +575,21 @@ void release(){
         cudaFree((void*)b.tri);cudaFree((void*)b.bvh);cudaFree((void*)b.index);cudaFree((void*)b.samples);b={};
     }
     cudaFree((void*)gpu.tris);cudaFree((void*)gpu.tree);cudaFree((void*)gpu.lights);cudaFree((void*)gpu.atlas);
-    gpu={};freeFilm();
+    cudaFree((void*)gpu.threads);cudaFree((void*)gpu.seams);cudaFree((void*)gpu.ink);
+    cudaFree(refitIDs);refitIDs=nullptr;
+    cudaFree(drapeTrack);drapeTrack=nullptr;cudaFree(drapeXYZ);cudaFree(drapeN);drapeXYZ=drapeN=nullptr;
+    numThreads=numStitches=0;gpu={};freeFilm();
 }
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality){
+    if(numStitches&&time!=windTime){
+        flutter<<<(numThreads+127)/128,128>>>(gpu.threads,drapeXYZ,numThreads,time,drapeTrack);
+        tailor<<<(max(numThreads,numStitches)+127)/128,128>>>(const_cast<Tri*>(gpu.tris),gpu.threads,gpu.seams,drapeXYZ,drapeN,numThreads,numStitches);
+        for(int pass=0;pass<RefitPasses;pass++){
+            int jobs=firstJob[pass+1]-firstJob[pass];
+            if(jobs)refit<<<(jobs+127)/128,128>>>(const_cast<Node*>(gpu.tree),gpu.tris,refitIDs+firstJob[pass],jobs);
+        }
+        check(cudaGetLastError());windTime=time;
+    }
     if(w*h>capacity){
         freeFilm();capacity=w*h;acc=device<V>(capacity);tmp=device<V>(capacity);
         glow=device<V>(capacity);out=device<unsigned>(capacity);

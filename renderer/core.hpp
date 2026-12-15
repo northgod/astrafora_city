@@ -1,5 +1,6 @@
 #pragma once
 #include <cmath>
+#include "Wind.h"
 #include <cstdint>
 #ifdef __CUDACC__
 #define HD __host__ __device__ inline
@@ -38,7 +39,7 @@ HD V tangent(V n){return unit(cross(n,fabsf(n.y)>.9f?side():up()));}
 HD V rgb(unsigned c){return V(float((c>>16)&255),float((c>>8)&255),float(c&255))/255.f;}
 HD uint32_t scramble(uint32_t x){x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;return x^(x>>16);}
 HD float rnd(uint32_t &s){s=s*1664525u+1013904223u;return (scramble(s)>>8)*5.96046448e-8f;}
-enum Surface:int {Plain,Wall,Stone,Wood,Shingle,Street,Metal,Leaf,Glass,Bulb,Stream,Foam,Fabric,Gilt,Brick,Skin,Marble,Town,Botanical};
+enum Surface:int {Plain,Wall,Stone,Wood,Shingle,Street,Metal,Leaf,Glass,Bulb,Stream,Foam,Fabric,Gilt,Brick,Skin,Marble,Town,Botanical,Textile};
 // Each leaf patch is one parallelogram in the tracer, two triangles in a GLB.
 // Its two edges form the UV and tangent frame. Ordinary geometry stays unchanged.
 constexpr int Card=64, Tile=320, AtlasWidth=Tile*4;
@@ -66,9 +67,68 @@ HD V toLocal(const Tri& b,V p){return V(dot(p,b.e),p.y,dot(p,facing(b)))*b.mat.a
 HD V toWorld(const Tri& b,V p){
     V s=p*b.f;return b.a+b.e*s.x+up(s.y)+facing(b)*s.z;
 }
+// The surface atlas is shared by all painted boards, printed banners and canvas.
+// Real frames keep their metal materials. Cloth facets carry a negative face ID.
+constexpr int InkBase=32, InkTile=384, InkSide=InkTile*4, InkLevels=6;
+constexpr int RoyalBlue=9, Madder=10, Verdigris=11, Duck=12, Valance=13, Streamer=14, White=15;
+HD int inkCount(){
+    int sum=0;
+    for(int level=0;level<InkLevels;level++){int n=InkSide>>level;sum+=n*n;}
+    return sum;
+}
+HD V unpackInk(unsigned short c){
+    return V((c>>11)*(1.f/31),((c>>5)&63)*(1.f/63),(c&31)*(1.f/31));
+}
+enum Drape { Standard, Bunting, Canopy, Fringe };
+struct Thread {
+    V rest,axis;
+    float u,v,reach,phase,alongWind;
+    int kind;
+    int8_t left,right,top,bottom;
+};
+struct Stitch { int a,b,c,tile,tri; };
+// Jolt returns a cyclic displacement field for each family in metres.
+// All members of a seam share the same point in the field, including
+// adjoining stripes with separate UVs. Phase shifts propagate down the street.
+HD V fromWind(WindSample v){return V(v.x,v.y,v.z);}
+HD V waveAt(const WindSample* frame,const Thread& a){
+    float u=sat(a.alongWind)*(WindX-1),v=sat(a.v)*(WindY-1);
+    int x=int(u),y=int(v);
+    const WindSample* p=frame+y*WindX+x;
+    int i=x==WindX-1?0:1,j=y==WindY-1?0:WindX;
+    return mix(mix(fromWind(p[0]),fromWind(p[i]),u-x),mix(fromWind(p[j]),fromWind(p[j+i]),u-x),v-y);
+}
+HD V windPoint(const Thread& a,float sec,const WindSample* track){
+    if(a.reach==0)return a.rest;
+    constexpr int stride=WindX*WindY;
+    float tick=(sec-a.phase)*WindHz;
+    tick-=floorf(tick/WindFrames)*WindFrames;
+    int i=int(tick)%WindFrames,j=(i+1)%WindFrames;
+    auto start=track+stride*WindFrames*a.kind;
+    V d=mix(waveAt(start+i*stride,a),waveAt(start+j*stride,a),tick-floorf(tick));
+    V across=unit(cross(up(),a.axis));
+    return a.rest+(across*d.x+up(d.y)+a.axis*d.z)*a.reach;
+}
+#ifndef __CUDACC__
+inline WindSample winds[WindCount],envelope[WindKinds*WindX*WindY];
+inline void setupWind(){
+    simulateCloth(winds);
+    constexpr int stride=WindX*WindY;
+    for(int j=0;j<WindCount;j++){
+        auto &b=envelope[(j/(stride*WindFrames))*stride+j%stride];auto w=winds[j];
+        b.x=fmaxf(b.x,fabsf(w.x));b.y=fmaxf(b.y,fabsf(w.y));b.z=fmaxf(b.z,fabsf(w.z));
+    }
+}
+inline V motionMargin(const Thread& a){
+    V reach=waveAt(envelope+a.kind*WindX*WindY,a)*a.reach;
+    auto magnitude=[](V v){return V(fabsf(v.x),fabsf(v.y),fabsf(v.z));};
+    return magnitude(unit(cross(up(),a.axis)))*reach.x+up(reach.y)+magnitude(a.axis)*reach.z;
+}
+#endif
 struct Camera {V eye,look;float fov;};
 struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live;};
-struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;const unsigned *atlas; V eye; float lens; int quality; V hearth,hearthFacing;};
+struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;const unsigned *atlas; V eye; float lens; int quality; V hearth,hearthFacing;
+    const unsigned short* ink; const Thread *threads; const Stitch *seams; const V *normals;};
 struct Pattern {
     const Tri *tri;
     const Node *bvh;
@@ -86,6 +146,14 @@ enum Detail { Adaptive, Solid, Flat };
 struct Mesh {
     std::vector<Tri> tris;
     std::vector<unsigned> atlas;
+    std::vector<Thread> threads;
+    std::vector<Stitch> seams;
+    void stitch(int a,int b,int c,int tile,V shade){
+        V p=windPoint(threads[a],0,winds),q=windPoint(threads[b],0,winds),r=windPoint(threads[c],0,winds);
+        if(len(cross(q-p,r-p))<1e-8f)return;
+        seams.push_back({a,b,c,tile,int(tris.size())});
+        tris.push_back({p,q-p,r-p,Paint(shade,-int(seams.size()))});
+    }
     size_t patches=0,placements=0;
     void place(int kind,V p,V normal,V dimensions){
         if(kind<0||kind>=MaxForms||dimensions.x<=0||dimensions.y<=0||dimensions.z<=0)throw std::runtime_error("Invalid trim");
@@ -154,6 +222,7 @@ struct Form:Mesh {
     std::vector<unsigned> index,samples;
     void bake();
 };
+inline std::vector<unsigned short> inks;
 inline Form forms[MaxForms];
 inline int formCount=0,detailMode=Adaptive;
 inline bool legacyScene=false,previousTown=false;

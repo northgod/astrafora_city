@@ -8,6 +8,7 @@
 #include <sstream>
 #include <array>
 #include "core.hpp"
+#include "ink.hpp"
 #include "project.hpp"
 
 using Microsoft::WRL::ComPtr;
@@ -15,8 +16,10 @@ using namespace std::chrono;
 extern "C" void bindHearth(V,V);
 extern "C" void upload(const Tri*,int,const Node*,int,const Lamp*,int,const unsigned*);
 extern "C" void sendForm(int,const Tri*,int,const Node*,int,const unsigned*,const unsigned*,int,int);
+extern "C" void bindCloth(const Thread *,int,const Stitch *,int,const unsigned short *,const WindSample *);
 void startup(const Mesh& mesh){
     upload(mesh.tris.data(),int(mesh.tris.size()),mesh.tree.data(),int(mesh.tree.size()),mesh.lamps.data(),int(mesh.lamps.size()),mesh.atlas.data());
+    bindCloth(mesh.threads.data(),int(mesh.threads.size()),mesh.seams.data(),int(mesh.seams.size()),inks.data(),winds);
     if(!previousTown){
         auto &forge=city::heroFront[city::Smith];bindHearth(forge.pt(0,1.66f,1.333f),forge.f);
     }
@@ -58,6 +61,7 @@ struct Editor{
     Camera cam{};
     float walk=0;bool following=false,locked=false,map=true;
     int route=0,dir=1;
+    bool breeze=true;
     bool dragging=false,dirty=true,hud=true,quit=false,photo=false,refresh=true;
     POINT mouse{};
     std::vector<unsigned> bitmap;
@@ -128,7 +132,7 @@ struct Editor{
             std::wstring chosen=(route==12?std::wstring(L"  B"):std::wstring(L"  F")+std::to_wstring(route+1))+L"   "+city::routes[route].title+(dir<0?L"   逆方向  ":L"  ");
             TextOutW(dc,left+12,top+39,chosen.c_str(),int(chosen.size()));
             if(map&&width>=620&&height>=360)chart(dc,left+width-216,top+12,204);
-            const std::wstring keys=L"  1–9 視点   Tab 切替   K 店   L 看板   U 特写   J 橋   O 比較   V 木   Space 進行   R/G 経路   ← → 50m   F 反転   WASD・QE 飛行   Shift 加速   T 朝夕   M 地図   P 撮影   H 表示   Esc 終了  ";
+            const std::wstring keys=std::wstring(breeze?L"  Y 動きを止める  ":L"  Y 動かす  ")+L"N 布   K 店   L 看板   U 特写   J 橋   1–9 視点   O 装飾   V 木   Space 進行   WASD・QE 飛行   T 朝夕   M 地図   P 撮影   H 表示   Esc 終了  ";
             TextOutW(dc,left+12,top+height-34,keys.c_str(),int(keys.size()));
             SelectObject(dc,old);DeleteObject(font);
         }
@@ -165,6 +169,8 @@ struct Editor{
             if(wp==VK_HOME)preset(0);
             if(wp=='V')preset(45);
             if(wp=='J'){preset(54);dusk=0;}
+            if(wp=='Y'){breeze=!breeze;dirty=true;samples=0;}
+            if(wp=='N'){preset(90);dusk=0;}
             if(wp=='U'){preset(81);dusk=0;}
             if(wp=='K'||wp=='L'){preset(wp=='K'?63:72);dusk=0;}
             if(wp=='O'){detailMode=detailMode==Adaptive?Solid:Adaptive;dirty=true;}
@@ -193,7 +199,8 @@ struct Editor{
         return app?app->event(win,msg,wp,lp):DefWindowProcW(win,msg,wp,lp);
     }
     void run(bool test){
-        preset(test?0:87);SetProcessDPIAware();
+        breeze=!test;
+        preset(test?0:90);SetProcessDPIAware();
         WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
         wc.lpszClassName=L"ScarletFilmViewer";wc.lpfnWndProc=proc;wc.hbrBackground=(HBRUSH)GetStockObject(BLACK_BRUSH);
         if(!RegisterClassW(&wc))throw std::runtime_error("Window class failed");
@@ -224,15 +231,28 @@ struct Editor{
             }
             cam.look=cam.eye+f;
             if(photo){photo=false;save();}
-            if(dirty){last=now;if(!test)clock+=dt;}
-            bool live=duration<float>(now-last).count()<.14f;
-            int width=live?768:1344;
-            if(dirty||w!=width||(!live&&samples<20)){
-                if(live||w!=width)samples=0;
+            bool animate=breeze&&!IsIconic(window)&&GetForegroundWindow()==window;
+            if(dirty)last=now;
+            if(animate)clock+=dt;
+            bool moving=duration<float>(now-last).count()<.14f;
+            bool live=moving||animate;
+            int width=moving?768:animate?1024:1344;
+            if(dirty||w!=width||animate||(!live&&samples<20)){
+                if(live||dirty||w!=width)samples=0;
                 w=width;h=w*9/16;bitmap.resize(w*h);
-                draw(cam,w,h,dusk,clock,samples,live,bitmap.data());samples++;dirty=false;refresh=true;
+                if(animate&&!moving){
+                    draw(cam,w,h,dusk,clock,0,false,nullptr);
+                    draw(cam,w,h,dusk,clock,1,false,bitmap.data());samples=2;
+                }else{
+                    draw(cam,w,h,dusk,clock,samples,live,bitmap.data());samples++;
+                }
+                dirty=false;refresh=true;
             }
             if(refresh){paint();refresh=false;}
+            if(animate&&!moving){
+                int ms=int(1000*duration<float>(steady_clock::now()-now).count());
+                if(ms<32)Sleep(32-ms);
+            }
             if(test){
                 if(++step==1){SendMessageW(window,WM_KEYDOWN,'T',0);SendMessageW(window,WM_KEYDOWN,'4',0);}
                 if(step==2)last=now-seconds(1);
@@ -252,6 +272,12 @@ struct Editor{
                     SendMessageW(window,WM_KEYDOWN,VK_TAB,0);
                     if(index!=89)throw std::runtime_error("Details");
                     SendMessageW(window,WM_KEYDOWN,VK_TAB,0);
+                    if(index!=98)throw std::runtime_error("Wind page");
+                    SendMessageW(window,WM_KEYDOWN,VK_TAB,0);
+                    SendMessageW(window,WM_KEYDOWN,'Y',0);
+                    if(!breeze)throw std::runtime_error("Breeze on");
+                    SendMessageW(window,WM_KEYDOWN,'Y',0);
+                    if(breeze)throw std::runtime_error("Breeze pause");
                     if(index!=8)throw std::runtime_error("Page wrap");
                     SendMessageW(window,WM_KEYDOWN,'K',0);SendMessageW(window,WM_KEYDOWN,'3',0);
                     if(index!=65||dusk==0)throw std::runtime_error("Forge");
@@ -270,13 +296,36 @@ struct Editor{
                 }
                 if(step==6){
                     if(!following||walk>=50||walk<=0)throw std::runtime_error("autotravel");
-                    printf("Viewer smoke PASS: preset 4 / V9 / K3 / L2 / J / O / dusk / progressive / 13 paths / jump / reverse / playback\n");quit=true;
+                    printf("Viewer smoke PASS: wind page / pause / preset 4 / V9 / K3 / L2 / J / O / dusk / progressive / 13 paths / jump / reverse / playback\n");quit=true;
                 }
             }else MsgWaitForMultipleObjects(0,nullptr,FALSE,samples>=20?120:1,QS_ALLINPUT);
         }
         DestroyWindow(window);
     }
 };
+// Check the rendered copies as well as Jolt's control meshes. Sampling the
+// entire cycle proves the conservative leaf bounds for linear interpolation.
+static void auditCloth(const Mesh &mesh){
+    int pins=0;float motion[WindKinds]{},loopError=0;
+    for(auto &v:mesh.threads){
+        V extent=motionMargin(v),start=windPoint(v,0,winds);
+        if(v.reach==0)++pins;
+        for(int k=0;k<WindFrames;k++){
+            V p=windPoint(v,k/float(WindHz),winds);
+            V d=p-v.rest;
+            if(!std::isfinite(len(p))||fabsf(d.x)>extent.x+.00018f||fabsf(d.y)>extent.y+.00018f||fabsf(d.z)>extent.z+.00018f)
+                throw std::runtime_error("Cloth escaped bounds");
+            if(v.reach==0&&dot(d,d)>0)throw std::runtime_error("Pin drift");
+            motion[v.kind]=fmaxf(motion[v.kind],len(p-start));
+        }
+        loopError=fmaxf(loopError,len(start-windPoint(v,float(WindFrames)/WindHz,winds)));
+    }
+    for(auto v:motion)if(v<.002f)throw std::runtime_error("No cloth motion");
+    if(loopError>.00035f||pins==0)throw std::runtime_error("Wind loop seam");
+    for(size_t i=0;i<mesh.seams.size();i++)if(mesh.tris.at(mesh.seams[i].tri).mat.mode!=-1-int(i))
+        throw std::runtime_error("Lost cloth face");
+    printf("Wind audit PASS: %d pins, travel %.4f %.4f %.4f %.4f m, loop %.7f m\n",pins,motion[0],motion[1],motion[2],motion[3],loopError);
+}
 int wmain(int argc,wchar_t** argv){
     CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
     int ret=0;try{
@@ -291,6 +340,11 @@ int wmain(int argc,wchar_t** argv){
         }
         std::wstring mode=argc>1?argv[1]:L"--view";
         city::Block cityMesh;cityMesh.construct();city::shopShots();city::details();
+        if(mode==L"--ink"&&argc==3){
+            std::vector<unsigned> colors(InkSide*InkSide);
+            for(int i=0;i<int(colors.size());++i)colors[i]=inkColor(inks[i]);
+            png(argv[2],InkSide,InkSide,colors.data());return 0;
+        }
         if(mode==L"--atlas"&&argc==3){
             auto p=atlasBGRA(cityMesh);
             png(argv[2],AtlasWidth,AtlasWidth,p.data());return 0;
@@ -299,21 +353,38 @@ int wmain(int argc,wchar_t** argv){
         if(mode==L"--budget"){
             cityMesh.build();cityMesh.budget();return 0;
         }
-        if(mode==L"--check"){cityMesh.build();cityMesh.budget();return city::validate(cityMesh)?0:1;}
+        if(mode==L"--check"){cityMesh.build();auditCloth(cityMesh);cityMesh.budget();return city::validate(cityMesh)?0:1;}
         if(mode==L"--glb"&&argc==3){exportGLB(cityMesh,argv[2]);return 0;}
         cityMesh.build();startup(cityMesh);
-        if(mode==L"--compare"){
+        if(mode==L"--profile"){
+            // Include one cloth update per output frame, even in a locked shot.
+            std::vector<unsigned> image(1280*720);
+            for(int id:{64,65,74,88,90,58,91,92,93,99})for(int mode=0;mode<2;++mode){
+                int w=mode?1280:768,count=mode?4:1;
+                double times[9];
+                for(int r=-2;r<9;r++){
+                    auto t=steady_clock::now();
+                    for(int i=0;i<count;i++)draw(city::shots[id-1].camera,w,w*9/16,city::sceneDusk(id-1),
+                        (r+2)/24.f,i,!mode,i==count-1?image.data():nullptr);
+                    if(r>=0)times[r]=duration<double,std::milli>(steady_clock::now()-t).count();
+                }
+                std::sort(times,times+9);
+                printf("CITY %d %s %.3f ms\n",id,mode?"still":"moving",times[4]);
+            }
+        }
+        else if(mode==L"--compare"||mode==L"--windbench"){
             // Swap measurement order after every pair, warm both paths before sampling.
             constexpr int count=13;
             std::vector<unsigned> frames[2];for(auto& pixels:frames)pixels.resize(1280*720);
-            for(int index:{64,65,66,67,68,69,70,71,72,73,74,82,87,88,90,27,58,2})for(int kind:{0,1}){
+            std::vector<int> views=mode==L"--compare"?std::vector<int>{64,65,66,67,68,69,70,71,72,73,74,82,87,88,90,27,58,2}:std::vector<int>{91,92,93,94,95,99};
+            for(int index:views)for(int kind:{0,1}){
                 Camera c=city::shots[index-1].camera;
                 int w=kind?1280:768,h=w*9/16,spp=kind?4:1;
                 double times[2][count];
                 for(int loop=-2;loop<count;loop++)for(int i:{0,1}){
                     int k=i^(loop&1);
                     auto start=steady_clock::now();
-                    for(int s=0;s<spp;++s)draw(c,w,h,city::sceneDusk(index-1),0,s,!kind,
+                    for(int s=0;s<spp;++s)draw(c,w,h,city::sceneDusk(index-1),mode==L"--windbench"?(loop+3)/24.f:0.f,s,!kind,
                         s==spp-1?frames[k].data():nullptr,k?Adaptive:Solid);
                     if(loop>=0)times[k][loop]=duration<double,std::milli>(steady_clock::now()-start).count();
                 }
@@ -332,10 +403,11 @@ int wmain(int argc,wchar_t** argv){
                     kind?"still":"moving",a,b,100*(a-b)/a,sum/(3*w*h),100.*changed/(w*h));fflush(stdout);
             }
         }
-        else if(mode==L"--shops"&&argc==5){
+        else if((mode==L"--shops"||mode==L"--cloth")&&argc==5){
             int w=std::clamp(_wtoi(argv[2]),320,4096),spp=std::clamp(_wtoi(argv[3]),1,256);
             if(!std::filesystem::create_directory(argv[4]))throw std::runtime_error("Choose a new study directory");
-            for(int i=63;i<city::shotCount;++i)shoot(city::shots[i].camera,w,w*9/16,spp,city::sceneDusk(i),0,
+            for(int i=mode==L"--cloth"?90:63;i<(mode==L"--cloth"?city::shotCount:90);++i)
+                shoot(city::shots[i].camera,w,w*9/16,spp,city::sceneDusk(i),0,
                 (std::filesystem::path(argv[4])/(std::to_wstring(i+1)+L".png")).wstring());
         }
         else if(mode==L"--stone"&&argc==5){
@@ -378,12 +450,13 @@ int wmain(int argc,wchar_t** argv){
                     (std::filesystem::path(argv[2])/(std::to_wstring(i*9+j+1)+L".png")).wstring());
             }
         }
-        else if((mode==L"--reel"||mode==L"--garden"||mode==L"--ornaments"||mode==L"--parade")&&argc==6){
+        else if((mode==L"--reel"||mode==L"--garden"||mode==L"--ornaments"||mode==L"--parade"||mode==L"--breeze")&&argc==6){
+            bool breeze=mode==L"--breeze";
             bool foliage=mode==L"--garden";
             bool detail=mode==L"--ornaments";
             bool market=mode==L"--parade";
-            const int count=market?city::streetClips:detail?city::detailShots:foliage?city::gardenCount:city::movieCount;
-            auto path=market?city::parade:detail?city::ornaments:foliage?city::garden:city::reel;
+            const int count=breeze?city::windClips:market?city::streetClips:detail?city::detailShots:foliage?city::gardenCount:city::movieCount;
+            auto path=breeze?city::breezeClip:market?city::parade:detail?city::ornaments:foliage?city::garden:city::reel;
             int fpshot=_wtoi(argv[2]),w=_wtoi(argv[3]),spp=_wtoi(argv[4]);
             if(fpshot<2||fpshot>480||w<320||w>4096||spp<1||spp>128)throw std::runtime_error("Bad reel parameters");
             if(!std::filesystem::create_directory(argv[5]))throw std::runtime_error("Select a new reel directory");
@@ -414,7 +487,7 @@ int wmain(int argc,wchar_t** argv){
             for(int j=0;j<city::shotCount;j++){
                 shoot(city::shots[j].camera,w,w*9/16,spp,(float)_wtof(argv[4]),0,(std::filesystem::path(argv[5])/(std::to_wstring(j+1)+L".png")).wstring());
             }
-        }else throw std::runtime_error("Usage: [--solid|--v004|--legacy|--flat] --view | --shops width spp folder | --stone width spp folder | --compare | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
+        }else throw std::runtime_error("Usage: [--solid|--v004|--legacy|--flat] --view | --ink output.png | --breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
     }catch(const std::exception& ex){
         if(argc==1)MessageBoxA(nullptr,ex.what(),"Scarlet Renderer",MB_ICONERROR);
         fprintf(stderr,"Scarlet: %s\n",ex.what());ret=1;
