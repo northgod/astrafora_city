@@ -145,6 +145,13 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
     clear=mix(clear,mix(V(.83f,1.07f,1.32f),rim,late)*(.87f-.71f*blue),
         smooth(.54f,.89f,high)*.23f*smooth(.05f,.47f,h)*sat(storm.humidity));
     clear+=rim*((1-blue)*(.208f*halo*halo+1.32f*powf(mu,103.f)+16*smooth(.99984f,.999965f,mu)));
+    float midnight=nocturne::amount(f.dusk);
+    float veil=0;
+    if(midnight>0){
+        veil=storm.night>=2?nocturne::glow(o,d):0;
+        clear=mix(clear,nocturne::sky(o,d,f,reflection,veil),midnight);
+        horizon=mix(horizon,V(.026f,.059f,.144f)+V(.168f,.085f,.082f)*veil,midnight);
+    }
     if(d.y<=.011f||o.y>=floorY+thickness||storm.humidity<=0)return clear;
     float first=fmaxf(0,(floorY-o.y)/h);
     float last=(floorY+thickness-o.y)/h;
@@ -203,6 +210,15 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
         silvering+=smooth(.50f,.78f,key)*(.24f+.76f*halo)*opacity*sat(1.7f*crest*inv);
         float sparkle=direct*(.52f+1.64f*nearSun+3.02f*silver)+crest*(.64f+.92f*halo);
         sum=colour*opacity+rim*(dusk*(sparkle+silvering));
+    }
+    if(midnight>0){
+        // The same transmittance masks stars and dust. Cloud bases scatter
+        // light rising from the houses beneath them.
+        float below=0;
+        if(storm.night>=2)below=nocturne::ground(o+d*fminf(first,4300.f)-up(fminf(first,4300.f)*h));
+        V base=V(.003f,.006f,.021f)+V(.068f,.033f,.039f)*(.55f*veil+.45f*below);
+        V cloud=sum*V(.076f,.282f,.63f)+V(.028f,.110f,.181f)*(direct+.58f*crest);
+        sum=mix(sum,cloud+base*(1-tr),midnight);
     }
     float highBank=smooth(.035f,.234f,h);
     V bankColour=mix(horizon,sum+clear*tr,.34f+.66f*highBank);

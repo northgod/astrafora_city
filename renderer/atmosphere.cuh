@@ -46,6 +46,7 @@ D V fog(V color,float dist,V d,const Film& f,V origin){
     float t=f.dusk,tw=evening(t),mist=seaMist(t),alignment=powf(sat(dot(d,f.sun)),6);
     V haze=mix(V(.49f,.71f,.98f),V(.092f,.107f,.243f),tw);
     haze+=mix(V(.51f,.29f,.136f),V(.412f,.108f,.061f),tw)*alignment;
+    if(storm.night)haze=mix(haze,V(.021f,.035f,.085f)+V(.053f,.023f,.014f)*(storm.night>=2?nocturne::ground(origin):0),nocturne::amount(t));
     float skyView=smooth(40,400,origin.y);
     float a=expf(-dist*(.00049f-.00047f*skyView)-.098f*(1-expf(-dist*.006f))*(1-skyView));
     V base=mix(haze,color,a);

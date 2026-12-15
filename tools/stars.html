@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星の消える夜 ｜ 学園都市アストラフォラ　v024</title>
+<style>
+:root{color-scheme:dark;--gold:#f9cc8d;--paper:#f4eef0;--quiet:#b2bccd;--edge:#393a55}
+*{box-sizing:border-box}
+body{background:#0c1122;color:var(--paper);margin:0;font:14px/1.65 "Yu Gothic UI",Meiryo,sans-serif}
+main{max-width:1480px;padding:26px 3.7vw 34px;margin:auto}
+button,a{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--gold);text-decoration-thickness:1px;text-underline-offset:4px}
+button{border:none;background:transparent;padding:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+small, .code{font:12px/1.35 Georgia,serif;letter-spacing:.17em;color:var(--gold)}
+header{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+h1,h2,b{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-weight:500}
+h1{font-size:clamp(23px,2.4vw,36px);margin:.18em 0 0;line-height:1.28;letter-spacing:.1em}
+.switch{display:flex;gap:0;padding:3px;border:1px solid var(--edge);border-radius:6px;background:#10172a}
+.switch button{padding:7px 13px;color:var(--quiet);font-weight:500;border-radius:3px}
+.switch button[aria-pressed=true]{background:var(--paper);color:#26231f}
+#scenes{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;padding:20px 0 14px}
+#scenes button{font-size:clamp(12px,1vw,15px);border-bottom:2px solid var(--edge);padding:6px 0 10px;color:var(--quiet)}
+#scenes button[aria-pressed=true],#scenes button:hover{color:var(--paper);border-color:var(--gold)}
+#scenes small{margin-right:9px;letter-spacing:.08em;font-size:12px}
+#about{color:var(--quiet);margin:0 0 12px;min-height:1.65em;letter-spacing:.03em}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.plate img,.pair img,#folio img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#202830}
+.plate{text-align:left}
+.plate img{outline:1px solid #dee3dc0e;outline-offset:-1px}
+.plate:hover img{outline-color:var(--gold)}
+.plate span,.cap{display:flex;align-items:center;gap:10px;margin:7px 0 0}
+.plate em{font-size:12px;font-style:normal;color:var(--quiet);margin-left:auto}
+b{font-size:18px;letter-spacing:.12em}
+#bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0 12px}
+#times{flex-wrap:wrap}
+#times button{padding:6px 11px}
+select{font:inherit;color:var(--paper);background:#1b252f;padding:6px;border:1px solid #52606b;border-radius:4px}
+#measure{display:flex;gap:8px;flex-wrap:wrap;color:#a8c6d8;letter-spacing:.04em;margin:0 0 12px}
+#measure b{font:inherit;font-weight:bold;color:var(--paper)}
+.pair{position:relative;overflow:hidden;--cut:50%;user-select:none;isolation:isolate}
+.pair #before{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.pair input{position:absolute;width:100%;height:100%;inset:0;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+.pair:focus-within{outline:2px solid var(--gold);outline-offset:3px}
+#divider{position:absolute;top:0;height:100%;left:var(--cut);border-left:2px solid var(--paper);pointer-events:none;box-shadow:0 0 6px #000b}
+#divider::after{content:"◂  ▸";text-align:center;line-height:36px;font-size:16px;color:#2d2721;position:absolute;top:50%;left:0;transform:translate(-52%,-50%);width:36px;height:36px;background:var(--paper);border-radius:50%}
+.badge{position:absolute;top:14px;padding:3px 10px;background:#11191dd6;letter-spacing:.09em;pointer-events:none}
+#bad1{left:14px}#bad2{right:14px;color:#f7ca82}
+#help,footer{display:flex;gap:15px;align-items:center;justify-content:space-between;color:var(--quiet);font-size:13px;flex-wrap:wrap}
+#help{margin:10px 0}#help button{color:var(--gold);padding:5px 7px;border-bottom:1px solid var(--edge)}
+footer{margin-top:20px;padding-top:14px;border-top:1px solid var(--edge)}
+#film video{display:block;width:100%;aspect-ratio:16/9;max-height:68vh;background:#070b12}
+.chapters{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.chapters button{color:var(--quiet);border-bottom:1px solid var(--edge);padding:6px 10px}
+.chapters button[aria-pressed=true]{color:var(--paper);border-color:var(--gold)}
+.chapters small{margin-right:7px}
+#folio{width:1440px;padding:28px 36px 26px;background:linear-gradient(135deg,#101f3b,#211933)}
+#folio h1{font-size:34px;letter-spacing:.18em}
+#folio header{margin:0 0 22px}
+#folio .still{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px}
+#folio figure{margin:0}
+#folio figcaption{display:flex;align-items:baseline;gap:14px;margin:9px 0 0}
+#folio figcaption span{color:#c5bdb3;letter-spacing:.1em;margin-left:auto;font-size:14px}
+#folio b{font-size:20px}
+#folio small{font-size:14px}
+@media(max-width:1100px){main{padding:18px 4vw}#scenes{grid-template-columns:repeat(4,1fr);padding:12px 0;gap:5px}#scenes button{font-size:13px}#times button{padding:6px 10px}#grid{gap:12px}.plate em{display:none}}
+@media(max-width:590px){header .switch{width:100%}header button{flex:1 0 auto}header .switch button{font-size:13px;padding:7px 4px}#grid{grid-template-columns:1fr}#scenes{grid-template-columns:repeat(2,1fr)}#scenes small{display:none}b{font-size:16px}.plate em{display:block}#about{font-size:13px}#times{width:100%}#times button{flex:1 1 23%;padding:6px 0}}
+#star{padding:12px 0 0;font-variant-numeric:tabular-nums}
+#reading,#labels{display:flex;flex-wrap:wrap;align-items:center;gap:5px 24px}
+#reading b{letter-spacing:.07em;font-size:16px}
+#reading span{white-space:nowrap;font-size:13px}
+#reading output{min-width:4.6em;display:inline-block;text-align:right}
+#clock{color:var(--paper)}
+#plot{position:relative;margin:6px 0 2px;height:78px;background:linear-gradient(#eda26912,#7e96ba0a);border-block:1px solid var(--edge)}
+#plot svg,#scrub{position:absolute;width:100%;height:100%;inset:0;margin:0}
+#plot polyline,#needle{stroke-width:2.2;vector-effect:non-scaling-stroke;fill:none}
+#plot:focus-within{outline:1px solid var(--gold)}
+#scrub{opacity:0;cursor:ew-resize;touch-action:pan-y}
+#labels{justify-content:space-between;color:var(--quiet);font-size:12px}
+#star p{color:var(--quiet);font-size:12px;line-height:1.8;margin:6px 0 0}
+#star button{color:var(--gold);padding:3px 10px;border:1px solid var(--edge);border-radius:4px}
+#measure a{margin-left:auto}
+@media(max-width:640px){#reading{gap:4px 12px}#reading b{width:100%}#labels{gap:3px}#star button{padding:2px 6px}#measure a{margin-left:0}}
+@media(max-width:590px){.badge{font-size:11px;padding:3px 5px;top:6px;letter-spacing:0}#bad1{left:6px}#bad2{right:6px}#times button{flex:1 1 19%}}
+</style>
+<main>
+<header>
+ <div><div class="code">ASTRAFORA　 /　 THE VANISHING STAR　 ·　 024</div><h1>星の消える夜</h1></div>
+ <div class="switch" aria-label="見比べ方"><button id="four">四つの空</button><button id="two">左右で比較</button><button id="watch">▶ 短編</button><button id="still">▶ 定点</button></div>
+</header>
+<nav id="scenes" aria-label="撮影地点"></nav>
+<p id="about" aria-live="polite"></p>
+ <div id="bar">
+  <div id="times" class="switch" aria-label="時刻"></div>
+   <div class="switch" aria-label="比較する条件" id="options"><button id="glow">街の霞</button><button id="void">深遠</button><button id="total">旧版と比較</button></div>
+  <div id="originals"><a id="beforeLink" target="_blank" rel="noopener">左を原寸で ↗</a>　　 <a id="afterLink" target="_blank" rel="noopener">右を原寸で ↗</a></div>
+ </div>
+ <div id="measure"></div>
+<section id="grid" aria-label="星空の条件別の試写"></section>
+<section id="detail" hidden>
+ <div class="pair">
+  <img id="after" alt="右"><img id="before" alt="左">
+  <div id="divider"></div>
+  <div id="bad1" class="badge">左だけ</div><div id="bad2" class="badge">右だけ</div>
+  <input id="range" type="range" min="0" max="1000" value="500" aria-label="左の絵が占める幅">
+ </div>
+ <div id="help"><span>境目を動かして、左右の変化を見比べてください。</span><div><button id="oldOnly">左だけ</button>　<button id="half">左右に分割</button>　<button id="newOnly">右だけ</button></div></div>
+</section>
+<section id="film" aria-label="星空の映像" hidden>
+ <video controls playsinline loop preload="none" poster="0_0_3.png" src="night.mp4"></video>
+ <div class="chapters"></div>
+ <div id="star" hidden>
+  <div id="reading">
+   <b>南の石橋　<output id="clock"></output></b>
+   <span style="color:#ffcb7c">星の光 <output id="light"></output></span>
+  </div>
+  <div id="plot">
+   <svg viewBox="0 0 1000 110" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 85.5H1000" stroke="#b8c0cd58" stroke-dasharray="3 4"/>
+    <polyline id="curve" stroke="#ffcb7c"/>
+    <line id="needle" x1="0" y1="0" x2="0" y2="110" stroke="#fff7e2"/>
+   </svg>
+   <input id="scrub" type="range" min="0" max="287" value="0" aria-label="コマを選んで停止">
+  </div>
+  <div id="labels"><span>82分</span><button data-minute="86">86分　静寂</button><button data-minute="89.25">89.25分　最後の光</button><button data-minute="92">92分　空白</button><span>94分</span></div>
+  <p>画面中央より少し右、青と紅の境にある金色の星を見てください。線は雲や街の光を通る手前の明るさです。最初の光を100%として、細かな瞬きを省いています。グラフを押すとそのコマで止まります。</p>
+ </div>
+</section>
+<footer><span id="props"></span><span>学園都市アストラフォラ　 ·　 Scarlet Renderer</span></footer>
+</main>
+<div id="folio" hidden></div>
+<script>
+const $=s=>document.querySelector(s);const scenes=[
+ ['商店街','窓からこぼれる橙色。屋根のすき間を見上げても、星の川はほとんど見えません。'],
+ ['灯りの運河','水に映る灯りが波でほどけます。遠い橋の向こうは、空もほんのりと街の色です。'],
+ ['時計塔','塔の上では街の灯りが足元へ退きます。針のような尖塔の先を、淡い星の帯がかすめます。'],
+ ['学園の庭','学び舎の窓はまだ明るく、切妻の間を低い雲が渡っていきます。'],
+ ['南の石橋','あの星を道しるべに、何度この橋を渡ったろう。今夜も同じ場所に、金色の光が一つ。'],
+ ['屋根の海','星と窓がよく似て見える高さです。街に近い空には、まだ薄紅の霞が残ります。'],
+ ['防壁の外','南西の高みから街を望みます。地平のほの明かりを離れると、小さな星々が帯をなして現れます。'],
+ ['星の欠けるところ','雲は流れていくのに、星のないところだけが動かない。やがて、その縁で一つの星が消えます。']
+];
+const minutes=[65,84,89.25,93];
+const times=(i,j)=>minutes[j]+'分';
+const url=(i,t,version=3)=>i+'_'+t+'_'+version+'.png';
+const num=i=>String(i+1).padStart(2,'0');
+function button(root,html,cb,cls=''){
+ const el=document.createElement('button');el.className=cls;el.innerHTML=html;el.onclick=cb;$(root).append(el);return el;
+}
+function present(){
+ $('main').hidden=true;
+ const folio=$('#folio');folio.hidden=false;
+ folio.innerHTML='<header><h1>星の消える夜</h1><div class="code">ASTRAFORA　 /　 THE VANISHING STAR　 ·　 024</div></header><div class="still"></div>';
+ const picks=[[0,0,'灯りの商店街'],[4,2,'南の石橋'],[6,1,'防壁の外'],[7,3,'星の欠けるところ']];
+ picks.forEach(([i,t,caption],n)=>$('.still').insertAdjacentHTML('beforeend','<figure><img src="'+url(i,t)+'" alt="'+scenes[i][0]+'"><figcaption><small>'+num(n)+'</small><b>'+caption+'</b><span>'+times(i,t)+'</span></figcaption></figure>'));
+}
+// --starreport, seed 1450 / 61%, 65, 84, 89.25, 93 minutes.
+// Above 15 degrees, luminance > .045, with city haze / with haze and clouds.
+const clear=6536;
+const census=[
+ [[673,551],[673,612],[673,592],[673,604]],
+ [[561,480],[561,513],[561,512],[561,507]],
+ [[6118,4967],[6118,4938],[6118,5364],[6118,5409]],
+ [[5896,4801],[5896,5198],[5896,5213],[5896,5042]],
+ [[6413,4273],[6413,5234],[6413,5359],[6413,5440]],
+ [[4973,3885],[4973,4489],[4973,4511],[4973,4501]],
+ [[6524,5787],[6524,5928],[6524,5864],[6524,5880]],
+ [[6524,5787],[6524,5928],[6524,5864],[6524,5880]]
+];
+// As in nocturne::lastLight, before cloud absorption and atmospheric twinkle.
+function readings(player){
+ const track=$('#scrub'),needle=$('#needle');
+ const minute=i=>82+i*12/287;
+ function light(t){
+  const u=Math.max(0,Math.min(1,(t-89.4)/2.2));
+  return (1+4.125*Math.exp(-Math.pow((t-89.25)*1.48,2)))*(1-u*u*(3-2*u));
+ }
+ $('#curve').setAttribute('points',Array.from({length:288},(_,i)=>[i*1000/287,105-19.5*light(minute(i))].join(',')).join(' '));
+ function at(i){
+  const t=minute(i);
+  track.value=String(i);
+  for(const attr of ['x1','x2'])needle.setAttribute(attr,i*1000/287);
+  $('#clock').value=t.toFixed(2)+'分';
+  $('#light').value=Math.round(100*light(t))+'%';
+  track.setAttribute('aria-valuetext',t.toFixed(2)+'分');
+ }
+ function seek(frame){
+  if(!Number.isFinite(player.duration)||player.videoWidth!==1024)return;
+  player.pause();
+  player.currentTime=(frame+.2)/24;
+  at(frame);
+ }
+ track.oninput=()=>seek(Number(track.value));
+ document.querySelectorAll('#labels button').forEach(node=>node.onclick=()=>seek(Math.round((Number(node.dataset.minute)-82)*287/12)));
+ at(0);
+ return ()=>at(Math.min(287,Math.floor(player.currentTime*24)));
+}
+function gallery(){
+ let scene=4,time=2,mode='four',pair='void';
+ const player=$('video'),sync=readings(player);
+ const places=scenes.map(([title],i)=>button('#scenes','<small>'+num(i)+'</small>'+title,()=>{
+  scene=i;pair=i<2?'glow':'void';if(mode==='watch'||mode==='still')mode='four';render();
+ }));
+ const hours=minutes.map((t,i)=>button('#times',t+'分',()=>{time=i;render()}));
+ const titles=['宵の空','星明かり','街明かり','深遠'];
+ const grid=[0,1,2,3].map(i=>button('#grid','<img><span><small></small><b></b><em>見比べる　↗</em></span>',()=>{
+  pair=['total','glow','glow','void'][i];mode='two';split(500);render();
+ },'plate'));
+ const pairs={
+  glow:[1,2,'星明かり','街明かり','空に届く街の光だけを切り替えます。灯りが密集するほど、暗い星が空に溶け込みます。'],
+  void:[2,3,'いつもの夜','深遠','星の並び、雲、街の明るさは同じです。北の空にある星の帯と、その縁の金色の光にご注目ください。'],
+  total:[0,3,'v023','v024','左は従来の宵。右は夜空と、夜空の色を映す雲、霧、水、ガラスを描きました。']
+ };
+ for(const id of Object.keys(pairs))$('#'+id).onclick=()=>{pair=id;split(500);render()};
+ const chapters=[0,1,5,3,2,4,6,7].map(i=>scenes[i][0]);
+ const cues=chapters.map((t,i)=>button('.chapters','<small>'+num(i)+'</small>'+t,()=>{
+  if(!Number.isFinite(player.duration))return;
+  player.currentTime=i*player.duration/chapters.length;player.play().catch(()=>{});
+ }));
+ function mark(node,on){node.setAttribute('aria-pressed',String(on))}
+ function cue(){
+  if(mode==="still"){sync();return;}
+  const active=Math.floor(player.currentTime/player.duration*chapters.length);
+  cues.forEach((node,i)=>mark(node,i===active));
+ }
+ player.ontimeupdate=cue;player.onloadedmetadata=cue;
+ function render(){
+  const fixed=mode==='still',shown=mode==='watch'||fixed;
+  places.forEach((node,i)=>mark(node,!shown&&i===scene));hours.forEach((node,i)=>{node.textContent=times(scene,i);mark(node,i===time)});
+  for(const tab of ['two','four','watch','still'])mark($('#'+tab),mode===tab);
+  $('#grid').hidden=mode!=='four';$('#detail').hidden=mode!=='two';$('#film').hidden=!shown;
+  $('#bar').hidden=$('#measure').hidden=shown;
+  $('#options').hidden=$('#originals').hidden=mode!=='two';
+  if(shown){
+   $('#about').textContent=fixed?'橋の上で、星の帯を見上げます。金色の星が消えたあと、雲はそのまま流れ続けます。':'窓明かりの商店街から、防壁を越えて星空の奥へ。下の地名で各カットの頭から再生できます。';
+   $('#props').textContent=(fixed?'12':'24')+' 秒　 ·　 24 fps　 ·　 無音';
+   $('.chapters').hidden=fixed;$('#star').hidden=!fixed;
+   const src=fixed?'vigil.mp4':'night.mp4';
+   player.poster=url(fixed?4:0,fixed?1:0);
+   if(player.getAttribute('src')!==src)player.setAttribute('src',src);
+   player.play().catch(()=>{});return;
+  }
+  player.pause();
+  $('#about').textContent=scenes[scene][1];
+  const [lit,visible]=census[scene][time];
+  const fmt=n=>n.toLocaleString('ja-JP');
+  $('#measure').innerHTML='<b>空全体の目安</b>　街の光がないと '+fmt(clear)+'点　→　街の光を加えると '+fmt(lit)+'点　→　雲を通して '+fmt(visible)+'点';
+  const noteText='仰角15°以上の全方位で明るさの基準を超える星の数。建物の遮りと「深遠」の演出を除く試算です。';
+  $('#props').textContent='空 1450　 ·　 水蒸気 61%　　 '+noteText;
+  if(mode==='two'){
+   for(const id of Object.keys(pairs))mark($('#'+id),id===pair);
+   const [left,right,l,r,note]=pairs[pair];
+   for(const [id,v,title,badge] of [['before',left,l,'bad1'],['after',right,r,'bad2']]){
+    const text=title+'　'+times(scene,time);
+    const img=$('#'+id);img.alt=scenes[scene][0]+'　'+text;img.src=url(scene,time,v);$('#'+id+'Link').href=img.src;
+    $('#'+badge).textContent=text;
+   }
+   $('#measure').insertAdjacentHTML('beforeend','<a download href="'+url(scene,time,right).replace('.png','.rain')+'">右の撮影条件を保存　↓</a>');
+   $('#props').textContent=note+'　'+noteText;
+  }else grid.forEach((n,i)=>{
+   n.querySelector('small').textContent=num(i);
+   n.querySelector('b').textContent=titles[i];
+   const img=n.querySelector('img');img.alt=scenes[scene][0]+'　'+titles[i]+'　'+times(scene,time);img.src=url(scene,time,i);
+  });
+ }
+ function split(value){
+  $('#range').value=value;$('.pair').style.setProperty('--cut',value/10+'%');
+  $('#range').setAttribute('aria-valuetext','左の絵 '+value/10+'%');
+  $('#bad1').hidden=value<130;$('#bad2').hidden=value>870;$('#divider').hidden=value===0||value===1000;
+ }
+ $('#four').onclick=()=>{mode='four';render()};
+ $('#two').onclick=()=>{mode='two';split(500);render()};
+ $('#still').onclick=()=>{mode='still';render()};
+ $('#watch').onclick=()=>{mode='watch';render()};
+ $('#range').oninput=e=>split(Number(e.target.value));
+ $('#oldOnly').onclick=()=>split(1000);$('#half').onclick=()=>split(500);$('#newOnly').onclick=()=>split(0);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode!=='four')$('#four').click()});
+ grid[0].querySelector('img').onerror=()=>{$('#props').textContent='このHTMLを --stars の出力先に置いてください。'};
+ player.onerror=()=>{$('#props').textContent='同じフォルダに night.mp4 と vigil.mp4 を置いてください。'};
+ render();
+}
+if(location.search==='?folio')present();else gallery();
+</script>
+</html>

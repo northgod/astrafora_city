@@ -38,6 +38,7 @@ struct Field {
     Outlet pipe[16];
     bool clearing,painted;
     float humidity;
+    int night; // 0 legacy, 1 clear field, 2 town glow, 3 omen
 };
 HD V solarVector(float dusk){
     return unit(mix(V(.96f,.18f,-.46f),V(-1,.055f,-.26f),dusk)+up(.435f*sinf(3.14159265f*dusk)));

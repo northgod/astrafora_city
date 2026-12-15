@@ -246,7 +246,47 @@ __device__ __noinline__ float lampOcclusion(const Geo& g,const Film& f,V origin,
 }
 #include "water.cuh"
 #include "rain.cuh"
+#include "firmament.cuh"
 #include "atmosphere.cuh"
+// Reference count for a common patch of sky. No roofs / viewing angle
+// clipping. Separate the veil from the loss through clouds at the same site.
+namespace nocturne {
+__global__ void measure(V p,float4* out,int n){
+    int i=blockIdx.x*blockDim.x+threadIdx.x;
+    if(i>=n)return;
+    auto s=library.stars[i];
+    V d=s.ray;
+    if(d.y<.25881905f){out[i]=make_float4(-1,0,0,0);return;}
+    float a=glow(p,d);
+    float ext=.34f*expf(-8*d.y);
+    float v=sat(a*(1.20f-.33f*d.y)+ext);
+    float tau=0;
+    for(int k=0;k<52;k++){
+        float t=(breaks::floorY-p.y+breaks::thickness*(k+.5f)/52)/d.y;
+        tau+=breaks::mass(p+d*t);
+    }
+    float tr=expf(-tau*(breaks::absorption*breaks::thickness/52)/d.y);
+    V w(.26f,.63f,.11f);
+    float clean=dot(w,pinpoint(d,s,.0016f,ext,0));
+    float shining=dot(w,pinpoint(d,s,.0016f,v,0));
+    out[i]=make_float4(a,clean,shining,tr);
+}
+void census(V p,float* values){
+    if(!tex)throw std::runtime_error("Missing star chart");
+    int n=int(catalogue.size());
+    float4 *dev=nullptr;
+    check(cudaMalloc(&dev,n*sizeof(float4)));
+    measure<<<(n+127)/128,128>>>(p,dev,n);check(cudaGetLastError());
+    std::vector<float4> out(n);
+    check(cudaMemcpy(out.data(),dev,n*sizeof(float4),cudaMemcpyDeviceToHost));check(cudaFree(dev));
+    double veil=0,sky=0;int total=0,clear=0,city=0,visible=0;
+    for(auto s:out)if(s.x>=0){
+        total++;veil+=s.x;sky+=s.w;clear+=s.y>.045f;city+=s.z>.045f;visible+=s.z*s.w>.045f;
+    }
+    values[0]=float(veil/total);values[1]=float(clear);values[2]=float(city);values[3]=float(visible);
+    values[4]=float(sky/total);values[5]=out[0].w;
+}
+} // namespace nocturne
 D V reflected(V d,V n){return d-n*(dot(d,n)*2);}
 D float grid(float a){return .5f-fabsf(fract(a)-.5f);}
 D V textureAt(Paint p,V a,V &n,float dist){
@@ -451,6 +491,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         ambient+=V(.155f,.112f,.067f)*sat(-dot(n,sun))*(1-dusk*.75f);
         vis=.25f+.75f*vis;
     }
+    if(storm.night)ambient=ambient*mix(V(1),V(.41f,.52f,.68f),nocturne::amount(dusk));
     V light=ambient*vis+bounce*(1-.78f*night)+direct;
     bool shadow=g.lampShadows&&!secondary&&t<12.f&&lantern>.01f;
     float best=0;
@@ -1053,6 +1094,7 @@ extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int 
     check(cudaMemcpyToSymbol(catalog,&books[id],sizeof(Pattern),sizeof(Pattern)*id));
 }
 void release(){
+    nocturne::close();
     breaks::close();
     cudaFree(fallenGPU);cudaFree(leafTreeGPU);fallenGPU=nullptr;leafTreeGPU=nullptr;
     cudaFree(dropsGPU);cudaFree(splashGPU);cudaFree(cellsGPU);cudaFree(ringsGPU);

@@ -1,0 +1,220 @@
+#pragma once
+// The catalogue is attached to the celestial sphere. Neither camera, weather
+// seed nor time determines which stars exist. Stars, windows and the canal
+// use the same angular query. The sky is moonless for this study.
+namespace {void check(cudaError_t);}
+namespace nocturne {
+constexpr int bins=88,sideN=512;
+constexpr float pitch=12;
+struct Star {V ray;float power;V tint;float phase;};
+struct Atlas {const Star* stars;const int2* spans;const int* ids;cudaTextureObject_t haze;};
+__constant__ Atlas library;
+HD V pole(){return V(-.28734789f,0,.95782629f);}
+HD V east(){return V(.95782629f,0,.28734789f);}
+HD V centre(){return unit(pole()+up(.69f));}
+HD V meridian(){return cross(centre(),east());}
+HD V lane(){return unit(east()*.81f+meridian()*.59f);}
+HD V normal(){return cross(centre(),lane());}
+HD int indexOf(float x){return int(fminf(bins-1.f,fmaxf(0,(x+1)*(bins*.5f))));}
+HD int bucket(int x,int y,int z){return (z*bins+y)*bins+x;}
+HD int lookup(V p){return bucket(indexOf(p.x),indexOf(p.y),indexOf(p.z));}
+HD float mapX(float x){return (x+16)/pitch+sideN*.5f;}
+HD float mapZ(float z){return (z-944)/pitch+sideN*.5f;}
+D float amount(float dusk){return storm.night?smooth(.838f,.994f,dusk):0;}
+D float ground(V p){
+    float2 e=tex2D<float2>(library.haze,mapX(p.x),mapZ(p.z));
+    return 1-expf(-e.x*expf(-.012f*fmaxf(0,p.y-12))-e.y*expf(-.0024f*fmaxf(0,p.y-40)));
+}
+// The lower the angle, the farther away the column of illuminated air.
+// A town in front of an observer outside the walls still colours the horizon.
+D float glow(V o,V d){
+    float t=1/(.155f+fmaxf(0,d.y));
+    float nearby=ground(o),middle=ground(o+d*(55*t));
+    float2 farfield=tex2D<float2>(library.haze,mapX(o.x+d.x*283*t),mapZ(o.z+d.z*283*t));
+    return sat(nearby*.64f+middle*.26f+(1-expf(-farfield.y*1.8f))*(.10f+.51f*expf(-5.3f*fmaxf(0,d.y))));
+}
+D float square(float x){return x*x;}
+D float gauss(float x){return expf(-x*x);}
+D float lost(V d,float minute,float grain,float silk,float fine,V& threads){
+    // Stars vanish inside two diffuse folds in the stellar band. They leave
+    // no solid silhouette. The interpretation of the absence is open.
+    float x=dot(d,east()),y=dot(d,meridian());
+    float u=.91f*x+.415f*y,v=.91f*y-.415f*x;
+    float reach=smooth(83.f,92.f,minute);
+    float warp=.029f*(silk-.5f)+.022f*(grain-.5f)+.012f*(fine-.5f);
+    v+=.046f*sinf(13*u+.4f)+warp;
+    float r=sqrtf(square(u*.77f)+square((v-.022f)*1.23f));
+    float angle=atan2f((v-.022f)*1.23f,u*.77f);
+    float width=.060f+.023f*reach+.004f*sinf(3*angle+.8f);
+    float cord=v+.040f*sinf(u*18.f+.12f)+.22f*u;
+    float trail=gauss(cord/.039f)*(1-smooth(.05f,.49f,fabsf(u)));
+    float coil=angle+11*r-.14f*reach+4*warp;
+    float bow=r-width+.021f*sinf(2*coil+.4f);
+    float arc=(.74f*gauss(bow/.008f)+.38f*gauss(bow/.028f))*smooth(-.66f,.57f,cosf(2*coil+.41f));
+    float mist=gauss((r-width-.026f)/.064f);
+    float flare=arc+.64f*mist*(.5f+.5f*sinf(2*angle+r*34+9*warp));
+    V glimmer=mix(V(.032f,.241f,.398f),V(.42f,.081f,.211f),smooth(-.91f,.94f,sinf(angle)));
+    threads=glimmer*(flare*(.17f+.94f*smooth(.26f,.75f,.42f*silk+.58f*fine)));
+    return sat((1-smooth(width*.30f,width*1.55f,r))+.67f*trail);
+}
+D float lastLight(float minute){
+    return (.80f+3.3f*gauss((minute-89.25f)*1.48f))*(1-smooth(89.4f,91.6f,minute));
+}
+D float visibility(float power,float veil){
+    // The bright ones remain visible long after the faint population has gone.
+    float cut=.008f+.85f*veil*veil;
+    return (.045f+.955f*smooth(cut*.22f,cut*1.42f,power))*(1-.51f*veil);
+}
+D V pinpoint(V d,Star s,float pixel,float veil,float time){
+    float q=dot(d-s.ray,d-s.ray);
+    float bright=smooth(1.07f,3.77f,s.power);
+    float width=.00069f+.00035f*bright;
+    float var=width*width+.20f*pixel*pixel;
+    float core=expf(-q/(2*var))*width*width/var;
+    float rays=0;
+    if(bright>.01f){
+        float x=dot(d-s.ray,tangent(s.ray));
+        float y=dot(d-s.ray,cross(s.ray,tangent(s.ray)));
+        float ax=fabsf(.994f*x+.11f*y),ay=fabsf(.994f*y-.11f*x);
+        float spike=expf(-fminf(ax,ay)/(.00039f+.21f*pixel)-fmaxf(ax,ay)/(.003f+.003f*bright));
+        rays=bright*(.145f*spike+.042f*expf(-q*23000));
+    }
+    float twinkle=1+.12f*sinf(s.phase+time*(1.2f+.16f*s.phase))+.058f*sinf(3.7f*time+s.phase*7);
+    return s.tint*(s.power*(core+rays)*twinkle*visibility(s.power,veil));
+}
+__device__ __noinline__ V sky(V o,V d,const Film& f,bool reflection,float veil){
+    float h=sat(d.y);
+    V air=mix(V(.0026f,.0058f,.028f),V(.014f,.067f,.154f),expf(-3.68f*h));
+    air+=V(.012f,.049f,.066f)*gauss((h-.122f)*6);
+    air+=V(.133f,.047f,.055f)*(veil*(.078f+.92f*expf(-5.8f*h)));
+    if(h<.007f)return air;
+    // Continuous directional noise gives a band with narrow dust lanes
+    // and cold outer filaments. There is no longitude seam at the poles.
+    float u=dot(d,lane()),v=dot(d,normal()),w=dot(d,centre());
+    float offset=fbm(u*3+w,v*2.6f+41);
+    float g=u+.24f*(1-w);
+    float grain=fbm(32*g+offset*5,58*v+w*4);
+    float silk=fbm(11*g+2*w+grain*.73f,24*v+offset*3);
+    float fine=fbm(107*g+11*w,128*v+silk*2);
+    float y=v+.112f*(offset-.48f)+.047f*(grain-.5f)+.012f*(fine-.5f);
+    float laneWidth=.115f+.16f*offset;
+    float ribbon=gauss(y/laneWidth);
+    float light=smooth(.23f,.84f,.48f*silk+.32f*grain+.2f*fine);
+    float dirt=gauss((y-.024f)/.024f)*(.28f+.72f*grain)+.54f*gauss((y+.055f+.035f*silk)/.013f);
+    V dust=mix(V(.065f,.036f,.164f),V(.027f,.162f,.223f),smooth(.16f,.79f,offset+.15f*u));
+    V band=dust*(ribbon*(.24f+1.24f*light)*(.76f+.24f*w));
+    band+=V(.34f,.205f,.279f)*(gauss(y/.092f)*light*light*(.16f+.84f*sat(w)));
+    band=band*(1-.83f*sat(dirt));
+    float elevation=smooth(.024f,.285f,h);
+    float veiling=sat(veil*(1.20f-.33f*h)+.34f*expf(-8*h));
+    float pixel=len(f.vertical)/f.h;
+    if(reflection)pixel=fmaxf(pixel,.0037f);
+    float gap=0;
+    V threads=0;
+    if(storm.night==3&&w>.77f){
+        gap=lost(d,storm.minute,grain,silk,fine,threads);
+    }
+    int2 range=library.spans[lookup(d)];
+    V stars=0;
+    for(int i=range.x;i<range.y;i++){
+        int id=library.ids[i];
+        Star star=library.stars[id];
+        V value=pinpoint(d,star,pixel,veiling,f.time);
+        if(id==0&&storm.night==3)stars+=value*lastLight(storm.minute);
+        else stars+=value*(1-gap);
+    }
+    float transmission=1-.94f*veiling;
+    air=air*(1-.51f*gap*transmission);
+    return air+((band*(1-.97f*gap)+threads)*transmission*transmission+stars)*elevation;
+}
+static Star* points=nullptr;
+static int* indices=nullptr;
+static int2* spans=nullptr;
+static cudaArray_t lightMap=nullptr;
+static cudaTextureObject_t tex=0;
+static std::vector<Star> catalogue;
+static std::vector<float2> plane;
+template<class T>static T* copyArray(const std::vector<T>& a){
+    T* ptr=nullptr;
+    check(cudaMalloc(&ptr,a.size()*sizeof(T)));
+    check(cudaMemcpy(ptr,a.data(),a.size()*sizeof(T),cudaMemcpyHostToDevice));
+    return ptr;
+}
+void prepare(const Upkeep* lots,int n,const Lamp* lamps,int m){
+    if(tex)return;
+    // Separate immutable random stream. Uniform solid angle plus a dispersed
+    // population in the stellar band. One quiet star marks the disappearance.
+    uint32_t state=0x7fa94b1u;
+    auto roll=[&](){return rnd(state);};
+    catalogue.push_back({unit(centre()+east()*.031f+meridian()*.014f),4.3f,V(1,.73f,.43f),1.9f});
+    for(int i=0;i<35400;i++){
+        float a=tau*roll(),t=2*roll()-1;
+        V ray=up(t)+disk(a)*sqrtf(fmaxf(0,1-t*t));
+        if(i>=22200){
+            float b=(roll()+roll()+roll()-1.5f)*.25f;
+            ray=unit(lane()*sinf(a)+centre()*cosf(a)+normal()*b);
+        }
+        if(ray.y<-.035f)continue;
+        float rank=roll();
+        float power=(.076f+.47f*powf(rank,3.2f)+3.55f*powf(rank,103.f))*(i<22200?1.f:.61f);
+        float k=roll();
+        V tint=k<.56f?mix(V(.36f,.61f,1.29f),V(.94f,1,1.12f),k/.56f):
+                       mix(V(.94f,1,1.12f),V(1.23f,.53f,.30f),((k-.56f)*(k-.56f)/.1936f));
+        catalogue.push_back({ray,power,tint,roll()*tau});
+    }
+    // Bin the full angular footprint across cell boundaries. Pixel work is
+    // proportional to nearby entries, regardless of the catalogue size.
+    std::vector<int2> ranges(bins*bins*bins,make_int2(0,0));
+    auto visit=[&](const Star& s,auto fn){
+        V p=s.ray;
+        float r=s.power>.68f?.044f:.015f;
+        for(int z=indexOf(p.z-r);z<=indexOf(p.z+r);z++)
+        for(int y=indexOf(p.y-r);y<=indexOf(p.y+r);y++)
+        for(int x=indexOf(p.x-r);x<=indexOf(p.x+r);x++)fn(bucket(x,y,z));
+    };
+    for(const auto& s:catalogue)visit(s,[&](int i){ranges[i].y++;});
+    int head=0;
+    for(auto& span:ranges){int count=span.y;span.x=span.y=head;head+=count;}
+    std::vector<int> ids(head);
+    for(int k=0;k<int(catalogue.size());k++)visit(catalogue[k],[&](int i){ids[ranges[i].y++]=k;});
+    spans=copyArray(ranges);points=copyArray(catalogue);indices=copyArray(ids);
+    // Two scales of diffuse upward light. Precompute from the building
+    // register and actual lamp placements once. No hard district boundaries.
+    plane.assign(sideN*sideN,make_float2(0,0));
+    auto scatter=[](V p,float local,float wide){
+        float x=mapX(p.x)-.5f,z=mapZ(p.z)-.5f;
+        int i0=int(x),j0=int(z);
+        for(int j=j0-28;j<=j0+28;j++)for(int i=i0-28;i<=i0+28;i++){
+            if(i<0||j<0||i>=sideN||j>=sideN)continue;
+            float r=(i-x)*(i-x)+(j-z)*(j-z);
+            auto& a=plane[j*sideN+i];
+            a.y+=wide*expf(-r/150);
+            if(r<144)a.x+=local*expf(-r/15);
+        }
+    };
+    for(int k=0;k<n;k++){
+        const Upkeep& b=lots[k];
+        float intensity=(.37f+.84f*b.use)*(.53f+.47f*sat(b.width*b.height/131));
+        if(b.trade>=0)intensity*=1.55f;
+        scatter(b.p,.057f*intensity,.0047f*intensity);
+    }
+    for(int k=0;k<m;k++)scatter(lamps[k].p,.127f*lamps[k].power,.005f*lamps[k].power);
+    auto desc=cudaCreateChannelDesc<float2>();
+    check(cudaMallocArray(&lightMap,&desc,sideN,sideN));
+    size_t row=sideN*sizeof(float2);
+    check(cudaMemcpy2DToArray(lightMap,0,0,plane.data(),row,row,sideN,cudaMemcpyHostToDevice));
+    cudaResourceDesc r{};r.resType=cudaResourceTypeArray;r.res.array.array=lightMap;
+    cudaTextureDesc t{};t.addressMode[0]=t.addressMode[1]=cudaAddressModeClamp;t.filterMode=cudaFilterModeLinear;
+    tex=0;check(cudaCreateTextureObject(&tex,&r,&t,nullptr));
+    Atlas host{points,spans,indices,tex};check(cudaMemcpyToSymbol(library,&host,sizeof(host)));
+    printf("FIRMAMENT %zu stars, %d addresses, %d lamps, %zu GPU bytes\n",catalogue.size(),n,m,
+        catalogue.size()*sizeof(Star)+ids.size()*sizeof(int)+ranges.size()*sizeof(int2)+plane.size()*sizeof(float2));
+}
+void close(){
+    if(!tex)return;
+    cudaDestroyTextureObject(tex);cudaFreeArray(lightMap);
+    cudaFree(spans);cudaFree(points);cudaFree(indices);
+    tex=0;lightMap=nullptr;spans=nullptr;points=nullptr;indices=nullptr;
+    catalogue.clear();plane.clear();
+}
+} // namespace nocturne
