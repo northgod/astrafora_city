@@ -25,7 +25,7 @@ inline void reshoot(const std::filesystem::path& recipe,int w,int spp,const std:
     if(previousTown||w<320||w>3840||w%16||spp<1||spp>256||std::filesystem::exists(dest)||dest.extension()!=L".png")
         throw std::runtime_error("Choose current city, width 320..3840 divisible by 16, 1..256 spp and a new PNG");
     auto t=Take::read(recipe);
-    enable(t.seed,t.moisture,t.leaves);fixedMinute=t.minute;waterSettings(2,-1);
+    enable(t.seed,t.moisture,t.leaves,t.spray);fixedMinute=t.minute;waterSettings(2,-1);
     shoot(t.camera,w,w*9/16,spp,t.dusk,t.time,dest.wstring());
 }
 inline void plates(int w,int spp,const std::filesystem::path& dir,bool quick){

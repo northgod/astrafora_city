@@ -1,11 +1,11 @@
 {
-  "version": "v020",
-  "title": "風と水が運ぶもの",
-  "renderer": "Scarlet Renderer v020",
+  "version": "v021",
+  "title": "軒先に残る雨",
+  "renderer": "Scarlet Renderer v021",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "69b1841b60831d7c301003646e6aec4059edf03685590550caa8802a1d3c7f44",
+    "Astrafora.exe": "39ce96031fface6877c9cfea9170bd0bb7a20e8a6b6726dac66a05d6756e19e7",
     "Astrafora.glb": "7c0670886e9a9b1fa69ce3fb0b98b12685199932bc265435b352975ad9984df2"
   }
 }

@@ -117,7 +117,7 @@ struct Replay {
     // The optional tree study alternates detailed and card views per camera.
     // Each pair starts at the same clock. Its final pair is a moving shot.
     int treeViews=0;
-    bool sway=false,windows=false,rainy=false,autumn=false;
+    bool sway=false,windows=false,rainy=false,autumn=false,dripping=false;
     bool fine()const{return ((scene/2+scene)%2)!=0;}
     static constexpr int ids[]={100,101,108,103,105,100,108,1,58,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,118,120,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144};
     std::vector<double> gpu,paint,wall;
@@ -143,7 +143,7 @@ struct Replay {
         double sum=0;int over=0;
         for(double t:wall){sum+=t;if(t>1000./30.)over++;}
         printf("%s %d %d %d %s %d %d %d %d %.3f %.3f %.3f %.3f %.3f %d\n",
-            autumn?"FALLPLAY":rainy?"RAINPLAY":windows?"PANEPLAY":sway?"SWAYPLAY":treeViews?"TREEPLAY":"PLAY",int(screen.profile),treeViews?int(fine()):int(screen.classic),id(),!treeViews&&scene==8?"route11":moving()?"move":"hold",count,widths[0],widths[count/2],widths.back(),
+            dripping?"DRIPPLAY":autumn?"FALLPLAY":rainy?"RAINPLAY":windows?"PANEPLAY":sway?"SWAYPLAY":treeViews?"TREEPLAY":"PLAY",int(screen.profile),treeViews?int(fine()):int(screen.classic),id(),!treeViews&&scene==8?"route11":moving()?"move":"hold",count,widths[0],widths[count/2],widths.back(),
             gpu[count/2],paint[count/2],wall[count/2],wall[(count*95-1)/100],1000*count/sum,over);
         fflush(stdout);
         gpu.clear();paint.clear();wall.clear();widths.clear();frame=0;

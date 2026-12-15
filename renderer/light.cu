@@ -307,10 +307,13 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
 #include "reflections.cuh"
 #include "window.cuh"
 #include "drift.cuh"
+#include "eaves.cuh"
 __device__ __noinline__ V poolImage(const Geo& g,const Film& f,V pos,V d,V result,V ground,float t,float pool){
     float rate=weather(pos).b;
     V slope=dropSlope(pos,f.time,rate,t);
-    if(t<8.f&&fabsf(rain::across(pos))>5.6f)slope+=impact(pos,f.time);
+    if(eaves::frame.enabled){
+        if(t<10.f&&fabsf(rain::across(pos))>4.18f)slope+=eaves::slope(pos,t);
+    }else if(t<8.f&&fabsf(rain::across(pos))>5.6f)slope+=impact(pos,f.time);
     V n=unit(mix(up(),ground,.038f)+slope);
     V ray=reflected(d,n);ray.y=fmaxf(.029f,ray.y);
     V image=streetImage(g,f,pos,up(),ray);
@@ -620,7 +623,8 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
     if(r2<2500&&ahead>-.98f&&ahead<t+1.29f&&r2-ahead*ahead<1.65f&&dot(g.hearthFacing,g.hearthFacing)>.5f)
         result+=hotAir(hearth,d,t,g,f);
     if(storm.air&&origin.y<10.f&&fabsf(rain::across(origin))>1.f)
-        result=runoff(origin,d,t,f.time,result);
+        result=runoff(origin,d,t,f.time,result,eaves::frame.enabled);
+    if(eaves::frame.count)result=eaves::glass(origin,d,t,f,result,movingHit);
     if(storm.air)drops=rainfall(origin,d,t,f);
     return result;
 }
@@ -855,6 +859,38 @@ void setDrift(const drift::Blade* blades,int n,const drift::Branch* nodes,int co
     }
     check(cudaMemcpyToSymbol(drift::grove,&scene,sizeof(scene)));
 }
+namespace {
+eaves::Bead* dropsGPU=nullptr;
+drift::Branch* splashGPU=nullptr;
+eaves::Crest* ringsGPU=nullptr;
+int* cellsGPU=nullptr;
+int dropCapacity=0,ringCapacity=0;
+}
+void setDrops(eaves::Frame frame,int beads,int waves){
+    if(beads){
+        if(frame.count!=2*beads-1)throw std::runtime_error("Invalid droplet tree");
+        if(beads>dropCapacity){
+            dropCapacity=std::max(1024,beads*2);
+            cudaFree(dropsGPU);cudaFree(splashGPU);
+            dropsGPU=device<eaves::Bead>(dropCapacity);
+            splashGPU=device<drift::Branch>(2*dropCapacity);
+        }
+        check(cudaMemcpy(dropsGPU,frame.beads,beads*sizeof(*dropsGPU),cudaMemcpyHostToDevice));
+        check(cudaMemcpy(splashGPU,frame.tree,frame.count*sizeof(*splashGPU),cudaMemcpyHostToDevice));
+        frame.beads=dropsGPU;frame.tree=splashGPU;
+    }
+    if(waves){
+        if(!cellsGPU)cellsGPU=device<int>(eaves::cols*eaves::rows);
+        if(waves>ringCapacity){
+            ringCapacity=std::max(1024,waves*2);
+            cudaFree(ringsGPU);ringsGPU=device<eaves::Crest>(ringCapacity);
+        }
+        check(cudaMemcpy(cellsGPU,frame.first,eaves::cols*eaves::rows*sizeof(int),cudaMemcpyHostToDevice));
+        check(cudaMemcpy(ringsGPU,frame.waves,waves*sizeof(*ringsGPU),cudaMemcpyHostToDevice));
+        frame.first=cellsGPU;frame.waves=ringsGPU;
+    }else frame.first=nullptr;
+    check(cudaMemcpyToSymbol(eaves::frame,&frame,sizeof(frame)));
+}
 extern "C" void setStorm(rain::Field state){
     if(state.air){
         if(!skyGPU)skyGPU=device<rain::Tile>(rain::M);
@@ -994,6 +1030,9 @@ extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int 
 }
 void release(){
     cudaFree(fallenGPU);cudaFree(leafTreeGPU);fallenGPU=nullptr;leafTreeGPU=nullptr;
+    cudaFree(dropsGPU);cudaFree(splashGPU);cudaFree(cellsGPU);cudaFree(ringsGPU);
+    dropsGPU=nullptr;splashGPU=nullptr;cellsGPU=nullptr;ringsGPU=nullptr;
+    dropCapacity=ringCapacity=0;
     cudaFree(skyGPU);cudaFree(roadGPU);skyGPU=roadGPU=nullptr;
     cudaFree(reliefGPU);reliefGPU=nullptr;
     cudaFree(restTips);cudaFree(tipPose);cudaFree(tipJobs);

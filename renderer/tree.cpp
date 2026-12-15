@@ -352,10 +352,14 @@ bool Mesh::clear(V a,V b,float &distance)const{
         if(!node.count){stack[n++]=node.start;stack[n++]=node.start+1;continue;}
         for(int j=node.start;j<node.start+node.count;j++){
             const auto& tri=tris[j];
-            if(tri.mat.mode>=Panel){
+            // Decorated plants store an instance ID above the tile index.
+            // Decode the far silhouette exactly as in the GPU tracer.
+            int mode=tri.mat.mode;
+            if(mode>=PlantCode)mode=Card+(mode&15);
+            if(mode>=Panel&&mode<Panel+MaxForms){
                 V p=toLocal(tri,a-tri.a),u=toLocal(tri,d);
                 float local=0;
-                if(!forms[tri.mat.mode-Panel].clear(p,p+u*distance,local)){
+                if(!forms[mode-Panel].clear(p,p+u*distance,local)){
                     distance=local/len(u);visible=false;
                 }
                 continue;
@@ -365,10 +369,10 @@ bool Mesh::clear(V a,V b,float &distance)const{
             // A vertical ray may land exactly on a radial seam. Permit only roundoff at a shared edge.
             constexpr float epsilon=2e-6f;
             float x=dot(g,s)/det; if(x< -epsilon||x>1+epsilon)continue;
-            V q=cross(s,tri.e);float y=dot(q,d)/det;if(y< -epsilon||(tri.mat.mode>=Card?y:x+y)>1+epsilon)continue;
+            V q=cross(s,tri.e);float y=dot(q,d)/det;if(y< -epsilon||(mode>=Card?y:x+y)>1+epsilon)continue;
             float z=dot(q,tri.f)/det;
             if(z>.0003f&&z<distance-.0003f){
-                if(tri.mat.mode>=Card&&!atlasSample(atlas.data(),tri.mat.mode,x,y))continue;
+                if(mode>=Card&&!atlasSample(atlas.data(),mode,x,y))continue;
                 visible=false;distance=z;
             }
         }
