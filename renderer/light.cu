@@ -245,6 +245,7 @@ __device__ __noinline__ float lampOcclusion(const Geo& g,const Film& f,V origin,
     return .76f*(1-smooth(3.4f,5.8f,dist))*(1-smooth(6.f,12.f,range));
 }
 #include "water.cuh"
+#include "rain.cuh"
 #include "atmosphere.cuh"
 D V reflected(V d,V n){return d-n*(dot(d,n)*2);}
 D float grid(float a){return .5f-fabsf(fract(a)-.5f);}
@@ -305,6 +306,17 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
 #include "materials.cuh"
 #include "reflections.cuh"
 #include "window.cuh"
+__device__ __noinline__ V poolImage(const Geo& g,const Film& f,V pos,V d,V result,V ground,float t,float pool){
+    float rate=weather(pos).b;
+    V slope=dropSlope(pos,f.time,rate,t);
+    if(t<8.f&&fabsf(rain::across(pos))>5.6f)slope+=impact(pos,f.time);
+    V n=unit(mix(up(),ground,.038f)+slope);
+    V ray=reflected(d,n);ray.y=fmaxf(.029f,ray.y);
+    V image=streetImage(g,f,pos,up(),ray);
+    float fresnel=.16f+(.70f-.24f*(1-evening(f.dusk)))*powf(1-sat(dot(-d,n)),2.65f);
+    V reflection=image*V(.89f,.936f,1);
+    return mix(result,result*.42f+reflection*fresnel,pool);
+}
 D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint32_t& seed,bool secondary,int lot,bool cachedAO=false){
     Paint mat=tri.mat;
     V geometric=n;float gloss=0;
@@ -323,7 +335,17 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     float response=0;
     if(f.materialLight&&f.finish&&!secondary&&t<32.f&&(dressed(k)||k==Gilt||k==Metal))
         response=1-smooth(10.f,32.f,t);
-    V color=(sprig||k==Textile)?mat.albedo*mat.albedo:streetFinish(tri,mat,pos,n,d,f,t,gloss,lot,response);
+    V samplePos=pos;float wear=0;
+    if(storm.air&&k==Street&&geometric.y>.82f&&!secondary&&t<35)
+        samplePos=roadRelief(pos,d,t,wear);
+    V color=(sprig||k==Textile)?mat.albedo*mat.albedo:streetFinish(tri,mat,samplePos,n,d,f,t,gloss,lot,response);
+    FilmWater film{};
+    if(storm.air&&k==Street&&geometric.y>.82f&&!secondary&&t<75.f){
+        film=waterOnRoad(samplePos,n,t);
+        color=color*mix(V(1),V(.78f,.795f,.816f),sat(wear));
+        color=color*mix(V(1),V(.37f,.435f,.528f),film.wet);
+        gloss=gloss*.48f+film.wet*.58f;
+    }
     if(lot>=0&&k!=Shingle){
         float fp=t*len(f.vertical)/(f.h*sqrtf(fmaxf(.086f,fabsf(dot(geometric,d)))));
         color=housePaint(lot,k,color,pos,geometric,fp,t,n,gloss,response);
@@ -399,6 +421,11 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         mix(V(.045f,.036f,.083f),V(.137f,.17f,.353f),hemi),night);
     V direct=mix(V(2.05f,1.54f,.966f),V(2.54f,.99f,.358f),smooth(.34f,.76f,dusk))*(lit*(1-night)*(1-.46f*seaMist(dusk)));
 
+    if(storm.air){
+        float clouds=cover(pos);
+        direct=direct*(1-.91f*clouds);
+        ambient=ambient*mix(V(1),V(.81f,.861f,.913f),clouds);
+    }
     if(sprig){
         // Thin leaves transmit light and keep a green underside in a dense crown.
         vis=.44f+.56f*vis;
@@ -446,7 +473,8 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     V result=light*color+direct*sheen*spec;
     if(gloss>0||(response>0&&(k==Gilt||k==Metal))){
         result+=glints+direct*(gloss*.166f*spec*spec*spec);
-        if(k==Street&&!secondary&&geometric.y>.82f)result+=wetPaving(g,f,pos,n,d,gloss,t,response);
+        if(k==Street&&!secondary&&geometric.y>.82f&&film.pool<.995f)
+            result+=wetPaving(g,f,pos,n,d,gloss,t,response)*(1-film.pool);
     }
     if(k==Gilt||k==Metal){
         // A downward-facing polished surface sees the darker street.
@@ -463,6 +491,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     if(f.windows&&lantern>0&&!secondary&&t<24&&geometric.y>.82f&&(k==Street||k==Stone||k==Marble))
         result+=windowSpill(g,f,color,pos,t);
     if(!secondary&&(k==Stone||k==Wood||k==Marble))result=wetEdge(result,pos,n,t,f);
+    if(film.pool>.005f)result=poolImage(g,f,pos,d,result,n,t,film.pool);
     return result;
 }
 
@@ -495,7 +524,7 @@ __device__ __noinline__ V hotAir(V a,V d,float limit,const Geo& g,const Film& fi
     return V(5.8f,.59f,.042f)*(fire*delta)+V(7.82f,4.91f,.657f)*(core*delta);
 }
 D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
-          const unsigned char* rigged,bool cachedAO,bool& movingHit){
+          const unsigned char* rigged,bool cachedAO,bool& movingHit,V& drops){
     unsigned foliage=0;
     float t=13500;int hit=trace(g,origin,d,t,false,&foliage);
     V result;
@@ -504,6 +533,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
         Tri tri=g.tris[hit];V pos=origin+d*t,n=unit(cross(tri.e,tri.f));if(dot(n,d)>0)n=-n;
         int lot=readHouse(tri.mat.mode);
         if(rigged) movingHit=rigged[hit]||tri.mat.mode<0||tri.mat.mode==Stream||tri.mat.mode==Foam;
+        if(storm.air&&rigged&&tri.mat.mode==Street&&t<25.f)movingHit=true;
         if(tri.mat.mode>=PlantCode){
             if(foliage>>24)botanical(tri,foliage,n,tri.mat);
             else {movingHit=true;plantColour(g,tri,foliage,pos,d,n,t);}
@@ -522,6 +552,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
                 float az=.26f*(fbm(x*1.6f,z*10+tick)-.52f)+.02f*sinf(z*17-x*2+tick*1.7f);
                 n=unit(V(ax,1,az));
             }
+            if(storm.air&&t<23)n=unit(n+dropSlope(pos,f.time,weather(pos).b,t));
             V rd=reflected(d,n);rd.y=fabsf(rd.y);
             V o=pos+up(.009f);
             float length=3700;int ref=trace(g,o,rd,length,false,&foliage);
@@ -558,6 +589,11 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
             }
         }else result=surface(g,f,d,pos,n,tri,t,seed,false,lot,cachedAO&&!movingHit);
         result=fog(result,t,d,f,origin);
+        if(storm.air){
+            float rain=sat(weather(origin).b/25);
+            V veil=mix(V(.43f,.519f,.665f),V(.125f,.155f,.274f),evening(f.dusk));
+            result=mix(result,veil,rain*.75f*(1-expf(-.018f*t)));
+        }
     }
     if(lampsOn(f.dusk)>0)for(int j=0;j<g.lightCount;j++){
         V dif=g.lights[j].p-origin;float a=dot(dif,d);if(a<0||a>t+.16f)continue;
@@ -571,6 +607,9 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
     float r2=dot(hearth,hearth),ahead=-dot(hearth,d);
     if(r2<2500&&ahead>-.98f&&ahead<t+1.29f&&r2-ahead*ahead<1.65f&&dot(g.hearthFacing,g.hearthFacing)>.5f)
         result+=hotAir(hearth,d,t,g,f);
+    if(storm.air&&origin.y<10.f&&fabsf(rain::across(origin))>1.f)
+        result=runoff(origin,d,t,f.time,result);
+    if(storm.air)drops=rainfall(origin,d,t,f);
     return result;
 }
 // One ray per pixel per preview frame. During the first ViewSamples frames
@@ -604,7 +643,9 @@ __global__ __launch_bounds__(128,5) void renderSamples(Geo g,Film f,V *acc,int y
     float jx=fract(.754877666f*f.sample+hash(x,y)),jy=fract(.569840296f*f.sample+hash(y+17,x+19));
     V d=unit(f.forward+f.right*((x+jx-f.w*.5f)/f.h)+f.vertical*((f.h*.5f-y-jy)/f.h));
     bool movingHit=false;
-    V sample=pixel(g,f,f.eye,d,seed,phase>=0?rigged:nullptr,settled,movingHit);
+    V drops;
+    V sample=pixel(g,f,f.eye,d,seed,phase>=0?rigged:nullptr,settled,movingHit,drops);
+    if(phase<0)sample+=drops;
     if(phase<0){
         if(!current)acc[id]=sample;
         else acc[id]=mix(acc[id],sample,1.f/(current+1));
@@ -627,6 +668,7 @@ __global__ __launch_bounds__(128,5) void renderSamples(Geo g,Film f,V *acc,int y
     }else{
         acc[id]=hi(V(0),sample+value);
     }
+    acc[id]+=drops;
 }
 __global__ void blur(V* src,V* dst,int w,int h,bool vertical,int size){
     int x=blockIdx.x*blockDim.x+threadIdx.x,y=blockIdx.y*blockDim.y+threadIdx.y;
@@ -787,6 +829,19 @@ template<class T> T* device(int n,const T* src=nullptr){
 void freeFilm(){cudaFree(acc);cudaFree(tmp);cudaFree(glow);cudaFree(out);cudaFree(history);capacity=historyPixels=0;history=nullptr;acc=tmp=glow=nullptr;out=nullptr;}
 }
 namespace { ContactMap contacts{}; Upkeep* housesGPU=nullptr; }
+namespace { rain::Tile *skyGPU=nullptr,*roadGPU=nullptr,*reliefGPU=nullptr; }
+extern "C" void setStorm(rain::Field state){
+    if(state.air){
+        if(!skyGPU)skyGPU=device<rain::Tile>(rain::M);
+        if(!roadGPU)roadGPU=device<rain::Tile>(rain::N);
+        if(!reliefGPU)reliefGPU=device<rain::Tile>(rain::N,state.relief);
+        state.relief=reliefGPU;
+        check(cudaMemcpy(skyGPU,state.air,sizeof(rain::Tile)*rain::M,cudaMemcpyHostToDevice));
+        check(cudaMemcpy(roadGPU,state.road,sizeof(rain::Tile)*rain::N,cudaMemcpyHostToDevice));
+        state.air=skyGPU;state.road=roadGPU;
+    }
+    check(cudaMemcpyToSymbol(storm,&state,sizeof(state)));
+}
 extern "C" void bindPlants(const Plant* plants,int n,const LeafFace* records,int count,const FlexFace* skin,int joints){
     tipCount=count;jointCount=joints;
     restTips=device(count,skin);tipPose=device<Pose>(joints);
@@ -913,6 +968,8 @@ extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int 
     check(cudaMemcpyToSymbol(catalog,&books[id],sizeof(Pattern),sizeof(Pattern)*id));
 }
 void release(){
+    cudaFree(skyGPU);cudaFree(roadGPU);skyGPU=roadGPU=nullptr;
+    cudaFree(reliefGPU);reliefGPU=nullptr;
     cudaFree(restTips);cudaFree(tipPose);cudaFree(tipJobs);
     restTips=nullptr;tipPose=nullptr;tipJobs=nullptr;tipCount=jointCount=0;
     tipLevels.clear();tipStart.assign(1,0);
@@ -932,7 +989,9 @@ void release(){
     numThreads=numStitches=0;gpu={};freeFilm();gpuAllocations=0;lastOptics=-1;
 }
 extern bool detailedMaterials,livedIn,showUpkeep,materialLight,gardenDetail,treeDetail,lampShadows;
+extern void weatherAt(float);
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality){
+    weatherAt(time);
     if(lastOptics!=plan.mode||plan.pose!=poses){
         plan.pose=poses;check(cudaMemcpyToSymbol(river,&plan,sizeof(plan)));lastOptics=plan.mode;
     }

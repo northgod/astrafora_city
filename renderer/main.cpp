@@ -155,6 +155,8 @@ void materialPlates(int width,int spp,const std::filesystem::path& folder){
 }
 #include "avenue.hpp"
 #include "window_study.hpp"
+#include "weather.hpp"
+#include "rain_study.hpp"
 struct Editor{
     Preview preview;
     Replay replay;
@@ -170,12 +172,84 @@ struct Editor{
     std::vector<unsigned> bitmap;
     std::wstring status;
     int treeView=-1,nextTree=0,windView=-1,windowView=-1;
+    int rainView=-1;
+    int tempo=1;
+    float minute=25;
+    std::filesystem::path favourite;
+    rain::Take initial{};
+    bool recalled=false;
+    static constexpr float rates[]={1.f/60,1.f,4.f,0};
+    void setLens(Camera c){
+        cam=c;V d=unit(c.look-c.eye);yaw=atan2f(d.x,d.z);pitch=asinf(d.y);
+    }
+    void rainStudy(int i){
+        preset(45);rainView=i;setLens(rain::look(i));
+    }
+    void restore(const rain::Take& take){
+        preset(45);rain::enable(take.seed,take.moisture);
+        rain::fixedMinute=minute=take.minute;clock=take.time;dusk=take.dusk;
+        setLens(take.camera);breeze=false;tempo=1;
+    }
+    rain::Take take()const{return {rain::model.seed,rain::model.vapour,minute,clock,dusk,cam};}
+    void bookmark(bool write){
+        wchar_t exe[4096];GetModuleFileNameW(nullptr,exe,4096);
+        auto dir=std::filesystem::path(exe).parent_path()/L"Weather";
+        try{
+            if(write){
+                std::filesystem::create_directories(dir);
+                SYSTEMTIME t{};GetLocalTime(&t);wchar_t name[96];
+                swprintf_s(name,L"Sky_%04d%02d%02d_%02d%02d%02d_%03d_%06u.rain",t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,t.wSecond,t.wMilliseconds,rain::model.seed);
+                take().write(dir/name);favourite.clear();status=L"Weather に記録";
+            }else{
+                std::vector<std::filesystem::path> files;
+                if(std::filesystem::exists(dir))for(auto& f:std::filesystem::directory_iterator(dir))
+                    if(f.is_regular_file()&&f.path().extension()==L".rain")files.push_back(f.path());
+                if(files.empty()){status=L"記録なし";return;}
+                std::sort(files.rbegin(),files.rend());
+                auto it=std::find(files.begin(),files.end(),favourite);
+                favourite=it==files.end()||++it==files.end()?files.front():*it;
+                restore(rain::Take::read(favourite));status=favourite.stem().wstring();
+            }
+        }catch(const std::exception&){status=write?L"記録できませんでした":L"記録を読めませんでした";}
+    }
+    bool rainKey(WPARAM key){
+        if(previousTown)return false;
+        if(key=='R'){
+            if(!rain::active)rain::enable(rain::model.seed,rain::model.vapour);
+            else rain::active=false;
+        }else if(key=='C'){
+            if(!rain::active)rain::enable(rain::model.seed,rain::model.vapour);
+            rainStudy((rainView+1)%rain::views);
+        }else if(key=='M')bookmark(false);
+        else if(!rain::active)return false;
+        else if(key=='P')bookmark(true);
+        else if(key=='X')rain::enable(1+scramble(rain::model.seed+341u)%999999,rain::model.vapour);
+        else if(key=='U'){
+            int m=rain::model.vapour;
+            rain::enable(rain::model.seed,m==100?130:m==130?160:m==160?0:m==0?70:100);
+        }else if(key==VK_UP||key==VK_DOWN)tempo=(tempo+(key==VK_UP?1:3))%4;
+        else if(key==VK_RIGHT||key==VK_LEFT){
+            minute=std::clamp(minute+(key==VK_RIGHT?5.f:-5.f),0.f,rain::duration);
+            breeze=following=false;
+        }else return false;
+        if(key!='M'&&key!='P')status.clear();
+        dirty=true;samples=0;preview.phase=0;
+        rain::fixedMinute=rain::active?minute:-1;
+        return true;
+    }
+    std::wstring skyText()const{
+        const wchar_t* speeds[]={L"実時間",L"1分/秒",L"4分/秒",L"空固定"};
+        wchar_t label[192];auto local=rain::skyCell(rain::model.view.air.data(),cam.eye);
+        swprintf_s(label,L"  空 %06u   水蒸気 %d%%    %.2f 分    %.1f mm/h    %s    %s   %d fps   %s  ",
+             rain::model.seed,rain::model.vapour,minute,local.b,speeds[tempo],breeze?L"再生":L"停止",int(preview.fps+.5f),status.c_str());
+        return label;
+    }
     void preset(int id){
-        windowView=windView=treeView=-1;nextTree=0;locked=false;following=false;index=id;cam=city::shots[id].camera;V f=unit(cam.look-cam.eye);
+        rainView=windowView=windView=treeView=-1;nextTree=0;locked=false;following=false;index=id;cam=city::shots[id].camera;V f=unit(cam.look-cam.eye);
         yaw=atan2f(f.x,f.z);pitch=asinf(f.y);dirty=true;status.clear();
     }
     void travel(float t,bool moving){
-        windowView=windView=treeView=-1;nextTree=0;
+        rainView=windowView=windView=treeView=-1;nextTree=0;
         locked=true;following=moving;
         const auto &path=city::routes[route];
         walk=std::clamp(t,0.f,path.length);
@@ -231,7 +305,7 @@ struct Editor{
             SetBkColor(dc,RGB(28,31,39));SetTextColor(dc,RGB(255,237,190));
             HFONT font=CreateFontW(-17,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Yu Gothic UI");
             auto old=SelectObject(dc,font);
-            std::wstring title=L"  ASTRAFORA    /    "+(windowView>=0?std::wstring(windows::names[windowView]):windView>=0?std::wstring(avenue::windNames[windView]):treeView>=0?std::wstring(avenue::names[treeView]):locked?std::wstring(L"ROUTE"):std::wstring(1,wchar_t('A'+index/9))+std::to_wstring(index%9+1)+L"   "+city::shots[index].name)+
+            std::wstring title=L"  ASTRAFORA    /    "+(rainView>=0?std::wstring(rain::names[rainView]):windowView>=0?std::wstring(windows::names[windowView]):windView>=0?std::wstring(avenue::windNames[windView]):treeView>=0?std::wstring(avenue::names[treeView]):locked?std::wstring(L"ROUTE"):std::wstring(1,wchar_t('A'+index/9))+std::to_wstring(index%9+1)+L"   "+city::shots[index].name)+
                 lightingName(dusk)+(detailMode==Adaptive?L"   距離連動":detailMode==Solid?L"   全立体":L"   薄型")+L"    FOV "+std::to_wstring(int(cam.fov))+L"°    "+status+L"  ";
             if(!previousTown)title+=windowLife?L"  窓辺・室内":L"  窓辺・従来";
             if(!previousTown)title+=flexibleWind?L"  風・しなり":L"  風・一体";
@@ -246,10 +320,10 @@ struct Editor{
             title+=L"  "+std::to_wstring(w)+L" px";
             title+=breeze||following?L"  "+std::to_wstring(int(preview.fps+.5f))+L" fps":L"  停止中";
             TextOutW(dc,left+12,top+12,title.c_str(),int(title.size()));
-            std::wstring chosen=(route==12?std::wstring(L"  B"):std::wstring(L"  F")+std::to_wstring(route+1))+L"   "+city::routes[route].title+(dir<0?L"   逆方向  ":L"  ");
+            std::wstring chosen=rain::active?skyText():(route==12?std::wstring(L"  B"):std::wstring(L"  F")+std::to_wstring(route+1))+L"   "+city::routes[route].title+(dir<0?L"   逆方向  ":L"  ");
             TextOutW(dc,left+12,top+39,chosen.c_str(),int(chosen.size()));
             if(map&&width>=620&&height>=360)chart(dc,left+width-216,top+12,204);
-            const std::wstring keys=std::wstring(breeze?L"  Y 停止  ":L"  Y 再生  , . コマ  ")+L"Shift+J 窓辺   Shift+I 室内   Shift+F しなり   Shift+N 風景   Shift+V 梢   Shift+B 街路樹   Shift+G 花   Shift+K 軒灯   Shift+O 花壇   Shift+L 灯影   PgUp 店先   PgDn 建物   / 材質光   Tab 視点   Enter 水辺   Z 画質   F11 水路   Space 進行   WASD・QE 飛行   T 時間帯   M 地図   P 撮影   H 表示   Esc 終了  ";
+            const std::wstring keys=rain::active?L"  Y 停止/再生   0 先頭   Shift＋  ← → 5分   ↑ ↓ 速度   C 視点   X 別の空   U 水蒸気   P 記録   M 呼出   R 雨切替     P 撮影   T 光   H 表示  ":std::wstring(breeze?L"  Y 停止  ":L"  Y 再生  , . コマ  ")+L"Shift+R 雨   Shift+J 窓辺   Shift+I 室内   Shift+F しなり   Shift+N 風景   Shift+V 梢   Shift+B 街路樹   Shift+G 花   Shift+K 軒灯   Shift+O 花壇   Shift+L 灯影   PgUp 店先   PgDn 建物   / 材質光   Tab 視点   Enter 水辺   Z 画質   F11 水路   Space 進行   WASD・QE 飛行   T 時間帯   M 地図   P 撮影   H 表示   Esc 終了  ";
             TextOutW(dc,left+12,top+height-34,keys.c_str(),int(keys.size()));
             SelectObject(dc,old);DeleteObject(font);
         }
@@ -265,6 +339,10 @@ struct Editor{
         waterSettings(preview.classic?0:2,-1);
         preview.phase=0;
         shoot(cam,1920,1080,12,dusk,clock,(folder/name).wstring());
+        if(rain::active){
+            auto path=folder/name;path.replace_extension(L".rain");
+            try{take().write(path);}catch(const std::exception&){status=L"画像のみ保存";dirty=true;return;}
+        }
         status=L"Pictures に保存";dirty=true;
     }
     void leafStudy(int which,int variant=0){
@@ -308,11 +386,12 @@ struct Editor{
         if(msg==WM_MOUSEMOVE&&dragging){
             POINT p;GetCursorPos(&p);yaw+=(p.x-mouse.x)*.0027f;pitch-=(p.y-mouse.y)*.0027f;
             pitch=std::clamp(pitch,-1.52f,1.52f);mouse=p;dirty=true;
+            if(rain::active)cam.look=cam.eye+V(sinf(yaw)*cosf(pitch),sinf(pitch),cosf(yaw)*cosf(pitch));
         }
         if(msg==WM_MOUSEWHEEL){cam.fov=std::clamp(cam.fov-GET_WHEEL_DELTA_WPARAM(wp)*.025f,16.f,95.f);dirty=true;}
         if(msg==WM_KEYDOWN&&!(lp&0x40000000)){
             if(wp==VK_ESCAPE)quit=true;
-            if((GetKeyState(VK_SHIFT)&0x8000)&&plantKey(wp))return 0;
+            if((GetKeyState(VK_SHIFT)&0x8000)&&(rainKey(wp)||plantKey(wp)))return 0;
             if(wp>='1'&&wp<='9'){
                 preset((index/9)*9+int(wp-'1'));
                 if(index>=63)dusk=city::sceneDusk(index);
@@ -344,6 +423,10 @@ struct Editor{
             if(wp==VK_OEM_COMMA||wp==VK_OEM_PERIOD||wp=='0'){
                 breeze=false;following=false;dirty=true;samples=0;
                 int frame=wp=='0'?0:std::max(0,int(std::lround(clock*WindHz))+(wp==VK_OEM_PERIOD?1:-1));
+                if(rain::active){
+                    minute=wp=='0'?0.f:std::clamp(minute+(frame/float(WindHz)-clock)*rates[tempo],0.f,rain::duration);
+                    rain::fixedMinute=minute;
+                }
                 clock=frame/float(WindHz);
                 status=L"  "+std::to_wstring(frame)+L" f    , .  コマ送り    0  先頭";
             }
@@ -380,7 +463,11 @@ struct Editor{
         breeze=!test||measuring;
         preset(test?0:45);
         if(!test){
-            if(!previousTown)windowStudy(0);
+            if(recalled)restore(initial);
+            else if(!previousTown){
+                rainStudy(0);rain::enable();minute=clock=rain::fixedMinute=25;
+                dusk=rain::light(0);
+            }
             else dusk=city::sceneDusk(index);
         }
         SetProcessDPIAware();
@@ -412,31 +499,38 @@ struct Editor{
                 float speed=(key(VK_SHIFT)?58.f:5.f)*(1+sat((cam.eye.y-80.f)/800.f)*14);
                 cam.eye+=unit(v)*(dt*speed);dirty=true;
             }
-            cam.look=cam.eye+f;
+            if(!rain::active||len(v)>.01f||dragging||following)cam.look=cam.eye+f;
             if(photo){photo=false;save();}
             bool animate=breeze&&!IsIconic(window)&&(measuring||GetForegroundWindow()==window);
             if(dirty){last=now;preview.phase=0;}
             if(animate)clock+=dt;
+            if(rain::active&&!measuring){
+                if(animate)minute=std::min(rain::duration,minute+dt*rates[tempo]);
+                rain::fixedMinute=minute;
+            }
             bool moving=duration<float>(now-last).count()<.14f;
             if(measuring){
                 if(!replay.frame){
                     preview.choose(preview.profile);
                     if(replay.treeViews){
-                        if(replay.windows)windowLife=replay.fine();
+                        if(replay.rainy){rain::enable();rain::active=replay.fine();}
+                        else if(replay.windows)windowLife=replay.fine();
                         else if(replay.sway)flexibleWind=replay.fine();
                         else treeDetail=replay.fine();
-                        if(replay.moving()){preset(45);dusk=replay.windows?.84f:.31f;}
+                        if(replay.moving()){preset(45);dusk=replay.windows||replay.rainy?.84f:.31f;}
+                        else if(replay.rainy){rainStudy(replay.id());dusk=rain::light(rainView);}
                         else if(replay.windows)windowStudy(replay.id());
                         else if(replay.sway)windStudy(replay.id());
                         else leafStudy(replay.id());
                     }else{preset(replay.id()-1);dusk=city::sceneDusk(index);}
                 }
                 clock=replay.frame/float(WindHz);
+                if(replay.rainy){minute=rain::fixedMinute=clock=25+clock;}
                 moving=replay.moving();
                 if(!replay.treeViews)cam=replay.camera(clock);
                 else if(moving){
                     float u=replay.frame/float(Replay::warmup+replay.count-1);
-                    cam=replay.windows?windows::pass(u):avenue::trail(u);
+                    cam=replay.rainy?rain::glide(u):replay.windows?windows::pass(u):avenue::trail(u);
                 }
             }
             bool live=moving||animate;
@@ -591,6 +685,20 @@ struct Editor{
                 }
                 if(step==6){
                     if(!following||walk>=50||walk<=0)throw std::runtime_error("autotravel");
+                    if(!previousTown){
+                        rainKey('R');rainKey(VK_RIGHT);rainKey(VK_UP);
+                        if(!rain::active||breeze||minute!=30||tempo!=2)throw std::runtime_error("Weather controls");
+                        rainKey(VK_LEFT);rainKey(VK_DOWN);float saved=clock;
+                        for(int i=0;i<rain::views;i++)
+                            if(!rainKey('C')||rainView!=i||clock!=saved||minute!=25||!std::isfinite(cam.eye.x))
+                                throw std::runtime_error("Rain camera changed time");
+                        auto t=take();rainKey('X');rainKey('U');
+                        if(rain::model.seed==t.seed||rain::model.vapour!=130)throw std::runtime_error("Weather edit");
+                        restore(t);
+                        if(breeze||minute!=25||rain::model.seed!=t.seed||rain::model.vapour!=100)throw std::runtime_error("Weather restore");
+                        rainKey('R');if(rain::active)throw std::runtime_error("Weather bypass");
+                        printf("Weather controls PASS\n");
+                    }
                     printf("Viewer smoke PASS: windows / P1-P9 / upkeep / O1-O9 / N1-N9 / finish / M1-M9 / lighting / water / quality / gunwale / canal / single frame / wind page / pause / preset 4 / V9 / K3 / L2 / J / O / dusk / progressive / 13 paths / jump / reverse / playback\n");quit=true;
                 }
             }else if(!live)MsgWaitForMultipleObjects(0,nullptr,FALSE,samples>=20?120:1,QS_ALLINPUT);
@@ -663,6 +771,11 @@ int wmain(int argc,wchar_t** argv){
         if(mode==L"--glb"&&argc==3){exportGLB(cityMesh,argv[2]);return 0;}
         cityMesh.build(true);startup(cityMesh);
         if(mode==L"--stability"&&argc==3)stability::run(argv[2]);
+        else if(mode==L"--raincheck"&&argc==3)rain::check(argv[2]);
+        else if(mode==L"--rainshot"&&argc==6)rain::reshoot(argv[2],_wtoi(argv[3]),_wtoi(argv[4]),argv[5]);
+        else if(mode==L"--rainbench"&&argc==2)rain::bench();
+        else if((mode==L"--rain"||mode==L"--rainquick")&&argc==5)rain::plates(_wtoi(argv[2]),_wtoi(argv[3]),argv[4],mode==L"--rainquick");
+        else if(mode==L"--shower"&&argc==6)rain::film(_wtoi(argv[2]),_wtoi(argv[3]),_wtoi(argv[4]),argv[5]);
         else if(mode==L"--trees"&&argc==5)avenue::plates(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);
         else if(mode==L"--treewalk"&&argc==6)avenue::reel(_wtoi(argv[2]),_wtoi(argv[3]),_wtoi(argv[4]),argv[5]);
         else if(mode==L"--sway"&&argc==6)avenue::windTakes(_wtoi(argv[2]),_wtoi(argv[3]),_wtoi(argv[4]),argv[5]);
@@ -671,11 +784,12 @@ int wmain(int argc,wchar_t** argv){
         else if(mode==L"--materials"&&argc==5)materialPlates(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);
         else if(mode==L"--plantlight"&&argc==5)plantPlates(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);
         else if(mode==L"--plantwalk"&&argc==6)plantWalk(_wtoi(argv[2]),_wtoi(argv[3]),_wtoi(argv[4]),argv[5]);
-        else if((mode==L"--treeplay"||mode==L"--swayplay"||mode==L"--windowplay")&&argc==3&&!previousTown){
+        else if((mode==L"--treeplay"||mode==L"--swayplay"||mode==L"--windowplay"||mode==L"--rainplay")&&argc==3&&!previousTown){
             Editor viewer;
             viewer.replay.sway=mode==L"--swayplay";
             viewer.replay.windows=mode==L"--windowplay";
-            viewer.replay.treeViews=viewer.replay.windows?windows::count:viewer.replay.sway?avenue::windViews:avenue::views;
+            viewer.replay.rainy=mode==L"--rainplay";
+            viewer.replay.treeViews=viewer.replay.rainy?rain::views:viewer.replay.windows?windows::count:viewer.replay.sway?avenue::windViews:avenue::views;
             viewer.replay.count=std::clamp(_wtoi(argv[2]),10,240);
             viewer.run(true);
         }
@@ -910,6 +1024,15 @@ int wmain(int argc,wchar_t** argv){
                     (std::filesystem::path(argv[4])/(std::to_wstring(i)+L".png")).wstring());
             }
         }
+        else if(mode==L"--recall"&&argc==3&&!previousTown){
+            Editor viewer;viewer.initial=rain::Take::read(argv[2]);viewer.recalled=true;viewer.run(false);
+        }
+        else if(mode==L"--sky"&&argc==5&&!previousTown){
+            Editor viewer;
+            viewer.initial={unsigned(_wtoi(argv[2])),_wtoi(argv[3]),float(_wtof(argv[4])),float(_wtof(argv[4])),rain::light(0),rain::look(0)};
+            if(!(viewer.initial.minute>=0&&viewer.initial.minute<=rain::duration))throw std::runtime_error("Minute outside 0..120");
+            viewer.recalled=true;viewer.run(false);
+        }
         else if(mode==L"--view"||mode==L"--smoke"){Editor viewer;viewer.run(mode==L"--smoke");}
         else if(mode==L"--routes"&&argc==3){
             if(!std::filesystem::create_directory(argv[2]))throw std::runtime_error("Choose a new route directory");
@@ -955,7 +1078,7 @@ int wmain(int argc,wchar_t** argv){
             for(int j=0;j<city::shotCount;j++){
                 shoot(city::shots[j].camera,w,w*9/16,spp,(float)_wtof(argv[4]),0,(std::filesystem::path(argv[5])/(std::to_wstring(j+1)+L".png")).wstring());
             }
-        }else throw std::runtime_error("Usage: [--solid|--v004|--legacy|--flat] --view | --housebook | --homes/--fronts width spp folder | --housebench | --keepers frames-per-shot width spp folder | --patina/--detail width spp folder | --traces frames-per-shot width spp folder | --wearbench | --finishbench | --surfaces/--finish/--airtest width spp folder | --stones frames-per-shot width spp folder | --weather width spp folder | --lowlands frames-per-shot width spp folder | --windows/--panes width spp new-folder | --lamplight frames width spp new-folder | --windowplay frames | --windowbench | --sway frames width spp new-folder | --swayplay frames | --trees width spp new-folder | --treewalk frames-per-short-shot width spp new-folder | --treebench | --treeplay frames | --plantlight width spp new-folder | --plantwalk frames width spp new-folder | --plantbench | --materials width spp new-folder | --materialbench | --stability new-folder | --session preset oldWater frames | --waterbench | --proof folder | --river frames-per-shot width spp folder | --study water width spp folder | --ink output.png | --cycle/--lockoff width spp folder | --tideviews width spp folder | --tide/--breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
+        }else throw std::runtime_error("Usage: --sky seed moisture minute | --recall file.rain | --rainshot file.rain width spp new.png | --rain/--rainquick width spp new-folder | --shower frames width spp new-folder | --rainplay frames | --raincheck new-folder | --rainbench | [--solid|--v004|--legacy|--flat] --view | --housebook | --homes/--fronts width spp folder | --housebench | --keepers frames-per-shot width spp folder | --patina/--detail width spp folder | --traces frames-per-shot width spp folder | --wearbench | --finishbench | --surfaces/--finish/--airtest width spp folder | --stones frames-per-shot width spp folder | --weather width spp folder | --lowlands frames-per-shot width spp folder | --windows/--panes width spp new-folder | --lamplight frames width spp new-folder | --windowplay frames | --windowbench | --sway frames width spp new-folder | --swayplay frames | --trees width spp new-folder | --treewalk frames-per-short-shot width spp new-folder | --treebench | --treeplay frames | --plantlight width spp new-folder | --plantwalk frames width spp new-folder | --plantbench | --materials width spp new-folder | --materialbench | --stability new-folder | --session preset oldWater frames | --waterbench | --proof folder | --river frames-per-shot width spp folder | --study water width spp folder | --ink output.png | --cycle/--lockoff width spp folder | --tideviews width spp folder | --tide/--breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
     }catch(const std::exception& ex){
         if(argc==1)MessageBoxA(nullptr,ex.what(),"Scarlet Renderer",MB_ICONERROR);
         fprintf(stderr,"Scarlet: %s\n",ex.what());ret=1;

@@ -1,11 +1,11 @@
 {
-  "version": "v018",
-  "title": "窓辺の暮らし",
-  "renderer": "Scarlet Renderer v018",
+  "version": "v019",
+  "title": "雨の記憶",
+  "renderer": "Scarlet Renderer v019",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "c3b4778cdccc7b53d53a78cfabf8763e266cf3f9386f79e37f7f012349012bb3",
+    "Astrafora.exe": "30e029ddf546d3d7913b6eede13a9bb54b45a06aeb248ca401062c5f4599a538",
     "Astrafora.glb": "7c0670886e9a9b1fa69ce3fb0b98b12685199932bc265435b352975ad9984df2"
   }
 }

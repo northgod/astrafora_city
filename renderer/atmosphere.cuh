@@ -26,7 +26,8 @@ D V sky(V d,const Film& f){
     color=mix(color,clouds,veil*smooth(.02f,.13f,h)*.82f)+edge*(tw*.62f);
     V light=mix(V(1,.81f,.56f),V(1,.324f,.123f),t);
     float flare=tw*powf(sat(-d.x*.9942f+d.y*.10f+d.z*.039f),205.f);
-    return color+V(1.7f,.535f,.121f)*flare+light*((.25f+.18f*t)*powf(l,12)+(1-tw)*(1.7f*powf(l,170)+10*smooth(.99983f,.999965f,l)));
+    V clear=color+V(1.7f,.535f,.121f)*flare+light*((.25f+.18f*t)*powf(l,12)+(1-tw)*(1.7f*powf(l,170)+10*smooth(.99983f,.999965f,l)));
+    return storm.air?overcast(clear,d,f,tw):clear;
 }
 // Continuous, water-level mist. The dense layer pools near the canal. The
 // upper bank receives a weaker wash. A slower, finer veil shears along it.

@@ -86,6 +86,7 @@ __device__ __noinline__ Finish dressedBlock(int k,V dye,V p,V n,float fp,float d
                          +(.28f+.19f*dew)*edge+(gutter?.18f:0)-.09f*value);
         wet+=(moisture-wet)*response*full;
     }
+    if(road&&storm.air)wet=climate=0;
     float moss=smooth(.5f,.74f,wash+.33f*large+.19f*flake)*(road?.76f:damp);
     V seam=mix(dye*(road?.211f:brick?.67f:tile?.14f:.394f),V(.071f,.098f,.039f),moss);
     mineral=mineral*(1-.288f*wet);

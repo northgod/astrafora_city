@@ -1,0 +1,283 @@
+#pragma once
+#include "rain.hpp"
+#include <iomanip>
+
+// One seed yields a whole shower, including the rain that fell *before* a cut.
+// Only this host solver changes water stores. The GPU samples immutable fields.
+namespace rain {
+constexpr float dt=.25f,duration=120.f;
+constexpr int ticks=int(duration/dt),interval=16;
+struct Parcel {
+    float x,z,v,w,span,vapour,cloud,phase,lift;
+};
+struct State {
+    int tick=0;
+    std::array<Parcel,9> sky{};
+    std::vector<Tile> road=std::vector<Tile>(N),air=std::vector<Tile>(M);
+    double incoming=0,lost=0;
+    double roof[8]{};
+};
+struct Stone {
+    float elevation,edge,outlet,roof,receive,track,gutter;
+    int shop;
+    V p;
+};
+inline float bell(float x){return expf(-x*x);}
+inline float uneven(float x,float y,int seed){
+    int a=int(floorf(x)),b=int(floorf(y));
+    auto roll=[&](int i,int j){return (scramble(unsigned(i)+537u*unsigned(j)+seed)>>8)*(2.f/16777216)-1;};
+    float u=smooth(0,1,x-a),v=smooth(0,1,y-b);
+    return (roll(a,b)*(1-u)+roll(a+1,b)*u)*(1-v)+(roll(a,b+1)*(1-u)+roll(a+1,b+1)*u)*v;
+}
+struct Solver {
+    unsigned seed=1450;
+    int vapour=100;
+    float wind=0,crosswind=0,phase=0;
+    std::vector<Stone> stone;
+    std::vector<Tile> relief;
+    std::vector<float> flux;
+    State low,high,view;
+    std::vector<State> keys;
+    float sampled=-1;
+
+    // Survey once, independent of the weather. Repeated passes compress the
+    // bed in two soft bands. Small shifts in steering and old repairs break
+    // up the tracks. The same height field controls flow and dry shading.
+    void survey(){
+        stone.resize(N);flux.resize(N);relief.resize(N);
+        float drains[8]{};
+        for(int j=0;j<H;j++)for(int i=0;i<W;i++){
+            int k=j*W+i;
+            float u=(i+.5f-W*.5f)*cell,v=start+(j+.5f)*cell;
+            V p=world(u,v);
+            int bay=std::clamp(int(floorf(v/10.4f+.5f)),0,3);
+            int shop=bay*2+(u>0);
+            float r=fabsf(u),shoulder=r-4.02f;
+            float steering=.16f*sinf(v*.313f)+.21f*uneven(v*.18f,1,122);
+            float repair=smooth(.16f,.68f,uneven(v*.71f,u*1.3f,72));
+            float track=0;
+            for(int trip=0;trip<11;trip++){
+                float shift=.135f*uneven(v*.32f,float(trip),16);
+                float travel=fabsf(u-steering-shift)-.766f-.044f*sinf(float(trip));
+                track+=bell(travel/.186f)/11.f;
+            }
+            track*=fmaxf(.12f,.97f+.35f*uneven(v*.5f,u*.65f,87)-.88f*repair);
+            float gutter=bell(shoulder/.264f);
+            float crown=3.4f*fmaxf(0,1-r*.25f)+fmaxf(0,shoulder)*2.3f;
+            float edge=.5f+.5f*uneven(u*4.7f,v*5.7f,141);
+            float patch=4.15f*uneven(u*.78f,v*.617f,64)+1.4f*uneven(u*2.1f,v*1.64f,77);
+            // Keep the longitudinal grade of the terrain in millimetres.
+            // Remove its smooth crossfall where the two kerbs are levelled.
+            V centre=world(0,v);
+            float grade=1000*(city::height(centre.x,centre.z)-6);
+            float bed=grade+patch+crown-6.5f*track-4.6f*gutter-1.12f*edge;
+            relief[k]={(bed-grade)*.001f,track,0,0};
+            float outlet=(i==0||i==W-1||j==0||j==H-1)?6.f:0;
+            outlet+=gutter*(.085f+1.27f*bell((v-bay*10.4f-2.1f)/.28f));
+            float receive=0;
+            for(const auto& mark:city::streetContacts)if(mark.kind==Drain){
+                V diff=p-mark.p-mark.out*.21f;
+                float dist=diff.x*diff.x+diff.z*diff.z;
+                if(dist<.55f)receive+=expf(-22*dist);
+            }
+            // A little water also falls directly from the awning lip.
+            receive+=.043f*bell((r-5.246f)/.113f)*(1-smooth(3.28f,3.72f,fabsf(v-bay*10.4f)));
+            drains[shop]+=receive;
+            stone[k]={bed,edge,outlet,awning(u,v),receive,track,gutter,shop,p};
+        }
+        for(int k=0;k<N;k++){
+            auto& b=stone[k];
+            if(!(drains[b.shop]>0))throw std::runtime_error("Roof has no outlet");
+            b.receive/=drains[b.shop];
+        }
+    }
+    void startSky(State& s){
+        unsigned state=seed;
+        auto uniform=[&](){state=1664525u*state+1013904223u;state^=state>>16;return state*(1.f/4294967296.f);};
+        wind=10+7*uniform();crosswind=(uniform()-.5f)*1.7f;phase=tau*uniform();
+        for(int i=0;i<9;i++){
+            auto& p=s.sky[i];
+            p.x=124-(i<4?0:i<7?1:2)*288+(uniform()-.5f)*207;
+            p.z=(uniform()-.5f)*270;
+            float total=vapour*.01f*(4+12*uniform());
+            p.v=wind*(.91f+.17f*uniform());p.w=61+84*uniform();p.span=64+66*uniform();
+            uniform(); // vertical offset reserved in the concept study
+            p.vapour=total*.63f;p.cloud=total*.37f;p.phase=uniform()*tau;
+            uniform(); // reserved detail key
+            p.lift=.038f+.037f*uniform();
+        }
+    }
+    static float rainRate(const Parcel& p){return fmaxf(0,p.cloud-4.15f)*6.4f;}
+    void airMap(State& s){
+        for(auto& a:s.air)a.a=a.b=0;
+        for(auto& p:s.sky){
+            float wx[A],wz[A];
+            for(int i=0;i<A;i++){
+                float coord=(i-.5f*(A-1))*spacing;
+                wx[i]=bell((431+coord*.267f-p.x)*1.157584f/p.w);
+                wz[i]=bell((-.263f*(coord+1008)-p.z)*.707107f/p.span);
+            }
+            float rate=rainRate(p),cloud=sat(p.cloud/9.2f);
+            for(int j=0;j<A;j++)for(int i=0;i<A;i++){
+                Tile& a=s.air[j*A+i];
+                a.a+=cloud*wx[i]*(.42f+.58f*wz[j]);
+                a.b+=rate*wz[j]*wx[i]*wx[i];
+            }
+        }
+    }
+    void advanceSky(State& s){
+        float t=dt*s.tick;
+        for(auto& p:s.sky){
+            float cooling=p.lift*(.67f+.33f*cosf(.13f*t+p.phase));
+            float condense=p.vapour*(1-expf(-cooling*dt))-.0055f*p.cloud*dt;
+            p.vapour-=condense;
+            p.cloud=fmaxf(0,p.cloud+condense-rainRate(p)*dt/60);
+            p.x+=(p.v+1.15f*sinf(.20f*t+phase)+.5f*sinf(.15f*t+p.phase))*dt;
+            p.z+=(crosswind+1.95f*cosf(t*.121f+p.phase))*dt;
+            p.w+=dt*.25f;
+        }
+        ++s.tick;airMap(s);
+    }
+    // Each edge is visited once. At most .244 of the donor can leave on
+    // each of its four edges, so parallel updates cannot exhaust a cell.
+    void flow(State& s){
+        auto link=[&](int i,int j){
+            float a=s.road[i].water,b=s.road[j].water;
+            float diff=stone[i].elevation+a-stone[j].elevation-b;
+            float h=diff>0?fminf(.244f*a,.205f*diff):-fminf(.244f*b,-.205f*diff);
+            flux[i]-=h;flux[j]+=h;
+        };
+        for(int pass=0;pass<4;pass++){
+            std::fill(flux.begin(),flux.end(),0.f);
+            for(int j=0;j<H;j++)for(int i=0;i<W;i++){
+                int k=j*W+i;
+                if(i+1<W)link(k,k+1);
+                if(j+1<H)link(k,k+W);
+            }
+            for(int k=0;k<N;k++)s.road[k].water+=flux[k];
+        }
+    }
+    static float soak(Tile& b,float edge,float dry,float outlet){
+        float intake=fminf(b.water,fminf(fmaxf(0,1.10f+.89f*edge-b.pores),(.136f+.21f*edge)*dt));
+        b.water-=intake;
+        float sink=fminf(b.water,dt*(.012f+.018f*edge+outlet)+dry);
+        b.water-=sink;
+        float evap=fminf(b.pores+intake,dry*(b.water>.001f?.34f:1.14f));
+        b.pores+=intake-evap;
+        return sink+evap;
+    }
+    void step(State& s){
+        // Coarse reservoirs cover the city. Only the hero street additionally
+        // resolves lateral flow, roof catchments and individual drain outlets.
+        for(auto& b:s.air){
+            b.water+=b.b*(dt/60);
+            soak(b,.31f,dt*(.009f+.026f*(1-sat(b.a*.8f))),0);
+        }
+        for(int k=0;k<N;k++){
+            const auto& b=stone[k];
+            Tile a=skyCell(s.air.data(),b.p);
+            float r=a.b*(dt/60);
+            flux[k]=dt*(.009f+.026f*(1-sat(a.a*.8f)))*(1-.45f*b.roof);
+            s.incoming+=r;s.roof[b.shop]+=r*b.roof;
+            s.road[k].water+=r*(1-b.roof);
+        }
+        double out[8];
+        for(int i=0;i<8;i++){
+            double volume=s.roof[i]*(1-exp(-dt/1.58));
+            s.roof[i]-=volume;s.lost+=.57*volume;out[i]=.43*volume;
+        }
+        for(int k=0;k<N;k++){
+            const auto& b=stone[k];auto& q=s.road[k];
+            q.water+=float(out[b.shop]*b.receive);
+            s.lost+=soak(q,b.edge,flux[k],b.outlet);
+        }
+        flow(s);advanceSky(s);
+    }
+    void reset(unsigned number,int moisture){
+        if(number>999999||!number||moisture<0||moisture>160)throw std::runtime_error("Use sky 1..999999, vapour 0..160");
+        if(!keys.empty()&&seed==number&&vapour==moisture)return;
+        seed=number;vapour=moisture;sampled=-1;
+        if(stone.empty())survey();
+        low=State{};
+        for(int j=0;j<H;j++)for(int i=0;i<W;i++){
+            int k=j*W+i;
+            low.road[k].a=(stone[k+(i<W-1)].elevation-stone[k-(i>0)].elevation)/250;
+            low.road[k].b=(stone[k+(j<H-1)*W].elevation-stone[k-(j>0)*W].elevation)/250;
+        }
+        startSky(low);airMap(low);keys.clear();keys.push_back(low);
+        high=low;step(high);
+    }
+    void seek(float minute){
+        float target=std::clamp(minute,0.f,duration);
+        if(sampled==target)return;
+        int tick=std::min(ticks-1,int(target/dt));
+        int saved=std::min(tick/interval,int(keys.size())-1);
+        if(low.tick>tick||keys[saved].tick>low.tick){
+            low=keys[saved];high=low;step(high);
+        }
+        while(low.tick<tick){
+            low=high;
+            if(low.tick==int(keys.size())*interval)keys.push_back(low);
+            step(high);
+        }
+        float frac=target/dt-tick;
+        for(int k=0;k<M;k++)view.air[k]=blend(low.air[k],high.air[k],frac);
+        for(int k=0;k<N;k++)view.road[k]=blend(low.road[k],high.road[k],frac);
+        for(int i=0;i<8;i++)view.roof[i]=low.roof[i]+(high.roof[i]-low.roof[i])*frac;
+        sampled=target;
+    }
+};
+inline Solver model;
+inline bool active=false,bound=false;
+inline float fixedMinute=-1;
+inline void enable(unsigned seed=1450,int moisture=100){
+    model.reset(seed,moisture);active=true;
+}
+inline void upload(float clock){
+    if(active){
+        float t=std::clamp(fixedMinute>=0?fixedMinute:clock,0.f,duration);
+        if(bound&&model.sampled==t)return;
+        model.seek(t);
+        Field scene{model.view.air.data(),model.view.road.data(),model.relief.data(),t*model.wind/.267f,t,model.seed};
+        for(const auto& mark:city::streetContacts)if(mark.kind==Drain){
+            V p=mark.p;
+            float u=across(p),v=alongStreet(p);
+            if(v<start||v>start+cell*H||fabsf(u)>7.25f)continue;
+            int shop=std::clamp(int(floorf(v/10.4f+.5f)),0,3)*2+(u>0);
+            if(scene.count>=int(std::size(scene.pipe)))throw std::runtime_error("More outlets than the hero block");
+            scene.pipe[scene.count++]={p.x,p.y,p.z,mark.out.x,mark.out.z,float(model.view.roof[shop])*.0041f};
+        }
+        setStorm(scene);
+    }else if(bound)setStorm({});
+    bound=active;
+}
+
+// A favourite is a versioned replay recipe. Decimal precision round-trips
+// the camera, the weather clock and the independent wind/water clock.
+struct Take {
+    unsigned seed;
+    int moisture;
+    float minute,time,dusk;
+    Camera camera;
+    void write(const std::filesystem::path& path)const{
+        if(std::filesystem::exists(path))throw std::runtime_error("Choose a new weather file");
+        std::ofstream out(path);
+        out<<std::setprecision(9)<<"ASTRAFORA_RAIN_019 "<<seed<<" "<<moisture<<" "<<minute<<" "<<time<<" "<<dusk;
+        for(V p:{camera.eye,camera.look})out<<" "<<p.x<<" "<<p.y<<" "<<p.z;
+        out<<" "<<camera.fov<<"\n";out.close();
+        if(!out)throw std::runtime_error("Could not save weather");
+    }
+    static Take read(const std::filesystem::path& path){
+        Take t{};std::ifstream in(path);std::string version,extra;
+        in>>version>>t.seed>>t.moisture>>t.minute>>t.time>>t.dusk;
+        auto& c=t.camera;
+        in>>c.eye.x>>c.eye.y>>c.eye.z>>c.look.x>>c.look.y>>c.look.z>>c.fov;
+        if(!in||version!="ASTRAFORA_RAIN_019"||!t.seed||t.seed>999999||t.moisture<0||t.moisture>160||
+           !(t.minute>=0&&t.minute<=duration&&t.time>=0&&t.time<1.e6f&&t.dusk>=0&&t.dusk<=1&&
+             c.fov>=10&&c.fov<=100&&len(c.eye)<1.e5f&&len(c.look)<1.e5f&&len(c.eye-c.look)>.001f)||(in>>extra))
+            throw std::runtime_error("Invalid v019 weather file");
+        return t;
+    }
+};
+} // namespace rain
+void weatherAt(float time){rain::upload(time);}
