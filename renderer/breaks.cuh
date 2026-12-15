@@ -116,6 +116,32 @@ D float sunAt(V p,const Film& f){return sunAt(p,f.sun);}
 D V veilTone(float tw,float gold){
     return mix(mix(V(.78f,1.01f,1.24f),V(1.72f,.803f,.391f),gold),V(.174f,.159f,.329f),tw);
 }
+// Keep just two integrated light terms for the moonless deck. The cool
+// body stays dim. Warm light reaches the underside through any lower cloud.
+struct Bounce {
+    float bottom=0,warmth=0;
+    D void sample(V p,float height,float weight){
+        float depth=mass(p-up(19))*31+mass(p-up(62))*60;
+        float open=.12f+.88f*expf(-depth*.028f);
+        float facing=open*(1-.46f*height);
+        bottom+=weight*facing;
+        if(storm.night>=2&&storm.cloudLight==2)
+            warmth+=weight*facing*nocturne::streetLight(p,height);
+    }
+    D V colour(float tr,float h){
+        float density=1-tr;
+        // The slant path near the horizon is mostly air. Limit contrast
+        // against the same indigo airglow that sits behind the stars.
+        float path=expf(-4.4f*h);
+        V air=V(.0019f,.0036f,.016f)+V(.011f,.049f,.121f)*path;
+        air+=V(.006f,.025f,.039f)*nocturne::gauss(6*(h-.12f));
+        V body=air*density+V(.0024f,.0050f,.010f)*bottom;
+        // Small warm planes on the low, exposed folds of the cloud.
+        float light=warmth/fmaxf(density,.0001f);
+        float reflected=warmth*(.73f+.66f*smooth(.13f,.42f,light));
+        return body+V(.139f,.070f,.048f)*reflected;
+    }
+};
 // Front-to-back integration. A short second march sees the neighbouring
 // cloud tops between each illuminated edge and the sun.
 __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
@@ -163,6 +189,8 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
     V sum=0;
     float tr=1;
     float tone=0,direct=0,crest=0;
+    Bounce bounce{};
+    bool moonless=midnight>0&&storm.cloudLight>0;
     float dusk=1-.86f*blue;
     V shade=mix(V(.086f,.151f,.288f),V(.068f,.051f,.159f),late)*(.99f-.50f*blue);
     V pearl=mix(V(.781f,.882f,1.02f),V(.88f,.431f,.344f),late)*dusk;
@@ -171,6 +199,13 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
         float rho=mass(p);
         if(rho<.0009f)continue;
         float y=sat((p.y-floorY)/thickness);
+        if(moonless){
+            float absorb=1-expf(-rho*ds*absorption);
+            bounce.sample(p,y,tr*absorb);
+            // Night needs no solar lookups. Use precisely the same
+            // transmittance as the day march so stars stay behind the cloud.
+            if(midnight==1){tr*=1-absorb;continue;}
+        }
         float sideDensity=mass(p+f.sun*19);
         float sunDepth=sideDensity*31+mass(p+f.sun*64)*56+mass(p+f.sun*163)*138;
         float beam=expf(-sunDepth*.034f);
@@ -194,7 +229,7 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
         body+=rim*(dusk*(glint+(.63f+.38f*halo)*round*scatter));
         sum+=body*(tr*a);tr*=1-a;
     }
-    if(storm.painted&&tr<1){
+    if(storm.painted&&tr<1&&!(moonless&&midnight==1)){
         float opacity=1-tr,inv=1/fmaxf(.0001f,opacity);
         float key=tone*inv;
         V deep=mix(V(.046f,.091f,.224f),V(.063f,.041f,.157f),late)*(.95f-.62f*blue);
@@ -211,7 +246,9 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
         float sparkle=direct*(.52f+1.64f*nearSun+3.02f*silver)+crest*(.64f+.92f*halo);
         sum=colour*opacity+rim*(dusk*(sparkle+silvering));
     }
-    if(midnight>0){
+    if(moonless){
+        sum=mix(sum,bounce.colour(tr,h),midnight);
+    }else if(midnight>0){
         // The same transmittance masks stars and dust. Cloud bases scatter
         // light rising from the houses beneath them.
         float below=0;

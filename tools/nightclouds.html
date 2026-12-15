@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雲に宿る灯 ｜ 学園都市アストラフォラ　v025</title>
+<style>
+:root{color-scheme:dark;--gold:#f9cc8d;--paper:#f4eef0;--quiet:#b2bccd;--edge:#393a55}
+*{box-sizing:border-box}
+body{background:#0b1020;color:var(--paper);margin:0;font:14px/1.65 "Yu Gothic UI",Meiryo,sans-serif}
+main{max-width:1320px;padding:26px 3.7vw 34px;margin:auto}
+button,a{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--gold);text-decoration-thickness:1px;text-underline-offset:4px}
+button{border:none;background:transparent;padding:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+small, .code{font:12px/1.35 Georgia,serif;letter-spacing:.17em;color:var(--gold)}
+header{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+h1,h2,b{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-weight:500}
+h1{font-size:clamp(23px,2.4vw,36px);margin:.18em 0 0;line-height:1.28;letter-spacing:.1em}
+.switch{display:flex;gap:0;padding:3px;border:1px solid var(--edge);border-radius:6px;background:#10172a}
+.switch button{padding:7px 13px;color:var(--quiet);font-weight:500;border-radius:3px}
+.switch button[aria-pressed=true]{background:var(--paper);color:#26231f}
+#scenes{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;padding:20px 0 14px}
+#scenes button{font-size:clamp(12px,1vw,15px);border-bottom:2px solid var(--edge);padding:6px 0 10px;color:var(--quiet)}
+#scenes button[aria-pressed=true],#scenes button:hover{color:var(--paper);border-color:var(--gold)}
+#scenes small{margin-right:9px;letter-spacing:.08em;font-size:12px}
+#about{color:var(--quiet);margin:0 0 12px;min-height:1.65em;letter-spacing:.03em}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.plate img,.pair img,#folio img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#202830}
+.plate{text-align:left}
+.plate img{outline:1px solid #dee3dc0e;outline-offset:-1px}
+.plate:hover img{outline-color:var(--gold)}
+.plate span,.cap{display:flex;align-items:center;gap:10px;margin:7px 0 0}
+.plate em{font-size:12px;font-style:normal;color:var(--quiet);margin-left:auto}
+b{font-size:18px;letter-spacing:.12em}
+#bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0 12px}
+#times{flex-wrap:wrap}
+#times button{padding:6px 11px}
+.pair{position:relative;overflow:hidden;--cut:50%;user-select:none;isolation:isolate}
+.pair #before{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.pair input{position:absolute;width:100%;height:100%;inset:0;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+.pair:focus-within{outline:2px solid var(--gold);outline-offset:3px}
+#divider{position:absolute;top:0;height:100%;left:var(--cut);border-left:2px solid var(--paper);pointer-events:none;box-shadow:0 0 6px #000b}
+#divider::after{content:"◂  ▸";text-align:center;line-height:36px;font-size:16px;color:#2d2721;position:absolute;top:50%;left:0;transform:translate(-52%,-50%);width:36px;height:36px;background:var(--paper);border-radius:50%}
+.badge{position:absolute;top:14px;padding:3px 10px;background:#11191dd6;letter-spacing:.09em;pointer-events:none}
+#bad1{left:14px}#bad2{right:14px;color:#f7ca82}
+#help,footer{display:flex;gap:15px;align-items:center;justify-content:space-between;color:var(--quiet);font-size:13px;flex-wrap:wrap}
+#help{margin:10px 0}#help button{color:var(--gold);padding:5px 7px;border-bottom:1px solid var(--edge)}
+footer{margin-top:20px;padding-top:14px;border-top:1px solid var(--edge)}
+#film video{display:block;width:100%;aspect-ratio:16/9;max-height:68vh;background:#070b12}
+.chapters{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.chapters button{color:var(--quiet);border-bottom:1px solid var(--edge);padding:6px 10px}
+.chapters button[aria-pressed=true]{color:var(--paper);border-color:var(--gold)}
+.chapters small{margin-right:7px}
+#folio{width:1440px;padding:28px 36px 26px;background:linear-gradient(135deg,#101929,#241f36)}
+#folio h1{font-size:34px;letter-spacing:.18em}
+#folio header{margin:0 0 22px}
+#folio .still{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px}
+#folio figure{margin:0}
+#folio figcaption{display:flex;align-items:baseline;gap:14px;margin:9px 0 0}
+#folio figcaption span{color:#c5bdb3;letter-spacing:.1em;margin-left:auto;font-size:14px}
+#folio b{font-size:20px}
+#folio small{font-size:14px}
+@media(max-width:1250px){main{padding:18px 4vw}#scenes{grid-template-columns:repeat(3,1fr);padding:12px 0;gap:5px}#scenes button{font-size:13px}#times button{padding:6px 10px}#grid{gap:12px}.plate em{display:none}}
+@media(max-width:590px){header .switch{width:100%}header button{flex:1 0 auto}header .switch button{font-size:13px;padding:7px 4px}#grid{grid-template-columns:1fr}#scenes{grid-template-columns:repeat(2,1fr)}#scenes small{display:none}b{font-size:16px}.plate em{display:block}#about{font-size:13px}#times{width:100%}#times button{flex:1 1 23%;padding:6px 0}}
+#about{margin:12px 0;letter-spacing:.025em}
+#detail{max-width:min(100%,128vh);margin:auto}
+#film{margin-top:18px}
+#bar{gap:10px;justify-content:flex-start}
+#links{margin-left:auto;display:flex;gap:18px;font-size:13px}
+#timecode{font-variant-numeric:tabular-nums;display:flex;gap:14px;align-items:center;padding:18px 0 0;flex-wrap:wrap}
+#scrub{flex:1;min-width:120px;accent-color:var(--gold);cursor:ew-resize}
+#clock{font:17px Georgia,serif;color:var(--gold)}
+#timecode button{border-bottom:1px solid var(--edge);padding:4px 6px}
+#timecode button:hover{color:var(--gold)}
+#grid{margin-top:16px}
+#grid .plate span{flex-wrap:wrap}
+#scenes button{white-space:nowrap}
+.switch button:hover:not([aria-pressed=true]){color:var(--gold)}
+@media(max-width:720px){
+ #scenes button{font-size:12px;padding:4px 0}
+ #scenes small{display:none}
+ #bar .switch{display:flex;width:100%}
+ #bar button{flex:1;padding:6px;font-size:13px}
+ .badge{font-size:11px;padding:3px 5px;top:6px;letter-spacing:0}
+ #bad1{left:6px}#bad2{right:6px}
+ #links{margin-left:0;width:100%;justify-content:space-between}
+ #timecode{gap:6px 10px}#timecode div{width:100%}
+ #timecode button{font-size:12px}
+ .chapters{gap:8px}
+}
+</style>
+<main>
+<header>
+ <div><div class="code">ASTRAFORA　 /　 LIGHT BENEATH THE CLOUDS　 ·　 025</div><h1>雲に宿る灯</h1></div>
+ <div class="switch" aria-label="見比べ方"><button id="two">照明を比較</button><button id="hill">丘の両側</button><button id="watch">▶ 短編</button><button id="still">▶ 定点</button></div>
+</header>
+<nav id="scenes" aria-label="撮影地点"></nav>
+<p id="about" aria-live="polite"></p>
+<div id="bar">
+ <div id="times" class="switch" aria-label="気象時計"></div>
+ <div id="options" class="switch" aria-label="左に出す照明">
+  <button id="legacy">前の夜と比較</button><button id="bounce">照り返しを比較</button>
+ </div>
+ <div id="light" class="switch" aria-label="両方向の雲の照明"></div>
+ <div id="links"><a id="beforeLink" target="_blank" rel="noopener">左の原寸 ↗</a><a id="afterLink" target="_blank" rel="noopener">右の原寸 ↗</a><a id="take" download>右の撮影条件 ↓</a></div>
+</div>
+<section id="grid" aria-label="防壁の外から両方向を眺める" hidden></section>
+<section id="detail" hidden>
+ <div class="pair">
+  <img id="after" alt="右"><img id="before" alt="左">
+  <div id="divider"></div>
+  <div id="bad1" class="badge">左だけ</div><div id="bad2" class="badge">右だけ</div>
+  <input id="range" type="range" min="0" max="1000" value="500" aria-label="左の絵が占める幅">
+ </div>
+ <div id="help"><span>境目を動かして、左右の変化を見比べてください。</span><div><button id="oldOnly">左だけ</button>　<button id="half">左右に分割</button>　<button id="newOnly">右だけ</button></div></div>
+</section>
+<section id="film" aria-label="雲に宿る灯の映像" hidden>
+ <video controls playsinline loop preload="none" poster="1_0_2.png" src="lanterns.mp4"></video>
+ <div class="chapters"></div>
+ <div id="timecode" hidden>
+  <b>丘の気象時計</b><output id="clock"></output>
+  <input id="scrub" type="range" min="0" max="287" value="0" aria-label="定点のコマを選んで停止">
+  <div><button data-minute="20">20分</button><button data-minute="25">25分</button><button data-minute="32">32分</button><button data-minute="38">38分</button></div>
+ </div>
+</section>
+<footer><span id="props"></span><span>学園都市アストラフォラ　 ·　 Scarlet Renderer</span></footer>
+</main>
+<div id="folio" hidden></div>
+<script>
+const $=s=>document.querySelector(s);const scenes=[
+ ['商店街','旗の上にのぞく小さな空。街路の暖色が、低い雲の底にまで届きます。'],
+ ['灯りの運河','窓の光を映す水面から、切妻の向こうに広がる雨雲へ。25分では、雲の折り重なる部分に濃い陰が残ります。'],
+ ['時計塔','塔の先から星の帯をたどります。星雲を横切る雲に、月のない夜の深い藍色が残ります。'],
+ ['学園の庭','学び舎の窓から漏れる灯り。明るい窓と空の間で、雲の縁は静かに影に溶けます。'],
+ ['南の石橋','左右の灯りの間に立って、門の上を見上げます。89.25分、雲の向こうで一つの星が最後に輝きます。'],
+ ['屋根の海','低い屋根と時計塔。建物が密集するところで、雨雲の底に赤みが差します。'],
+ ['防壁の外','南西の丘から街を望みます。雲が移動しても、照り返しは灯りの集まる街の上に残ります。'],
+ ['星の欠けるところ','防壁の外で視線を上げます。星雲の手前に影がかかり、雲の厚みに合わせて星々が姿を消します。'],
+ ['山の方へ','街に背を向けた同じ丘。雲が見つけにくいときは、星の並びが途切れている場所を探してみてください。']
+];
+const minutes=[25,65,89.25],names=['従来の雲','照り返しなし','街の照り返し'];
+const url=(i,t,q=2)=>i+'_'+t+'_'+q+'.png';
+const num=i=>String(i+1).padStart(2,'0');
+function button(root,html,cb,cls=''){
+ const el=document.createElement('button');el.className=cls;el.innerHTML=html;el.onclick=cb;$(root).append(el);return el;
+}
+function present(){
+ $('main').hidden=true;
+ const folio=$('#folio');folio.hidden=false;
+ folio.innerHTML='<header><h1>雲に宿る灯</h1><div class="code">ASTRAFORA　 /　 LIGHT BENEATH THE CLOUDS　 ·　 025</div></header><div class="still"></div>';
+ for(const [i,t,caption] of [[6,0,'防壁の外　雨雲の底'],[4,2,'南の石橋　雲間の星']]){
+  for(const q of [0,2])$('.still').insertAdjacentHTML('beforeend','<figure><img src="'+url(i,t,q)+'" alt="'+caption+'"><figcaption><small>'+(q?'v025':'v024')+'</small><b>'+names[q]+'</b><span>'+caption+'</span></figcaption></figure>');
+ }
+}
+function gallery(){
+ let mode='two',scene=6,time=0,left=0,light=2;
+ const player=$('video');
+ function mark(node,on){node.setAttribute('aria-pressed',String(on))}
+ function choose(id){scene=id;mode='two';split(500);render()}
+ const places=scenes.map(([title],i)=>button('#scenes','<small>'+num(i)+'</small>'+title,()=>choose(i)));
+ const hours=minutes.map((t,i)=>button('#times',t+'分',()=>{time=i;render()}));
+ const lamps=names.map((title,i)=>button('#light',title,()=>{light=i;render()}));
+ const sides=[6,8].map(i=>button('#grid','<img><span><b>'+(i===6?'街の上空':'山の上空')+'</b><em>照明を比較 ↗</em></span>',()=>choose(i),'plate'));
+ const chapters=[1,5,6,8,0,3,2,4];
+ const cuts=chapters.map((i,n)=>button('.chapters','<small>'+num(n)+'</small>'+scenes[i][0],()=>{
+  if(!Number.isFinite(player.duration))return;
+  player.currentTime=n*player.duration/chapters.length;
+  player.play().catch(()=>{});
+ }));
+ function read(frame){
+  $('#clock').value=(20+18*frame/287).toFixed(2)+' 分';
+  $('#scrub').value=frame;
+  $('#scrub').setAttribute('aria-valuetext',$('#clock').value);
+ }
+ function seek(frame){
+  if(player.videoWidth!==1024||!Number.isFinite(player.duration))return;
+  player.pause();player.currentTime=(frame+.2)/24;read(frame);
+ }
+ $('#scrub').oninput=e=>seek(Number(e.target.value));
+ document.querySelectorAll('[data-minute]').forEach(el=>el.onclick=()=>seek(Math.round((Number(el.dataset.minute)-20)*287/18)));
+ function sync(){
+  if(mode==='still')read(Math.min(287,Math.floor(player.currentTime*24)));
+  if(mode==='watch')cuts.forEach((b,i)=>mark(b,Math.floor(player.currentTime*chapters.length/player.duration)===i));
+ }
+ player.ontimeupdate=sync;player.onloadedmetadata=sync;
+ function render(){
+  const fixed=mode==='still',rolling=mode==='watch'||fixed,pair=mode==='two',hill=mode==='hill';
+  for(const id of ['two','hill','watch','still'])mark($('#'+id),id===mode);
+  places.forEach((b,i)=>mark(b,pair&&i===scene));
+  lamps.forEach((b,i)=>mark(b,i===light));hours.forEach((b,i)=>mark(b,i===time));
+  mark($('#legacy'),left===0);mark($('#bounce'),left===1);
+  $('#bar').hidden=rolling;$('#film').hidden=!rolling;$('#grid').hidden=!hill;
+  $('#light').hidden=!hill;$('#options').hidden=$('#links').hidden=$('#detail').hidden=!pair;
+  if(rolling){
+   $('#about').textContent=fixed?'南西の丘で、雨雲が動く18分間を見守ります。星が隠れる場所と、暖かな色が残る場所を追ってみてください。':'雨の運河から、街を見下ろす丘へ。三つ目と四つ目のカットは同じ丘から、同じ時刻に正反対を向いて撮影しました。';
+   $('#props').textContent=(fixed?'12':'24')+' 秒　 ·　 24 fps　 ·　 無音';
+   $('.chapters').hidden=fixed;$('#timecode').hidden=!fixed;
+   const src=fixed?'hill.mp4':'lanterns.mp4';
+   player.poster=url(fixed?6:1,0);
+   if(player.getAttribute('src')!==src)player.setAttribute('src',src);
+   player.play().catch(()=>{});return;
+  }
+  player.pause();
+  if(hill){
+   $('#about').textContent='同じ丘から同じ時刻に、街と山を見比べます。灯りの違いだけを確かめるには、照明の条件で「照り返しなし」と「街の照り返し」を切り替えます。';
+   $('#props').textContent='空 1450　 ·　 水蒸気 61%　 ·　 画角 63°　 ·　 それぞれの写真から照明の比較へ移動できます。';
+   sides.forEach((el,k)=>{
+    const i=k?8:6,img=el.querySelector('img');img.src=url(i,time,light);img.alt=scenes[i][0]+'　'+names[light];
+   });
+   return;
+  }
+  $('#about').textContent=scenes[scene][1];
+  $('#props').textContent=left?'雲を下から照らす光だけを比較します。雲量、街路の灯り、空の霞は共通です。':'左は v024 の青い縁を残した雲、右は v025 の街の光を受けた雲です。空番号、気象時計、構図は共通です。';
+  for(const [id,q,badge] of [['before',left,'bad1'],['after',2,'bad2']]){
+   const img=$('#'+id);img.alt=scenes[scene][0]+'　'+names[q];img.src=url(scene,time,q);
+   $('#'+id+'Link').href=img.src;$('#'+badge).textContent=names[q];
+  }
+  $('#take').href=url(scene,time).replace('.png','.rain');
+ }
+ function split(value){
+  $('#range').value=value;$('.pair').style.setProperty('--cut',value/10+'%');
+  $('#range').setAttribute('aria-valuetext','左の絵 '+value/10+'%');
+  $('#bad1').hidden=value<130;$('#bad2').hidden=value>870;$('#divider').hidden=value===0||value===1000;
+ }
+ for(const id of ['two','hill','watch','still'])$('#'+id).onclick=()=>{mode=id;split(500);render()};
+ $('#legacy').onclick=()=>{left=0;split(500);render()};
+ $('#bounce').onclick=()=>{left=1;split(500);render()};
+ $('#range').oninput=e=>split(Number(e.target.value));
+ $('#oldOnly').onclick=()=>split(1000);$('#half').onclick=()=>split(500);$('#newOnly').onclick=()=>split(0);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#two').click()});
+ $('#after').onerror=()=>{$('#props').textContent='このHTMLを --nightclouds の出力先に置いてください。'};
+ player.onerror=()=>{$('#props').textContent='同じフォルダに lanterns.mp4 と hill.mp4 を置いてください。'};
+ render();
+}
+if(location.search==='?folio')present();else gallery();
+</script>
+</html>

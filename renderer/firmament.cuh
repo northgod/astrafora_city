@@ -7,7 +7,7 @@ namespace nocturne {
 constexpr int bins=88,sideN=512;
 constexpr float pitch=12;
 struct Star {V ray;float power;V tint;float phase;};
-struct Atlas {const Star* stars;const int2* spans;const int* ids;cudaTextureObject_t haze;};
+struct Atlas {const Star* stars;const int2* spans;const int* ids;cudaTextureObject_t haze,uplift;};
 __constant__ Atlas library;
 HD V pole(){return V(-.28734789f,0,.95782629f);}
 HD V east(){return V(.95782629f,0,.28734789f);}
@@ -20,6 +20,12 @@ HD int bucket(int x,int y,int z){return (z*bins+y)*bins+x;}
 HD int lookup(V p){return bucket(indexOf(p.x),indexOf(p.y),indexOf(p.z));}
 HD float mapX(float x){return (x+16)/pitch+sideN*.5f;}
 HD float mapZ(float z){return (z-944)/pitch+sideN*.5f;}
+// Uplight is filtered at two footprints. Interpolate in actual world
+// height at each occupied sample, including where rays cross the town edge.
+D float streetLight(V p,float level){
+    float2 glow=tex2D<float2>(library.uplift,.5f*mapX(p.x),.5f*mapZ(p.z));
+    return (glow.x+(glow.y-glow.x)*level)*(1-.27f*level);
+}
 D float amount(float dusk){return storm.night?smooth(.838f,.994f,dusk):0;}
 D float ground(V p){
     float2 e=tex2D<float2>(library.haze,mapX(p.x),mapZ(p.z));
@@ -130,8 +136,8 @@ __device__ __noinline__ V sky(V o,V d,const Film& f,bool reflection,float veil){
 static Star* points=nullptr;
 static int* indices=nullptr;
 static int2* spans=nullptr;
-static cudaArray_t lightMap=nullptr;
-static cudaTextureObject_t tex=0;
+static cudaArray_t lightMap=nullptr,upliftMap=nullptr;
+static cudaTextureObject_t tex=0,upliftTex=0;
 static std::vector<Star> catalogue;
 static std::vector<float2> plane;
 template<class T>static T* copyArray(const std::vector<T>& a){
@@ -139,6 +145,44 @@ template<class T>static T* copyArray(const std::vector<T>& a){
     check(cudaMalloc(&ptr,a.size()*sizeof(T)));
     check(cudaMemcpy(ptr,a.data(),a.size()*sizeof(T),cudaMemcpyHostToDevice));
     return ptr;
+}
+// Three separable box filters approximate a diffuse source on the ground.
+// A 24 m texel gives standard deviations of 156 and 300 m respectively.
+// The edge beyond the survey contributes no lights.
+constexpr int halfN=sideN/2;
+static std::vector<float> districtLight(int radius){
+    std::vector<float> a(halfN*halfN),b(a.size());
+    for(int j=0;j<sideN;j++)for(int i=0;i<sideN;i++){
+        auto e=plane[j*sideN+i];
+        a[(j/2)*halfN+i/2]+=.25f*(e.y+.094f*e.x);
+    }
+    for(int pass=0;pass<6;pass++){
+        for(int row=0;row<halfN;row++){
+            double sum=0;
+            auto at=[&](int x){return x<0||x>=halfN?0.f:a[row*halfN+x];};
+            for(int k=-radius;k<radius;k++)sum+=at(k);
+            for(int i=0;i<halfN;i++){
+                sum+=at(i+radius);
+                b[i*halfN+row]=float(sum/(radius*2+1));
+                sum-=at(i-radius);
+            }
+        }
+        a.swap(b);
+    }
+    return a;
+}
+static void bakeUplight(){
+    auto low=districtLight(6),high=districtLight(12);
+    std::vector<float2> field(low.size());
+    for(size_t i=0;i<field.size();i++)
+        field[i]=make_float2(1-expf(-1.7f*low[i]),1-expf(-1.7f*high[i]));
+    auto desc=cudaCreateChannelDesc<float2>();
+    check(cudaMallocArray(&upliftMap,&desc,halfN,halfN));
+    size_t row=halfN*sizeof(float2);
+    check(cudaMemcpy2DToArray(upliftMap,0,0,field.data(),row,row,halfN,cudaMemcpyHostToDevice));
+    cudaResourceDesc r{};r.resType=cudaResourceTypeArray;r.res.array.array=upliftMap;
+    cudaTextureDesc t{};t.addressMode[0]=t.addressMode[1]=cudaAddressModeBorder;t.filterMode=cudaFilterModeLinear;
+    check(cudaCreateTextureObject(&upliftTex,&r,&t,nullptr));
 }
 void prepare(const Upkeep* lots,int n,const Lamp* lamps,int m){
     if(tex)return;
@@ -206,13 +250,16 @@ void prepare(const Upkeep* lots,int n,const Lamp* lamps,int m){
     cudaResourceDesc r{};r.resType=cudaResourceTypeArray;r.res.array.array=lightMap;
     cudaTextureDesc t{};t.addressMode[0]=t.addressMode[1]=cudaAddressModeClamp;t.filterMode=cudaFilterModeLinear;
     tex=0;check(cudaCreateTextureObject(&tex,&r,&t,nullptr));
-    Atlas host{points,spans,indices,tex};check(cudaMemcpyToSymbol(library,&host,sizeof(host)));
+    bakeUplight();
+    Atlas host{points,spans,indices,tex,upliftTex};check(cudaMemcpyToSymbol(library,&host,sizeof(host)));
     printf("FIRMAMENT %zu stars, %d addresses, %d lamps, %zu GPU bytes\n",catalogue.size(),n,m,
-        catalogue.size()*sizeof(Star)+ids.size()*sizeof(int)+ranges.size()*sizeof(int2)+plane.size()*sizeof(float2));
+        catalogue.size()*sizeof(Star)+ids.size()*sizeof(int)+ranges.size()*sizeof(int2)+(plane.size()+halfN*halfN)*sizeof(float2));
 }
 void close(){
     if(!tex)return;
     cudaDestroyTextureObject(tex);cudaFreeArray(lightMap);
+    cudaDestroyTextureObject(upliftTex);cudaFreeArray(upliftMap);
+    upliftTex=0;upliftMap=nullptr;
     cudaFree(spans);cudaFree(points);cudaFree(indices);
     tex=0;lightMap=nullptr;spans=nullptr;points=nullptr;indices=nullptr;
     catalogue.clear();plane.clear();

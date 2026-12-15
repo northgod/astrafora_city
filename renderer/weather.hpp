@@ -310,12 +310,14 @@ inline bool detailed=false;
 inline float uploadedMinute=-1;
 inline bool clearing=false,painted=false;
 inline int night=0;
+inline int cloudLight=2;
 inline void enable(unsigned seed=1450,int moisture=100,bool fallen=false,bool spray=false,bool light=false,
-                   bool art=false,bool dry=false,float dusk=0,int stars=0){
+                   bool art=false,bool dry=false,float dusk=0,int stars=0,int clouds=2){
     if(stars<0||stars>3||(stars&&!light))throw std::runtime_error("Invalid stellar mode");
+    if(clouds<0||clouds>2)throw std::runtime_error("Invalid night cloud lighting");
     if((art||dry)&&!light)throw std::runtime_error("Solar weather requires the volume");
     model.reset(seed,moisture,fallen,dry,art,dusk);
-    night=stars;active=true;clearing=light;painted=art;detailed=spray;uploadedMinute=-1;
+    night=stars;cloudLight=clouds;active=true;clearing=light;painted=art;detailed=spray;uploadedMinute=-1;
 }
 inline void upload(float clock,float dusk=0){
     static float lastExposure=-1;
@@ -342,7 +344,7 @@ inline void upload(float clock,float dusk=0){
                 scene.pipe[scene.count++]={p.x,p.y,p.z,mark.out.x,mark.out.z,float(model.view.roof[shop])*.0041f};
             }
             scene.clearing=clearing;scene.painted=painted;scene.humidity=model.vapour*.01f;
-            scene.night=night;
+            scene.night=night;scene.cloudLight=cloudLight;
             if(night)nocturne::prepare(city::properties.data(),int(city::properties.size()),
                                        street->lamps.data(),int(street->lamps.size()));
             setStorm(scene);
@@ -369,17 +371,19 @@ struct Take {
     bool light=false;
     bool art=false,dry=false;
     int stars=0;
-    void start()const{enable(seed,moisture,leaves,spray,light,art,dry,dusk,stars);}
+    int clouds=2; // v024 sky, moonless silhouette, light from the town
+    void start()const{enable(seed,moisture,leaves,spray,light,art,dry,dusk,stars,clouds);}
     void write(const std::filesystem::path& path)const{
         if(std::filesystem::exists(path))throw std::runtime_error("Choose a new weather file");
         std::ofstream out(path);
-        out<<std::setprecision(9)<<(stars?"ASTRAFORA_RAIN_024 ":art||dry?"ASTRAFORA_RAIN_023 ":light?"ASTRAFORA_RAIN_022 ":spray?"ASTRAFORA_RAIN_021 ":leaves?"ASTRAFORA_RAIN_020 ":"ASTRAFORA_RAIN_019 ")<<seed<<" "<<moisture<<" "<<minute<<" "<<time<<" "<<dusk;
+        out<<std::setprecision(9)<<(stars&&clouds?"ASTRAFORA_RAIN_025 ":stars?"ASTRAFORA_RAIN_024 ":art||dry?"ASTRAFORA_RAIN_023 ":light?"ASTRAFORA_RAIN_022 ":spray?"ASTRAFORA_RAIN_021 ":leaves?"ASTRAFORA_RAIN_020 ":"ASTRAFORA_RAIN_019 ")<<seed<<" "<<moisture<<" "<<minute<<" "<<time<<" "<<dusk;
         for(V p:{camera.eye,camera.look})out<<" "<<p.x<<" "<<p.y<<" "<<p.z;
         out<<" "<<camera.fov;
         if(light)out<<" "<<int(leaves)<<" "<<int(spray);
         else if(spray)out<<" "<<int(leaves);
         if(stars||art||dry)out<<" "<<int(art)<<" "<<int(dry);
         if(stars)out<<" "<<stars;
+        if(stars&&clouds)out<<" "<<clouds;
         out<<"\n";out.close();
         if(!out)throw std::runtime_error("Could not save weather");
     }
@@ -390,17 +394,20 @@ struct Take {
         in>>c.eye.x>>c.eye.y>>c.eye.z>>c.look.x>>c.look.y>>c.look.z>>c.fov;
         t.leaves=version=="ASTRAFORA_RAIN_020";
         t.spray=version=="ASTRAFORA_RAIN_021";
-        bool stellar=version=="ASTRAFORA_RAIN_024";
+        bool nightCloud=version=="ASTRAFORA_RAIN_025";
+        bool stellar=nightCloud||version=="ASTRAFORA_RAIN_024";
         bool latest=stellar||version=="ASTRAFORA_RAIN_023";
         t.light=latest||version=="ASTRAFORA_RAIN_022";
         if(t.light)in>>t.leaves>>t.spray;
         else if(t.spray)in>>t.leaves;
         if(latest)in>>t.art>>t.dry;
         if(stellar&&(!(in>>t.stars)||t.stars<1||t.stars>3))throw std::runtime_error("Invalid stellar take");
+        if(stellar&&!nightCloud)t.clouds=0;
+        if(nightCloud&&(!(in>>t.clouds)||t.clouds<1||t.clouds>2))throw std::runtime_error("Invalid night cloud take");
         if(!in||(!t.light&&!t.spray&&!t.leaves&&version!="ASTRAFORA_RAIN_019")||!t.seed||t.seed>999999||t.moisture<0||t.moisture>160||
            !(t.minute>=0&&t.minute<=duration&&t.time>=0&&t.time<1.e6f&&t.dusk>=0&&t.dusk<=1&&
              c.fov>=10&&c.fov<=100&&len(c.eye)<1.e5f&&len(c.look)<1.e5f&&len(c.eye-c.look)>.001f)||(in>>extra))
-            throw std::runtime_error("Invalid v019/v020/v021/v022/v023/v024 weather file");
+            throw std::runtime_error("Invalid v019/v020/v021/v022/v023/v024/v025 weather file");
         return t;
     }
 };

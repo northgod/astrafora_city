@@ -1,11 +1,11 @@
 {
-  "version": "v024",
-  "title": "星の消える夜",
-  "renderer": "Scarlet Renderer v024",
+  "version": "v025",
+  "title": "雲に宿る灯",
+  "renderer": "Scarlet Renderer v025",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "a0343fcc57f46739419482b66fd0c441ccf7719261fb0f3bee28608d7e47bf1e",
+    "Astrafora.exe": "99075e769b9144729c1808fdb387897183a314e0ad19453569e2526465990e67",
     "Astrafora.glb": "7c0670886e9a9b1fa69ce3fb0b98b12685199932bc265435b352975ad9984df2"
   }
 }
