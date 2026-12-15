@@ -21,6 +21,19 @@ def digest(data):
     return sha256(data).hexdigest()
 
 
+def tagged_files(tag):
+    commit = git("rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}").strip()
+    with ZipFile(BytesIO(git("archive", "--format=zip", commit.decode()))) as source:
+        files = {n: source.read(n) for n in source.namelist() if not n.endswith("/")}
+        stamp = source.getinfo("release.json").date_time
+    if any(n.startswith(("tmp/", "archive/", "/")) or ".." in n.split("/") for n in files):
+        raise ValueError("Unexpected path in release")
+    release = json.loads(files["release.json"])
+    if release["version"] != tag:
+        raise ValueError("Tag and release.json disagree")
+    return commit, files, stamp
+
+
 def pack(tag, viewer, mesh, stage=None):
     if not re.fullmatch(r"v\d{3,}", tag, re.ASCII):
         raise ValueError("Expected a release tag such as v012")
@@ -50,15 +63,8 @@ def pack(tag, viewer, mesh, stage=None):
     elif not out.exists() and len(existing) >= LIMIT:
         raise ValueError("Three ZIPs already exist. Review the oldest archive before adding a release.")
 
-    commit = git("rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}").strip()
-    with ZipFile(BytesIO(git("archive", "--format=zip", commit.decode()))) as source:
-        files = {n: source.read(n) for n in source.namelist() if not n.endswith("/")}
-        stamp = source.getinfo("release.json").date_time
-    if any(n.startswith(("tmp/", "archive/", "/")) or ".." in n.split("/") for n in files):
-        raise ValueError("Unexpected path in release")
+    commit, files, stamp = tagged_files(tag)
     release = json.loads(files["release.json"])
-    if release["version"] != tag:
-        raise ValueError("Tag and release.json disagree")
     for name, path in [("Astrafora.exe", viewer), ("Astrafora.glb", mesh)]:
         data = path.read_bytes()
         if name in files or digest(data) != release["sha256"][name]:
@@ -94,6 +100,77 @@ def pack(tag, viewer, mesh, stage=None):
         if digest(out.read_bytes()) != digest(ready):
             raise IOError(out)
     print(f"{tag}  {len(files)} files  {len(ready):,} bytes  {digest(ready)}  {out.relative_to(ROOT)}")
+    return out, digest(ready), tags
+
+
+def check_archive(path, tag):
+    """Only the unmodified distribution that belongs to this tag may rotate."""
+    if path.resolve() != path or path.is_symlink() or not path.is_file() or path.stat().st_nlink != 1:
+        raise ValueError(f"Expected a regular unlinked ZIP: {path}")
+    rev, source, _ = tagged_files(tag)
+    expected = json.loads(source["release.json"])["sha256"]
+    values = {n: digest(data) for n, data in source.items()}
+    for name in ("Astrafora.exe", "Astrafora.glb"):
+        values[name] = expected[name]
+    license_path = "renderer/Physics/Jolt-LICENSE.txt"
+    if license_path in values:
+        values["Jolt-LICENSE.txt"] = values[license_path]
+    values["REVISION.txt"] = digest(rev + b"\n")
+    values["SHA256SUMS.txt"] = digest("".join(f"{values[n]}  {n}\n" for n in sorted(values)).encode())
+    with ZipFile(path) as archive:
+        if archive.comment != rev or sorted(archive.namelist()) != sorted(values):
+            raise ValueError(f"Unexpected ZIP contents: {path}")
+        for name, value in values.items():
+            if digest(archive.read(name)) != value:
+                raise ValueError(f"Modified file {name} in {path}")
+    return digest(path.read_bytes())
+
+
+def rotate(tag, candidate, fingerprint, tags):
+    """Publish a verified local restore copy after pushing the release."""
+    head = git("rev-parse", "HEAD").strip()
+    if (tags[-1] != tag or head != git("rev-parse", f"refs/tags/{tag}^{{commit}}").strip()
+            or head != git("rev-parse", "refs/remotes/origin/main").strip()):
+        raise ValueError("Publish the latest release to origin/main and verify its GitHub tag first")
+    if len({int(t[1:]) for t in tags}) != len(tags):
+        raise ValueError("Ambiguous version numbers")
+    if DEST.resolve() != DEST or DEST.is_symlink():
+        raise ValueError("Use a local archive/ directory")
+    def inventory():
+        return {p for p in DEST.iterdir() if p.suffix.lower() == ".zip"}
+    existing = inventory()
+    previous = tags[:-1][-min(len(existing), LIMIT):] if existing else []
+    expected = {DEST / f"Astrafora_{t}.zip": t for t in previous}
+    if expected.keys() != existing:
+        raise ValueError("Expected only the preceding releases in archive/")
+    original = {path: check_archive(path, t) for path, t in expected.items()}
+    target = DEST / f"Astrafora_{tag}.zip"
+    if check_archive(candidate, tag) != fingerprint:
+        raise ValueError("Staged ZIP changed")
+    if (inventory() != existing or target.exists() or target.is_symlink()
+            or any(digest(path.read_bytes()) != value for path, value in original.items())):
+        raise ValueError("Archive changed during verification")
+    if len(existing) == LIMIT:
+        oldest = next(iter(expected))  # ordered by numeric Git tag
+        # Give the one retiring ZIP its new name before the same-volume
+        # replacement. If the staged file cannot be installed, restore it.
+        oldest.rename(target)
+        try:
+            if digest(target.read_bytes()) != original[oldest]:
+                raise ValueError("Retiring ZIP changed")
+            candidate.replace(target)
+        except BaseException:
+            if not oldest.exists() and target.exists() and digest(target.read_bytes()) == original[oldest]:
+                target.rename(oldest)
+            raise
+        print(f"Replaced {oldest.name} with {target.name}")
+        original.pop(oldest)
+    else:
+        candidate.rename(target)
+    original[target] = fingerprint
+    if inventory() != original.keys() or any(digest(p.read_bytes()) != h for p, h in original.items()):
+        raise IOError("Archive verification failed after publication")
+    print("Verified:", ", ".join(p.name for p in original))
 
 
 if __name__ == "__main__":
@@ -101,6 +178,11 @@ if __name__ == "__main__":
     parser.add_argument("tag")
     parser.add_argument("viewer", type=Path)
     parser.add_argument("mesh", type=Path)
-    parser.add_argument("--stage", metavar="archive_rNN", help="Verify a candidate in tmp/ without replacing a ZIP")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--stage", metavar="archive_rNN", help="Verify a candidate in tmp/ without replacing a ZIP")
+    action.add_argument("--rotate", metavar="archive_rNN",
+                        help="Stage and publish the latest verified release, replacing only the oldest of three")
     args = parser.parse_args()
-    pack(args.tag, args.viewer, args.mesh, args.stage)
+    prepared = pack(args.tag, args.viewer, args.mesh, args.stage or args.rotate)
+    if args.rotate:
+        rotate(args.tag, *prepared)

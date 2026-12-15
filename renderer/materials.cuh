@@ -17,7 +17,7 @@ D bool dressed(int k){
 }
 struct Finish { V paint, normal; float shine; float seam=0; };
 
-__device__ __noinline__ Finish dressedBlock(int k,V dye,V p,V n,float fp,float dusk,int lot,float distance){
+__device__ __noinline__ Finish dressedBlock(int k,V dye,V p,V n,float fp,float dusk,int lot,float distance,float response){
     bool road=k==Street,brick=k==Brick,tile=k==Shingle;
     bool path=fabsf(n.y)>.8f&&!tile;
     V tangent=path?side():unit(V(n.z,0,-n.x)),bit=path?along():unit(cross(n,tangent));
@@ -76,9 +76,24 @@ __device__ __noinline__ Finish dressedBlock(int k,V dye,V p,V n,float fp,float d
     float pooling=smooth(.375f,.68f,.71f*noise(.655f*x,.54f*y)+.29f*wash+.15f*large+.061f*flake+.094f*(.5f-value));
     float wet=climate*(.114f+.87f*pooling);
     if(gutter)wet=fminf(1.f,wet+.25f);
+    if(road&&response>0){
+        // The crown dries first. A darker porous bed and the low sides
+        // keep a film of water between showers. Never light the moss itself.
+        float basin=sat(.64f*pooling+.27f*(1-value)+.18f*wash+.14f*large+.06f*flake);
+        float dew=seaMist(dusk),late=lampsOn(dusk);
+        float edge=sat(1-smooth(.55f,2.45f,rim));
+        float moisture=sat((.22f+.64f*dew+.48f*late)*(.18f+.9f*basin)
+                         +(.28f+.19f*dew)*edge+(gutter?.18f:0)-.09f*value);
+        wet+=(moisture-wet)*response*full;
+    }
     float moss=smooth(.5f,.74f,wash+.33f*large+.19f*flake)*(road?.76f:damp);
     V seam=mix(dye*(road?.211f:brick?.67f:tile?.14f:.394f),V(.071f,.098f,.039f),moss);
     mineral=mineral*(1-.288f*wet);
+    if(road&&response>0){
+        float amount=response*full;
+        seam=seam*(1-.39f*amount*climate);
+        mineral=mineral*mix(V(1),V(.61f,.70f,.82f),amount*wet);
+    }
     if(damp>0)mineral=mix(mineral,V(.048f,.104f,.082f)*(.643f+.5f*value+.13f*large),damp*(.57f+.32f*moss));
     if(tile&&lot>=0)mineral=mendRoof(mineral,lot,p-tangent*(hu*w)-bit*(hv*h),n,row,col,fp,distance);
     V colOut=mix(seam,mineral*(1+roll*relief*.16f),face);
@@ -126,7 +141,7 @@ __device__ __noinline__ Finish rubbed(int k,V dye,V p,V n,V axis,float fp){
     return {pigment,unit(n+(tx*(.103f*flour+.082f*pores)+ty*(.10f*grain+.053f*pores))*sparse),k==Marble?.14f:.008f};
 }
 
-D V streetFinish(const Tri& tri,Paint mat,V p,V& n,V d,const Film& f,float distance,float& gloss,int lot){
+D V streetFinish(const Tri& tri,Paint mat,V p,V& n,V d,const Film& f,float distance,float& gloss,int lot,float response){
     int k=mat.mode;
     float blend=1-smooth(24.f,72.f,distance);
     if(k==Gilt&&f.weathered&&f.finish&&distance<24){
@@ -139,7 +154,7 @@ D V streetFinish(const Tri& tri,Paint mat,V p,V& n,V d,const Film& f,float dista
     Finish detail;
     if(k==Wall||k==Marble||k==Wood){
         detail=rubbed(k,dye,p,n,k==Wood?longSide(tri.e,tri.f):side(),footprint);
-    }else detail=dressedBlock(k,dye,p,n,footprint,f.dusk,lot,distance);
+    }else detail=dressedBlock(k,dye,p,n,footprint,f.dusk,lot,distance,response);
     if(f.weathered&&distance<24&&footprint<.072f&&(k==Street||k==Stone||k==Brick||k==Marble||k==Wood))
         detail.paint=contactFinish(k,detail.paint,p,n,detail.seam,footprint,detail.shine,detail.normal,distance);
     gloss=detail.shine*blend;
@@ -151,11 +166,17 @@ D V streetFinish(const Tri& tri,Paint mat,V p,V& n,V d,const Film& f,float dista
 
 // Only the sheen on nearby damp paving checks actual visibility of the sky.
 // The secondary ray reads a coarse colour and stops at the first surface.
-__device__ __noinline__ V wetPaving(const Geo& g,const Film& f,V p,V n,V d,float gloss,float t){
+__device__ __noinline__ V wetPaving(const Geo& g,const Film& f,V p,V n,V d,float gloss,float t,float response){
     V ray=reflected(d,n);
+    // A shallow water film softens the ripples of the rough stone underneath.
+    if(response>0)ray=reflected(d,unit(mix(n,up(),response*.24f*smooth(.35f,.87f,gloss))));
     float grazing=1-sat(dot(-d,n));
     float fall=(1-smooth(7.f,18.f,t))*smooth(.012f,.25f,ray.y);
     float coverage=(.018f+.29f*grazing*grazing)*gloss*fall;
+    // A low, broken wash of reflected sky on wet faces. Very dry stones
+    // and the deep mortar are below the glint threshold.
+    float film=smooth(.23f,.85f,gloss);
+    coverage+=response*fall*film*(.053f+.21f*grazing*grazing);
     if(coverage<=.0005f)return V();
     float late=evening(f.dusk);
     V skyWash=mix(V(.46f,.69f,.95f),V(.168f,.17f,.398f),late);
@@ -167,9 +188,10 @@ __device__ __noinline__ V wetPaving(const Geo& g,const Film& f,V p,V n,V d,float
         if(id<0)patch=sky(ray,f)*.89f;
         else{
             Paint h=g.tris[id].mat;
+            if(response>0)h.mode=baseMode(h.mode);
             patch=skyWash*(.16f+.13f*smooth(5.f,31.f,distance));
             if(h.mode==Bulb)patch=V(.82f,.34f,.067f)*lampsOn(f.dusk);
-            else if(h.mode==Glass)patch+=V(.57f,.236f,.042f)*(lampsOn(f.dusk)*smooth(.31f,.97f,h.albedo.x));
+            else if(h.mode==Glass)patch+=V(.57f,.236f,.042f)*((1-.24f*response)*lampsOn(f.dusk)*smooth(.31f,.97f,h.albedo.x));
             else if(h.mode<Card&&h.mode>=0)patch+=h.albedo*h.albedo*(.27f-.19f*late);
         }
         hint=mix(hint,patch,smooth(.245f,.54f,gloss));

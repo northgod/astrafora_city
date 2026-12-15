@@ -37,7 +37,7 @@ __device__ __noinline__ V mendRoof(V base,int id,V p,V n,int row,int col,float f
 }
 // The traffic pattern survives each repaint. The approach to the latch,
 // the curved edge of a step and the lower jambs wear at different rates.
-__device__ __noinline__ V entrance(const Upkeep& h,int k,V base,V a,V g,float fp,V& normal,float& shine){
+__device__ __noinline__ V entrance(const Upkeep& h,int k,V base,V a,V g,float fp,V& normal,float& shine,float response){
     float u=a.x+.328f*h.width,y=a.y,z=a.z,x=fabsf(u),t=h.use;
     float aa=fmaxf(.0011f,fp*1.3f);
     float seed=h.lot*23,band=fbm(u*4+seed,y*7+z*5)-.5f;
@@ -68,6 +68,7 @@ __device__ __noinline__ V entrance(const Upkeep& h,int k,V base,V a,V g,float fp
             limestone=limestone*(1+.17f*facets-.09f*nick*sweep+.14f*micro);
             normal=unit(mix(normal,g,.67f*feet)+h.f*(lip*(.178f+.38f*feet)));
             shine=.12f+.49f*feet+.068f*grain;
+            shine+=response*(.108f*sweep*feet+.072f*grain+.068f*band-.108f*lip);
         }else if(dot(g,h.f)>.63f){
             float rim=inkLine(y-.133f,.012f+.039f*feet+.025f*band,aa+.011f);
             float rubble=grain+.27f*micro;
@@ -89,15 +90,20 @@ __device__ __noinline__ V entrance(const Upkeep& h,int k,V base,V a,V g,float fp
             float skyBand=smooth(-.2f,.52f,sphere.y+.07f*grain);
             float highlight=powf(sat(dot(sphere,V(-.407f,.57f,.71f))),28.f);
             float bounce=powf(sat(dot(sphere,V(.46f,-.665f,.584f))),13.f);
-            shine=.47f;
+            shine=.47f+response*(.24f+.22f*t-.18f*patina-.16f*ring);
             V metal=mix(V(.156f,.061f,.014f),base*(.83f+.2f*t),.23f+.71f*skyBand);
             metal=metal*(1-.48f*ring+.27f*bounce-.19f*patina+.048f*micro);
-            return metal+V(1.68f,1.29f,.68f)*highlight+V(.49f,.207f,.054f)*bounce;
+            float darkLine=1-smooth(.006f,.22f,fabsf(sphere.y+.13f+.071f*sphere.x));
+            metal=metal*(1-response*(.34f+.42f*darkLine-.19f*skyBand));
+            // Keep the dark collar and sky band. The moving reflection now
+            // provides the bright spot instead of a white patch in the paint.
+            return metal+(V(1.68f,1.29f,.68f)*highlight+V(.49f,.207f,.054f)*bounce)*(1-response);
         }
         float low=1-smooth(.365f,.8f,y);
         float scuff=smooth(-.18f,.18f,band+.87f*grain+.41f*micro);
         V verdigris=V(.082f,.093f,.053f);
         V metal=mix(base,verdigris,sat(.08f+patina+.18f*low*(1-t))*.82f);
+        shine+=response*(.12f+.21f*scuff+.12f*t)*(1-sat(patina));
         if(x<.7f&&z>.352f&&low>.01f){
             float w=inkLine(y-.293f,.014f,.024f);
             float r=inkLine(fabsf(y-.293f)-.036f,.0018f,.003f+aa);
@@ -107,6 +113,7 @@ __device__ __noinline__ V entrance(const Upkeep& h,int k,V base,V a,V g,float fp
             float pin=len(V(x-.642f,y-.293f,0));
             metal=mix(metal,V(.065f,.031f,.019f),inkLine(pin,.015f,aa));
             metal=mix(metal,V(.814f,.566f,.167f),inkLine(pin,.0095f,aa));
+            shine+=response*t*(.16f+.25f*w)*(.76f+.39f*grain);
         }
         return metal;
     }
@@ -134,6 +141,11 @@ __device__ __noinline__ V entrance(const Upkeep& h,int k,V base,V a,V g,float fp
     if(x<.66f)top=top*mix(V(1),V(.66f,.83f,.89f),brush*h.care*.91f);
     V wood=mix(top,mix(primer,oak,smooth(.94f,1.25f,edge)),loss*.94f);
     wood=mix(wood,oak,touch*t*(.54f+.35f*stripe));
+    // Cut through a varnished coat to the matte primer. The lower repair
+    // and the area beside the latch have been buffed to different degrees.
+    float varnish=(.10f+.32f*h.care+.22f*brush+.39f*(stripe-.5f))*(1-.94f*loss);
+    varnish+=.32f*t*touch+.06f*grain;
+    shine+=response*(sat(varnish)-shine);
     if(x<.67f){
         // Inset borders and worn bevels follow the original five planks.
         float across=fract((u+.1315f)/.263f);
@@ -155,6 +167,10 @@ __device__ __noinline__ V entrance(const Upkeep& h,int k,V base,V a,V g,float fp
         float left=sat(.13f+.99f*h.care-.43f*loss-(h.trade==2?.42f:0.f));
         V brass=mix(V(.431f,.205f,.042f),V(.963f,.756f,.283f),sat(.59f+grain));
         wood=mix(wood,brass,enamel*scratches*left);
+        shine+=response*(.76f-shine)*enamel*scratches*left;
+        float bevel=inkLine(outline-.007f,.0014f,.0024f+aa)*scratches*left;
+        normal=unit(normal+(edgeY<edgeX?up(y<1.202f?-1.f:1.f):
+                    V(-h.f.z,0,h.f.x)*(u<0?-1.f:1.f))*(.21f*bevel*response));
         // The kitchen has pale traces of the old coat at a slightly different height.
         float outline2=fminf(edgeX-.038f,edgeY-.046f);
         if(h.trade==4)wood=mix(wood,V(.408f,.319f,.114f),.29f*inkLine(outline2,.002f,aa)*scratches);
@@ -169,6 +185,8 @@ __device__ __noinline__ V entrance(const Upkeep& h,int k,V base,V a,V g,float fp
         copper=mix(copper,dark*.5f,sat(key+nuts));
         wood=mix(wood,dark*.55f,1-smooth(.0f,.01f+aa,plate));
         wood=mix(wood,copper,1-smooth(-.003f,aa,plate));
+        float hardware=(1-smooth(-.003f,aa,plate))*(1-sat(key+nuts));
+        shine+=response*(.88f-shine)*hardware;
     }
     return wood;
 }
@@ -251,7 +269,7 @@ __device__ __noinline__ V joinery(const Upkeep& h,V a,V base,float fp,float run,
     timber=mix(timber,mix(primer,salt,smooth(.54f,.726f,flakes)),flake);
     return timber*(1-.21f*rot*wet);
 }
-__device__ __noinline__ V housePaint(int id,int k,V base,V p,V g,float fp,float dist,V& n,float& shine){
+__device__ __noinline__ V housePaint(int id,int k,V base,V p,V g,float fp,float dist,V& n,float& shine,float response){
     const Upkeep& h=houseData[id];V a=localHouse(h,p);
     float fade=(1-smooth(26.f,52.f,dist))*(1-smooth(.028f,.092f,fp));
     if(fade<=0)return base;
@@ -269,7 +287,7 @@ __device__ __noinline__ V housePaint(int id,int k,V base,V p,V g,float fp,float 
     if(front&&fabsf(u)<1.19f&&a.y<2.63f&&a.y>-.055f&&a.z>.112f&&a.z<.759f
         &&(k==Wood||k==Marble||k==Gilt)){
         V oldN=n;float oldShine=shine;
-        V door=entrance(h,k,base,a,g,fp,n,shine);
+        V door=entrance(h,k,base,a,g,fp,n,shine,response);
         n=unit(mix(oldN,n,fade));shine=oldShine+(shine-oldShine)*fade;
         return mix(base,door,fade);
     }

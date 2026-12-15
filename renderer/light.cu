@@ -265,16 +265,20 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
 }
 #include "upkeep.cuh"
 #include "materials.cuh"
+#include "reflections.cuh"
 D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint32_t& seed,bool secondary,int lot,bool cachedAO=false){
     Paint mat=tri.mat;
     V geometric=n;float gloss=0;
     float dusk=f.dusk,night=evening(dusk),lantern=lampsOn(dusk);int k=mat.mode;
     const bool sprig=k==Botanical;
     if(!f.upkeep||!f.finish||t>=52.f)lot=-1;
-    V color=(sprig||k==Textile)?mat.albedo*mat.albedo:streetFinish(tri,mat,pos,n,d,f,t,gloss,lot);
+    float response=0;
+    if(f.materialLight&&f.finish&&!secondary&&t<32.f&&(dressed(k)||k==Gilt||k==Metal))
+        response=1-smooth(10.f,32.f,t);
+    V color=(sprig||k==Textile)?mat.albedo*mat.albedo:streetFinish(tri,mat,pos,n,d,f,t,gloss,lot,response);
     if(lot>=0&&k!=Shingle){
         float fp=t*len(f.vertical)/(f.h*sqrtf(fmaxf(.086f,fabsf(dot(geometric,d)))));
-        color=housePaint(lot,k,color,pos,geometric,fp,t,n,gloss);
+        color=housePaint(lot,k,color,pos,geometric,fp,t,n,gloss,response);
     }
     if(k==Town&&fabsf(n.y)<.16f){
         // Timber frames and glazed bays on the simple houses outside the hero streets.
@@ -360,22 +364,34 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         for(int i=0;i<g.lightCount;i++){
             V l=g.lights[i].p-pos;float d2=dot(l,l);
             if(d2<68)light+=V(1,.389f,.092f)*(3.85f*g.lights[i].power*lantern*(.096f+sat(dot(n,unit(l))))*(1-d2/68)/(1+d2));
-            if(gloss>.032f&&!secondary&&d2<160&&dot(geometric,l)>0){
+            if((gloss>.032f||(response>0&&(k==Gilt||k==Metal)))&&!secondary&&d2<160&&dot(geometric,l)>0){
                 float spec=sat(dot(n,unit(unit(l)-d)));
                 float cone=powf(spec,169.f)+.183f*powf(spec,35.f);
                 float weight=g.lights[i].power*lantern*gloss*cone*(1-d2/160)/(1+d2*.058f);
-                glints+=V(1.f,.389f,.078f)*(weight*(k==Street?2.53f:.461f));
+                V flash=V(1.f,.389f,.078f)*(weight*(k==Street?2.53f:.461f));
+                if(response>0){
+                    float strength=g.lights[i].power*lantern*(1-d2/160)/(1+d2*.058f);
+                    flash=mix(flash,lampReflection(k,spec,gloss,gloss*cone*.461f)*strength,response);
+                }
+                glints+=flash;
             }
         }
     }
     float sheen=k==Gilt?.67f:k==Metal?.33f:k==Street?.065f:.012f;
     float spec=powf(sat(dot(n,unit(sun-d))),k==Gilt?64.f:26.f);
     V result=light*color+direct*sheen*spec;
-    if(gloss>0){
+    if(gloss>0||(response>0&&(k==Gilt||k==Metal))){
         result+=glints+direct*(gloss*.166f*spec*spec*spec);
-        if(k==Street&&!secondary&&geometric.y>.82f)result+=wetPaving(g,f,pos,n,d,gloss,t);
+        if(k==Street&&!secondary&&geometric.y>.82f)result+=wetPaving(g,f,pos,n,d,gloss,t,response);
     }
-    if(k==Gilt||k==Metal)result+=color*sky(reflected(d,n),f)*(.31f-.15f*night);
+    if(k==Gilt||k==Metal){
+        // A downward-facing polished surface sees the darker street.
+        V ray=reflected(d,n);
+        float skyFactor=1-response*(.94f-.43f*smooth(.04f,.66f,ray.y));
+        result+=color*sky(ray,f)*((.31f-.15f*night)*skyFactor);
+    }
+    if(response>0)
+        result+=surfaceReflection(f,k,n,d,color,gloss,vis,direct,geometric)*response;
     if(!secondary&&(k==Stone||k==Wood||k==Marble))result=wetEdge(result,pos,n,t,f);
     return result;
 }
@@ -730,7 +746,7 @@ void release(){
     cudaFree(drapeTrack);drapeTrack=nullptr;cudaFree(drapeXYZ);cudaFree(drapeN);drapeXYZ=drapeN=nullptr;
     numThreads=numStitches=0;gpu={};freeFilm();gpuAllocations=0;lastOptics=-1;
 }
-extern bool detailedMaterials,livedIn,showUpkeep;
+extern bool detailedMaterials,livedIn,showUpkeep,materialLight;
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality){
     if(lastOptics!=plan.mode||plan.pose!=poses){
         plan.pose=poses;check(cudaMemcpyToSymbol(river,&plan,sizeof(plan)));lastOptics=plan.mode;
@@ -763,7 +779,7 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     float s=2*tanf(camera.fov*pi/360);
     V sun=unit(mix(V(.96f,.18f,-.46f),V(-1,.055f,-.26f),dusk)+up(.435f*sinf(3.14159265f*dusk)));
     gpu.eye=camera.eye;gpu.lens=900.f/s;gpu.quality=quality;
-    Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live,(int)detailedMaterials,(int)livedIn,(int)showUpkeep};
+    Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live,(int)detailedMaterials,(int)livedIn,(int)showUpkeep,(int)materialLight};
     dim3 tile(16,8),grid((w+15)/16,(h+7)/8);
     for(int i=0;i<h;i+=256)
         renderSamples<<<dim3(grid.x,min(32,(h-i+7)/8)),tile>>>(gpu,film,acc,i,historyStep,history,rigMask);

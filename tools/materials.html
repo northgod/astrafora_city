@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>扉と石畳の一日 ｜ 学園都市アストラフォラ　v014</title>
+<style>
+:root{color-scheme:dark;--gold:#e4bb7b;--paper:#f7ead4;--quiet:#b1b7bb;--edge:#3b4045}
+*{box-sizing:border-box}
+body{background:#14191d;color:var(--paper);margin:0;font:14px/1.65 "Yu Gothic UI",Meiryo,sans-serif}
+main{max-width:1480px;padding:26px 3.7vw 34px;margin:auto}
+button,a{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--gold);text-decoration-thickness:1px;text-underline-offset:4px}
+button{border:none;background:transparent;padding:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+small, .code{font:12px/1.35 Georgia,serif;letter-spacing:.17em;color:var(--gold)}
+header{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+h1,h2,b{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-weight:500}
+h1{font-size:clamp(23px,2.4vw,36px);margin:.18em 0 0;line-height:1.28;letter-spacing:.1em}
+.switch{display:flex;gap:0;padding:3px;border:1px solid var(--edge);border-radius:6px;background:#101418}
+.switch button{padding:6px 14px;color:var(--quiet);font-weight:500;border-radius:3px}
+.switch button[aria-pressed=true]{background:var(--paper);color:#26231f}
+#scenes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:20px 0 14px}
+#scenes button{border-bottom:2px solid var(--edge);padding:6px 0 10px;color:var(--quiet)}
+#scenes button[aria-pressed=true],#scenes button:hover{color:var(--paper);border-color:var(--gold)}
+#scenes small{margin-right:9px;letter-spacing:.08em;font-size:13px}
+#about{color:var(--quiet);margin:0 0 12px;min-height:1.65em;letter-spacing:.03em}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.plate img,.pair img,#folio img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#202830}
+.plate{text-align:left}
+.plate img{outline:1px solid #dee3dc0e;outline-offset:-1px}
+.plate:hover img{outline-color:var(--gold)}
+.plate span,.cap{display:flex;align-items:center;gap:10px;margin:7px 0 0}
+.plate em{font-size:12px;font-style:normal;color:var(--quiet);margin-left:auto}
+b{font-size:18px;letter-spacing:.12em}
+#bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0 12px}
+#times button{padding:6px 20px}
+.pair{position:relative;overflow:hidden;--cut:50%;user-select:none;isolation:isolate}
+.pair #before{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.pair input{position:absolute;width:100%;height:100%;inset:0;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+.pair:focus-within{outline:2px solid var(--gold);outline-offset:3px}
+#divider{position:absolute;top:0;height:100%;left:var(--cut);border-left:2px solid var(--paper);pointer-events:none;box-shadow:0 0 6px #000b}
+#divider::after{content:"◂  ▸";text-align:center;line-height:36px;font-size:16px;color:#2d2721;position:absolute;top:50%;left:0;transform:translate(-52%,-50%);width:36px;height:36px;background:var(--paper);border-radius:50%}
+.badge{position:absolute;top:14px;padding:3px 10px;background:#11191dd6;letter-spacing:.09em;pointer-events:none}
+#bad1{left:14px}#bad2{right:14px;color:#f7ca82}
+#help,footer{display:flex;gap:15px;align-items:center;justify-content:space-between;color:var(--quiet);font-size:13px;flex-wrap:wrap}
+#help{margin:10px 0}#help button{color:var(--gold);padding:5px 7px;border-bottom:1px solid var(--edge)}
+footer{margin-top:20px;padding-top:14px;border-top:1px solid var(--edge)}
+#folio{width:1500px;padding:30px 36px 36px;background:#151b20}
+#folio h1{font-size:33px;letter-spacing:.12em}
+#folio header{margin:0 0 18px}
+#folio .row{display:grid;grid-template-columns:84px 1fr 1fr;gap:10px;align-items:center}
+#folio .row+.row{margin-top:10px}
+#folio .labels{color:#cdd2d1;font:23px/1.4 "Yu Mincho",serif;letter-spacing:.12em;text-align:center}
+#folio .cap{flex-direction:column;justify-content:center;margin:0 10px 0 0;gap:16px}
+#folio .cap b{font-size:27px;letter-spacing:.18em;writing-mode:vertical-rl}
+#folio .cap small{font-size:18px;letter-spacing:.08em}
+@media(max-width:850px){main{padding:18px 4vw}#scenes{grid-template-columns:repeat(3,1fr);padding:12px 0;gap:5px}#scenes button{font-size:13px}#times button{padding:6px 10px}#grid{gap:12px}.plate em{display:none}}
+@media(max-width:590px){#grid{grid-template-columns:1fr}#scenes small{display:none}b{font-size:16px}.plate em{display:block}#about{font-size:13px}#times{width:100%}#times button{flex:1 1 auto;padding:6px 0}}
+</style>
+<main>
+<header>
+ <div><div class="code">ASTRAFORA　 /　 LIGHT STUDIES　 ·　 014</div><h1>扉と石畳の一日</h1></div>
+ <div class="switch" aria-label="見比べ方"><button id="four">4つの時間帯</button><button id="two">v013 と比較</button></div>
+</header>
+<nav id="scenes" aria-label="撮影地点"></nav>
+<p id="about" aria-live="polite"></p>
+<section id="grid" aria-label="時刻別の試写"></section>
+<section id="detail" hidden>
+ <div id="bar">
+  <div id="times" class="switch" aria-label="時間帯"></div>
+  <div><a id="v013" target="_blank" rel="noopener">v013 原寸 ↗</a>　　 <a id="v014" target="_blank" rel="noopener">v014 原寸 ↗</a></div>
+ </div>
+ <div class="pair">
+  <img id="after" alt="新版"><img id="before" alt="旧版">
+  <div id="divider"></div>
+  <div id="bad1" class="badge">v013</div><div id="bad2" class="badge">v014</div>
+  <input id="range" type="range" min="0" max="1000" value="500" aria-label="左の旧版が占める幅">
+ </div>
+ <div id="help"><span>左右にドラッグして光を見比べられます。</span><div><button id="oldOnly">v013</button>　<button id="half">左右に分割</button>　<button id="newOnly">v014</button></div></div>
+</section>
+<footer><span id="props"></span><span>学園都市アストラフォラ　 ·　 Scarlet Renderer</span></footer>
+</main>
+<div id="folio" hidden></div>
+<script>
+const $=s=>document.querySelector(s);
+const scenes=[
+ [136,'P1','食堂の敷居','取っ手の上を滑る光と、何度も靴が通った石の中央を見比べてください。'],
+ [118,'N1','パン屋前の石畳','朝の青白い映り込みが晴れ間に引き、宵には石の縁に軒灯の色が残ります。'],
+ [144,'P9','食堂の夕支度','扉から一歩引いて、窓、外の腰掛け、灯りが届く敷石をたどります。'],
+ [137,'P2','白猫の店の取っ手','真鍮の上半分に映る空、下側に返る道の色、塗り直した板の艶。'],
+ [127,'O1','水やりのあと','土がにじんだ鉢の際と、少し先で光を拾う敷石を比べます。'],
+ [143,'P8','水路沿いの二軒','距離を取って、壁の色のまとまりと窓枠の細い光を確かめます。']
+];
+const times=['朝霧','晴れ間','残照','宵灯り'];
+let scene=0,time=0,compare=false;
+const url=(i,v=14,loc=scene)=>scenes[loc][0]+'_'+i+'_v0'+v+'.png';
+function button(root,html,cb,cls=''){
+ const el=document.createElement('button');el.className=cls;el.innerHTML=html;el.onclick=cb;$(root).append(el);return el;
+}
+const places=scenes.map((s,i)=>button('#scenes','<small>'+s[1]+'</small>'+s[2],()=>{scene=i;render()}));
+const hours=times.map((t,i)=>button('#times',t,()=>{time=i;render()}));
+const grid=times.map((t,i)=>button('#grid','<img><span><small>0'+(i+1)+'</small><b>'+t+'</b><em>旧版と比較　↗</em></span>',()=>{time=i;compare=true;split(500);render()},'plate'));
+function marked(node,on){node.setAttribute('aria-pressed',String(on))}
+function render(){
+ const s=scenes[scene];places.forEach((node,i)=>marked(node,i===scene));hours.forEach((node,i)=>marked(node,i===time));
+ marked($('#four'),!compare);marked($('#two'),compare);
+ $('#grid').hidden=compare;$('#detail').hidden=!compare;$('#about').textContent=s[3];
+ if(compare){
+  for(const [id,ver] of [['before',13],['after',14]]){
+   const img=$('#'+id);img.alt=s[2]+'　'+times[time]+'　v0'+ver;img.src=url(time,ver);$('#v0'+ver).href=img.src;
+  }
+ }else grid.forEach((n,i)=>{const img=n.querySelector('img');img.alt=s[2]+'　'+times[i];img.src=url(i)});
+}
+function split(value){
+ $('#range').value=value;$('.pair').style.setProperty('--cut',value/10+'%');
+ $('#range').setAttribute('aria-valuetext','旧版 '+value/10+'%');
+ $('#bad1').hidden=value<130;$('#bad2').hidden=value>870;$('#divider').hidden=value==0||value==1000;
+}
+$('#four').onclick=()=>{compare=false;render()};
+$('#two').onclick=()=>{compare=true;split(500);render()};
+$('#range').oninput=e=>split(Number(e.target.value));
+$('#oldOnly').onclick=()=>split(1000);$('#half').onclick=()=>split(500);$('#newOnly').onclick=()=>split(0);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&compare)$('#four').click()});
+if(location.search==='?folio'){
+ $('main').hidden=true;
+ const folio=$('#folio');folio.hidden=false;
+ folio.innerHTML='<header><h1>扉と石畳の一日</h1><div class="code">ASTRAFORA　 /　 LIGHT STUDIES　 ·　 014</div></header>';
+ folio.insertAdjacentHTML('beforeend','<div class="row labels"><span></span><span>食堂の敷居</span><span>パン屋前の石畳</span></div>');
+ for(let i=0;i<times.length;i++){
+  const row=document.createElement('div');row.className='row';
+  row.innerHTML='<div class="cap"><small>0'+(i+1)+'</small><b>'+times[i]+'</b></div><img src="'+url(i,14,0)+'" alt="敷居"><img src="'+url(i,14,1)+'" alt="石畳">';
+  folio.append(row);
+ }
+}else{
+ const img=grid[0].querySelector('img');
+ img.onload=()=>{$('#props').textContent=img.naturalWidth+' × '+img.naturalHeight+'　 ·　 同一視点・同じ風と水の時刻'};
+ img.onerror=()=>{$('#props').textContent='このHTMLを --materials の出力先に置いてください。'};
+ render();
+}
+</script>
+</html>

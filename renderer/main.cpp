@@ -73,6 +73,22 @@ void shoot(Camera c,int w,int h,int samples,float dusk,float time,const std::wst
 #include "study.hpp"
 #include "aging.hpp"
 #include "house_study.hpp"
+bool materialLight=true;
+// One pose, four lights. Each exposure starts at sample 0, including the
+// v013 control, so neither wind nor the preview history can bias the pair.
+void materialPlates(int width,int spp,const std::filesystem::path& folder){
+    if(width<320||width>3840||width%16||spp<1||spp>256)
+        throw std::runtime_error("Use a multiple of 16 from 320 to 3840, 1 to 256 spp");
+    if(!std::filesystem::create_directory(folder))throw std::runtime_error("Choose a new material directory");
+    waterSettings(2,-1);
+    for(int id:{136,118,144,137,127,143})for(int i=0;i<4;i++){
+        for(bool relight:{false,true}){
+            materialLight=relight;
+            auto name=std::to_wstring(id)+L"_"+std::to_wstring(i)+(relight?L"_v014.png":L"_v013.png");
+            shoot(city::shots[id-1].camera,width,width*9/16,spp,lightingKeys[i],0,(folder/name).wstring());
+        }
+    }
+}
 struct Editor{
     Preview preview;
     Replay replay;
@@ -151,7 +167,7 @@ struct Editor{
                 lightingName(dusk)+(detailMode==Adaptive?L"   距離連動":detailMode==Solid?L"   全立体":L"   薄型")+L"    FOV "+std::to_wstring(int(cam.fov))+L"°    "+status+L"  ";
             title+=profileNames[preview.profile];
             title+=preview.classic?L"  旧水面":L"  運河";
-            title+=detailedMaterials?L"  質感":L"  比較";
+            title+=detailedMaterials?(materialLight?L"  材質光 v014":L"  材質光 v013"):L"  質感なし";
             title+=livedIn?L"  年月":L"  年月なし";
             title+=showUpkeep?L"  手入れ":L"  手入れなし";
             title+=L"  "+std::to_wstring(w)+L" px";
@@ -160,7 +176,7 @@ struct Editor{
             std::wstring chosen=(route==12?std::wstring(L"  B"):std::wstring(L"  F")+std::to_wstring(route+1))+L"   "+city::routes[route].title+(dir<0?L"   逆方向  ":L"  ");
             TextOutW(dc,left+12,top+39,chosen.c_str(),int(chosen.size()));
             if(map&&width>=620&&height>=360)chart(dc,left+width-216,top+12,204);
-            const std::wstring keys=std::wstring(breeze?L"  Y 停止  ":L"  Y 再生  , . コマ  ")+L"PgDn 建物   1–9 選択   - 手入れ   PgUp 店先   Del 年月   Tab 視点   Enter 水辺   Z 画質   F11 水路   Space 進行   WASD・QE 飛行   T 時間帯   M 地図   P 撮影   H 表示   Esc 終了  ";
+            const std::wstring keys=std::wstring(breeze?L"  Y 停止  ":L"  Y 再生  , . コマ  ")+L"PgDn 建物   / 材質光   1–9   - 手入れ   PgUp 店先   Del 年月   Tab 視点   Enter 水辺   Z 画質   F11 水路   Space 進行   WASD・QE 飛行   T 時間帯   M 地図   P 撮影   H 表示   Esc 終了  ";
             TextOutW(dc,left+12,top+height-34,keys.c_str(),int(keys.size()));
             SelectObject(dc,old);DeleteObject(font);
         }
@@ -204,6 +220,7 @@ struct Editor{
             if(wp==VK_INSERT){preset(117);dusk=city::sceneDusk(index);}
             if(wp==VK_PRIOR){preset(126);dusk=city::sceneDusk(index);}
             if(wp==VK_NEXT){preset(135);dusk=city::sceneDusk(index);}
+            if(wp==VK_OEM_2||wp==VK_DIVIDE){materialLight=!materialLight;dirty=true;samples=0;preview.phase=0;status.clear();}
             if(wp==VK_OEM_MINUS||wp==VK_SUBTRACT){showUpkeep=!showUpkeep;dirty=true;samples=0;status.clear();}
             if(wp==VK_DELETE){livedIn=!livedIn;dirty=true;samples=0;status.clear();}
             if(wp==VK_BACK){detailedMaterials=!detailedMaterials;dirty=true;samples=0;status.clear();}
@@ -389,6 +406,11 @@ struct Editor{
                     if(index!=117)throw std::runtime_error("Materials shortcut");
                     SendMessageW(window,WM_KEYDOWN,VK_NEXT,0);
                     if(index!=135)throw std::runtime_error("Home shortcut");
+                    preview.phase=ViewSamples;dirty=false;samples=4;
+                    SendMessageW(window,WM_KEYDOWN,VK_OEM_2,0);
+                    if(materialLight||!dirty||preview.phase||samples)throw std::runtime_error("Material light switch");
+                    SendMessageW(window,WM_KEYDOWN,VK_DIVIDE,0);
+                    if(!materialLight)throw std::runtime_error("Material light restore");
                     SendMessageW(window,WM_KEYDOWN,VK_OEM_MINUS,0);
                     if(showUpkeep)throw std::runtime_error("Home switch");
                     SendMessageW(window,WM_KEYDOWN,VK_SUBTRACT,0);
@@ -490,6 +512,7 @@ int wmain(int argc,wchar_t** argv){
         if(mode==L"--glb"&&argc==3){exportGLB(cityMesh,argv[2]);return 0;}
         cityMesh.build(true);startup(cityMesh);
         if(mode==L"--stability"&&argc==3)stability::run(argv[2]);
+        else if(mode==L"--materials"&&argc==5)materialPlates(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);
         else if(mode==L"--session"&&argc==5){
             Editor viewer;
             int p=std::clamp(_wtoi(argv[2]),0,3);
@@ -497,10 +520,12 @@ int wmain(int argc,wchar_t** argv){
             viewer.replay.count=std::clamp(_wtoi(argv[4]),10,240);
             viewer.run(true);
         }
-        else if(mode==L"--housebench"||mode==L"--finishbench"||mode==L"--wearbench"){
+        else if(mode==L"--materialbench"||mode==L"--housebench"||mode==L"--finishbench"||mode==L"--wearbench"){
+            bool material=mode==L"--materialbench";
             bool house=mode==L"--housebench";
             bool wear=mode==L"--wearbench";
-            const std::vector<int> scenes=house?std::vector<int>{117,120,125,133,136,137,138,139,140,141,142,143,144}:
+            const std::vector<int> scenes=material?std::vector<int>{136,118,144,137,127,143}:
+                house?std::vector<int>{117,120,125,133,136,137,138,139,140,141,142,143,144}:
                 wear?std::vector<int>{117,118,119,120,127,128,129,130,131,132,133,134,135}:
                 std::vector<int>{109,111,117,118,119,120,121,122,123,124,125,126};
             constexpr int count=31;
@@ -512,14 +537,14 @@ int wmain(int argc,wchar_t** argv){
                     waterSettings(2,-1);
                     for(int i=-6;i<count;i++)for(int pass=0;pass<2;pass++){
                         int mode=(pass+i+6)%2;
-                        if(house)showUpkeep=mode!=0;else if(wear)livedIn=mode!=0;else detailedMaterials=mode!=0;
+                        if(material)materialLight=mode!=0;else if(house)showUpkeep=mode!=0;else if(wear)livedIn=mode!=0;else detailedMaterials=mode!=0;
                         auto start=steady_clock::now();
                         draw(city::shots[id-1].camera,w,h,city::sceneDusk(id-1),
                             (i+6)/24.f+pass*.00001f,0,w==960,image.data());
                         if(i>=0)times[mode][i]=millis(start);
                     }
                     for(auto& a:times)std::sort(a,a+count);
-                    printf("%s %d %d %.3f %.3f %.3f %.3f\n",house?"HOMES":wear?"PATINA":"FINISH",w,id,times[0][15],times[1][15],times[0][29],times[1][29]);
+                    printf("%s %d %d %.3f %.3f %.3f %.3f\n",material?"LIGHT":house?"HOMES":wear?"PATINA":"FINISH",w,id,times[0][15],times[1][15],times[0][29],times[1][29]);
                 }
             }
         }
@@ -752,7 +777,7 @@ int wmain(int argc,wchar_t** argv){
             for(int j=0;j<city::shotCount;j++){
                 shoot(city::shots[j].camera,w,w*9/16,spp,(float)_wtof(argv[4]),0,(std::filesystem::path(argv[5])/(std::to_wstring(j+1)+L".png")).wstring());
             }
-        }else throw std::runtime_error("Usage: [--solid|--v004|--legacy|--flat] --view | --housebook | --homes/--fronts width spp folder | --housebench | --keepers frames-per-shot width spp folder | --patina/--detail width spp folder | --traces frames-per-shot width spp folder | --wearbench | --finishbench | --surfaces/--finish/--airtest width spp folder | --stones frames-per-shot width spp folder | --weather width spp folder | --lowlands frames-per-shot width spp folder | --stability new-folder | --session preset oldWater frames | --waterbench | --proof folder | --river frames-per-shot width spp folder | --study water width spp folder | --ink output.png | --cycle/--lockoff width spp folder | --tideviews width spp folder | --tide/--breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
+        }else throw std::runtime_error("Usage: [--solid|--v004|--legacy|--flat] --view | --housebook | --homes/--fronts width spp folder | --housebench | --keepers frames-per-shot width spp folder | --patina/--detail width spp folder | --traces frames-per-shot width spp folder | --wearbench | --finishbench | --surfaces/--finish/--airtest width spp folder | --stones frames-per-shot width spp folder | --weather width spp folder | --lowlands frames-per-shot width spp folder | --materials width spp new-folder | --materialbench | --stability new-folder | --session preset oldWater frames | --waterbench | --proof folder | --river frames-per-shot width spp folder | --study water width spp folder | --ink output.png | --cycle/--lockoff width spp folder | --tideviews width spp folder | --tide/--breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
     }catch(const std::exception& ex){
         if(argc==1)MessageBoxA(nullptr,ex.what(),"Scarlet Renderer",MB_ICONERROR);
         fprintf(stderr,"Scarlet: %s\n",ex.what());ret=1;

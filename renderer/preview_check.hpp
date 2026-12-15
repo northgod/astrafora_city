@@ -28,7 +28,7 @@ static void take(Preview& preview,Camera cam,float dusk,float time,Frame& dst){
 static void run(const std::filesystem::path& dir){
     if(!std::filesystem::create_directory(dir))throw std::runtime_error("Choose a new stability directory");
     Frame previous(width*height),current(width*height),held(width*height),adjacent(width*height),reference(width*height);
-    for(int id:{136,143,117,109,100,91}){
+    for(int id:{136,118,144,143,117,109,100,91}){
         Editor editor;editor.preset(id-1);
         Camera cam=editor.cam;
         float x=editor.yaw,y=editor.pitch;

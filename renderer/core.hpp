@@ -146,7 +146,7 @@ struct Camera {V eye,look;float fov;};
 // Balanced preview integrates this many views of a stationary camera.
 // The next frame measures the fixed ray. Later frames reuse the difference.
 constexpr int ViewSamples=16;
-struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live,finish,weathered,upkeep;};
+struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live,finish,weathered,upkeep,materialLight;};
 struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;const unsigned *atlas; V eye; float lens; int quality; V hearth,hearthFacing;
     const unsigned short* ink; const Thread *threads; const Stitch *seams; const V *normals;};
 struct Pattern {
