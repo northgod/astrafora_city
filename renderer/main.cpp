@@ -68,6 +68,7 @@ void shoot(Camera c,int w,int h,int samples,float dusk,float time,const std::wst
     png(path,w,h,img.data());
     printf("PNG %dx%d, %d spp, %.2fs\n",w,h,samples,duration<float>(steady_clock::now()-start).count());fflush(stdout);
 }
+#include "study.hpp"
 struct Editor{
     Preview preview;
     Replay replay;
@@ -146,13 +147,14 @@ struct Editor{
                 lightingName(dusk)+(detailMode==Adaptive?L"   距離連動":detailMode==Solid?L"   全立体":L"   薄型")+L"    FOV "+std::to_wstring(int(cam.fov))+L"°    "+status+L"  ";
             title+=profileNames[preview.profile];
             title+=preview.classic?L"  旧水面":L"  運河";
+            title+=detailedMaterials?L"  質感":L"  比較";
             title+=L"  "+std::to_wstring(w)+L" px";
             title+=breeze||following?L"  "+std::to_wstring(int(preview.fps+.5f))+L" fps":L"  停止中";
             TextOutW(dc,left+12,top+12,title.c_str(),int(title.size()));
             std::wstring chosen=(route==12?std::wstring(L"  B"):std::wstring(L"  F")+std::to_wstring(route+1))+L"   "+city::routes[route].title+(dir<0?L"   逆方向  ":L"  ");
             TextOutW(dc,left+12,top+39,chosen.c_str(),int(chosen.size()));
             if(map&&width>=620&&height>=360)chart(dc,left+width-216,top+12,204);
-            const std::wstring keys=std::wstring(breeze?L"  Y 停止  ":L"  Y 再生  , . コマ  ")+L"Z 画質   X 水面比較   Enter 水辺   1–9 視点   C 桟橋   K 店   F11 水路   Space 進行   WASD・QE 飛行   T 時間帯   M 地図   P 撮影   H 表示   Esc 終了  ";
+            const std::wstring keys=std::wstring(breeze?L"  Y 停止  ":L"  Y 再生  , . コマ  ")+L"Tab 視点   Enter 水辺   Insert 素材   1–9 選択   Backspace 質感   Z 画質   F11 水路   Space 進行   WASD・QE 飛行   T 時間帯   M 地図   P 撮影   H 表示   Esc 終了  ";
             TextOutW(dc,left+12,top+height-34,keys.c_str(),int(keys.size()));
             SelectObject(dc,old);DeleteObject(font);
         }
@@ -193,6 +195,8 @@ struct Editor{
             if(wp=='J'){preset(54);dusk=0;}
             if(wp=='C'){preset(99);dusk=city::sceneDusk(index);}
             if(wp==VK_RETURN){preset(116);dusk=city::sceneDusk(index);}
+            if(wp==VK_INSERT){preset(117);dusk=city::sceneDusk(index);}
+            if(wp==VK_BACK){detailedMaterials=!detailedMaterials;dirty=true;samples=0;status.clear();}
             if(wp=='I'){
                 preset(99);cam=city::riverClip(1,.5f,dusk);V f=unit(cam.look-cam.eye);
                 yaw=atan2f(f.x,f.z);pitch=asinf(f.y);status=L"  船べり";
@@ -240,7 +244,7 @@ struct Editor{
     void run(bool test){
         const bool measuring=replay.count>0;
         breeze=!test||measuring;
-        preset(test?0:116);if(!test)dusk=city::sceneDusk(index);
+        preset(test?0:119);if(!test)dusk=city::sceneDusk(index);
         SetProcessDPIAware();
         WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
         wc.lpszClassName=L"ScarletFilmViewer";wc.lpfnWndProc=proc;wc.hbrBackground=(HBRUSH)GetStockObject(BLACK_BRUSH);
@@ -364,7 +368,15 @@ struct Editor{
                     if(!breeze)throw std::runtime_error("Breeze on");
                     SendMessageW(window,WM_KEYDOWN,'Y',0);
                     if(breeze)throw std::runtime_error("Breeze pause");
+                    if(index!=125)throw std::runtime_error("Materials page");
+                    SendMessageW(window,WM_KEYDOWN,VK_TAB,0);
                     if(index!=8)throw std::runtime_error("Page wrap");
+                    SendMessageW(window,WM_KEYDOWN,VK_INSERT,0);
+                    if(index!=117)throw std::runtime_error("Materials shortcut");
+                    bool state=detailedMaterials;
+                    SendMessageW(window,WM_KEYDOWN,VK_BACK,0);
+                    if(detailedMaterials==state)throw std::runtime_error("Finish switch");
+                    SendMessageW(window,WM_KEYDOWN,VK_BACK,0);
                     SendMessageW(window,WM_KEYDOWN,'K',0);SendMessageW(window,WM_KEYDOWN,'3',0);
                     if(index!=65||dusk==0)throw std::runtime_error("Forge");
                     SendMessageW(window,WM_KEYDOWN,'L',0);SendMessageW(window,WM_KEYDOWN,'2',0);
@@ -382,7 +394,7 @@ struct Editor{
                 }
                 if(step==6){
                     if(!following||walk>=50||walk<=0)throw std::runtime_error("autotravel");
-                    printf("Viewer smoke PASS: M1-M9 / lighting / water / quality / gunwale / canal / single frame / wind page / pause / preset 4 / V9 / K3 / L2 / J / O / dusk / progressive / 13 paths / jump / reverse / playback\n");quit=true;
+                    printf("Viewer smoke PASS: N1-N9 / finish / M1-M9 / lighting / water / quality / gunwale / canal / single frame / wind page / pause / preset 4 / V9 / K3 / L2 / J / O / dusk / progressive / 13 paths / jump / reverse / playback\n");quit=true;
                 }
             }else if(!live)MsgWaitForMultipleObjects(0,nullptr,FALSE,samples>=20?120:1,QS_ALLINPUT);
         }
@@ -454,6 +466,27 @@ int wmain(int argc,wchar_t** argv){
             viewer.replay.count=std::clamp(_wtoi(argv[4]),10,240);
             viewer.run(true);
         }
+        else if(mode==L"--finishbench"){
+            constexpr int count=31;
+            for(int w:{960,1280}){
+                int h=w*9/16;
+                std::vector<unsigned> image(w*h);
+                for(int id:{109,111,117,118,119,120,121,122,123,124,125,126}){
+                    double times[2][count];
+                    waterSettings(2,-1);
+                    for(int i=-6;i<count;i++)for(int pass=0;pass<2;pass++){
+                        int mode=(pass+i+6)%2;
+                        detailedMaterials=mode!=0;
+                        auto start=steady_clock::now();
+                        draw(city::shots[id-1].camera,w,h,city::sceneDusk(id-1),
+                            (i+6)/24.f+pass*.00001f,0,w==960,image.data());
+                        if(i>=0)times[mode][i]=millis(start);
+                    }
+                    for(auto& a:times)std::sort(a,a+count);
+                    printf("FINISH %d %d %.3f %.3f %.3f %.3f\n",w,id,times[0][15],times[1][15],times[0][29],times[1][29]);
+                }
+            }
+        }
         else if(mode==L"--waterbench"){
             // Rotate the order. Every sample updates the pose and BVH, even
             // when comparing the same frame (10 microseconds apart).
@@ -491,6 +524,22 @@ int wmain(int argc,wchar_t** argv){
                 png((std::filesystem::path(argv[2])/(std::to_wstring(id)+L"_"+std::to_wstring(profile)+L".png")).wstring(),
                     w,h,image.data());
                 printf("PROOF %d %d %dx%d\n",id,profile,w,h);
+            }
+        }
+        else if((mode==L"--surfaces"||mode==L"--finish")&&argc==5){
+            finishPlates(std::clamp(_wtoi(argv[2]),320,4096),std::clamp(_wtoi(argv[3]),1,256),argv[4],mode==L"--surfaces");
+        }
+        else if(mode==L"--airtest"&&argc==5){
+            int w=std::clamp(_wtoi(argv[2]),320,1920),spp=std::clamp(_wtoi(argv[3]),1,32);
+            if(!std::filesystem::create_directory(argv[4]))throw std::runtime_error("Select a new test directory");
+            waterSettings(2,-1);
+            for(int i=0;i<96;i++){
+                float u=(i%32)/31.f;int j=i/32;
+                Camera c=city::shots[j==0?108:116].camera;
+                float dusk=j==0?0:j==1?.96f:.73f+.27f*u;
+                if(j!=2)c.eye+=unit(c.look-c.eye)*((u-.5f)*1.8f);
+                wchar_t name[32];swprintf_s(name,L"%04d.png",i);
+                shoot(c,w,w*9/16,spp,dusk,j==2?.75f:i/24.f,(std::filesystem::path(argv[4])/name).wstring());
             }
         }
         else if(mode==L"--weather"&&argc==5){
@@ -624,13 +673,13 @@ int wmain(int argc,wchar_t** argv){
                     (std::filesystem::path(argv[2])/(std::to_wstring(i*9+j+1)+L".png")).wstring());
             }
         }
-        else if((mode==L"--reel"||mode==L"--garden"||mode==L"--ornaments"||mode==L"--parade"||mode==L"--breeze"||mode==L"--tide"||mode==L"--river"||mode==L"--lowlands")&&argc==6){
-            bool lowlands=mode==L"--lowlands",river=mode==L"--river",tide=mode==L"--tide",breeze=mode==L"--breeze";
+        else if((mode==L"--reel"||mode==L"--garden"||mode==L"--ornaments"||mode==L"--parade"||mode==L"--breeze"||mode==L"--tide"||mode==L"--river"||mode==L"--lowlands"||mode==L"--stones")&&argc==6){
+            bool stones=mode==L"--stones",lowlands=mode==L"--lowlands",river=mode==L"--river",tide=mode==L"--tide",breeze=mode==L"--breeze";
             bool foliage=mode==L"--garden";
             bool detail=mode==L"--ornaments";
             bool market=mode==L"--parade";
-            const int count=lowlands?city::lowlandClips:river?city::riverClips:tide?city::tideClips:breeze?city::windClips:market?city::streetClips:detail?city::detailShots:foliage?city::gardenCount:city::movieCount;
-            auto path=lowlands?city::lowlandClip:river?city::riverClip:tide?city::tideClip:breeze?city::breezeClip:market?city::parade:detail?city::ornaments:foliage?city::garden:city::reel;
+            const int count=stones?city::finishClips:lowlands?city::lowlandClips:river?city::riverClips:tide?city::tideClips:breeze?city::windClips:market?city::streetClips:detail?city::detailShots:foliage?city::gardenCount:city::movieCount;
+            auto path=stones?city::finishClip:lowlands?city::lowlandClip:river?city::riverClip:tide?city::tideClip:breeze?city::breezeClip:market?city::parade:detail?city::ornaments:foliage?city::garden:city::reel;
             int fpshot=_wtoi(argv[2]),w=_wtoi(argv[3]),spp=_wtoi(argv[4]);
             if(fpshot<2||fpshot>480||w<320||w>4096||spp<1||spp>128)throw std::runtime_error("Bad reel parameters");
             if(!std::filesystem::create_directory(argv[5]))throw std::runtime_error("Select a new reel directory");
@@ -661,7 +710,7 @@ int wmain(int argc,wchar_t** argv){
             for(int j=0;j<city::shotCount;j++){
                 shoot(city::shots[j].camera,w,w*9/16,spp,(float)_wtof(argv[4]),0,(std::filesystem::path(argv[5])/(std::to_wstring(j+1)+L".png")).wstring());
             }
-        }else throw std::runtime_error("Usage: [--solid|--v004|--legacy|--flat] --view | --weather width spp folder | --lowlands frames-per-shot width spp folder | --session preset oldWater frames | --waterbench | --proof folder | --river frames-per-shot width spp folder | --study water width spp folder | --ink output.png | --cycle/--lockoff width spp folder | --tideviews width spp folder | --tide/--breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
+        }else throw std::runtime_error("Usage: [--solid|--v004|--legacy|--flat] --view | --finishbench | --surfaces/--finish/--airtest width spp folder | --stones frames-per-shot width spp folder | --weather width spp folder | --lowlands frames-per-shot width spp folder | --session preset oldWater frames | --waterbench | --proof folder | --river frames-per-shot width spp folder | --study water width spp folder | --ink output.png | --cycle/--lockoff width spp folder | --tideviews width spp folder | --tide/--breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
     }catch(const std::exception& ex){
         if(argc==1)MessageBoxA(nullptr,ex.what(),"Scarlet Renderer",MB_ICONERROR);
         fprintf(stderr,"Scarlet: %s\n",ex.what());ret=1;

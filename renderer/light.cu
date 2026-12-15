@@ -255,10 +255,13 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
     mat.albedo=mat.albedo*V(value&255,(value>>8)&255,(value>>16)&255)/255.f;
     mat.mode=Botanical;
 }
-D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t& seed,bool secondary){
+#include "materials.cuh"
+D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint32_t& seed,bool secondary){
+    Paint mat=tri.mat;
+    V geometric=n;float gloss=0;
     float dusk=f.dusk,night=evening(dusk),lantern=lampsOn(dusk);int k=mat.mode;
     const bool sprig=k==Botanical;
-    V color=(sprig||k==Textile)?mat.albedo*mat.albedo:textureAt(mat,pos,n,t);
+    V color=(sprig||k==Textile)?mat.albedo*mat.albedo:streetFinish(tri,mat,pos,n,d,f,t,gloss);
     if(k==Town&&fabsf(n.y)<.16f){
         // Timber frames and glazed bays on the simple houses outside the hero streets.
         float x=dot(pos,V(n.z,0,-n.x)), y=pos.y;
@@ -292,7 +295,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t&
     bool leaf=k==Leaf||sprig;
     V sun=unit(f.sun+V(rnd(seed)-.5f,rnd(seed)-.5f,rnd(seed)-.5f)*.027f);
     float incidence=dot(n,sun),lit=leaf?fabsf(incidence)*.85f+.12f:sat(incidence);
-    V origin=pos+n*.0021f;
+    V origin=pos+(f.finish&&dressed(k)?geometric:n)*.0021f;
     if(sprig)origin=pos+sun*.006f;
     if(night>=1)lit=0;
     if(lit>.001f){
@@ -338,15 +341,26 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t&
         vis=.25f+.75f*vis;
     }
     V light=ambient*vis+bounce*(1-.78f*night)+direct;
+    V glints=0;
     if(lantern>0){
         for(int i=0;i<g.lightCount;i++){
             V l=g.lights[i].p-pos;float d2=dot(l,l);
             if(d2<68)light+=V(1,.389f,.092f)*(3.85f*g.lights[i].power*lantern*(.096f+sat(dot(n,unit(l))))*(1-d2/68)/(1+d2));
+            if(gloss>.032f&&!secondary&&d2<160&&dot(geometric,l)>0){
+                float spec=sat(dot(n,unit(unit(l)-d)));
+                float cone=powf(spec,169.f)+.183f*powf(spec,35.f);
+                float weight=g.lights[i].power*lantern*gloss*cone*(1-d2/160)/(1+d2*.058f);
+                glints+=V(1.f,.389f,.078f)*(weight*(k==Street?2.53f:.461f));
+            }
         }
     }
     float sheen=k==Gilt?.67f:k==Metal?.33f:k==Street?.065f:.012f;
     float spec=powf(sat(dot(n,unit(sun-d))),k==Gilt?64.f:26.f);
     V result=light*color+direct*sheen*spec;
+    if(gloss>0){
+        result+=glints+direct*(gloss*.166f*spec*spec*spec);
+        if(k==Street&&!secondary&&geometric.y>.82f)result+=wetPaving(g,f,pos,n,d,gloss,t);
+    }
     if(k==Gilt||k==Metal)result+=color*sky(reflected(d,n),f)*(.31f-.15f*night);
     if(!secondary&&(k==Stone||k==Wood||k==Marble))result=wetEdge(result,pos,n,t,f);
     return result;
@@ -411,31 +425,37 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
                 if(m.mat.mode>=Panel)carved(m,rd,foliage,rn,g,o+rd*length);
                 else if(m.mat.mode<0)fabric(g,m,o+rd*length,rd,rn);
                 else if(foliage)botanical(m,foliage,rn,m.mat);
-                image=fog(surface(g,f,rd,o+rd*length,rn,m.mat,length,seed,true),length,rd,f,o);
+                image=fog(surface(g,f,rd,o+rd*length,rn,m,length,seed,true),length,rd,f,o);
             }
             float c=sat(dot(-d,n));
             float fresnel=modern?fresnelWater(c):.34f+.65f*powf(1-c,2.15f);
             if(modern)fresnel+= .14f*evening(f.dusk)*(1-fresnel);
             float l=1400;bool direct=f.dusk<.94f&&trace(g,o,f.sun,l,true)<0;
-            V water=modern?shallowLight(g,f,pos,d,n,t,canalBank(pos),direct?1.f:0.f):V(.005f,.074f,.11f)*(direct?1.35f:.54f);
+            float daylight=1-smooth(.65f,.94f,f.dusk);
+            V water=modern?shallowLight(g,f,pos,d,n,t,canalBank(pos),direct?daylight:0.f):V(.005f,.074f,.11f)*(.54f+(direct?.81f*daylight:0.f));
             result=mix(water,image,fresnel);
-            if(modern)result=result*(1-.43f*wash.shade)+V(.61f,.89f,1)*wash.crest*(direct?.82f:.40f);
+            if(modern)result=result*(1-.43f*wash.shade)+V(.61f,.89f,1)*wash.crest*(.4f+(direct?.42f*daylight:0.f));
             if(direct)result+=V(9,6,3)*((1-evening(f.dusk))*powf(sat(dot(rd,f.sun)),650));
             float shine=lampsOn(f.dusk);
             if(shine>0)for(int j=0;j<g.lightCount;j++){
                 V rel=g.lights[j].p-pos;float d2=dot(rel,rel);
-                if(d2>9409||d2>(length+2.4f)*(length+2.4f)||dot(rel,rd)<=0)continue;
+                if(d2>9409||d2>(length+3.4f)*(length+3.4f)||dot(rel,rd)<=0)continue;
                 V l=unit(rel);float ax=rd.x*l.z-l.x*rd.z,ay=l.y-rd.y;
-                float stroke=expf(-7580*ax*ax-147*ay*ay);
+                // Feather the end of a light path at occluding pilings.
+                float gate=1-smooth(length+.72f,length+3.4f,sqrtf(d2));
+                float stroke=expf(-7580*ax*ax-147*ay*ay)*gate*(1-smooth(78.f,97.f,sqrtf(d2)));
                 result+=V(1.77f,.627f,.116f)*(shine*stroke*g.lights[j].power/(1+.0015f*d2));
             }
-        }else result=surface(g,f,d,pos,n,tri.mat,t,seed,false);
+        }else result=surface(g,f,d,pos,n,tri,t,seed,false);
         result=fog(result,t,d,f,origin);
     }
     if(lampsOn(f.dusk)>0)for(int j=0;j<g.lightCount;j++){
         V dif=g.lights[j].p-origin;float a=dot(dif,d);if(a<0||a>t+.16f)continue;
         V off=dif-d*a;float q=dot(off,off);
-        if(q<4)result+=V(1,.411f,.079f)*(lampsOn(f.dusk)*g.lights[j].power*.0108f/(.023f+q)*(1-.25f*q));
+        if(q<4){
+            float halo=sat((t+.16f-a)/.28f);
+            result+=V(1,.411f,.079f)*(lampsOn(f.dusk)*g.lights[j].power*.0116f/(.023f+q)*(1-.25f*q)*(.53f+.47f*halo));
+        }
     }
     V hearth=origin-g.hearth;
     float r2=dot(hearth,hearth),ahead=-dot(hearth,d);
@@ -631,6 +651,7 @@ void release(){
     cudaFree(drapeTrack);drapeTrack=nullptr;cudaFree(drapeXYZ);cudaFree(drapeN);drapeXYZ=drapeN=nullptr;
     numThreads=numStitches=0;gpu={};freeFilm();gpuAllocations=0;lastOptics=-1;
 }
+extern bool detailedMaterials;
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality){
     if(lastOptics!=plan.mode||plan.pose!=poses){
         plan.pose=poses;check(cudaMemcpyToSymbol(river,&plan,sizeof(plan)));lastOptics=plan.mode;
@@ -659,7 +680,7 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     float s=2*tanf(camera.fov*pi/360);
     V sun=unit(mix(V(.96f,.18f,-.46f),V(-1,.055f,-.26f),dusk)+up(.435f*sinf(3.14159265f*dusk)));
     gpu.eye=camera.eye;gpu.lens=900.f/s;gpu.quality=quality;
-    Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live};
+    Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live,(int)detailedMaterials};
     dim3 tile(16,8),grid((w+15)/16,(h+7)/8);
     for(int i=0;i<h;i+=256)
         renderSamples<<<dim3(grid.x,min(32,(h-i+7)/8)),tile>>>(gpu,film,acc,i,historyStep);

@@ -40,10 +40,10 @@ D V wetEdge(V color,V p,V n,float t,const Film& f){
     float u=p.x-n.x*p.z;
     float stain=1-smooth(.1f,.66f+.19f*noise(u*2,0),y);
     color=color*(1-.29f*stain);
-    if(river.mode==2&&f.dusk<.82f&&n.y<.62f){
+    if(river.mode==2&&f.dusk<.94f&&n.y<.62f){
         float area=(1-smooth(2.3f,5.8f,y))*(1-smooth(28,64,t));
         float ripple=sheenPattern(p.x+.35f*y,p.z+.7f*y,f.time);
-        float v=area*(.012f+.065f*ripple)*(1-f.dusk)*(.55f+.45f*sat(-n.y));
+        float v=area*(.012f+.065f*ripple)*(1-f.dusk)*(1-smooth(.74f,.94f,f.dusk))*(.55f+.45f*sat(-n.y));
         color+=V(.39f,.86f,.97f)*v;
     }
     return color;
@@ -129,7 +129,7 @@ D V shallowLight(const Geo& g,const Film& f,V p,V d,V n,float dist,float bank,fl
         float s=1-smooth(14,32,dist);
         float detail=.61f*noise(q.x*3.4f,q.z*3.4f)+.39f*noise(q.x*8,q.z*8);
         bottom=bottom*(1+s*(detail-.5f)*.94f);
-        if(full&&light>.5f)bottom=bottom*(.84f+1.61f*sheenPattern(q.x,q.z,f.time));
+        if(full&&light>0)bottom=bottom*(1+light*(1.61f*sheenPattern(q.x,q.z,f.time)-.16f));
     }
     V transmission(expf(-1.38f*path),expf(-.68f*path),expf(-.58f*path));
     float dark=smooth(.52f,.94f,f.dusk);
@@ -142,11 +142,11 @@ D V shallowLight(const Geo& g,const Film& f,V p,V d,V n,float dist,float bank,fl
         float pattern=noise(p.x*.67f-f.time*.17f+n.z,p.z*1.8f+n.x*3);
         float glimmer=full?sheenPattern(p.x+n.x*1.4f,p.z+n.z*.75f,f.time):.16f;
         scatter=scatter*(1+fade*((pattern-.5f)*.29f+(.32f*glimmer-.04f)*light));
-        if(full&&!object&&bank>.55f){
+        if(full&&!object&&bank>.55f&&f.dusk<.94f){
             V offset=V(-f.sun.x,.01f,-f.sun.z);
             float shadow=20.f;
             float sky=trace(g,p+offset*(.36f+.17f*pattern)+up(.008f),f.sun,shadow,true)<0?1.f:0.f;
-            light+=fade*.27f*(sky-light);
+            light+=fade*.27f*(sky*(1-smooth(.65f,.94f,f.dusk))-light);
         }
     }
     return (bed*transmission+scatter*(V(1)-transmission))*(.45f+.55f*light);

@@ -93,10 +93,10 @@ inline double millis(steady_clock::time_point since){
 struct Replay {
     static constexpr int warmup=10;
     int count=0,scene=0,frame=0;
-    static constexpr int ids[]={100,101,108,103,105,100,108,1,58,109,110,111,112,113,114,115,116,117};
+    static constexpr int ids[]={100,101,108,103,105,100,108,1,58,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,118,120};
     std::vector<double> gpu,paint,wall;
     std::vector<int> widths;
-    bool moving()const{return scene==5||scene==6||scene==8;}
+    bool moving()const{return scene==5||scene==6||scene==8||scene>=27;}
     int id()const{return ids[scene];}
     Camera camera(float t)const{
         if(scene==8)return city::track(10,15.f*t);

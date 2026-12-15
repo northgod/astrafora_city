@@ -14,7 +14,10 @@ D V sky(V d,const Film& f){
     V blue=mix(V(.018f,.039f,.132f),V(.128f,.118f,.406f),expf(-h*2.25f));
     V penumbra=mix(blue,horizon,band)+V(.44f,.058f,.071f)*(west*expf(-76*(h-.124f)*(h-.124f)));
     V color=mix(day,penumbra,tw);
-    float x=d.x/(.155f+h),z=d.z/(.155f+h);
+    // Advection on the sky plane is evaluated identically for direct rays,
+    // windows and reflections. Preserve the painted sky at the proof pose.
+    float dt=f.time-.75f;
+    float x=d.x/(.155f+h)+dt*.0036f,z=d.z/(.155f+h)-dt*.0011f;
     float mass=fbm(x*3.95f,z*2.2f)+.29f*fbm(x*15,z*7)+.135f*noise(x*56,z*18);
     float veil=smooth(.556f,.796f,mass),rim=smooth(.531f,.683f,mass)*(1-smooth(.66f,.82f,mass));
     V shore=mix(V(.114f,.082f,.21f),V(.056f,.081f,.187f),sat(h*2.6f));
@@ -25,14 +28,16 @@ D V sky(V d,const Film& f){
     float flare=tw*powf(sat(-d.x*.9942f+d.y*.10f+d.z*.039f),205.f);
     return color+V(1.7f,.535f,.121f)*flare+light*((.25f+.18f*t)*powf(l,12)+(1-tw)*(1.7f*powf(l,170)+10*smooth(.99983f,.999965f,l)));
 }
-// Midpoints of three short intervals sample the same continuous density field
-// for the direct and mirror paths. Noise advects in world space along the quay.
+// Continuous, water-level mist. The dense layer pools near the canal. The
+// upper bank receives a weaker wash. A slower, finer veil shears along it.
 D float density(V p,float time){
     float bank=canalBank(p),canal=smooth(-16.f,4.f,bank);
-    float depth=.52f+.85f*noise(.068f*p.x+.031f*time,.11f*p.z);
-    float layer=1-smooth(.6f,4.6f*depth+.85f,p.y);
-    float street=1-smooth(4.f,17.f,p.y);
-    return ((.021f*layer+.0041f*street)*canal+.00265f*street)*depth;
+    float depth=.54f+.8f*noise(.068f*p.x+.031f*time,.11f*p.z);
+    float shear=noise(.118f*p.x+.078f*time,.37f*p.z-.023f*time+.35f*p.y);
+    float layer=1-smooth(.42f,3.83f*depth+.37f+1.19f*shear,p.y);
+    float thread=1-smooth(.38f,1.49f,p.y);
+    float street=1-smooth(3.85f,16.5f,p.y);
+    return ((.0175f*layer+.0051f*street+.008f*thread*shear)*canal+.00242f*street)*depth;
 }
 D V fog(V color,float dist,V d,const Film& f,V origin){
     float t=f.dusk,tw=evening(t),mist=seaMist(t),alignment=powf(sat(dot(d,f.sun)),6);
@@ -41,11 +46,22 @@ D V fog(V color,float dist,V d,const Film& f,V origin){
     float skyView=smooth(40,400,origin.y);
     float a=expf(-dist*(.00049f-.00047f*skyView)-.098f*(1-expf(-dist*.006f))*(1-skyView));
     V base=mix(haze,color,a);
-    if(mist<=0||fminf(origin.y,origin.y+d.y*dist)>28)return base;
-    float span=fminf(dist,186.f);
-    V delta=d*(span/3);
-    float optical=density(origin+delta*.5f,f.time)+density(origin+delta*1.5f,f.time)+density(origin+delta*2.5f,f.time);
-    float tr=expf(-mist*(optical*span*.333333f+.00173f*fminf(dist,630.f)*(1-skyView))*(.37f+.63f*smooth(3,36,dist)));
-    V milk=mix(V( .521f,.691f,.859f),V(1.01f,.816f,.659f),alignment);
+    if(mist<=0)return base;
+    float low=fminf(origin.y,origin.y+d.y*dist);
+    float ceiling=1-smooth(13,40,low);
+    if(ceiling<=0)return base;
+    // Clip the optical segment before sampling. From a tower looking down
+    // it is the final metres of the ray that see the water-level haze.
+    float start=origin.y>17.f&&d.y<0?fminf(dist,(origin.y-17.f)/(-d.y)):0.f;
+    float span=fminf(dist-start,186.f),optical=0;
+    if(low<17.f){
+        V q=origin+d*start,step=d*(span/4);
+        optical=density(q+step*.5f,f.time)+density(q+step*1.5f,f.time)
+               +density(q+step*2.5f,f.time)+density(q+step*3.5f,f.time);
+    }
+    float air=.00165f*fminf(dist,630.f)*(1-skyView)*ceiling;
+    float tr=expf(-mist*(optical*span*.25f+air)*(.31f+.69f*smooth(3,36,dist)));
+    float warmth=alignment*(.76f+.24f*smooth(-.21f,.25f,d.y));
+    V milk=mix(V(.469f,.644f,.825f),V(1.04f,.813f,.609f),warmth);
     return mix(milk,base,tr);
 }

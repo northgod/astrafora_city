@@ -1,11 +1,11 @@
 {
-  "version": "v009",
-  "title": "朝霧と宵灯り",
-  "renderer": "Scarlet Renderer v009",
+  "version": "v010",
+  "title": "石畳に残る光",
+  "renderer": "Scarlet Renderer v010",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "b971fec2fa360e2ebd20c8ea55f39e0320a53ec0b6d908ae13c2ae3cbad5c2f6",
+    "Astrafora.exe": "e6018b1e8e58ec2287db824877ce98c8aa9be6f5e97fad1037ccef2eedce86bc",
     "Astrafora.glb": "7c0670886e9a9b1fa69ce3fb0b98b12685199932bc265435b352975ad9984df2"
   }
 }
