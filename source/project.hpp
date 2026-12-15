@@ -163,29 +163,58 @@ struct Block:Mesh {
         float diameter=fmaxf(span.x,span.y*.63f);
         plants.push_back({frame,tint,diameter,int(tris.size())-6,6,int(rigs.size())});
     }
+    // The exported model keeps its one-piece rods. Only the moving street
+    // needs the inner rings. No internal caps or extra random numbers.
+    bool staticExport=false;
+    void limb(V start,V tip){
+        V axis=unit(tip-start),x=tangent(axis),z=cross(axis,x);
+        auto ring=[&](int j,int k){
+            float s=j/float(LimbSteps),t=tau*(k%5)/5;
+            return mix(start,tip,s)+(x*cosf(t)+z*sinf(t))*(.11f-.075f*s);
+        };
+        for(int j=0;j<LimbSteps;j++){
+            size_t first=tris.size();
+            for(int k=0;k<5;k++){
+                V a=ring(j,k),b=ring(j,k+1),c=ring(j+1,k+1),d=ring(j+1,k);
+                quad(a,b,c,d,oak);
+                if(!j)triangle(start,b,a,oak);
+                if(j+1==LimbSteps)triangle(tip,d,c,oak);
+            }
+            animateFrom(first,{Limb,mix(start,tip,j/float(LimbSteps)),axis,0,1});
+        }
+    }
     void treeAt(V p,float h,bool spire=false){
         if(nearest(p)<2.8f)return;
         Scope batch(*this,StreetTrees);
         size_t base=tris.size();
         rod(p,p+up(h*.82f),h*.036f,oak,8,.07f);
         if(!previousTown)trunks.push_back({base,tris.size(),0});
-        size_t crownStart=tris.size();
+        V fork=p+up(h*.33f);
         int species=treeKind(p,spire);
         for(int i=0;i<9;i++){
             float level=R(.45f,.9f);
             V a=p+up(h*level)+disk(i*2.4f)*(h*(spire?.057f:.185f));
-            rod(p+up(h*.33f),a,.11f,oak,5,.035f);
+            if(previousTown||staticExport)rod(fork,a,.11f,oak,5,.035f);
+            else limb(fork,a);
+            size_t crownStart=tris.size();
             float size=h*R(.142f,.245f)*(spire?.35f:1.f);
             V e(size,h*(spire?.19f:.163f),size);
             V tint=pick(2)?V(.91f,.98f,.84f):V(.99f,.95f,.77f);
             uint32_t s=scramble(seed);
             advance(22*11);
             crown(a,e,s,4,tint);
-            if(!previousTown)bough(a,e,tint,i*2.4f+rnd(s)*.98f,species);
+            if(!previousTown&&!staticExport){
+                bough(a,e,tint,i*2.4f+rnd(s)*.98f,species);
+                Rig b{Branches,a,unit(V(.57f,0,-.81f)),breeze(p),spire?.55f:1.f};
+                b.start=fork;b.tree=int(trunks.size())-1;
+                constexpr float give[]={1.f,.95f,.73f,1.29f};
+                b.compliance=give[species]*(.63f+.85f*len(a-fork)/h);
+                b.lag=.11f+.16f*len(a-fork)/h+.035f*sinf(i*1.75f);
+                animateFrom(crownStart,b);
+            }
         }
         float close=len(flat(p-V(-38,0,17)));
         if(close<treeDistance){treeDistance=close;treeBase=p;treeTop=p+up(h*.79f);}
-        if(!previousTown)animateFrom(crownStart,{Branches,p+up(h*.33f),unit(V(.57f,0,-.81f)),breeze(p),spire?.55f:1.f});
     }
     void lantern(V p,float h=3.4f,bool cast=true){
         rod(p,p+up(.27f),.215f,iron,8,.19f);rod(p+up(.25f),p+up(.7f),.13f,iron,8,.086f);

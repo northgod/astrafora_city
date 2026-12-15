@@ -1,11 +1,11 @@
 {
-  "version": "v016",
-  "title": "木漏れ日の通学路",
-  "renderer": "Scarlet Renderer v016",
+  "version": "v017",
+  "title": "梢を渡る風",
+  "renderer": "Scarlet Renderer v017",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "0b5b66f96337dba8918d9d85a0fa5a9e55319d4eede9438ec69ab67edb658b26",
+    "Astrafora.exe": "4c92e220a08b4c0217eb3d148597f26788fa2b0853c63642a6e01e0e16028df2",
     "Astrafora.glb": "7c0670886e9a9b1fa69ce3fb0b98b12685199932bc265435b352975ad9984df2"
   }
 }

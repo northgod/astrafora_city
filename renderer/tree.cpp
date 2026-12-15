@@ -1,4 +1,5 @@
 #include "core.hpp"
+#include "flex.hpp"
 #include <atomic>
 #include <future>
 namespace {
@@ -53,11 +54,48 @@ struct Builder {
 
 // The same six second Jolt track travels between adjacent streets. CPU cost
 // scales with attachments, independent of their mesh resolution.
-void Mesh::poseAt(float time,Pose *poses)const{
+// The trunk and each fork stay in rest space. Integrate tangent angles
+// along the branch. Share its final frame with the cards and the detailed
+// leaf model, and keep a rigid control for matched shots.
+static void poseBranch(const Rig& r,float time,bool flexible,Pose* end){
+    V step=(r.root-r.start)/float(LimbSteps);
+    float local=time-r.phase;
+    if(!flexible){
+        float a=(-.105f*flex::track(local).board+.006f*sinf(5*flex::phaseAt(local)+r.start.x))*r.gain;
+        auto old=flex::rotated(r.start,V(),r.axis,a);
+        for(int j=0;j<=LimbSteps;j++){
+            V point=j==LimbSteps?r.root:r.start+step*float(j);
+            auto& p=end[j-LimbSteps];p=old;p.pivot=point;p.offset=old.point(point)-point;
+        }
+        return;
+    }
+    float phase=r.root.x*.88f+r.root.z*.62f;
+    V axis=unit(r.axis+cross(up(),r.axis)*(.21f*sinf(phase)));
+    auto angle=[&](float u){
+        float t=local-r.lag*u;
+        float phase6=flex::phaseAt(t);
+        float load=-.196f*flex::track(t).board+.007f*sinf(5*phase6+r.start.x);
+        float flutter=.007f*sinf(4*phase6+phase)+.0035f*sinf(7*phase6+phase*.76f);
+        return r.gain*r.compliance*flex::weight(u)*(load+flutter*u);
+    };
+    V offset;
+    for(int j=0;j<LimbSteps;j++){
+        V a=r.start+step*float(j);
+        V b=j+1==LimbSteps?r.root:r.start+step*float(j+1);
+        V chord=b-a,bent=turn(chord,axis,angle((j+.5f)/LimbSteps));
+        end[j-LimbSteps]=flex::span(a,offset,chord,bent);
+        offset+=bent-chord;
+    }
+    *end=flex::rotated(r.root,offset,axis,angle(1));
+}
+
+void Mesh::poseAt(float time,Pose *poses,bool flexible)const{
     float sag=0;
     for(size_t i=0;i<rigs.size();++i){
         auto &r=rigs[i];
         auto &p=poses[i];
+        if(r.type==Limb)continue; // Filled by the branch immediately after these sections.
+        if(r.type==Branches){poseBranch(r,time,flexible,&p);continue;}
         p={r.root,V(),side(),up(),along()};
         if(r.type==Hawser){
             V q=poses[r.parent].point(r.end);
@@ -76,16 +114,12 @@ void Mesh::poseAt(float time,Pose *poses)const{
             p.offset=a-r.root;p.x+=d*r.axis.x;p.y+=d*r.axis.y;p.z+=d*r.axis.z;
             continue;
         }
-        float t=(time-r.phase)*WindHz;
-        t-=floorf(t/WindFrames)*WindFrames;
-        int k=int(t)%WindFrames;
-        auto v=interpolate(mechanics[k],mechanics[(k+1)%WindFrames],t-floorf(t));
+        auto v=flex::track(time-r.phase);
         if(r.type==Keel){
             auto rock=[&](V a){return turn(turn(turn(a,side(),v.roll),up(),v.yaw),along(),v.pitch);};
             p.x=rock(p.x);p.y=rock(p.y);p.z=rock(p.z);p.offset=V(0,v.heave,v.sway);
         }else{
-            float a=(r.type==Blade?v.board:r.type==ChainLight?v.light:
-                -.105f*v.board+.006f*sinf(t*tau*5/WindFrames+r.root.x))*r.gain;
+            float a=(r.type==Blade?v.board:v.light)*r.gain;
             p.x=turn(p.x,r.axis,a);p.y=turn(p.y,r.axis,a);p.z=turn(p.z,r.axis,a);
             if(r.lamp>=0){p.lamp=r.lamp;p.light=p.point(lamps.at(r.lamp).p);}
         }
@@ -153,19 +187,22 @@ void Mesh::auditPoses()const{
     if(drift>.0001f||extension>.0001f||loop>.0001f)throw std::runtime_error("Mooring or loop tolerance");
     // The same inverse must land on the same vein throughout the Jolt loop.
     if(count[Branches]>0){
-        std::vector<int> members(rigs.size());
+        std::vector<int> members(trunks.size());
         int species[TreeForms]={};
-        float error=0;
+        float error=0,join=0,lengthError=0;
+        double energy[LimbSteps+1]={};
         for(const auto& p:plants)if(p.rig>=0){
             auto& r=rigs.at(p.rig);
             int kind=p.frame.mat.mode-Panel-MaxForms-FlowerForms;
-            if(r.type!=Branches||kind<0||kind>=TreeForms||p.count!=6||p.diameter<=0)
-                throw std::runtime_error("Invalid bough");
-            members[p.rig]++;species[kind]++;
+            if(r.type!=Branches||kind<0||kind>=TreeForms||p.count!=6||p.diameter<=0||
+               len(r.root-p.frame.a)>.00001f||p.rig<LimbSteps)throw std::runtime_error("Invalid bough");
+            members.at(r.tree)++;species[kind]++;
+            for(int j=1;j<=LimbSteps;j++)if(rigs.at(p.rig-j).type!=Limb)throw std::runtime_error("Missing limb");
         }
-        for(int i=0;i<int(rigs.size());i++)if(rigs[i].type==Branches&&members[i]!=9)
-            throw std::runtime_error("Incomplete tree");
-        for(int frame=0;frame<=WindFrames;frame+=3){
+        for(int n:members)if(n!=9)throw std::runtime_error("Incomplete tree");
+        if(count[Branches]!=int(trunks.size())*9||count[Limb]!=count[Branches]*LimbSteps)
+            throw std::runtime_error("Incomplete crown");
+        for(int frame=0;frame<WindFrames;frame++){
             poseAt(frame/float(WindHz),poses.data());
             for(const auto& plant:plants)if(plant.rig>=0){
                 const auto& pose=poses[plant.rig];
@@ -173,10 +210,30 @@ void Mesh::auditPoses()const{
                 float drift=len(pose.unpose(pose.point(p))-p);
                 if(!std::isfinite(drift)||drift>.0005f)throw std::runtime_error("Bough pose error");
                 error=fmaxf(error,drift);
+                auto& r=rigs[plant.rig];V step=(r.root-r.start)/float(LimbSteps);
+                V prev=r.start;
+                for(int j=0;j<=LimbSteps;j++){
+                    auto& section=poses[plant.rig-LimbSteps+j];
+                    V q=j==LimbSteps?r.root:r.start+step*float(j),now=section.point(q);
+                    join=fmaxf(join,len(now-prev));
+                    energy[j]+=dot(now-q,now-q);
+                    if(j<LimbSteps){
+                        V next=j+1==LimbSteps?r.root:r.start+step*float(j+1);
+                        prev=section.point(next);
+                        lengthError=fmaxf(lengthError,fabsf(len(prev-now)-len(next-q)));
+                    }
+                }
             }
         }
-        printf("CANOPYCHECK %d trees, %d linden %d maple %d oak %d willow, max error %.6f m\n",
-            count[Branches],species[Linden]/9,species[Maple]/9,species[Oak]/9,species[Willow]/9,error);
+        printf("CANOPYCHECK %zu trees, %d linden %d maple %d oak %d willow, max error %.6f m\n",
+            trunks.size(),species[Linden]/9,species[Maple]/9,species[Oak]/9,species[Willow]/9,error);
+        printf("FLEX %d limbs, joint gap %.4f mm, length error %.4f mm, RMS mm",count[Branches],join*1000,lengthError*1000);
+        for(int j=0;j<=LimbSteps;j++){
+            printf(" %.4f",1000*sqrt(energy[j]/(WindFrames*count[Branches])));
+            if((j&&energy[j]<=energy[j-1])||(!j&&energy[j]!=0))throw std::runtime_error("Branch compliance");
+        }
+        printf("\n");
+        if(join>.00015f||lengthError>.00015f)throw std::runtime_error("Detached branch");
     }
 }
 
@@ -194,8 +251,10 @@ void Mesh::build(bool decorate){
         }
         std::vector<Pose> poses(rigs.size());
         for(int k=0;k<WindFrames*2;k++){
-            poseAt(k/(2.f*WindHz),poses.data());
-            for(size_t j=0;j<poses.size();j++)motion[j].add(poses[j]);
+            for(bool flexible:{true,false}){
+                poseAt(k/(2.f*WindHz),poses.data(),flexible);
+                for(size_t j=0;j<poses.size();j++)motion[j].add(poses[j]);
+            }
         }
     }
     // Only the first card of a group must also enclose the detailed plant.

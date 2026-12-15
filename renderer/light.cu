@@ -27,7 +27,8 @@ __constant__ Pattern catalog[MaxForms+PlantForms];
 __device__ __noinline__ unsigned ornament(const Tri& panel,V a,V d,float limit,const Geo& geo,float &where,bool any){
     V o=toLocal(panel,a-panel.a),r=toLocal(panel,d);
     V inv(1.f/(fabsf(r.x)<1e-12f?1e-12f:r.x),1.f/(fabsf(r.y)<1e-12f?1e-12f:r.y),1.f/(fabsf(r.z)<1e-12f?1e-12f:r.z));
-    V a1=(V(-.5001f)-o)*inv,a2=(V(.5001f)-o)*inv,L=lo(a1,a2),H=hi(a1,a2);
+    float halfExtent=panel.mat.mode>=Panel+MaxForms?.54f:.5001f;
+    V a1=(V(-halfExtent)-o)*inv,a2=(V(halfExtent)-o)*inv,L=lo(a1,a2),H=hi(a1,a2);
     float nearT=fmaxf(L.x,fmaxf(L.y,L.z)),farT=fminf(H.x,fminf(H.y,H.z));
     if(farT<.00045f||nearT>=limit||nearT>farT)return 0;
     const Pattern book=catalog[panel.mat.mode-Panel];
@@ -497,7 +498,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
         if(rigged) movingHit=rigged[hit]||tri.mat.mode<0||tri.mat.mode==Stream||tri.mat.mode==Foam;
         if(tri.mat.mode>=PlantCode){
             if(foliage>>24)botanical(tri,foliage,n,tri.mat);
-            else plantColour(g,tri,foliage,pos,d,n,t);
+            else {movingHit=true;plantColour(g,tri,foliage,pos,d,n,t);}
         }else if(tri.mat.mode>=Panel)carved(tri,d,foliage,n,g,pos,f.weathered);
         else if(tri.mat.mode<0)fabric(g,tri,pos,d,n);
         else if(foliage)botanical(tri,foliage,n,tri.mat);
@@ -664,16 +665,43 @@ __global__ void tailor(Tri *tris,const Thread *threads,const Stitch *st,const V 
         t.a=p[s.a];t.e=p[s.b]-p[s.a];t.f=p[s.c]-p[s.a];
     }
 }
-// Tighten only all-cloth leaves and a few levels of their parents.
+// All eight local models are deformed once per time step, regardless of
+// how many times they are instanced. Always start with the rest triangle.
+__global__ void bendTips(const FlexFace* skin,const Pose* joints,int count,bool bend){
+    int i=blockIdx.x*blockDim.x+threadIdx.x;
+    if(i>=count)return;
+    const auto& f=skin[i];
+    Tri& t=const_cast<Tri*>(catalog[MaxForms+f.form].tri)[f.index];
+    if(!bend){t.a=f.a;t.e=f.e;t.f=f.f;return;}
+    const auto& a=joints[f.root];
+    t.a=a.point(f.a);
+    if(f.root==f.u&&f.root==f.v){
+        t.e=a.vector(f.e);t.f=a.vector(f.f);
+    }else{
+        t.e=joints[f.u].point(f.a+f.e)-t.a;
+        t.f=joints[f.v].point(f.a+f.f)-t.a;
+    }
+}
+// Street bounds above the refitted levels already include the entire gust.
+// Small local trees are refitted right up to their root.
+template<bool Local=false>
 __global__ void refit(Node* tree,const Tri* tris,const int *jobs,int n){
     int i=blockIdx.x*blockDim.x+threadIdx.x;
     if(i>=n)return;
-    auto &b=tree[jobs[i]];
+    int index=jobs[i];
+    if constexpr(Local){
+        const auto& model=catalog[MaxForms+(index>>24)];
+        tree=const_cast<Node*>(model.bvh);tris=model.tri;index&=0xffffff;
+    }
+    auto &b=tree[index];
     V low(1e18f),high(-1e18f);
     if(b.count){
         for(int j=b.start;j<b.start+b.count;++j){
             auto& t=tris[j];
-            if(t.mat.mode>=Panel&&t.mat.mode<PlantCode){
+            if constexpr(Local){
+                V q=t.a+t.e,r=t.a+t.f;
+                low=lo(low,lo(t.a,lo(q,r)));high=hi(high,hi(t.a,hi(q,r)));
+            }else if(t.mat.mode>=Panel&&t.mat.mode<PlantCode){
                 V a=panelX(t)*t.f.x,b=panelY(t)*t.f.y,c=facing(t)*t.f.z;
                 V ext=(hi(a,-a)+hi(b,-b)+hi(c,-c))*.5f;
                 low=lo(low,t.a-ext);high=hi(high,t.a+ext);
@@ -717,6 +745,7 @@ __global__ void articulate(Tri *mesh,Lamp *lamps,const MovingPart *parts,int n,c
     }
 }
 extern "C" const Pose *evaluateStreet(float time);
+extern "C" const Pose *evaluateTips(float time);
 constexpr int RefitPasses=9;
 int *refitIDs=nullptr,firstJob[RefitPasses+1]{};
 namespace {
@@ -728,6 +757,12 @@ WindSample *drapeTrack=nullptr;
 V *drapeXYZ=nullptr,*drapeN=nullptr;
 int numThreads=0,numStitches=0;
 float windTime=-1e20f;
+bool lastFlex=false;
+FlexFace* restTips=nullptr;
+Pose* tipPose=nullptr;
+int *tipJobs=nullptr,tipCount=0,jointCount=0;
+std::vector<std::vector<int>> tipLevels;
+std::vector<int> tipStart{0};
 Pattern books[MaxForms+PlantForms]{};
 Plant *plantsGPU=nullptr;
 LeafFace *leafGPU=nullptr;
@@ -743,7 +778,19 @@ template<class T> T* device(int n,const T* src=nullptr){
 void freeFilm(){cudaFree(acc);cudaFree(tmp);cudaFree(glow);cudaFree(out);cudaFree(history);capacity=historyPixels=0;history=nullptr;acc=tmp=glow=nullptr;out=nullptr;}
 }
 namespace { ContactMap contacts{}; Upkeep* housesGPU=nullptr; }
-extern "C" void bindPlants(const Plant* plants,int n,const LeafFace* records,int count){
+extern "C" void bindPlants(const Plant* plants,int n,const LeafFace* records,int count,const FlexFace* skin,int joints){
+    tipCount=count;jointCount=joints;
+    restTips=device(count,skin);tipPose=device<Pose>(joints);
+    check(cudaMemcpyToSymbol(tipRest,&restTips,sizeof(restTips)));
+    check(cudaMemcpyToSymbol(tipJoints,&tipPose,sizeof(tipPose)));
+    std::vector<int> ids;
+    for(auto& row:tipLevels){
+        ids.insert(ids.end(),row.begin(),row.end());tipStart.push_back(int(ids.size()));
+    }
+    tipLevels.clear();
+    tipJobs=device(int(ids.size()),ids.data());
+    printf("TIP SKIN %d triangles, %d joints, %zu local nodes, %zu levels\n",
+        count,joints,ids.size(),tipStart.size()-1);
     plantsGPU=device(n,plants);leafGPU=device(count,records);
     check(cudaMemcpyToSymbol(gardenPlants,&plantsGPU,sizeof(plantsGPU)));
     check(cudaMemcpyToSymbol(gardenFaces,&leafGPU,sizeof(leafGPU)));
@@ -822,11 +869,24 @@ extern "C" void bindCloth(const Thread *v,int nv,const Stitch *f,int nf,const un
 }
 extern "C" void bindHearth(V c,V n){gpu.hearth=c;gpu.hearthFacing=n;}
 extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int n,const unsigned *grid,const unsigned *pixels,int amount,int size){
+    if(id>=MaxForms){
+        std::vector<int> depth(n);
+        for(int j=n-1;j>=0;--j){
+            const Node& b=nodes[j];
+            int level=b.count?0:1+max(depth.at(b.start),depth.at(b.start+1));
+            depth[j]=level;
+            if(level>=int(tipLevels.size()))tipLevels.resize(level+1);
+            tipLevels[level].push_back(((id-MaxForms)<<24)|j);
+        }
+    }
     int rows=size/Cell;
     books[id]={device(count,tris),device(n,nodes),device(rows*rows*2,grid),device(amount,pixels),size};
     check(cudaMemcpyToSymbol(catalog,&books[id],sizeof(Pattern),sizeof(Pattern)*id));
 }
 void release(){
+    cudaFree(restTips);cudaFree(tipPose);cudaFree(tipJobs);
+    restTips=nullptr;tipPose=nullptr;tipJobs=nullptr;tipCount=jointCount=0;
+    tipLevels.clear();tipStart.assign(1,0);
     cudaFree(plantsGPU);cudaFree(leafGPU);plantsGPU=nullptr;leafGPU=nullptr;
     cudaFree(housesGPU);housesGPU=nullptr;
     cudaFree((void*)contacts.source);cudaFree((void*)contacts.start);cudaFree((void*)contacts.ids);contacts={};
@@ -846,7 +906,16 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     if(lastOptics!=plan.mode||plan.pose!=poses){
         plan.pose=poses;check(cudaMemcpyToSymbol(river,&plan,sizeof(plan)));lastOptics=plan.mode;
     }
-    if((movingCount||numStitches)&&time!=windTime){
+    if((movingCount||numStitches||tipCount)&&(time!=windTime||flexibleWind!=lastFlex)){
+        if(tipCount&&(flexibleWind||lastFlex!=flexibleWind||windTime< -1.e19f)){
+            check(cudaMemcpy(tipPose,evaluateTips(time),jointCount*sizeof(Pose),cudaMemcpyHostToDevice));
+            bendTips<<<(tipCount+127)/128,128>>>(restTips,tipPose,tipCount,flexibleWind);
+            for(size_t j=1;j<tipStart.size();j++){
+                int n=tipStart[j]-tipStart[j-1];
+                if(n)refit<true><<<(n+127)/128,128>>>(nullptr,nullptr,tipJobs+tipStart[j-1],n);
+            }
+        }
+        lastFlex=flexibleWind;
         if(movingCount){
             check(cudaMemcpy(poses,evaluateStreet(time),poseCount*sizeof(Pose),cudaMemcpyHostToDevice));
             articulate<<<(movingCount+127)/128,128>>>(const_cast<Tri*>(gpu.tris),const_cast<Lamp*>(gpu.lights),moving,movingCount,poses,poseCount);
@@ -857,7 +926,7 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
         }
         for(int pass=0;pass<RefitPasses;pass++){
             int jobs=firstJob[pass+1]-firstJob[pass];
-            if(jobs)refit<<<(jobs+127)/128,128>>>(const_cast<Node*>(gpu.tree),gpu.tris,refitIDs+firstJob[pass],jobs);
+            if(jobs)refit<false><<<(jobs+127)/128,128>>>(const_cast<Node*>(gpu.tree),gpu.tris,refitIDs+firstJob[pass],jobs);
         }
         check(cudaGetLastError());windTime=time;
     }

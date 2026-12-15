@@ -87,6 +87,25 @@ static void run(const std::filesystem::path& dir){
         preview.choose(Balanced);take(preview,next,dusk,.75f,previous);
         if(current!=previous)throw std::runtime_error("Stale preview after camera cut");
     }
+    // A paused comparison must refresh even if the time did not advance.
+    // Reversing the switch (and an intervening time step) must be lossless.
+    if(!previousTown){
+        for(int i=0;i<avenue::windViews;i++){
+            auto f=avenue::inWind(i);
+            auto render=[&](bool bend,float t,Frame& dst){
+                flexibleWind=bend;
+                draw(f.camera,width,height,f.light,t,0,false,dst.data());
+            };
+            render(true,.75f,held);render(false,.75f,reference);
+            render(true,.75f,current);
+            if(held!=current||held==reference)throw std::runtime_error("Stale paused wind");
+            render(true,.75f+1.f/WindHz,adjacent);
+            render(true,.75f,current);
+            if(held!=current||held==adjacent)throw std::runtime_error("Stale tip geometry");
+            Changes movement;movement.add(held,adjacent);
+            printf("BEND view=%d restored=exact live8=%.4f\n",i,movement.fraction());
+        }
+    }
     puts("Preview stability PASS");
 }
 } // namespace stability

@@ -43,7 +43,7 @@ foreach ($name in @('light.cu','plant_light.cuh','water.cuh','atmosphere.cuh','m
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Physics/Wind.h') -Destination $build
 if (!$KernelOnly) {
-  foreach ($name in @('main.cpp','export.hpp','avenue.hpp','ink.hpp','playback.hpp','twilight.hpp','study.hpp','aging.hpp','house_study.hpp','preview_check.hpp')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build }
+  foreach ($name in @('main.cpp','export.hpp','avenue.hpp','flex.hpp','breeze.hpp','ink.hpp','playback.hpp','twilight.hpp','study.hpp','aging.hpp','house_study.hpp','preview_check.hpp')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build }
   Get-ChildItem -LiteralPath (Join-Path $Project 'source') -Filter '*.hpp' -File | Copy-Item -Destination $build
   & python (Join-Path $Project 'source\survey.py') $Coordinates (Join-Path $build 'survey.hpp')
   if ($LASTEXITCODE) { throw 'Survey failed.' }

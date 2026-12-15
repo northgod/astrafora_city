@@ -7,7 +7,7 @@ inline Site tree(int species){
     Site result{V(),0,-1};
     for(const Plant& p:street->plants){
         if(p.rig<0||p.frame.mat.mode!=Panel+MaxForms+FlowerForms+species)continue;
-        V pivot=street->rigs.at(p.rig).root;
+        V pivot=street->rigs.at(p.rig).start;
         float distance=len(city::flat(pivot-focus[species]));
         if(distance<best){
             V base=city::ground(pivot.x,pivot.z);
@@ -22,7 +22,7 @@ Camera close(int species,float azimuth,float rise,float reach=1.12f,float lens=3
     V out=unit(disk(azimuth)+up(rise));
     V pivot=site.base+up(site.height*.6f);
     float best=-1.e6f;V edge;
-    for(const Plant& p:street->plants)if(p.rig==site.rig){
+    for(const Plant& p:street->plants)if(p.rig>=0&&street->rigs[p.rig].tree==street->rigs[site.rig].tree){
         V a=p.frame.a+out*p.frame.f*.365f;
         float score=dot(a-pivot,out);
         if(score>best){best=score;edge=a;}
@@ -108,6 +108,35 @@ void reel(int frames,int w,int spp,const std::filesystem::path& dir){
     for(int i=0;i<4*frames;i++){
         Frame f=i<2*frames?Frame{trail(i/float(2*frames-1)),.31f}:i<3*frames?portrait(Maple,0):portrait(4,1);
         shoot(f.camera,w,w*9/16,spp,f.light,i/24.f,(dir/(std::to_wstring(i)+L".png")).wstring());
+    }
+}
+// Locked-off takes use matching light and time. Names are grouped by
+// shot, then by the wind model, so a player can seek both sides together.
+constexpr const wchar_t* windNames[]={L"ヤナギと石畳",L"枝分かれ",L"風を受ける梢",L"花屋の鉢",L"白い花",L"木漏れ日"};
+constexpr int windViews=int(std::size(windNames));
+Frame inWind(int shot){
+    Site willow=tree(Willow);
+    V b=willow.base;
+    if(shot==0)return {{b+V(3.1f,1.56f,-8.6f),b+up(willow.height*.48f),47},.35f};
+    if(shot==1)return {{b+V(1.65f,1.1f,-2.4f),b+up(willow.height*.435f),48},.35f};
+    if(shot==2)return portrait(Willow,0);
+    if(shot==3)return {city::shots[126].camera,.33f};
+    if(shot==4)return {flowerStudy(false),.33f};
+    return portrait(4,1);
+}
+void windTakes(int frames,int w,int spp,const std::filesystem::path& dir){
+    if(frames<1||frames>WindFrames)throw std::runtime_error("Use 1-144 frames");
+    output(w,spp,dir);
+    for(int shot=0;shot<windViews;shot++){
+        Frame f=inWind(shot);
+        for(bool bend:{false,true}){
+            flexibleWind=bend;
+            auto key=std::to_wstring(shot)+(bend?L"_flex_":L"_rigid_");
+            for(int i=0;i<frames;i++){
+                float time=int(i*WindFrames/frames)/float(WindHz);
+                shoot(f.camera,w,w*9/16,spp,f.light,time,(dir/(key+std::to_wstring(i)+L".png")).wstring());
+            }
+        }
     }
 }
 } // namespace avenue

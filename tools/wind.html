@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>梢を渡る風 ｜ 学園都市アストラフォラ</title>
+<style>
+:root{color-scheme:dark;--ink:#fcf3de;--jade:#10211f;--gold:#dfc28f;--rule:#344540}
+*{box-sizing:border-box}
+body{background:#0c1716;color:var(--ink);margin:0 auto;max-width:1690px;padding:3.2vh 3.6vw;font:15px/1.6 "Yu Gothic Medium",Meiryo,sans-serif}
+header,.row,.transport,.set,footer,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row,footer{justify-content:space-between}
+header{margin:0 0 18px;align-items:flex-end}
+small,.index{color:var(--gold);letter-spacing:.2em;font:600 12px Georgia,serif;letter-spacing:.18em}
+h1{margin:.12em 0 0;font:500 clamp(25px,2.4vw,43px)/1.38 "Yu Mincho",serif;letter-spacing:.1em}
+button,a{border-radius:4px;color:inherit;cursor:pointer;text-decoration:none;font:inherit}
+button{background:transparent;border:1px solid var(--rule);padding:.48em 1em}
+button:hover,a:hover{background:#2b3b34}
+button[aria-pressed=true],button.primary{background:var(--ink);color:#17211a;border-color:var(--ink)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+nav button{padding:1em .12em;border:0;border-bottom:2px solid var(--rule);border-radius:0}
+nav button[aria-pressed=true]{color:var(--ink);background:none;border-bottom-color:var(--gold)}
+.index{margin-right:.5em;font-size:.83em}
+#screen{margin-top:16px;background:var(--jade);overflow:hidden;position:relative;aspect-ratio:1536/544;cursor:pointer}
+video{width:100%;display:block}
+#screen.single{max-height:65vh;width:min(100%,91.76vh);margin-inline:auto;aspect-ratio:768/544}
+.single video{width:200%}
+.after video{transform:translateX(-50%)}
+#seek{width:100%;margin:10px 0 12px;accent-color:var(--gold);cursor:ew-resize}
+.set,.transport{gap:6px}
+time{color:#c6d0c7;font:14px Consolas,monospace;margin-left:6px}
+#play{width:6em}
+#hint{font:500 clamp(17px,1.45vw,25px)/1.8 "Yu Mincho",serif;letter-spacing:.035em;margin:1em 0}
+footer{border-top:1px solid var(--rule);padding:14px 0;color:#b0beb6;font-size:13px}
+footer a{color:var(--gold)}
+@media(max-width:940px){nav{grid-template-columns:repeat(3,1fr)}nav button{font-size:14px;padding:.6em .1em}header{gap:14px}}
+@media(max-width:580px){body{padding:18px 12px;font-size:13px}small{font-size:10px}.index{display:none}button{padding:.55em .73em}time{font-size:12px;margin-left:1px}nav button{font-size:13px}#screen{margin-top:8px}#hint{font-size:16px}footer{font-size:12px}}
+</style>
+<header>
+  <div><small>ASTRAFORA　 /　 WIND STUDIES　 ·　 017</small><h1>梢を渡る風</h1></div>
+  <div class="set" id="modes" role="group" aria-label="比較の方法">
+    <button>左右で比較</button><button>従来だけ</button><button>しなりだけ</button>
+  </div>
+</header>
+<main>
+  <nav aria-label="撮影地点"></nav>
+  <div id="screen"><video id="film" width="1536" muted playsinline autoplay preload="auto" src="wind.mp4" aria-label="街路樹と鉢植えの風による動き"></video></div>
+  <input id="seek" type="range" min="0" max="143" value="0" aria-label="カット内のコマ">
+  <div class="row">
+    <div class="transport">
+      <button id="play" class="primary">再生</button>
+      <button id="prev" aria-label="1コマ戻る">−1</button><button id="next" aria-label="1コマ進む">＋1</button>
+      <time id="clock"></time>
+    </div>
+    <div class="set" id="speed">
+      <button id="loop" aria-pressed="false">この場面を反復</button>
+      <button data-rate=".25">¼ 倍</button><button data-rate=".5">½ 倍</button><button data-rate="1" aria-pressed="true">等速</button>
+    </div>
+  </div>
+  <p id="hint"></p>
+</main>
+<footer><span>6カット　各6秒　／　スペースで再生・停止　左右キーでコマ送り</span><a href="wind.mp4">比較映像を開く ↗</a></footer>
+<script>
+const $=s=>document.querySelector(s), clip=$('#film'), scene=$('#screen'), slider=$('#seek')
+const titles=['ヤナギと石畳','幹と枝分かれ','風を受ける梢','花屋の鉢','白い花','木漏れ日']
+const notes=[
+'石畳に立つ幹を目印に、ヤナギの高い枝と低い枝が風を受ける様子を見比べてください。',
+'幹から枝が分かれるところでいったん止め、コマ送りで枝の先を追ってみてください。',
+'葉の間からのぞく空が、垂れた房ごとに少しずつ違う速さで開きます。',
+'手前の鉢に垂れた葉と、奥の白い花に注目。風が届くと、先端の動きに差が出ます。',
+'白い花は花芯と花びらの形を保ったまま、茎の先で小さく傾きます。',
+'花壇の下の石畳に、カエデの葉のすき間を抜けた光が揺れます。']
+let shot=-1,repeat=false,frame=0
+const choose=(list,i)=>list.forEach((el,k)=>el.setAttribute('aria-pressed',i===k))
+const modes=[...$('#modes').children], rates=[...document.querySelectorAll('[data-rate]')]
+function mode(k){choose(modes,k);scene.className=k===0?'':k===1?'single':'single after'}
+modes.forEach((el,i)=>el.onclick=()=>mode(i))
+mode(innerWidth<780?2:0)
+rates.forEach((b,k)=>b.onclick=()=>{clip.playbackRate=Number(b.dataset.rate);choose(rates,k)})
+const tabs=titles.map((s,i)=>{
+ const b=document.createElement('button')
+ b.innerHTML='<span class="index">0'+(i+1)+'</span>'+s
+ b.onclick=()=>{go(i,0);play()}
+ $('nav').append(b);return b
+})
+function show(i,n){
+ if(shot!==i){shot=i;choose(tabs,i);$('#hint').textContent=notes[i]}
+ frame=n;slider.value=n;$('#clock').textContent=String(n+1).padStart(3,'0')+' / 144'
+}
+function go(i,n){show(i,n);clip.currentTime=i*6+(n+.1)/24}
+function refresh(){
+ if(!clip.seeking&&!clip.paused){
+  const now=Math.floor(clip.currentTime*24+.0001),i=Math.floor(now/144)
+  if(repeat&&i!==shot)go(shot,0)
+  else if(i<6)show(i,now%144)
+ }
+ requestAnimationFrame(refresh)
+}
+function play(){
+ clip.play().catch(error=>{
+  // A frame step or pause may supersede a pending seek.
+  if(error.name!=='AbortError')$('#hint').textContent='再生を開始できませんでした。下のリンクから動画を直接開けます。'
+ })
+}
+function toggle(){clip.paused?play():clip.pause()}
+function step(d){clip.pause();go(shot,(frame+d+144)%144)}
+slider.oninput=()=>{clip.pause();go(shot,Number(slider.value))}
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1)
+$('#play').onclick=scene.onclick=toggle
+$('#loop').onclick=()=>{$('#loop').setAttribute('aria-pressed',repeat=!repeat)}
+clip.onplay=()=>$('#play').textContent='一時停止'
+clip.onpause=()=>$('#play').textContent='再生'
+clip.onended=()=>{go(repeat?shot:0,0);play()}
+clip.onerror=()=>$('#hint').textContent='動画を読み込めませんでした。同じフォルダに wind.mp4 があることを確認してください。'
+document.onkeydown=e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey)return
+ if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}
+ if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();step(e.code==='ArrowRight'?1:-1)}
+}
+show(0,0);refresh()
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){clip.autoplay=false;clip.pause()}
+</script>
+</html>

@@ -5,12 +5,12 @@
 struct Bough : Bouquet {
     int species;
     Bough(int which,std::vector<LeafFace>& attrs):Bouquet(FlowerForms+which,attrs),species(which){}
-    void twig(V a,V b,float r,float tip,V col,int sides=4){
+    void twig(V a,V b,float r,float tip,V col,int sides=4,uint16_t from=65535,uint16_t to=65535){
         V d=unit(b-a),x=tangent(d),z=cross(d,x);
         auto point=[&](int i,bool end){
             float angle=tau*(i%sides)/sides;
             V n=x*cosf(angle)+z*sinf(angle);
-            return Vertex{(end?b:a)+n*(end?tip:r),n,V(0,float(end),9)};
+            return Vertex{(end?b:a)+n*(end?tip:r),n,V(0,float(end),9),end?to:from};
         };
         for(int i=0;i<sides;i++){
             auto p=point(i,false),q=point(i+1,false),u=point(i+1,true),v=point(i,true);
@@ -96,8 +96,17 @@ struct Bough : Bouquet {
             V tip=(out*sqrtf(1-y*y)+up(y))*pick(.313f,.405f);
             V joint=tip*.51f+sideways*pick(-.046f,.046f)+up(.036f);
             V junction=leader[i%5]*(.39f+.56f*(i+.5f)/arms);
-            twig(junction,joint,.0058f,.0042f,wood,5);
-            twig(joint,tip,.0042f,.0018f,wood);
+            // The short leaders grow out of the animated scaffold. Finer
+            // growth follows the next bend, with extra travel in pendulous tips.
+            float give=trailing?.105f:species==Oak?.041f:.064f;
+            V hinge=unit(sideways+side(.32f));
+            float wave=phase*.74f;
+            auto link=[&](uint16_t parent,V at,float u,float lag){
+                return stems.link(parent,at,hinge,give*flex::weight(u),.09f+.18f*u+lag,wave+lag*6);
+            };
+            uint16_t fork=link(0,joint,.35f,0),endJoint=link(fork,tip,.64f,0);
+            twig(junction,joint,.0058f,.0042f,wood,5,0,fork);
+            twig(joint,tip,.0042f,.0018f,wood,4,fork,endJoint);
             for(int j=0;j<4;j++){
                 float sign=j%2?-1.f:1.f;
                 V start=mix(joint,tip,.22f+j*.243f);
@@ -106,8 +115,9 @@ struct Bough : Bouquet {
                 if(trailing)end=start+radial*.063f-up(pick(.164f,.274f));
                 V axis=unit(end-start),x=unit(cross(axis,trailing?out:up()));
                 V bend=mix(start,end,.51f)+up(.018f)+radial*.017f;
-                twig(start,bend,.0024f,.0016f,shoot);
-                twig(bend,end,.0016f,.00080f,shoot,3);
+                uint16_t mid=link(fork,bend,.77f,j*.019f),last=link(mid,end,1,j*.019f);
+                twig(start,bend,.0024f,.0016f,shoot,4,fork,mid);
+                twig(bend,end,.0016f,.00080f,shoot,3,mid,last);
                 int number=trailing?11:7;
                 float age=pick(-.32f,.33f);
                 for(int k=0;k<number;k++){
@@ -122,6 +132,7 @@ struct Bough : Bouquet {
                     if(len(cross(facing,dir))<.13f)facing=tangent(dir);
                     float size=pick(.061f,.091f)*(1.08f-.15f*t)*(trailing?1.58f:species==Oak?1.19f:1);
                     V petiole=a+dir*(size*(trailing?.082f:.182f));
+                    bone=t<.5f?fork:(k+1==number?last:mid);
                     twig(a,petiole,.00089f,.00052f,shoot,3);
                     float tone=sat(.25f+t*.23f+age+a.y*.73f+pick(-.20f,.18f));
                     V pigment=mix(rgb(cold[species]),rgb(light[species]),tone)*pick(.89f,1.10f);

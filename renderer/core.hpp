@@ -81,10 +81,14 @@ HD int plantIndex(int mode){return (mode-PlantCode)/32;}
 HD bool plantRoot(int mode){return ((mode-PlantCode)&16)!=0;}
 HD V plantExtent(const Plant& p){
     V x=p.frame.e;
-    return (hi(x,-x)*p.frame.f.x+up(p.frame.f.y)+hi(V(-x.z,0,x.x),V(x.z,0,-x.x))*p.frame.f.z)*.501f;
+    // Includes the certified local travel of the moving tips.
+    return (hi(x,-x)*p.frame.f.x+up(p.frame.f.y)+hi(V(-x.z,0,x.x),V(x.z,0,-x.x))*p.frame.f.z)*.54f;
 }
 // One immutable copy per moving primitive. All poses map from rest coordinates.
 struct MovingPart {V a,e,f;int index,rig;};
+// One immutable binding per face of a shared plant, indexed by its attribute ID.
+struct FlexFace {V a,e,f;uint16_t root,u,v,form;int index;};
+extern bool flexibleWind;
 struct Pose {
     V pivot,offset,x,y,z;
     int lamp=-1;
@@ -186,7 +190,8 @@ enum Detail { Adaptive, Solid, Flat };
 #include <string>
 #include <cstdio>
 #include <utility>
-enum Movement {Blade, ChainLight, Keel, Branches, Hawser, MovementCount};
+constexpr int LimbSteps=4;
+enum Movement {Blade, ChainLight, Keel, Branches, Hawser, Limb, MovementCount};
 struct Rig {
     Movement type;
     V root,axis;
@@ -194,6 +199,8 @@ struct Rig {
     int parent=-1, lamp=-1;
     V start,end;
     float slack=0;
+    int tree=-1;
+    float compliance=0,lag=0;
 };
 constexpr int RopeCount=12;
 inline V ropeAt(V p,V q,float h,float t){return mix(p,q,t)-up(h*4*t*(1-t));}
@@ -232,7 +239,7 @@ struct Mesh {
         }
         return id;
     }
-    void poseAt(float time,Pose* poses)const;
+    void poseAt(float time,Pose* poses,bool flexible=true)const;
     void auditPoses()const;
     std::vector<unsigned> atlas;
     std::vector<Plant> plants;

@@ -2,6 +2,8 @@
 __constant__ const Plant *gardenPlants;
 __constant__ const LeafFace *gardenFaces;
 __constant__ const Pose *branchPoses;
+__constant__ const Pose *tipJoints;
+__constant__ const FlexFace *tipRest;
 D bool useModel(const Geo& g,const Plant& plant){
     V delta=g.eye-plant.frame.a;
     float scale=plant.rig>=0?g.crownScale:g.gardenScale;
@@ -42,7 +44,14 @@ __device__ __noinline__ void plantColour(const Geo& g,Tri& tri,unsigned face,V p
     float det=fmaxf(dot(normal,normal),1.e-20f);
     float u=sat(dot(cross(offset,t.f),normal)/det);
     float v=sat(dot(cross(t.e,offset),normal)/det);
-    V q=(a.n+a.nu*u+a.nv*v)*frame.mat.albedo;
+    // A rigid flower head or a folded leaf uses a single local orientation.
+    // Smooth between adjacent rings on the stems and long blades.
+    auto& bind=tipRest[t.mat.mode];
+    V q;
+    if(bind.root==bind.u&&bind.root==bind.v)q=tipJoints[bind.root].vector(a.n+a.nu*u+a.nv*v);
+    else q=tipJoints[bind.root].vector(a.n)*(1-u-v)+tipJoints[bind.u].vector(a.n+a.nu)*u+
+           tipJoints[bind.v].vector(a.n+a.nv)*v;
+    q=q*frame.mat.albedo;
     n=unit(panelX(frame)*q.x+up(q.y)+facing(frame)*q.z);
     if(plant.rig>=0)n=branchPoses[plant.rig].vector(n);
     bool back=dot(d,n)>0;
@@ -100,7 +109,8 @@ __device__ __noinline__ void plantColour(const Geo& g,Tri& tri,unsigned face,V p
         petal=mix(petal,V(1,.931f,.872f),.23f*lip+.11f*s*s);
         col=col*petal*((.818f+.106f*y-.187f*veins*(1-y)+.044f*lip+.056f*s*s)*(back?.92f:1.f));
     }else if(part==4){
-        col=col*(.72f+.30f*y+noise(p.x*370.f+p.y*238.f,p.z*370.f)*.15f);
+        V rest=toWorld(frame,bind.a+bind.e*u+bind.f*v);
+        col=col*(.72f+.30f*y+noise(rest.x*370.f+rest.y*238.f,rest.z*370.f)*.15f);
     }
     tri.mat=Paint(col,Botanical);
 }
