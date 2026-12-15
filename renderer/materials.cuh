@@ -186,7 +186,7 @@ __device__ __noinline__ V wetPaving(const Geo& g,const Film& f,V p,V n,V d,float
         float distance=39;
         int id=trace(g,p+up(.0042f),ray,distance,false);
         V patch;
-        if(id<0)patch=sky(ray,f)*.89f;
+        if(id<0)patch=skyAt(ray,f,p)*.89f;
         else{
             Paint h=g.tris[id].mat;
             if(response>0||baseMode(h.mode)==Glass)h.mode=baseMode(h.mode);

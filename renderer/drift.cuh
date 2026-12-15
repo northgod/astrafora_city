@@ -86,7 +86,7 @@ __device__ __noinline__ V colour(const Geo& g,const Film& f,V p,V d,Hit h,float 
     if(!mirror&&sun>.02f&&night<.94f){
         float distance=185;
         if(trace(g,p+h.normal*.0021f,f.sun,distance,true)<0)
-            light+=V(1.53f,1.06f,.55f)*(sun*(1-night)*(1-.84f*cover(p)));
+            light+=V(1.53f,1.06f,.55f)*(sun*(1-night)*(storm.clearing?breaks::sunAt(p,f):(1-.84f*cover(p))));
     }
     float glow=lampsOn(f.dusk);
     if(glow>0)for(int i=0;i<g.lightCount;i++){
@@ -95,7 +95,7 @@ __device__ __noinline__ V colour(const Geo& g,const Film& f,V p,V d,Hit h,float 
     }
     float sparkle=powf(1-sat(dot(-d,h.normal)),3);
     V result=pigment*light;
-    if(!mirror)result+=sky(reflected(d,h.normal),f)*((.022f+.24f*sparkle)*wet);
+    if(!mirror)result+=skyAt(reflected(d,h.normal),f,p)*((.022f+.24f*sparkle)*wet);
     return result;
 }
 __device__ __noinline__ V contact(V result,V p,V sun){

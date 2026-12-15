@@ -376,7 +376,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     if(k==Bulb)return color*(.31f+11.4f*lantern);
     if(k==Foam)return V(.83f,1.25f,1.57f)*(.78f+.4f*rnd(seed));
     if(k==Glass){
-        V env=sky(reflected(d,n),f);
+        V env=skyAt(reflected(d,n),f,pos);
         // Dim amber, open curtains and unlit panes have different transmittance.
         float light=sat((mat.albedo.x-.44f)*1.91f);light*=light;
         float u=dot(pos,V(n.z,0,-n.x));
@@ -430,7 +430,12 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         mix(V(.045f,.036f,.083f),V(.137f,.17f,.353f),hemi),night);
     V direct=mix(V(2.05f,1.54f,.966f),V(2.54f,.99f,.358f),smooth(.34f,.76f,dusk))*(lit*(1-night)*(1-.46f*seaMist(dusk)));
 
-    if(storm.air){
+    if(storm.clearing){
+        float light=breaks::sunAt(pos,f),open=1-cover(pos);
+        direct=direct*(.04f+1.06f*light);
+        ambient=ambient*mix(V(.68f,.785f,.96f),V(1.13f,1.02f,1.01f),.73f*open+.27f*light);
+        if(film.wet>0)ambient=ambient*mix(V(1),V(.77f,.91f,1.10f),film.wet*(1-sat(lit*light*2)));
+    }else if(storm.air){
         float clouds=cover(pos);
         direct=direct*(1-.91f*clouds);
         ambient=ambient*mix(V(1),V(.81f,.861f,.913f),clouds);
@@ -480,6 +485,17 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     float sheen=k==Gilt?.67f:k==Metal?.33f:k==Street?.065f:.012f;
     float spec=powf(sat(dot(n,unit(sun-d))),k==Gilt?64.f:26.f);
     V result=light*color+direct*sheen*spec;
+    if(storm.clearing&&k==Shingle&&geometric.y>.12f){
+        // A narrow pearly band on damp roofs. Wetness is a proxy from the
+        // local water stores, independent of the instantaneous rain rate.
+        auto tile=weather(pos);
+        float wet=sat(.61f*tile.water+.26f*tile.pores);
+        float facing=1-sat(dot(-d,n));
+        float skyward=smooth(-.2f,.4f,reflected(d,n).y);
+        float glaze=wet*(.31f+.69f*skyward)*(.64f+.36f*noise(pos.x*2.2f,pos.z*2.2f));
+        result=result*(1-.19f*wet)+ambient*(glaze*(.025f+.24f*facing*facing));
+        result+=direct*(glaze*(.023f+.14f*spec+.87f*spec*spec*spec));
+    }
     if(gloss>0||(response>0&&(k==Gilt||k==Metal))){
         result+=glints+direct*(gloss*.166f*spec*spec*spec);
         if(k==Street&&!secondary&&geometric.y>.82f&&film.pool<.995f)
@@ -489,7 +505,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         // A downward-facing polished surface sees the darker street.
         V ray=reflected(d,n);
         float skyFactor=1-response*(.94f-.43f*smooth(.04f,.66f,ray.y));
-        result+=color*sky(ray,f)*((.31f-.15f*night)*skyFactor);
+        result+=color*skyAt(ray,f,pos)*((.31f-.15f*night)*skyFactor);
     }
     if(best>.004f){
         V offset=sprig?pos+unit(delta)*.0026f:pos+geometric*.0021f;
@@ -543,7 +559,11 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
     if(drift::grove.count&&drift::cast(origin,d,t,leaf,false)){
         movingHit=true;
         result=fog(drift::colour(g,f,origin+d*t,d,leaf,t,false),t,d,f,origin);
-    }else if(hit<0)result=sky(d,f);
+    }else if(hit<0){
+        // No fixed history correction on drifting cloud edges.
+        if(storm.clearing)movingHit=true;
+        result=skyAt(d,f,origin,false);
+    }
     else{
         Tri tri=g.tris[hit];V pos=origin+d*t,n=unit(cross(tri.e,tri.f));if(dot(n,d)>0)n=-n;
         int lot=readHouse(tri.mat.mode);
@@ -571,7 +591,8 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
             V rd=reflected(d,n);rd.y=fabsf(rd.y);
             V o=pos+up(.009f);
             float length=3700;int ref=trace(g,o,rd,length,false,&foliage);
-            V image=sky(rd,f);
+            V image;
+            if(ref<0)image=skyAt(rd,f,o);
             if(ref>=0){
                 Tri m=g.tris[ref];V rn=unit(cross(m.e,m.f));if(dot(rd,rn)>0)rn=-rn;
                 int mirrorLot=readHouse(m.mat.mode);
@@ -588,10 +609,12 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
             if(modern)fresnel+= .14f*evening(f.dusk)*(1-fresnel);
             float l=1400;bool direct=f.dusk<.94f&&trace(g,o,f.sun,l,true)<0;
             float daylight=1-smooth(.65f,.94f,f.dusk);
+            float through=storm.clearing?breaks::sunAt(pos,f):1.f;
+            daylight*=through;
             V water=modern?shallowLight(g,f,pos,d,n,t,canalBank(pos),direct?daylight:0.f):V(.005f,.074f,.11f)*(.54f+(direct?.81f*daylight:0.f));
             result=mix(water,image,fresnel);
             if(modern)result=result*(1-.43f*wash.shade)+V(.61f,.89f,1)*wash.crest*(.4f+(direct?.42f*daylight:0.f));
-            if(direct)result+=V(9,6,3)*((1-evening(f.dusk))*powf(sat(dot(rd,f.sun)),650));
+            if(direct)result+=V(9,6,3)*((1-evening(f.dusk))*powf(sat(dot(rd,f.sun)),650)*through);
             float shine=lampsOn(f.dusk);
             if(shine>0)for(int j=0;j<g.lightCount;j++){
                 V rel=g.lights[j].p-pos;float d2=dot(rel,rel);
@@ -892,6 +915,7 @@ void setDrops(eaves::Frame frame,int beads,int waves){
     check(cudaMemcpyToSymbol(eaves::frame,&frame,sizeof(frame)));
 }
 extern "C" void setStorm(rain::Field state){
+    breaks::upload(state);
     if(state.air){
         if(!skyGPU)skyGPU=device<rain::Tile>(rain::M);
         if(!roadGPU)roadGPU=device<rain::Tile>(rain::N);
@@ -1029,6 +1053,7 @@ extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int 
     check(cudaMemcpyToSymbol(catalog,&books[id],sizeof(Pattern),sizeof(Pattern)*id));
 }
 void release(){
+    breaks::close();
     cudaFree(fallenGPU);cudaFree(leafTreeGPU);fallenGPU=nullptr;leafTreeGPU=nullptr;
     cudaFree(dropsGPU);cudaFree(splashGPU);cudaFree(cellsGPU);cudaFree(ringsGPU);
     dropsGPU=nullptr;splashGPU=nullptr;cellsGPU=nullptr;ringsGPU=nullptr;
@@ -1096,6 +1121,7 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     V f=unit(camera.look-camera.eye),r=unit(cross(up(),f)),u=cross(f,r);
     float s=2*tanf(camera.fov*pi/360);
     V sun=unit(mix(V(.96f,.18f,-.46f),V(-1,.055f,-.26f),dusk)+up(.435f*sinf(3.14159265f*dusk)));
+    breaks::expose(sun,dusk);
     gpu.eye=camera.eye;gpu.lens=900.f/s;gpu.quality=quality;
     gpu.gardenScale=gardenDetail?gpu.lens*gpu.lens:0.f;
     gpu.crownScale=treeDetail?gpu.lens*gpu.lens:0.f;

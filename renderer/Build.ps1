@@ -38,12 +38,12 @@ $nvcc = (Get-Command nvcc.exe).Source
 $cudaLib = Join-Path (Split-Path (Split-Path $nvcc)) 'lib\x64'
 if (Test-Path -LiteralPath $build) { throw 'Choose a new run number.' }
 New-Item -ItemType Directory -Path $build | Out-Null
-foreach ($name in @('light.cu','rain.hpp','rain.cuh','drift.hpp','drift.cuh','eaves.hpp','eaves.cuh','plant_light.cuh','window.cuh','water.cuh','atmosphere.cuh','materials.cuh','reflections.cuh','patina.cuh','wear.hpp','upkeep.hpp','upkeep.cuh','core.hpp','tree.cpp')) {
+foreach ($name in @('light.cu','rain.hpp','rain.cuh','drift.hpp','drift.cuh','eaves.hpp','eaves.cuh','plant_light.cuh','window.cuh','water.cuh','atmosphere.cuh','breaks.cuh','materials.cuh','reflections.cuh','patina.cuh','wear.hpp','upkeep.hpp','upkeep.cuh','core.hpp','tree.cpp')) {
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Physics/Wind.h') -Destination $build
 if (!$KernelOnly) {
-  foreach ($name in @('main.cpp','weather.hpp','windfall.hpp','drift_study.hpp','showers.hpp','eaves_study.hpp','rain_study.hpp','export.hpp','avenue.hpp','window_study.hpp','flex.hpp','breeze.hpp','ink.hpp','playback.hpp','twilight.hpp','study.hpp','aging.hpp','house_study.hpp','preview_check.hpp')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build }
+  foreach ($name in @('main.cpp','weather.hpp','windfall.hpp','drift_study.hpp','showers.hpp','eaves_study.hpp','clearing_study.hpp','rain_study.hpp','export.hpp','avenue.hpp','window_study.hpp','flex.hpp','breeze.hpp','ink.hpp','playback.hpp','twilight.hpp','study.hpp','aging.hpp','house_study.hpp','preview_check.hpp')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build }
   Get-ChildItem -LiteralPath (Join-Path $Project 'source') -Filter '*.hpp' -File | Copy-Item -Destination $build
   & python (Join-Path $Project 'source\survey.py') $Coordinates (Join-Path $build 'survey.hpp')
   if ($LASTEXITCODE) { throw 'Survey failed.' }
@@ -55,7 +55,7 @@ try {
   $hash += (Get-FileHash 'reflections.cuh').Hash + (Get-FileHash 'plant_light.cuh').Hash + (Get-FileHash 'window.cuh').Hash
   $hash += (Get-FileHash 'rain.hpp').Hash + (Get-FileHash 'rain.cuh').Hash
   $hash += (Get-FileHash 'drift.hpp').Hash + (Get-FileHash 'drift.cuh').Hash
-  $hash += (Get-FileHash 'eaves.hpp').Hash + (Get-FileHash 'eaves.cuh').Hash
+  $hash += (Get-FileHash 'eaves.hpp').Hash + (Get-FileHash 'eaves.cuh').Hash + (Get-FileHash 'breaks.cuh').Hash
   $cache = Get-ChildItem -LiteralPath $work -Directory -Filter 'build_r*' | Where-Object {
      (Test-Path -LiteralPath (Join-Path $_.FullName 'kernel.hash')) -and
      ((Get-Content -LiteralPath (Join-Path $_.FullName 'kernel.hash') -Raw).Trim() -eq $hash)

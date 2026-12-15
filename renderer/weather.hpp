@@ -248,8 +248,9 @@ inline bool active=false,bound=false;
 inline float fixedMinute=-1;
 inline bool detailed=false;
 inline float uploadedMinute=-1;
-inline void enable(unsigned seed=1450,int moisture=100,bool fallen=false,bool spray=false){
-    model.reset(seed,moisture,fallen);active=true;detailed=spray;uploadedMinute=-1;
+inline bool clearing=false;
+inline void enable(unsigned seed=1450,int moisture=100,bool fallen=false,bool spray=false,bool light=false){
+    model.reset(seed,moisture,fallen);active=true;clearing=light;detailed=spray;uploadedMinute=-1;
 }
 inline void upload(float clock){
     static float lastExposure=-1;
@@ -269,6 +270,7 @@ inline void upload(float clock){
                 if(scene.count>=int(std::size(scene.pipe)))throw std::runtime_error("More outlets than the hero block");
                 scene.pipe[scene.count++]={p.x,p.y,p.z,mark.out.x,mark.out.z,float(model.view.roof[shop])*.0041f};
             }
+            scene.clearing=clearing;scene.humidity=model.vapour*.01f;
             setStorm(scene);
             if(model.leaves)drift::lane.draw(model.low.litter,model.high.litter,t/dt-model.low.tick,t,model.view.road.data());
             else setDrift(nullptr,0,nullptr,0);
@@ -290,13 +292,15 @@ struct Take {
     Camera camera;
     bool leaves=false;
     bool spray=false;
+    bool light=false;
     void write(const std::filesystem::path& path)const{
         if(std::filesystem::exists(path))throw std::runtime_error("Choose a new weather file");
         std::ofstream out(path);
-        out<<std::setprecision(9)<<(spray?"ASTRAFORA_RAIN_021 ":leaves?"ASTRAFORA_RAIN_020 ":"ASTRAFORA_RAIN_019 ")<<seed<<" "<<moisture<<" "<<minute<<" "<<time<<" "<<dusk;
+        out<<std::setprecision(9)<<(light?"ASTRAFORA_RAIN_022 ":spray?"ASTRAFORA_RAIN_021 ":leaves?"ASTRAFORA_RAIN_020 ":"ASTRAFORA_RAIN_019 ")<<seed<<" "<<moisture<<" "<<minute<<" "<<time<<" "<<dusk;
         for(V p:{camera.eye,camera.look})out<<" "<<p.x<<" "<<p.y<<" "<<p.z;
         out<<" "<<camera.fov;
-        if(spray)out<<" "<<int(leaves);
+        if(light)out<<" "<<int(leaves)<<" "<<int(spray);
+        else if(spray)out<<" "<<int(leaves);
         out<<"\n";out.close();
         if(!out)throw std::runtime_error("Could not save weather");
     }
@@ -307,11 +311,13 @@ struct Take {
         in>>c.eye.x>>c.eye.y>>c.eye.z>>c.look.x>>c.look.y>>c.look.z>>c.fov;
         t.leaves=version=="ASTRAFORA_RAIN_020";
         t.spray=version=="ASTRAFORA_RAIN_021";
-        if(t.spray)in>>t.leaves;
-        if(!in||(!t.spray&&!t.leaves&&version!="ASTRAFORA_RAIN_019")||!t.seed||t.seed>999999||t.moisture<0||t.moisture>160||
+        t.light=version=="ASTRAFORA_RAIN_022";
+        if(t.light)in>>t.leaves>>t.spray;
+        else if(t.spray)in>>t.leaves;
+        if(!in||(!t.light&&!t.spray&&!t.leaves&&version!="ASTRAFORA_RAIN_019")||!t.seed||t.seed>999999||t.moisture<0||t.moisture>160||
            !(t.minute>=0&&t.minute<=duration&&t.time>=0&&t.time<1.e6f&&t.dusk>=0&&t.dusk<=1&&
              c.fov>=10&&c.fov<=100&&len(c.eye)<1.e5f&&len(c.look)<1.e5f&&len(c.eye-c.look)>.001f)||(in>>extra))
-            throw std::runtime_error("Invalid v019/v020/v021 weather file");
+            throw std::runtime_error("Invalid v019/v020/v021/v022 weather file");
         return t;
     }
 };

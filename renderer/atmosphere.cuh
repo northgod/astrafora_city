@@ -4,7 +4,9 @@
 D float lampsOn(float t){return smooth(.52f,.84f,t);}
 D float evening(float t){return smooth(.54f,.94f,t);}
 D float seaMist(float t){return 1-smooth(.025f,.24f,t);}
-D V sky(V d,const Film& f){
+#include "breaks.cuh"
+D V skyAt(V d,const Film& f,V o,bool reflection=true){
+    if(storm.clearing)return breaks::skyLight(o,d,f,reflection);
     float h=sat(d.y),t=f.dusk,tw=evening(t),fog=seaMist(t);
     float west=sat(-d.x*.97f-d.z*.24f),l=sat(dot(d,f.sun));
     V day=mix(V(.90f,1.18f,1.47f),V(.064f,.267f,.65f),1-expf(-4.8f*h));
@@ -47,6 +49,7 @@ D V fog(V color,float dist,V d,const Film& f,V origin){
     float skyView=smooth(40,400,origin.y);
     float a=expf(-dist*(.00049f-.00047f*skyView)-.098f*(1-expf(-dist*.006f))*(1-skyView));
     V base=mix(haze,color,a);
+    if(storm.clearing)base=breaks::airLight(base,origin,d,dist,f);
     if(mist<=0)return base;
     float low=fminf(origin.y,origin.y+d.y*dist);
     float ceiling=1-smooth(13,40,low);

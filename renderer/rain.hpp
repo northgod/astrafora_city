@@ -36,6 +36,8 @@ struct Field {
     unsigned seed;
     int count;
     Outlet pipe[16];
+    bool clearing;
+    float humidity;
 };
 }
 extern "C" void setStorm(rain::Field);

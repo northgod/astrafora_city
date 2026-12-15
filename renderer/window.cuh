@@ -53,7 +53,7 @@ __device__ __noinline__ V streetImage(const Geo& g,const Film& f,V p,V n,V ray){
     unsigned image=0;
     float m=42;
     int id=trace(g,origin,ray,m,false,&image);
-    if(id<0)return sky(ray,f);
+    if(id<0)return skyAt(ray,f,p);
     Tri t=g.tris[id];V normal=unit(cross(t.e,t.f));
     if(dot(normal,ray)>0)normal=-normal;
     int mode=baseMode(t.mat.mode);
@@ -69,9 +69,9 @@ __device__ __noinline__ V streetImage(const Geo& g,const Film& f,V p,V n,V ray){
     }else if(mode==Bulb)return c*V(3.2f,1.84f,.59f)*(.19f+lampsOn(f.dusk));
     else if(mode==Glass)return mix(V(.12f,.20f,.29f),c*V(1.35f,.67f,.296f),lampsOn(f.dusk));
     else if(mode==Stream)return V(.18f,.31f,.37f);
-    V daylight=V(.48f,.61f,.78f)+V(1.22f,.98f,.66f)*sat(dot(normal,f.sun));
+    V daylight=V(.48f,.61f,.78f)+V(1.22f,.98f,.66f)*sat(dot(normal,f.sun))*(storm.clearing?breaks::sunAt(origin+ray*m,f):1.f);
     V result=c*c*mix(daylight,V(.15f,.17f,.30f),evening(f.dusk));
-    return mix(result,sky(ray,f),.028f+.115f*smooth(6,42,m));
+    return mix(result,skyAt(ray,f,p),.028f+.115f*smooth(6,42,m));
 }
 
 __device__ __noinline__ V inRoom(const Geo& g,const Film& f,V o,V r,int room,float glow,float seed){
@@ -195,7 +195,7 @@ __device__ __noinline__ V windowPane(const Geo& g,const Film& f,V original,V tin
     float seed=fract(h.lot+floor*.43f);
     float blend=1-smooth(29,64,t);
     float near=1-smooth(9,24,t);
-    V glassSky=sky(reflected(d,n),f);
+    V glassSky=skyAt(reflected(d,n),f,p);
     V cheap=mix(V(.068f,.082f,.123f),V(.82f,.335f,.088f),glow);
     cheap=cheap*(.62f+.38f*noise(a.x*1.79f,y*2.11f))+.06f*glassSky;
     if(secondary||near<=0)return mix(original,cheap,blend);
