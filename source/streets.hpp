@@ -231,7 +231,9 @@ void avenue(){
             for(float x:{-22.f,33.f})chainLamp(V(x,6.17f,bank(x,1)),-along(),2.93f);
         }
         printf("Terrain and canal: %zu triangles\n",triangleCount());
-        seed=16471;surroundings();town();highTown();steps();avenue();townsfolk();extensions();hashPlain();
+        seed=16471;surroundings();town();highTown();steps();avenue();townsfolk();extensions();
+        if(!previousTown)waterfront();
+        hashPlain();
         for(int j=0;j<Trades;j++)if(!heroFront[j].width)printf("MISSING SHOP %d\n",j);
         printf("Outer houses %d, street frontages %d, geometry %zu triangles\n",lots,alongRoad,triangleCount());
     }

@@ -4,7 +4,7 @@ param(
   [Parameter(Mandatory)][ValidatePattern('^build_r[0-9]{2,3}$')][string]$Run,
   [string]$Coordinates,
   [switch]$KernelOnly,
-  [switch]$ReferenceKernel
+  [switch]$PhysicsOnly
 )
 $ErrorActionPreference = 'Stop'
 $Project = (Resolve-Path -LiteralPath $Project).ProviderPath
@@ -32,20 +32,18 @@ if (!$KernelOnly) {
   if ($LASTEXITCODE) { throw 'AstraWind configuration failed.' }
   & $cmake --build $physics --target AstraWind -j 7 | Where-Object { $_ -notmatch 'インクルード|including file|^メモ' }
   if ($LASTEXITCODE) { throw 'Jolt build failed.' }
+  if ($PhysicsOnly) {return}
 }
 $nvcc = (Get-Command nvcc.exe).Source
 $cudaLib = Join-Path (Split-Path (Split-Path $nvcc)) 'lib\x64'
 if (Test-Path -LiteralPath $build) { throw 'Choose a new run number.' }
 New-Item -ItemType Directory -Path $build | Out-Null
-$kernelFolder=if ($ReferenceKernel) {Join-Path $PSScriptRoot '../v007'} else {$PSScriptRoot}
-Copy-Item -LiteralPath (Join-Path $kernelFolder 'light.cu') -Destination $build
-if (!$ReferenceKernel) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'water.cuh') -Destination $build }
-foreach ($name in @('core.hpp','tree.cpp')) {
+foreach ($name in @('light.cu','water.cuh','atmosphere.cuh','core.hpp','tree.cpp')) {
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Physics/Wind.h') -Destination $build
 if (!$KernelOnly) {
-  foreach ($name in @('main.cpp','export.hpp','ink.hpp','playback.hpp')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build }
+  foreach ($name in @('main.cpp','export.hpp','ink.hpp','playback.hpp','twilight.hpp')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build }
   Get-ChildItem -LiteralPath (Join-Path $Project 'source') -Filter '*.hpp' -File | Copy-Item -Destination $build
   & python (Join-Path $Project 'source\survey.py') $Coordinates (Join-Path $build 'survey.hpp')
   if ($LASTEXITCODE) { throw 'Survey failed.' }
@@ -53,7 +51,7 @@ if (!$KernelOnly) {
 Push-Location -LiteralPath $build
 try {
   $hash = ((Get-FileHash 'Wind.h').Hash + (Get-FileHash 'core.hpp').Hash + (Get-FileHash 'light.cu').Hash + ((& $nvcc --version) -join '') + $vs)
-  if (!$ReferenceKernel) { $hash += (Get-FileHash 'water.cuh').Hash }
+  $hash += (Get-FileHash 'water.cuh').Hash + (Get-FileHash 'atmosphere.cuh').Hash
   $cache = Get-ChildItem -LiteralPath $work -Directory -Filter 'build_r*' | Where-Object {
      (Test-Path -LiteralPath (Join-Path $_.FullName 'kernel.hash')) -and
      ((Get-Content -LiteralPath (Join-Path $_.FullName 'kernel.hash') -Raw).Trim() -eq $hash)
@@ -65,8 +63,7 @@ try {
     Set-Content -LiteralPath 'kernel.hash' -Value $hash -Encoding ASCII
   }
   if (!$KernelOnly) {
-    $version=if ($ReferenceKernel) { '/DREFERENCE_KERNEL' } else { '/DNEW_KERNEL' }
-    & cl.exe $version /nologo /O2 /EHsc /MT /std:c++17 /utf-8 /DNOMINMAX /W3 main.cpp tree.cpp light.obj /Fe:Astrafora.exe /link "$physics/AstraWind.lib" "$physics/library/Jolt.lib" "/LIBPATH:$cudaLib" cudart_static.lib user32.lib gdi32.lib windowscodecs.lib ole32.lib /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup
+    & cl.exe /nologo /O2 /EHsc /MT /std:c++17 /utf-8 /DNOMINMAX /W3 main.cpp tree.cpp light.obj /Fe:Astrafora.exe /link "$physics/AstraWind.lib" "$physics/library/Jolt.lib" "/LIBPATH:$cudaLib" cudart_static.lib user32.lib gdi32.lib windowscodecs.lib ole32.lib /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup
     if ($LASTEXITCODE) { throw 'Host compile failed.' }
   }
   Write-Output "Build $build"

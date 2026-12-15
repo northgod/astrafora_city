@@ -50,7 +50,7 @@ int lots=0, alongRoad=0;
         ++lots;
         V x=rightOf(f)*(w*.5f),z=f*(d*.5f),a=base+up(h);
         const unsigned roofs[]={0xa35137,0x823626,0xb55c3a,0x7e3b30,0x553b3d,0x425071,0xa9563e};
-        const unsigned colors[]={0xd6b084,0xeecfa4,0xb38565,0xe5d9c1,0xcf9e72,0xc9b8a7};
+        const unsigned colors[]={0xd1a367,0xeecfa4,0xb88068,0xded9c1,0x92aba1,0xbd967d};
         Paint wall(colors[pick(6)],Town),roof(roofs[pick(7)],Shingle);
         if(noble){wall=Paint(0xe0d3c0,Town);roof=slate*R(.74f,1.21f);}
         V top=a+up(w*R(.38f,.64f)),y=up(h+6);
@@ -161,8 +161,20 @@ int lots=0, alongRoad=0;
         for(int j=0;j<193;j++){
             float a=tau*j/193;V p=flat(S::clock)+radial(a)*R(3860,5820);
             float z=R(134,506);Paint rock(pick(2)?0x557172:0x617677);
-            rod(p-up(256),p+up(z),R(550,1260),rock,9,3);
-            if(z>441)rod(p+up(.78f*z),p+up(z+5),208,Paint(0xd4dfdc),9,3);
+            // Break up the perfectly conical silhouette at the low horizon.
+            float radius=R(550,1260);
+            V peak=p+up(z*.86f);
+            auto ridge=[&](int i,int level){
+                float u=(i%15)*tau/15;
+                float n=(scramble((i%15)*3701u+j*7193u+level*281u)&0xffff)/65535.f;
+                if(level==0)return p-up(256)+disk(u)*radius;
+                float d=level==1?.46f:.137f;
+                return p+disk(u)*(radius*d*(.83f+n*.34f))+up(z*((level==1?.14f:.58f)+n*.29f));
+            };
+            for(int k=0;k<15;k++){
+                for(int h=0;h<2;h++)quad(ridge(k,h),ridge(k+1,h),ridge(k+1,h+1),ridge(k,h+1),rock);
+                triangle(ridge(k,2),ridge(k+1,2),peak,rock);
+            }
         }
         rod(flat(S::annex)-up(40),S::annex-up(1),184,stone,24,142);
         church(S::annex,-N,68,58);

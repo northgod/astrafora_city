@@ -198,19 +198,8 @@ D int trace(const Geo& geo,V a,V d,float& t,bool any=false,unsigned *botany=null
     }
     return hit;
 }
-D V sky(V d,const Film& f){
-    float h=sat(d.y),tw=f.dusk,l=sat(dot(d,f.sun));
-    V horizon=mix(V(.96f,1.21f,1.38f),V(1.11f,.51f,.52f),tw);
-    V top=mix(V(.041f,.239f,.65f),V(.034f,.06f,.23f),tw);
-    V color=mix(horizon,top,1-expf(-4.5f*h));
-    float ax=d.x/(.115f+h),az=d.z/(.115f+h);
-    float clouds=fbm(ax*2.1f,az*2.7f)+.31f*fbm(ax*11,az*19)+.12f*noise(ax*45,az*58);
-    float edge=smooth(.667f,.834f,clouds);
-    V cloud=mix(V(1.8f,1.64f,1.41f),V(.62f,.29f,.39f),tw)*(.67f+.42f*smooth(.64f,.76f,clouds));
-    color=mix(color,cloud,edge*smooth(.01f,.1f,h)*.86f);
-    V light=mix(V(1,.81f,.56f),V(1,.37f,.115f),tw);
-    return color+light*((.19f+.61f*tw)*powf(l,12)+1.7f*powf(l,170)+10*smooth(.99983f,.999965f,l));
-}
+#include "water.cuh"
+#include "atmosphere.cuh"
 D V reflected(V d,V n){return d-n*(dot(d,n)*2);}
 D float grid(float a){return .5f-fabsf(fract(a)-.5f);}
 D V textureAt(Paint p,V a,V &n,float dist){
@@ -258,15 +247,6 @@ D V textureAt(Paint p,V a,V &n,float dist){
     }
     return diffuse*tint;
 }
-D V fog(V color,float dist,V d,const Film& f){
-    float m=f.dusk;
-    V haze=mix(V(.48f,.73f,.99f),V(.19f,.181f,.434f),m);
-    haze+=mix(V(.55f,.34f,.17f),V(1,.335f,.096f),m)*powf(sat(dot(d,f.sun)),6);
-    float skyView=smooth(40,400,f.eye.y);
-    float a=expf(-dist*mix(V(.00044f+.00017f*m),V(.000016f+.000009f*m),skyView).x
-                 -(.079f+.101f*m)*(1-expf(-dist*.006f))*(1.f-skyView));
-    return color*a+haze*(1-a);
-}
 // The same world-space cutout and normal field are used in primary and reflected rays.
 D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
     const float a=(((value>>24)&15)-8.f)*.122f,b=((value>>28)-8.f)*.122f;
@@ -275,9 +255,8 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
     mat.albedo=mat.albedo*V(value&255,(value>>8)&255,(value>>16)&255)/255.f;
     mat.mode=Botanical;
 }
-#include "water.cuh"
 D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t& seed,bool secondary){
-    float dusk=f.dusk;int k=mat.mode;
+    float dusk=f.dusk,night=evening(dusk),lantern=lampsOn(dusk);int k=mat.mode;
     const bool sprig=k==Botanical;
     V color=(sprig||k==Textile)?mat.albedo*mat.albedo:textureAt(mat,pos,n,t);
     if(k==Town&&fabsf(n.y)<.16f){
@@ -290,28 +269,32 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t&
             float g=noise(fl(x/2.84f),fl(y/3.3f));
             if(g>.23f){
                 color=color*(.18f+.69f*fade);
-                if(dusk>.02f&&g>.54f)return color*.3f+V(1.16f,.59f,.146f)*dusk*(.29f+g);
+                if(lantern>0&&g>.65f)return color*.17f+V(1.19f,.49f,.117f)*lantern*(.19f+g);
             }
         }
     }
-    if(k==Bulb)return color*(1.15f+9*dusk);
+    if(k==Bulb)return color*(.31f+11.4f*lantern);
     if(k==Foam)return V(.83f,1.25f,1.57f)*(.78f+.4f*rnd(seed));
     if(k==Glass){
         V env=sky(reflected(d,n),f);
-        float light=sat((mat.albedo.x-.39f)*1.9f);
+        // Dim amber, open curtains and unlit panes have different transmittance.
+        float light=sat((mat.albedo.x-.44f)*1.91f);light*=light;
         float u=dot(pos,V(n.z,0,-n.x));
         float variation=.24f+.64f*noise(u*.96f,pos.y*.73f)+.13f*noise(u*6,pos.y*1.9f);
         if(grid(3.5f*(u+pos.y*.67f))<.025f||grid(3.5f*(u-pos.y*.67f))<.025f)variation*=.6f;
         float facing=1-sat(dot(-d,n));
-        V glass=env*(.057f+.092f*powf(facing,3))*(.68f+.52f*noise(u*1.8f,pos.y));
-        V behind=V(1.94f,.802f,.241f)*(.081f+1.24f*dusk)*variation;
-        return glass+mix(color*.31f,behind,light);
+        V glass=env*(.047f+.106f*powf(facing,3))*(.68f+.52f*noise(u*1.8f,pos.y));
+        float warmth=smooth(.22f,.94f,noise(u*.317f,fl(pos.y*.3012f)));
+        float shade=.62f+.38f*smooth(.2f,.72f,noise(u*.46f,pos.y*.35f));
+        V behind=mix(V(1.53f,.39f,.067f),V(2.22f,1.04f,.374f),warmth)*(.045f+1.17f*lantern)*variation*shade;
+        return glass+mix(color*(.23f-.173f*night),behind,light);
     }
     bool leaf=k==Leaf||sprig;
     V sun=unit(f.sun+V(rnd(seed)-.5f,rnd(seed)-.5f,rnd(seed)-.5f)*.027f);
     float incidence=dot(n,sun),lit=leaf?fabsf(incidence)*.85f+.12f:sat(incidence);
     V origin=pos+n*.0021f;
     if(sprig)origin=pos+sun*.006f;
+    if(night>=1)lit=0;
     if(lit>.001f){
         float maxT=1400;
         if(trace(g,origin,sun,maxT,true)>=0)lit=0;
@@ -339,9 +322,9 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t&
         }
     }
     float hemi=.5f+.5f*n.y;
-    V ambient=mix(mix(V(.215f,.143f,.124f),V(.295f,.421f,.663f),hemi),
-        mix(V(.062f,.039f,.068f),V(.149f,.158f,.337f),hemi),dusk);
-    V direct=mix(V(1.97f,1.48f,.894f),V(2.02f,.85f,.314f),dusk)*lit;
+    V ambient=mix(mix(V(.218f,.15f,.119f),V(.30f,.438f,.66f),hemi),
+        mix(V(.045f,.036f,.083f),V(.137f,.17f,.353f),hemi),night);
+    V direct=mix(V(2.05f,1.54f,.966f),V(2.54f,.99f,.358f),smooth(.34f,.76f,dusk))*(lit*(1-night)*(1-.46f*seaMist(dusk)));
 
     if(sprig){
         // Thin leaves transmit light and keep a green underside in a dense crown.
@@ -354,17 +337,17 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t&
         ambient+=V(.155f,.112f,.067f)*sat(-dot(n,sun))*(1-dusk*.75f);
         vis=.25f+.75f*vis;
     }
-    V light=ambient*vis+bounce+direct;
-    if(!secondary&&dusk>.05f){
+    V light=ambient*vis+bounce*(1-.78f*night)+direct;
+    if(lantern>0){
         for(int i=0;i<g.lightCount;i++){
             V l=g.lights[i].p-pos;float d2=dot(l,l);
-            if(d2<70)light+=V(1,.48f,.14f)*(2.24f*g.lights[i].power*dusk*(.1f+sat(dot(n,unit(l))))/(1+d2));
+            if(d2<68)light+=V(1,.389f,.092f)*(3.85f*g.lights[i].power*lantern*(.096f+sat(dot(n,unit(l))))*(1-d2/68)/(1+d2));
         }
     }
     float sheen=k==Gilt?.67f:k==Metal?.33f:k==Street?.065f:.012f;
     float spec=powf(sat(dot(n,unit(sun-d))),k==Gilt?64.f:26.f);
     V result=light*color+direct*sheen*spec;
-    if(k==Gilt||k==Metal)result+=color*sky(reflected(d,n),f)*.32f;
+    if(k==Gilt||k==Metal)result+=color*sky(reflected(d,n),f)*(.31f-.15f*night);
     if(!secondary&&(k==Stone||k==Wood||k==Marble))result=wetEdge(result,pos,n,t,f);
     return result;
 }
@@ -412,7 +395,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
             Wash wash{V(),0,0};
             if(modern){
                 wash=displaced(pos,t,f.time);
-                n=ripples(pos,t,f.time,wash.slope);
+                n=ripples(pos,t,f.time,wash.slope,f.dusk);
             }else{
                 float x=pos.x,z=pos.z,tick=f.time;
                 float ax=.048f*(fbm(x*4+tick*.7f,z*13)-.5f)+.014f*sinf(5*x+z*9+tick);
@@ -428,29 +411,31 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
                 if(m.mat.mode>=Panel)carved(m,rd,foliage,rn,g,o+rd*length);
                 else if(m.mat.mode<0)fabric(g,m,o+rd*length,rd,rn);
                 else if(foliage)botanical(m,foliage,rn,m.mat);
-                image=fog(surface(g,f,rd,o+rd*length,rn,m.mat,length,seed,true),length,rd,f);
+                image=fog(surface(g,f,rd,o+rd*length,rn,m.mat,length,seed,true),length,rd,f,o);
             }
             float c=sat(dot(-d,n));
             float fresnel=modern?fresnelWater(c):.34f+.65f*powf(1-c,2.15f);
-            float l=1400;bool direct=trace(g,o,f.sun,l,true)<0;
+            if(modern)fresnel+= .14f*evening(f.dusk)*(1-fresnel);
+            float l=1400;bool direct=f.dusk<.94f&&trace(g,o,f.sun,l,true)<0;
             V water=modern?shallowLight(g,f,pos,d,n,t,canalBank(pos),direct?1.f:0.f):V(.005f,.074f,.11f)*(direct?1.35f:.54f);
             result=mix(water,image,fresnel);
             if(modern)result=result*(1-.43f*wash.shade)+V(.61f,.89f,1)*wash.crest*(direct?.82f:.40f);
-            if(direct)result+=V(9,6,3)*powf(sat(dot(rd,f.sun)),650);
-            if(f.dusk>.1f)for(int j=0;j<g.lightCount;j++){
-                V rel=g.lights[j].p-pos;
-                if(modern&&dot(rel,rel)>14400)continue;
-                V l=unit(rel);
-                float ax=(rd.x*l.z-l.x*rd.z),ay=l.y-rd.y;
-                result+=V(1.66f,.667f,.148f)*f.dusk*expf(-2640*ax*ax-45*ay*ay)*sat(dot(l,rd));
+            if(direct)result+=V(9,6,3)*((1-evening(f.dusk))*powf(sat(dot(rd,f.sun)),650));
+            float shine=lampsOn(f.dusk);
+            if(shine>0)for(int j=0;j<g.lightCount;j++){
+                V rel=g.lights[j].p-pos;float d2=dot(rel,rel);
+                if(d2>9409||d2>(length+2.4f)*(length+2.4f)||dot(rel,rd)<=0)continue;
+                V l=unit(rel);float ax=rd.x*l.z-l.x*rd.z,ay=l.y-rd.y;
+                float stroke=expf(-7580*ax*ax-147*ay*ay);
+                result+=V(1.77f,.627f,.116f)*(shine*stroke*g.lights[j].power/(1+.0015f*d2));
             }
         }else result=surface(g,f,d,pos,n,tri.mat,t,seed,false);
-        result=fog(result,t,d,f);
+        result=fog(result,t,d,f,origin);
     }
-    if(!f.live||f.dusk>.1f)for(int j=0;j<g.lightCount;j++){
+    if(lampsOn(f.dusk)>0)for(int j=0;j<g.lightCount;j++){
         V dif=g.lights[j].p-origin;float a=dot(dif,d);if(a<0||a>t+.16f)continue;
         V off=dif-d*a;float q=dot(off,off);
-        if(q<3)result+=V(1,.52f,.137f)*((.016f+.6f*f.dusk)*g.lights[j].power*.004f/(.012f+q)*(1-.33f*q));
+        if(q<4)result+=V(1,.411f,.079f)*(lampsOn(f.dusk)*g.lights[j].power*.0108f/(.023f+q)*(1-.25f*q));
     }
     V hearth=origin-g.hearth;
     float r2=dot(hearth,hearth),ahead=-dot(hearth,d);
@@ -505,9 +490,9 @@ __global__ void finish(V *acc,V *bloom,unsigned *out,Film f){
     int x=blockIdx.x*blockDim.x+threadIdx.x,y=blockIdx.y*blockDim.y+threadIdx.y;
     if(x>=f.w||y>=f.h)return;
     int i=y*f.w+x;float u=x/(float)f.w-.5f,v=y/(float)f.h-.5f;
-    V color=acc[i];if(!f.live)color+=bloom[i]*(.18f+.23f*f.dusk);
+    V color=acc[i];if(!f.live)color+=bloom[i]*(.14f+.198f*lampsOn(f.dusk));
     float gray=dot(color,V(.26f,.63f,.11f));
-    color=mix(V(gray),color,1.115f)*(.84f+.04f*f.dusk)*(1-.43f*(u*u+v*v));
+    color=mix(V(gray),color,1.098f)*.86f*(1-.42f*(u*u+v*v));
     float grain=(hash(y,x)-.5f)*.012f;
     out[i]=0xff000000u|(grade(color.x,grain)<<16)|(grade(color.y,grain)<<8)|grade(color.z,grain);
 }
@@ -672,7 +657,7 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     }
     V f=unit(camera.look-camera.eye),r=unit(cross(up(),f)),u=cross(f,r);
     float s=2*tanf(camera.fov*pi/360);
-    V sun=unit(mix(V(.73f,.60f,-.46f),V(-.96f,.195f,.29f),dusk));
+    V sun=unit(mix(V(.96f,.18f,-.46f),V(-1,.055f,-.26f),dusk)+up(.435f*sinf(3.14159265f*dusk)));
     gpu.eye=camera.eye;gpu.lens=900.f/s;gpu.quality=quality;
     Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live};
     dim3 tile(16,8),grid((w+15)/16,(h+7)/8);

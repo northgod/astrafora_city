@@ -29,7 +29,7 @@ Shot shots[]={
     {L"パン屋",{S::bakery+V(-3.45f,1.6f,-4.72f),S::bakery+V(-5.02f,1.95f,3.57f),51}},
     {L"坂下",{S::approach+up(1.58f),V(-8,8,47),52}},
     {L"運河上空",{{-42,54,-66},{4,6,8},47}},
-    {L"船着き場",{{-30,3.19f,-8.05f},{1,7.1f,5},41}},
+    {L"船着き場",{{-30,2.83f,-3.64f},{1,7.1f,5},41}},
     {L"商店街",{{-16,7.57f,-76},{0,9,-13},54}} ,
     {L"南門の内側",{world(9,-1612,12),world(0,-1680,17),44}},
     {L"西門と西の外橋",{world(-1950,110,105),world(-1680,0,22),43}},
@@ -99,7 +99,10 @@ Shot shots[]={
     {L"喫茶店の看板",{}},{L"鍛冶場の金具",{}},{L"宵の風",{}},
     {L"内環運河の船着場",{}},{L"舳先のもやい綱",{}},{L"桟橋の吊り灯",{}},
     {L"白猫の看板",{}},{L"喫茶店の二階",{}},{L"河岸の梢",{}},
-    {L"樽を積む舟",{}},{L"橋を照らす灯",{}},{L"暮れゆく運河",{}}
+    {L"樽を積む舟",{}},{L"橋を照らす灯",{}},{L"暮れゆく運河",{}},
+    {L"水面の朝霧",{}},{L"橋影の朝",{}},{L"パン屋の朝市",{}},
+    {L"色壁と小舟",{}},{L"西の残照",{}},{L"水際の灯",{}},
+    {L"樽舟と吊り灯",{}},{L"花の欄干",{}},{L"宵の九軒",{}}
 };
 constexpr int shotCount=sizeof(shots)/sizeof(Shot);
 constexpr int shotPageSize=9;
@@ -114,6 +117,8 @@ void shopShots(){
 }
 float sceneDusk(int i){
     const float sky[]={.0f,.884f,0.f,0.f,0.f,.0f,.0f,.962f,.898f};
+    if(i>=108){constexpr float cue[]={.0f,.01f,.29f, .32f,.81f,.96f,.97f,.94f,.96f};
+        static_assert(sizeof(cue)/sizeof(*cue)==shotCount-108);return cue[i-108];}
     if(i>=99){constexpr float time[]={.13f,.0f,.90f,.04f,.37f,.01f,0.f,.80f,.90f};return time[i-99];}
     if(i>=90)return i==98?.92f:i==97?.72f:0;
     return i>=81?sky[i-81]:i>=63?tradeDusk((i-63)%9):i==62?1.f:0;
@@ -157,6 +162,24 @@ void details(){
     V l(-22,8.21f,bank(-22,1)-1.19f);
     shots[106].camera={l+V(-3.41f,-.26f,-.19f),l+V(.84f,.238f,-.53f),40};
     shots[107].camera={p+V(-7.34f,1.17f,7.31f),p+V(9.44f,3.85f,3.86f),42};
+    shots[108].camera={{-13,2.05f,6.67f},{-47,4.62f,-6.25f},47};
+    shots[109].camera={p+V(-8.35f,2.57f,6.72f),p+V(2.22f,2.72f,1.05f),39};
+    shots[110].camera=shots[87].camera;
+    shots[111].camera={{-73,3.43f,10.1f},{-46,6.11f,-6},52};
+    shots[112].camera={{-31,2.14f,8.6f},{-51,4.18f,-3.21f},47};
+    shots[113].camera={{-57,1.64f,2.5f},{-38,3.54f,-8},50};
+    shots[114].camera={{-10.92f,2.21f,-2.79f},{-44,5.23f,-5.4f},51};
+    shots[115].camera={{-9.22f,6.25f,6.96f},{-44,7.93f,-4.68f},43};
+    shots[116].camera={{-11.42f,2.18f,5.23f},{-41,5.42f,-6.92f},52};
+}
+constexpr int lowlandClips=6;
+Camera lowlandClip(int j,float t,float &dusk){
+    constexpr int frames[]={110,109,111,113,114,117};
+    static_assert(sizeof(frames)/sizeof(*frames)==lowlandClips);
+    int index=frames[j]-1;dusk=sceneDusk(index);
+    Camera c=shots[index].camera;
+    V shift=unit(c.look-c.eye)*((t-.5f)*(j==2?1.42f:2.32f));
+    c.eye+=shift;c.look+=shift*.5f;return c;
 }
 // A water study. Keep the tips of the hull in view on the top-down pass.
 constexpr int riverClips=4;
@@ -344,6 +367,12 @@ bool validate(const Block& mesh){
         float light;auto c=tideClip(j,k/72.f,light);
         if(!mesh.clear(c.eye,c.eye+unit(c.look-c.eye)*.72f,d)){
             printf("Tide %d at %d blocked %.3f\n",j,k,d);ok=false;break;
+        }
+    }
+    if(!previousTown)for(int j=0;j<lowlandClips;j++)for(int k=0;k<=72;k++){
+        float light;auto c=lowlandClip(j,k/72.f,light);
+        if(!mesh.clear(c.eye,c.eye+unit(c.look-c.eye)*.75f,d)){
+            printf("Lowland %d at %d blocked %.3f\n",j,k,d);ok=false;break;
         }
     }
     if(!previousTown){

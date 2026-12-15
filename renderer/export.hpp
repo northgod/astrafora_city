@@ -136,7 +136,7 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
     uint32_t pngBytes=uint32_t(png.size()),paintStart=(pngStart+pngBytes+3u)&~3u;
     uint32_t paintBytes=uint32_t(print.size()),size=(paintStart+paintBytes+3u)&~3u;
     std::ostringstream s;s.precision(9);
-    s<<R"({"asset":{"version":"2.0","generator":"Scarlet Renderer v008"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0,"name":"Astrafora")";
+    s<<R"({"asset":{"version":"2.0","generator":"Scarlet Renderer v009"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0,"name":"Astrafora")";
     if(m.placements){
         s<<R"(,"children":[)";
         for(size_t j=1;j<=m.placements;++j)s<<(j==1?"":",")<<j;

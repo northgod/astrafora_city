@@ -265,25 +265,38 @@ struct Block:Mesh {
 
     #include "shopfront.hpp"
     // Origin is the shop threshold. Local f points out toward the street.
-    void house(V p,V f,float w,int floors,bool detail,int shop=0,int tenant=-1){
-        if(shop!=2&&nearest(p-f*4.6f)<8.7f)return;
+    void house(V p,V f,float w,int floors,bool detail,int shop=0,int tenant=-1,int wharf=-1){
+        if(wharf<0&&shop!=2&&nearest(p-f*4.6f)<8.7f)return;
         if(tenant>=0){
             heroFront[tenant]={p,f,w};
             printf("SHOP %d %s %.2f %.2f %.2f\n",tenant,livery[tenant].name,p.x,p.y,p.z);
         }
         bool merchant=!previousTown&&(shop!=0||tenant>=0);
         V x=rightOf(f);float story=3.32f,h=floors*story+.27f,depth=w*R(.91f,1.28f);
-        const unsigned plaster[]={0xffe1b9,0xe7c6aa,0xd49a70,0xf6e4c9,0xe5cd9e,0xe3dfc8};
+        // Pigment belongs to a whole address. Keep the layout RNG sequence.
+        const unsigned plaster[]={0xe8bc72,0x98c5c3,0xe59772,0xf7e6c6,0xb6cda1,0xd5a3a5};
         const unsigned tile[]={0x9c4936,0x95413a,0xbe6641,0x65464a,0x48566d,0x984634};
         Paint cladding(plaster[pick(6)],Wall),roof(tile[pick(6)],Shingle);
         Paint timber=pick(2)?dark:oak;
-        if(shop==2)cladding=cream,roof=Paint(0xb54d2e,Shingle);
+        if(tenant>=0){
+            constexpr unsigned street[]={0xe99561,0x6eb4ad,0xba7664,0xe9c67d,0x8ca7c3,0xe7b44f,0x91b69a,0xdf9d9b,0x9aacc2};
+            cladding=Paint(street[tenant%9],Wall);
+        }
+        if(shop==2)cladding=Paint(0xf4c676,Wall),roof=Paint(0xab4931,Shingle);
+        if(wharf>=0){
+            constexpr unsigned faces[]={0xb85c46,0xf8c35e,0x62a8a0,0xe98666,0xe6dabe,0x7897ac,0xe4aa57,0xbc7766,0x80aa9d};
+            constexpr unsigned tiles[]={0x444c65,0x99412b,0x514654,0x414962,0xb35f3e,0x8d3729,0x40516a,0x834034,0x634c4d};
+            cladding=Paint(faces[wharf],Wall);roof=Paint(tiles[wharf],Shingle);
+            depth=7.1f;timber=Paint(wharf%3==2?0x39414b:0x563936,Wood);
+        }
         auto pos=[&](float a,float b,float c){return p+x*a+up(b)+f*c;};
         auto wall=[&](float a,float b,float c,float W,float H,float D,Paint m){
             box(pos(a,b,c),x*(W/2),up(H/2),f*(D/2),m);};
         float pitch=w*R(.49f,.78f);
+        if(wharf==0||wharf==4)pitch*=.82f;
         wall(0,.175f,-depth*.5f,w,4.2f,depth,stone);
-        wall(0,2.6f,-depth*.5f,w,1.1f,depth,stone);
+        wall(0,2.6f,-depth*.5f,w,1.1f,depth,wharf<0?stone:cladding);
+        if(wharf>=0)wall(0,1.59f,.009f,w,2.915f,.027f,cladding);
         wall(0,(3.1f+h)/2,-depth*.5f+.11f,w,h-3.1f,depth+.22f,cladding);
         for(float c:{.215f,-depth})triangle(pos(-w*.5f,h,c),pos(w*.5f,h,c),pos(0,h+pitch,c),cladding);
         for(int j:{-1,1}){
@@ -324,7 +337,7 @@ struct Block:Mesh {
                 float a=-w*.5f+(i+.5f)*span;
                 if(i)wall(a-span*.5f,story*(j+.5f),.266f,.15f,story,.161f,timber);
                 V sill=pos(a,story*(j+.51f),.23f);
-                bool drape=!previousTown&&j==1&&(tenant>=0||(merchant&&detail))&&(i==1||i==2);
+                bool drape=!previousTown&&j==1&&(tenant>=0||(merchant&&detail)||(wharf>=0&&wharf%3!=0))&&(i==1||i==2);
                 if(drape&&tenant==MilkCafe&&i==1){cafePane=sill;cafeFace=f;}
                 window(sill,f,fminf(1.24f,span*.59f),1.68f,detail&&R()<.44f,detail,drape);
                 if(detail)beam(pos(a-span*.43f,story*j+.1f,.29f),pos(a+span*.43f,story*j+.53f,.29f),.105f,.126f,timber,f);
@@ -398,13 +411,14 @@ struct Block:Mesh {
         }
         seed=keep;
         if(detail&&R()<.69f)vines(pos(.405f*w,h-.24f,.46f),h*.39f,4);
-        if(detail&&R()<.40f&&!merchant)flag(pos(-w*.42f,5.48f,.34f),f,1.97f,indigo);
+        if(detail&&R()<.40f&&!merchant&&wharf<0)flag(pos(-w*.42f,5.48f,.34f),f,1.97f,indigo);
         if(merchant){
             uint32_t keepLayout=seed;
             shopfront({p,f,w},h,pitch,depth,tenant,detail);
             seed=keepLayout;
         }
     }
+    #include "canal_houses.hpp"
     void spire(V base,float h,float r){
         for(int i=0;i<8;i++){
             V n=disk(tau*i/8),x=rightOf(n);
@@ -552,7 +566,7 @@ struct Block:Mesh {
             for(float s:{-1.f,1.f}){
                 V a=sidewall(x,s,-1),b=sidewall(X,s,-1);
                 V edgeA=a+up(6),edgeB=b+up(6),out=unit(edgeB-edgeA);
-                if(fabsf((x+X)*.5f)>5){
+                if(fabsf((x+X)*.5f)>5&&(previousTown||i!=-44)){
                     beam(edgeA,edgeB,.21f,.57f,trim,along());
                     rod(edgeA,edgeA+up(.88f),.092f,iron,6);
                     for(float v:{.28f,.82f})rod(edgeA+up(v),edgeB+up(v),.039f,iron,5);
@@ -571,9 +585,20 @@ struct Block:Mesh {
                 if(abs(j)<2)continue;
                 float z=bank(x,(float)s)+s*R(10,14);
                 V p=ground(x,z);V n=unit(V(x-S::clock.x,0,z-S::clock.z))*float(s);
+                auto start=triangleCount();
                 house(p,n,R(8.54f,10.62f),pick(2)+2,abs(j)<6,pick(4)==1);
+                if(!previousTown&&s==-1&&j==-12&&triangleCount()>start){
+                    // A roof lantern, on an existing house behind the bend.
+                    V center=p-n*4.f+up(6.1f);
+                    spire(center,13.2f,2.42f);
+                    for(int i:{-1,1})spire(center+rightOf(n)*(i*2.98f),10.f,.92f);
+                }
                 if(j%3==0)treeAt(ground(x-4.6f,z-s*4),R(6,10));
-                if(j%2){float t=bank(x,float(s))+s*1.8f;lantern(ground(x,t),3.32f,abs(j)<5);}
+                if(j%2){
+                    float u=(s<0&&j<=-3&&j>=-9)?x-3.8f:x;
+                    float t=bank(u,float(s))+s*(u==x?1.8f:6.1f);
+                    lantern(ground(u,t),3.32f,abs(j)<5);
+                }
             }
         }
         for(int s:{-1,1}){

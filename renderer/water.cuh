@@ -80,7 +80,7 @@ D Wash displaced(V p,float dist,float t){
     }
     return w;
 }
-D V ripples(V p,float dist,float t,V bow){
+D V ripples(V p,float dist,float t,V bow,float phase){
     // Slopes from crossing wave trains. Distant views progressively lose
     // frequencies that would be smaller than the pixel footprint.
     float x=p.x,z=p.z;
@@ -90,7 +90,7 @@ D V ripples(V p,float dist,float t,V bow){
     float c=.021f*mid*cosf(x*6.9f+z*13.31f-5.23599f*t+sinf(z*3.39f+t));
     float v=mid*(noise(x*2.2f+.32f*t,z*7.2f-t)-.5f);
     float u=fine*(noise(x*8.1f-t,z*19.3f+t*.64f)-.5f);
-    float f=1-.84f*smooth(15,270,dist);
+    float f=(1-.84f*smooth(15,270,dist))*(.48f+.51f*smooth(.02f,.26f,phase)-.62f*smooth(.52f,.91f,phase));
     return unit(up()+bow+V(.46f*a-.56f*b+.45f*c+.055f*v+.038f*u,0,a+b+c+.103f*v+.056f*u)*f);
 }
 D float fresnelWater(float c){
@@ -132,8 +132,9 @@ D V shallowLight(const Geo& g,const Film& f,V p,V d,V n,float dist,float bank,fl
         if(full&&light>.5f)bottom=bottom*(.84f+1.61f*sheenPattern(q.x,q.z,f.time));
     }
     V transmission(expf(-1.38f*path),expf(-.68f*path),expf(-.58f*path));
-    V scatter=mix(V(.009f,.126f,.146f),V(.005f,.046f,.083f),f.dusk);
-    V bed=bottom*mix(V(1.26f,1.17f,.84f),V(.28f,.236f,.35f),f.dusk);
+    float dark=smooth(.52f,.94f,f.dusk);
+    V scatter=mix(V(.009f,.126f,.146f),V(.005f,.013f,.036f),dark);
+    V bed=bottom*mix(V(1.26f,1.17f,.84f),V(.083f,.092f,.205f),dark);
     if(dist<48){
         // On a steep view the sky reflection almost disappears. Keep a little
         // texture in the sunlit water and soften the edges of projected shade.
