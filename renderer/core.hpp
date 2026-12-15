@@ -142,7 +142,7 @@ inline V motionMargin(const Thread& a){
 }
 #endif
 struct Camera {V eye,look;float fov;};
-struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live,finish;};
+struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live,finish,weathered;};
 struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;const unsigned *atlas; V eye; float lens; int quality; V hearth,hearthFacing;
     const unsigned short* ink; const Thread *threads; const Stitch *seams; const V *normals;};
 struct Pattern {

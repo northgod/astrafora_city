@@ -1,5 +1,6 @@
 #pragma once
 #include "survey.hpp"
+#include "wear.hpp"
 namespace city {
 namespace S=survey;
 const Paint oak(0x583629,Wood), dark(0x382832,Wood), plank(0x986343,Wood), cream(0xffedc0,Wall),
@@ -20,6 +21,8 @@ float bank(float x,float sign){
 inline V heroFlag;
 inline V moored[2],quayLamp[2],bowLine[2],cafePane,cafeFace,treeTop,treeBase;
 inline float treeDistance=1e8f;
+static_assert(int(SignBase)==FirstBlade&&int(Trades)==BladeCount);
+inline std::vector<Contact> streetContacts;
 struct Block:Mesh {
     // Group triangles by placement function, not by the grass material used on the terrain.
     enum Group{Sprays,Climbers,StreetTrees,Orchards,GroupCount};
@@ -348,6 +351,7 @@ struct Block:Mesh {
             }
         }
         float door=-.328f*w;
+        if(tenant>=0)streetContacts.push_back({pos(door,0,.34f),.96f,.415f,Doorstep,f});
         wall(door,1.32f,.072f,1.67f,2.7f,.21f,dark);
         wall(door,1.27f,.201f,1.38f,2.52f,.128f,plank);
         wall(door,.062f,.34f,1.92f,.15f,.83f,trim);
@@ -468,6 +472,7 @@ struct Block:Mesh {
         spire(p(0,h,-w),w*.46f,w*.129f);
     }
     void pot(V p,float sz){
+        streetContacts.push_back({p,.24f*sz,.24f*sz,FlowerPot,{}});
         Paint clay(0xa4533b,Brick);
         rod(p,p+up(.57f*sz),.24f*sz,clay,10,.388f*sz);
         rod(p+up(.53f*sz),p+up(.63f*sz),.422f*sz,trim,10);
@@ -475,12 +480,14 @@ struct Block:Mesh {
     }
     void planter(float x,float z,float extent){
         V p=ground(x,z);
+        streetContacts.push_back({p,.62f,extent*.5f,FlowerBed,{}});
         cuboid(p+up(.19f),V(1.24f,1.17f,extent),stone);
         cuboid(p+up(.79f),V(1.37f,.18f,extent+.18f),pale);
         for(float q=-extent*.5f+.25f;q<extent*.5f;q+=.52f)
             leaves(p+up(1.048f)+along(q),V(.515f,.226f,.27f),97,3);
     }
     void barrel(V p){
+        streetContacts.push_back({p,.317f,.317f,Cask,{}});
         rod(p,p+up(.54f),.317f,plank,12,.421f);
         rod(p+up(.54f),p+up(1.034f),.419f,plank,12,.316f);
         for(float y:{.079f,.406f,.67f,.95f})rod(p+up(y),p+up(y+.045f),.43f-.18f*fabsf(.52f-y),iron,12);
@@ -855,6 +862,7 @@ struct Block:Mesh {
                 float x=(6.f+1.81f*k)*s;
                 for(int n:{-1,1}){
                     V p=ground(x,bank(x,float(n))+.72f*n);
+                    streetContacts.push_back({p,.865f,.32f,FlowerBed,{}});
                     cuboid(p+up(.29f),V(1.73f,.65f,.64f),stone);
                     leaves(p+up(.806f),V(.857f,.262f,.36f),186,4);
                     vines(p+V(-.28f,.77f,-n*.88f),R(1.21f,2.84f),4);

@@ -89,6 +89,7 @@ void shopfront(const Front& m,float h,float pitch,float depth,int anchor,bool de
             rod(a(edge,h-.38f,.52f),a(u,h-.86f,.491f),.095f,copper,7);
             rod(a(u,h-.86f,.491f),a(u,.373f,.491f),.094f,copper,7);
             rod(a(u,.373f,.491f),a(u,.152f,.794f),.107f,copper,7);
+            if(hero)streetContacts.push_back({a(u,0,.794f),.107f,.107f,Drain,f});
             for(float y=.47f;y<h-.45f;y+=2.85f)rod(a(u,y,.491f),a(u,y+.094f,.491f),.116f,brass,7);
         }
         float step=(depth+1.32f)/4;

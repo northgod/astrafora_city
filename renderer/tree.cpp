@@ -120,6 +120,11 @@ void Mesh::auditPoses()const{
                 float angle=atan2f(dot(cross(up(),p.y),r.axis),p.y.y)*(180.f/pi);
                 maxTurn[r.type]=fmaxf(maxTurn[r.type],angle);minTurn[r.type]=fminf(minTurn[r.type],angle);
                 drift=fmaxf(drift,len(p.point(r.root)-r.root));
+                if(r.type==Blade){
+                    V pivot=p.point(r.root-up(1.012f))+p.y*1.012f;
+                    for(int k:{0,2})if(floorf(pivot[k]*2+.5f)!=floorf(r.root[k]*2+.5f))
+                        throw std::runtime_error("Board patina seed drift");
+                }
                 if(r.lamp>=0)drift=fmaxf(drift,len(p.light-p.point(lamps[r.lamp].p)));
             }
             if(r.type==Keel){

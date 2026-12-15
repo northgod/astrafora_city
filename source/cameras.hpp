@@ -105,7 +105,10 @@ Shot shots[]={
     {L"樽舟と吊り灯",{}},{L"花の欄干",{}},{L"宵の九軒",{}},
     {L"パン屋前の石畳",{}},{L"喫茶店の軒先",{}},{L"暮れなずむ商店街",{}},
     {L"石橋の朝露",{}},{L"護岸に沿って",{}},{L"運河の窓辺",{}},
-    {L"アーチの根元",{}},{L"壁と梁",{}},{L"橋を渡る灯",{}}
+    {L"アーチの根元",{}},{L"壁と梁",{}},{L"橋を渡る灯",{}},
+    {L"水やりのあと",{}},{L"朝のパン屋",{}},{L"花壇の木陰",{}},
+    {L"白猫の看板",{}},{L"蜂蜜色の縁",{}},{L"工房の鉄と火",{}},
+    {L"敷居をまたぐ",{}},{L"花屋の店先",{}},{L"灯がともる頃",{}}
 };
 constexpr int shotCount=sizeof(shots)/sizeof(Shot);
 constexpr int shotPageSize=9;
@@ -120,8 +123,10 @@ void shopShots(){
 }
 float sceneDusk(int i){
     const float sky[]={.0f,.884f,0.f,0.f,0.f,.0f,.0f,.962f,.898f};
+    if(i>=126){constexpr float cue[]={.28f,.29f,.31f,.26f,.33f,.68f,.26f,.34f,.913f};
+        static_assert(sizeof(cue)/sizeof(*cue)==shotCount-126);return cue[i-126];}
     if(i>=117){constexpr float cue[]={.29f,.16f,.94f,.035f,.34f,.81f,.27f,.34f,.96f};
-        static_assert(sizeof(cue)/sizeof(*cue)==shotCount-117);return cue[i-117];}
+        static_assert(sizeof(cue)/sizeof(*cue)==9);return cue[i-117];}
     if(i>=108){constexpr float cue[]={.0f,.01f,.29f,.32f,.81f,.96f,.97f,.94f,.96f};
         static_assert(sizeof(cue)/sizeof(*cue)==9);return cue[i-108];}
     if(i>=99){constexpr float time[]={.13f,.0f,.90f,.04f,.37f,.01f,0.f,.80f,.90f};return time[i-99];}
@@ -185,6 +190,37 @@ void details(){
     shots[123].camera={{-10.28f,1.29f,5.81f},{-4.22f,2.26f,1.57f},50};
     stage(43,Bakery,{2.69f,5.71f,3.82f},{-.4f,5.28f,.5f},45);
     shots[125].camera={{-1.64f,6.02f,11.72f},{-3,6.84f,-3.92f},51};
+    stage(45,Flowers,{-1.11f,1.376f,4.742f},{.59f,.32f,2.79f},36);
+    stage(46,Bakery,{-3.43f,1.345f,3.64f},{-1.95f,.475f,1.3f},34);
+    shots[128].camera={ground(1.8f,16.46f)+up(1.26f),ground(3.77f,19.66f)+up(.385f),37};
+    auto blade=[&](int i,int trade,float d,float side,float rise,float fov){
+        auto b=heroFront[trade];V center=b.board();
+        shots[i-1].camera={center-rightOf(b.f)*d+b.f*side+up(rise),center+up(.08f),fov};
+    };
+    blade(130,MilkCafe,2.39f,.784f,-.223f,39);
+    blade(131,Bakery,2.43f,1.067f,-.32f,35);
+    blade(132,Smith,2.53f,1.03f,-.296f,37);
+    stage(51,Bakery,{-4.43f,1.37f,3.09f},{-3.11f,.314f,.81f},37);
+    stage(52,Flowers,{-3.391f,1.08f,4.72f},{1.51f,1.18f,2.29f},42);
+    stage(53,Bakery,{-7.96f,1.563f,4.286f},{-1.09f,1.987f,2.61f},47);
+}
+Camera downspout(){
+    auto& b=heroFront[Bakery];float u=b.width*-.5f+.176f;
+    return {b.pt(u+1.31f,1.02f,2.855f),b.pt(u+.27f,.257f,.992f),33};
+}
+constexpr int lifeClips=5;
+Camera lifeClip(int shot,float t,float& dusk){
+    constexpr int takes[]={129,127,130,135,117};
+    static_assert(sizeof(takes)/sizeof(*takes)==lifeClips);
+    int id=takes[shot]-1;
+    Camera c=shots[id].camera;
+    V f=unit(c.look-c.eye),slide=unit(cross(up(),f));
+    constexpr float travel[]={.95f,.79f,-.44f,1.06f,1.46f};
+    float s=t-.5f;
+    V delta=(shot==1||shot==2?slide:f)*travel[shot]*s;
+    c.eye+=delta;c.look+=delta*(shot==2?.11f:.57f);
+    dusk=sceneDusk(id);
+    return c;
 }
 constexpr int finishClips=5;
 Camera finishClip(int shot,float t,float& dusk){
@@ -395,6 +431,12 @@ bool validate(const Block& mesh){
             printf("Tide %d at %d blocked %.3f\n",j,k,d);ok=false;break;
         }
     }
+    if(!previousTown)for(int j=0;j<lifeClips;j++)for(int k=0;k<=72;k++){
+        float cue;auto c=lifeClip(j,k/72.f,cue);
+        if(!mesh.clear(c.eye,c.eye+unit(c.look-c.eye)*.75f,d)){
+            printf("Life %d at %d blocked %.3f\n",j,k,d);ok=false;break;
+        }
+    }
     if(!previousTown)for(int j=0;j<finishClips;j++)for(int k=0;k<=72;k++){
         float cue;auto c=finishClip(j,k/72.f,cue);
         if(!mesh.clear(c.eye,c.eye+unit(c.look-c.eye)*.75f,d)){
@@ -410,6 +452,17 @@ bool validate(const Block& mesh){
     if(!previousTown){
         // Mode numbers include the material offset. Require one board per
         // address and one individual storefront for each of the nine trades.
+        int sources[ContactKinds]{};
+        for(const auto& mark:streetContacts){
+            ++sources[mark.kind];
+            if(!(mark.rx>0&&mark.rz>0&&std::isfinite(dot(mark.p,mark.p))))ok=false;
+            if((mark.kind==Doorstep||mark.kind==Drain)&&fabsf(len(mark.out)-1)>.001f)ok=false;
+        }
+        Camera drain=downspout();
+        if(!mesh.clear(drain.eye,drain.eye+unit(drain.look-drain.eye)*1.32f,d))ok=false;
+        if(sources[Drain]!=2*Trades||sources[Doorstep]!=Trades||!sources[FlowerPot]||!sources[FlowerBed])ok=false;
+        printf("Contacts: %zu marks, %d pots %d beds %d casks %d doors %d drains\n",streetContacts.size(),
+            sources[FlowerPot],sources[FlowerBed],sources[Cask],sources[Doorstep],sources[Drain]);
         int matches=0,featured[Trades]{};
         std::vector<const Tri*> blades;
         for(auto& t:mesh.tris)if(t.mat.mode>=Panel+SignBase&&t.mat.mode<Panel+SignBase+Trades)

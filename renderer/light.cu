@@ -1,4 +1,5 @@
 #include "core.hpp"
+#include "wear.hpp"
 #include <cuda_runtime.h>
 #include <stdexcept>
 #include <string>
@@ -114,20 +115,27 @@ D V dye(const Geo &g,int tile,float u,float v,float footprint){
     V a=dyeBilinear(g.ink,tile,u,v,level);
     return level==0&&m==0?a:mix(a,dyeBilinear(g.ink,tile,u,v,min(level+1,InkLevels-1)),m-level);
 }
+#include "patina.cuh"
 __device__ __noinline__ V boardInk(const Geo &g,const Tri& p,V pos,V ray,int tile){
     V local=toLocal(p,pos-p.a);
     float u=.5f+(local.z>0?local.x:-local.x);
     float angle=fmaxf(.18f,fabsf(dot(ray,facing(p))));
     return dye(g,tile,u,.5f-local.y,len(pos-g.eye)/(g.lens*p.f.x*angle));
 }
-D void carved(Tri &p,V d,unsigned face,V &n,const Geo& g,V pos){
+D void carved(Tri &p,V d,unsigned face,V &n,const Geo& g,V pos,bool weathered){
     const Tri &s=catalog[p.mat.mode-Panel].tri[face-1];
     V q=cross(s.e,s.f)*p.mat.albedo;
     n=unit(panelX(p)*q.x+panelY(p)*q.y+facing(p)*q.z);
     if(dot(n,d)>0)n=-n;
-    if(s.mat.mode>=InkBase)
-        p.mat=Paint(boardInk(g,p,pos,d,s.mat.mode-InkBase),Plain);
-    else p.mat=s.mat;
+    int sign=p.mat.mode-Panel-FirstBlade;
+    bool ink=s.mat.mode>=InkBase;
+    Paint mat=ink?Paint(boardInk(g,p,pos,d,s.mat.mode-InkBase),Plain):s.mat;
+    if(weathered&&unsigned(sign)<BladeCount){
+        V local=toLocal(p,pos-p.a),hinge=p.a+panelY(p)*1.012f;
+        float fp=len(pos-g.eye)/(g.lens*p.f.x*fmaxf(.18f,fabsf(dot(n,d))));
+        mat.albedo=wornBoard(mat.albedo,local,hinge,sign,fp,ink);
+    }
+    p.mat=mat;
 }
 __device__ __noinline__ void fabric(const Geo& g,Tri& t,V pos,V ray,V& n){
     const Stitch &s=g.seams[-1-t.mat.mode];
@@ -401,7 +409,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
     if(hit<0)result=sky(d,f);
     else{
         Tri tri=g.tris[hit];V pos=origin+d*t,n=unit(cross(tri.e,tri.f));if(dot(n,d)>0)n=-n;
-        if(tri.mat.mode>=Panel)carved(tri,d,foliage,n,g,pos);
+        if(tri.mat.mode>=Panel)carved(tri,d,foliage,n,g,pos,f.weathered);
         else if(tri.mat.mode<0)fabric(g,tri,pos,d,n);
         else if(foliage)botanical(tri,foliage,n,tri.mat);
         if(tri.mat.mode==Stream){
@@ -422,7 +430,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
             V image=sky(rd,f);
             if(ref>=0){
                 Tri m=g.tris[ref];V rn=unit(cross(m.e,m.f));if(dot(rd,rn)>0)rn=-rn;
-                if(m.mat.mode>=Panel)carved(m,rd,foliage,rn,g,o+rd*length);
+                if(m.mat.mode>=Panel)carved(m,rd,foliage,rn,g,o+rd*length,f.weathered);
                 else if(m.mat.mode<0)fabric(g,m,o+rd*length,rd,rn);
                 else if(foliage)botanical(m,foliage,rn,m.mat);
                 image=fog(surface(g,f,rd,o+rd*length,rn,m,length,seed,true),length,rd,f,o);
@@ -597,6 +605,35 @@ template<class T> T* device(int n,const T* src=nullptr){
 }
 void freeFilm(){cudaFree(acc);cudaFree(tmp);cudaFree(glow);cudaFree(out);cudaFree(history);capacity=0;history=acc=tmp=glow=nullptr;out=nullptr;}
 }
+namespace { ContactMap contacts{}; }
+extern "C" void bindContacts(const Contact* src,int count){
+    // Build once, in placement order. A hash collision can cost a few bounds
+    // tests, but may never deposit the same mark twice in a pixel.
+    std::vector<std::vector<int>> bins(ContactBins);
+    int kinds[ContactKinds]={};
+    for(int i=0;i<count;++i){
+        const Contact &s=src[i];
+        ++kinds[s.kind];
+        float margin=s.kind==Doorstep?2.5f:1.63f;
+        float x=s.rx+margin,z=s.rz+margin;
+        for(int u=contactCell(s.p.x-x);u<=contactCell(s.p.x+x);++u)
+            for(int v=contactCell(s.p.z-z);v<=contactCell(s.p.z+z);++v){
+                auto& a=bins[contactBin(u,v)];
+                if(a.empty()||a.back()!=i)a.push_back(i);
+            }
+    }
+    std::vector<int> start,ids;
+    for(const auto& a:bins){
+        start.push_back(int(ids.size()));
+        ids.insert(ids.end(),a.begin(),a.end());
+    }
+    start.push_back(int(ids.size()));
+    size_t before=gpuAllocations;
+    contacts={device(count,src),device(int(start.size()),start.data()),device(int(ids.size()),ids.data())};
+    check(cudaMemcpyToSymbol(localMarks,&contacts,sizeof(contacts)));
+    printf("CONTACT pot %d bed %d cask %d threshold %d drains %d entries %zu bytes %zu\n",
+           kinds[FlowerPot],kinds[FlowerBed],kinds[Cask],kinds[Doorstep],kinds[Drain],ids.size(),gpuAllocations-before);
+}
 extern "C" void upload(const Tri* triangles,int tris,const Node* nodes,int count,const Lamp* lights,int lamps,const unsigned* atlas,const MovingPart *parts,int nParts){
     int deviceId=0;check(cudaGetDevice(&deviceId));cudaDeviceProp p;check(cudaGetDeviceProperties(&p,deviceId));
     printf("CUDA %s\n",p.name);
@@ -641,6 +678,7 @@ extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int 
     check(cudaMemcpyToSymbol(catalog,&books[id],sizeof(Pattern),sizeof(Pattern)*id));
 }
 void release(){
+    cudaFree((void*)contacts.source);cudaFree((void*)contacts.start);cudaFree((void*)contacts.ids);contacts={};
     for(auto& b:books)if(b.tri){
         cudaFree((void*)b.tri);cudaFree((void*)b.bvh);cudaFree((void*)b.index);cudaFree((void*)b.samples);b={};
     }
@@ -651,7 +689,7 @@ void release(){
     cudaFree(drapeTrack);drapeTrack=nullptr;cudaFree(drapeXYZ);cudaFree(drapeN);drapeXYZ=drapeN=nullptr;
     numThreads=numStitches=0;gpu={};freeFilm();gpuAllocations=0;lastOptics=-1;
 }
-extern bool detailedMaterials;
+extern bool detailedMaterials,livedIn;
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality){
     if(lastOptics!=plan.mode||plan.pose!=poses){
         plan.pose=poses;check(cudaMemcpyToSymbol(river,&plan,sizeof(plan)));lastOptics=plan.mode;
@@ -680,7 +718,7 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     float s=2*tanf(camera.fov*pi/360);
     V sun=unit(mix(V(.96f,.18f,-.46f),V(-1,.055f,-.26f),dusk)+up(.435f*sinf(3.14159265f*dusk)));
     gpu.eye=camera.eye;gpu.lens=900.f/s;gpu.quality=quality;
-    Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live,(int)detailedMaterials};
+    Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live,(int)detailedMaterials,(int)livedIn};
     dim3 tile(16,8),grid((w+15)/16,(h+7)/8);
     for(int i=0;i<h;i+=256)
         renderSamples<<<dim3(grid.x,min(32,(h-i+7)/8)),tile>>>(gpu,film,acc,i,historyStep);

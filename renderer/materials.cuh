@@ -15,7 +15,7 @@ D V longSide(V a,V b){
 D bool dressed(int k){
     return k==Street||k==Stone||k==Brick||k==Wood||k==Wall||k==Shingle||k==Marble;
 }
-struct Finish { V paint, normal; float shine; };
+struct Finish { V paint, normal; float shine; float seam=0; };
 
 __device__ __noinline__ Finish dressedBlock(int k,V dye,V p,V n,float fp,float dusk){
     bool road=k==Street,brick=k==Brick,tile=k==Shingle;
@@ -82,7 +82,7 @@ __device__ __noinline__ Finish dressedBlock(int k,V dye,V p,V n,float fp,float d
     if(damp>0)mineral=mix(mineral,V(.048f,.104f,.082f)*(.643f+.5f*value+.13f*large),damp*(.57f+.32f*moss));
     V colOut=mix(seam,mineral*(1+roll*relief*.16f),face);
     colOut=mix(mineral*.888f,colOut,full);
-    return {colOut,cut,(wet+(road?.10f:.02f))*(.22f+face*.78f)};
+    return {colOut,cut,(wet+(road?.10f:.02f))*(.22f+face*.78f),(1-face)*full};
 }
 
 // Lime pigment, pores and mineral streaks break up the broad facades. The
@@ -128,6 +128,10 @@ __device__ __noinline__ Finish rubbed(int k,V dye,V p,V n,V axis,float fp){
 D V streetFinish(const Tri& tri,Paint mat,V p,V& n,V d,const Film& f,float distance,float& gloss){
     int k=mat.mode;
     float blend=1-smooth(24.f,72.f,distance);
+    if(k==Gilt&&f.weathered&&f.finish&&distance<24){
+        V ordinary=mat.albedo*mat.albedo;
+        return contactFinish(k,ordinary,p,n,0,distance*len(f.vertical)/f.h,gloss,n,distance);
+    }
     if(!f.finish||!dressed(k)||blend<=0)return textureAt(mat,p,n,distance);
     float footprint=distance*len(f.vertical)/(f.h*sqrtf(fmaxf(.086f,fabsf(dot(n,d)))));
     V dye=mat.albedo*mat.albedo;
@@ -135,6 +139,8 @@ D V streetFinish(const Tri& tri,Paint mat,V p,V& n,V d,const Film& f,float dista
     if(k==Wall||k==Marble||k==Wood){
         detail=rubbed(k,dye,p,n,k==Wood?longSide(tri.e,tri.f):side(),footprint);
     }else detail=dressedBlock(k,dye,p,n,footprint,f.dusk);
+    if(f.weathered&&distance<24&&footprint<.072f&&(k==Street||k==Stone||k==Brick||k==Marble||k==Wood))
+        detail.paint=contactFinish(k,detail.paint,p,n,detail.seam,footprint,detail.shine,detail.normal,distance);
     gloss=detail.shine*blend;
     if(blend>=1){n=detail.normal;return detail.paint;}
     V plain=textureAt(mat,p,n,distance);
