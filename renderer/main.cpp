@@ -14,12 +14,20 @@
 using Microsoft::WRL::ComPtr;
 using namespace std::chrono;
 extern "C" void bindHearth(V,V);
-extern "C" void upload(const Tri*,int,const Node*,int,const Lamp*,int,const unsigned*);
+extern "C" void upload(const Tri*,int,const Node*,int,const Lamp*,int,const unsigned*,const MovingPart*,int);
 extern "C" void sendForm(int,const Tri*,int,const Node*,int,const unsigned*,const unsigned*,int,int);
 extern "C" void bindCloth(const Thread *,int,const Stitch *,int,const unsigned short *,const WindSample *);
+extern "C" void bindStreet(const MovingPart *,int,int);
+static const Mesh *street=nullptr;
+static std::vector<Pose> streetPoses;
+extern "C" const Pose *evaluateStreet(float t){
+    street->poseAt(t,streetPoses.data());return streetPoses.data();
+}
 void startup(const Mesh& mesh){
-    upload(mesh.tris.data(),int(mesh.tris.size()),mesh.tree.data(),int(mesh.tree.size()),mesh.lamps.data(),int(mesh.lamps.size()),mesh.atlas.data());
+    upload(mesh.tris.data(),int(mesh.tris.size()),mesh.tree.data(),int(mesh.tree.size()),mesh.lamps.data(),int(mesh.lamps.size()),mesh.atlas.data(),mesh.parts.data(),int(mesh.parts.size()));
     bindCloth(mesh.threads.data(),int(mesh.threads.size()),mesh.seams.data(),int(mesh.seams.size()),inks.data(),winds);
+    street=&mesh;streetPoses.resize(mesh.rigs.size());
+    bindStreet(mesh.parts.data(),int(mesh.parts.size()),int(mesh.rigs.size()));
     if(!previousTown){
         auto &forge=city::heroFront[city::Smith];bindHearth(forge.pt(0,1.66f,1.333f),forge.f);
     }
@@ -59,7 +67,7 @@ struct Editor{
     int w=0,h=0,index=0,samples=0;
     float yaw=0,pitch=0,dusk=0,clock=0;
     Camera cam{};
-    float walk=0;bool following=false,locked=false,map=true;
+    float walk=0;bool following=false,locked=false,map=false;
     int route=0,dir=1;
     bool breeze=true;
     bool dragging=false,dirty=true,hud=true,quit=false,photo=false,refresh=true;
@@ -132,7 +140,7 @@ struct Editor{
             std::wstring chosen=(route==12?std::wstring(L"  B"):std::wstring(L"  F")+std::to_wstring(route+1))+L"   "+city::routes[route].title+(dir<0?L"   逆方向  ":L"  ");
             TextOutW(dc,left+12,top+39,chosen.c_str(),int(chosen.size()));
             if(map&&width>=620&&height>=360)chart(dc,left+width-216,top+12,204);
-            const std::wstring keys=std::wstring(breeze?L"  Y 動きを止める  ":L"  Y 動かす  ")+L"N 布   K 店   L 看板   U 特写   J 橋   1–9 視点   O 装飾   V 木   Space 進行   WASD・QE 飛行   T 朝夕   M 地図   P 撮影   H 表示   Esc 終了  ";
+            const std::wstring keys=std::wstring(breeze?L"  Y 動きを止める  ":L"  Y 動かす  , . コマ  ")+L"C 運河   N 布   K 店   L 看板   U 特写   J 橋   1–9 視点   O 装飾   V 木   Space 進行   WASD・QE 飛行   T 朝夕   M 地図   P 撮影   H 表示   Esc 終了  ";
             TextOutW(dc,left+12,top+height-34,keys.c_str(),int(keys.size()));
             SelectObject(dc,old);DeleteObject(font);
         }
@@ -169,7 +177,14 @@ struct Editor{
             if(wp==VK_HOME)preset(0);
             if(wp=='V')preset(45);
             if(wp=='J'){preset(54);dusk=0;}
-            if(wp=='Y'){breeze=!breeze;dirty=true;samples=0;}
+            if(wp=='C'){preset(99);dusk=city::sceneDusk(index);}
+            if(wp=='Y'){breeze=!breeze;dirty=true;samples=0;status.clear();}
+            if(wp==VK_OEM_COMMA||wp==VK_OEM_PERIOD||wp=='0'){
+                breeze=false;following=false;dirty=true;samples=0;
+                int frame=wp=='0'?0:std::max(0,int(std::lround(clock*WindHz))+(wp==VK_OEM_PERIOD?1:-1));
+                clock=frame/float(WindHz);
+                status=L"  "+std::to_wstring(frame)+L" f    , .  コマ送り    0  先頭";
+            }
             if(wp=='N'){preset(90);dusk=0;}
             if(wp=='U'){preset(81);dusk=0;}
             if(wp=='K'||wp=='L'){preset(wp=='K'?63:72);dusk=0;}
@@ -200,7 +215,8 @@ struct Editor{
     }
     void run(bool test){
         breeze=!test;
-        preset(test?0:90);SetProcessDPIAware();
+        preset(test?0:99);if(!test)dusk=city::sceneDusk(index);
+        SetProcessDPIAware();
         WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
         wc.lpszClassName=L"ScarletFilmViewer";wc.lpfnWndProc=proc;wc.hbrBackground=(HBRUSH)GetStockObject(BLACK_BRUSH);
         if(!RegisterClassW(&wc))throw std::runtime_error("Window class failed");
@@ -274,6 +290,17 @@ struct Editor{
                     SendMessageW(window,WM_KEYDOWN,VK_TAB,0);
                     if(index!=98)throw std::runtime_error("Wind page");
                     SendMessageW(window,WM_KEYDOWN,VK_TAB,0);
+                    if(index!=107)throw std::runtime_error("Canal page");
+                    SendMessageW(window,WM_KEYDOWN,'C',0);
+                    if(index!=99)throw std::runtime_error("Canal shortcut");
+                    SendMessageW(window,WM_KEYDOWN,VK_OEM_PERIOD,0);
+                    if(breeze||fabsf(clock-1.f/WindHz)>1e-6f)throw std::runtime_error("Frame step");
+                    SendMessageW(window,WM_KEYDOWN,VK_OEM_COMMA,0);
+                    if(clock!=0)throw std::runtime_error("Frame back");
+                    SendMessageW(window,WM_KEYDOWN,VK_OEM_PERIOD,0);SendMessageW(window,WM_KEYDOWN,'0',0);
+                    if(clock!=0)throw std::runtime_error("Frame reset");
+                    SendMessageW(window,WM_KEYDOWN,'9',0);
+                    SendMessageW(window,WM_KEYDOWN,VK_TAB,0);
                     SendMessageW(window,WM_KEYDOWN,'Y',0);
                     if(!breeze)throw std::runtime_error("Breeze on");
                     SendMessageW(window,WM_KEYDOWN,'Y',0);
@@ -296,7 +323,7 @@ struct Editor{
                 }
                 if(step==6){
                     if(!following||walk>=50||walk<=0)throw std::runtime_error("autotravel");
-                    printf("Viewer smoke PASS: wind page / pause / preset 4 / V9 / K3 / L2 / J / O / dusk / progressive / 13 paths / jump / reverse / playback\n");quit=true;
+                    printf("Viewer smoke PASS: canal / single frame / wind page / pause / preset 4 / V9 / K3 / L2 / J / O / dusk / progressive / 13 paths / jump / reverse / playback\n");quit=true;
                 }
             }else MsgWaitForMultipleObjects(0,nullptr,FALSE,samples>=20?120:1,QS_ALLINPUT);
         }
@@ -353,13 +380,18 @@ int wmain(int argc,wchar_t** argv){
         if(mode==L"--budget"){
             cityMesh.build();cityMesh.budget();return 0;
         }
-        if(mode==L"--check"){cityMesh.build();auditCloth(cityMesh);cityMesh.budget();return city::validate(cityMesh)?0:1;}
+        if(mode==L"--check"){
+            cityMesh.build();auditCloth(cityMesh);cityMesh.auditPoses();cityMesh.budget();
+            printf("Windows with curtains: %d\n",cityMesh.casements);
+            if(!previousTown&&(!cityMesh.casements||len(city::cafeFace)<.99f))throw std::runtime_error("Missing drapery");
+            return city::validate(cityMesh)?0:1;
+        }
         if(mode==L"--glb"&&argc==3){exportGLB(cityMesh,argv[2]);return 0;}
         cityMesh.build();startup(cityMesh);
         if(mode==L"--profile"){
             // Include one cloth update per output frame, even in a locked shot.
             std::vector<unsigned> image(1280*720);
-            for(int id:{64,65,74,88,90,58,91,92,93,99})for(int mode=0;mode<2;++mode){
+            for(int id:{64,65,74,88,90,58,91,92,93,99,100,101,102,103,104,105,106,107,108})for(int mode=0;mode<2;++mode){
                 int w=mode?1280:768,count=mode?4:1;
                 double times[9];
                 for(int r=-2;r<9;r++){
@@ -403,10 +435,19 @@ int wmain(int argc,wchar_t** argv){
                     kind?"still":"moving",a,b,100*(a-b)/a,sum/(3*w*h),100.*changed/(w*h));fflush(stdout);
             }
         }
-        else if((mode==L"--shops"||mode==L"--cloth")&&argc==5){
+        else if((mode==L"--cycle"||mode==L"--lockoff")&&argc==5){
+            bool smooth=mode==L"--lockoff";
+            int w=std::clamp(_wtoi(argv[2]),320,4096),spp=std::clamp(_wtoi(argv[3]),1,256);
+            if(!std::filesystem::create_directory(argv[4]))throw std::runtime_error("Choose a new cycle directory");
+            for(int i=99;i<city::shotCount;i++)for(int k=0;k<(smooth?WindFrames:13);k++){
+                auto path=std::filesystem::path(argv[4])/(std::to_wstring(i+1)+L"_"+std::to_wstring(k)+L".png");
+                shoot(city::shots[i].camera,w,w*9/16,spp,city::sceneDusk(i),smooth?k/float(WindHz):k*.5f,path.wstring());
+            }
+        }
+        else if((mode==L"--shops"||mode==L"--cloth"||mode==L"--tideviews")&&argc==5){
             int w=std::clamp(_wtoi(argv[2]),320,4096),spp=std::clamp(_wtoi(argv[3]),1,256);
             if(!std::filesystem::create_directory(argv[4]))throw std::runtime_error("Choose a new study directory");
-            for(int i=mode==L"--cloth"?90:63;i<(mode==L"--cloth"?city::shotCount:90);++i)
+            for(int i=mode==L"--tideviews"?99:mode==L"--cloth"?90:63;i<(mode==L"--tideviews"?city::shotCount:mode==L"--cloth"?99:90);++i)
                 shoot(city::shots[i].camera,w,w*9/16,spp,city::sceneDusk(i),0,
                 (std::filesystem::path(argv[4])/(std::to_wstring(i+1)+L".png")).wstring());
         }
@@ -450,13 +491,13 @@ int wmain(int argc,wchar_t** argv){
                     (std::filesystem::path(argv[2])/(std::to_wstring(i*9+j+1)+L".png")).wstring());
             }
         }
-        else if((mode==L"--reel"||mode==L"--garden"||mode==L"--ornaments"||mode==L"--parade"||mode==L"--breeze")&&argc==6){
-            bool breeze=mode==L"--breeze";
+        else if((mode==L"--reel"||mode==L"--garden"||mode==L"--ornaments"||mode==L"--parade"||mode==L"--breeze"||mode==L"--tide")&&argc==6){
+            bool tide=mode==L"--tide",breeze=mode==L"--breeze";
             bool foliage=mode==L"--garden";
             bool detail=mode==L"--ornaments";
             bool market=mode==L"--parade";
-            const int count=breeze?city::windClips:market?city::streetClips:detail?city::detailShots:foliage?city::gardenCount:city::movieCount;
-            auto path=breeze?city::breezeClip:market?city::parade:detail?city::ornaments:foliage?city::garden:city::reel;
+            const int count=tide?city::tideClips:breeze?city::windClips:market?city::streetClips:detail?city::detailShots:foliage?city::gardenCount:city::movieCount;
+            auto path=tide?city::tideClip:breeze?city::breezeClip:market?city::parade:detail?city::ornaments:foliage?city::garden:city::reel;
             int fpshot=_wtoi(argv[2]),w=_wtoi(argv[3]),spp=_wtoi(argv[4]);
             if(fpshot<2||fpshot>480||w<320||w>4096||spp<1||spp>128)throw std::runtime_error("Bad reel parameters");
             if(!std::filesystem::create_directory(argv[5]))throw std::runtime_error("Select a new reel directory");
@@ -487,7 +528,7 @@ int wmain(int argc,wchar_t** argv){
             for(int j=0;j<city::shotCount;j++){
                 shoot(city::shots[j].camera,w,w*9/16,spp,(float)_wtof(argv[4]),0,(std::filesystem::path(argv[5])/(std::to_wstring(j+1)+L".png")).wstring());
             }
-        }else throw std::runtime_error("Usage: [--solid|--v004|--legacy|--flat] --view | --ink output.png | --breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
+        }else throw std::runtime_error("Usage: [--solid|--v004|--legacy|--flat] --view | --ink output.png | --cycle/--lockoff width spp folder | --tideviews width spp folder | --tide/--breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
     }catch(const std::exception& ex){
         if(argc==1)MessageBoxA(nullptr,ex.what(),"Scarlet Renderer",MB_ICONERROR);
         fprintf(stderr,"Scarlet: %s\n",ex.what());ret=1;

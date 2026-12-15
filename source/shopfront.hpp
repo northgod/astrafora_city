@@ -49,13 +49,18 @@ void shopfront(const Front& m,float h,float pitch,float depth,int anchor,bool de
     // join the casting; the bottom clears the walk by more than two metres.
     V q=m.board();
     float size=hero?1.57f:1.34f+.115f*((stamp>>15)&3);
-    place(SignBase+id,q,x,V(size,size,.149f));
     place(Bracket,a(-.332f*w,3.69f,1.58f),x,V(2.89f,.77f,.107f));
+    auto signStart=tris.size();
+    place(SignBase+id,q,x,V(size,size,.149f));
     for(int side:{-1,1}){
         V link=q+f*(.212f*size*side);
         rod(link+up(size*.219f),link+up(1.012f),.021f,sable,5);
         if(hero)rod(link+up(.923f),link+up(.982f),.047f,brass,6);
     }
+    V hinge=unit(cross(up(),x));
+    float pressure=dot(x,unit(V(.81f,0,.57f)));
+    animateFrom(signStart,{Blade,q+up(1.012f),hinge,breeze(q),
+        copysignf(.50f+.50f*fabsf(pressure),-pressure)*(id==Smith?.81f:1.f)});
     // Painted shop sill, pilasters and an inset course of gilded foliage.
     boxAt(0,3.39f,.499f,w+.16f,.408f,.205f,frame);
     int repeats=id==Smith?3:id==MilkCafe||id==Flowers?5:4;

@@ -64,7 +64,7 @@ void avenue(){
             rect(flat(p)+up(3.07f),outward,1.39f,.54f,9.6f,oak);
             if(j%3==0){barrel(flat(p)+up(3.34f));rod(flat(p)+outward*4.6f,flat(p)+outward*4.6f+up(4.1f),.28f,plank);}
         }
-        boat(flat(S::clock)+unit(flat(S::pier-S::clock))*(S::radius+4));
+        boat(flat(S::clock)+unit(flat(S::pier-S::clock))*(S::radius+4)-up(.31f));
     }
     void steps(){
         V a=S::stairTop,b=S::stairFoot,f=unit(flat(b-a)),x=rightOf(f);
@@ -223,7 +223,13 @@ void avenue(){
         tris.reserve(2800000);
         land();seed=120814;landscape();viaduct(0,0,0,len(S::bridgeN-S::bridgeS)/31.32f,true);
         spring();dressing();edges();
-        for(V p:{V(-21,0,-3.6f),V(14,0,7.3f),V(46,0,-4),V(-56,0,7)})boat(p);
+        if(previousTown){
+            for(V p:{V(-21,0,-3.6f),V(14,0,7.3f),V(46,0,-4),V(-56,0,7)})boat(p);
+        }else{
+            tieUp(-19.45f,0);tieUp(27.6f,1);
+            boat(V(14,-.31f,7.3f));boat(V(-56,-.31f,7));
+            for(float x:{-22.f,33.f})chainLamp(V(x,6.17f,bank(x,1)),-along(),2.93f);
+        }
         printf("Terrain and canal: %zu triangles\n",triangleCount());
         seed=16471;surroundings();town();highTown();steps();avenue();townsfolk();extensions();hashPlain();
         for(int j=0;j<Trades;j++)if(!heroFront[j].width)printf("MISSING SHOP %d\n",j);

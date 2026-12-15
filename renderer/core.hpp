@@ -62,10 +62,25 @@ struct Lamp {V p;float power;};
 // the centre, e the horizontal direction, f the physical dimensions and
 // mat.albedo their reciprocal. The master holds the actual materials.
 constexpr int Panel=Card+16, MaxForms=24, BakeSize=512, Cell=8, Grid=BakeSize/Cell;
-HD V facing(const Tri& b){return V(-b.e.z,0,b.e.x);}
-HD V toLocal(const Tri& b,V p){return V(dot(p,b.e),p.y,dot(p,facing(b)))*b.mat.albedo;}
+// One immutable copy per moving primitive. All poses map from rest coordinates.
+struct MovingPart {V a,e,f;int index,rig;};
+struct Pose {
+    V pivot,offset,x,y,z;
+    int lamp=-1;
+    V light;
+    HD V vector(V d)const{return x*d.x+y*d.y+z*d.z;}
+    HD V point(V p)const{return pivot+offset+vector(p-pivot);}
+};
+// A hinged panel rotates about its horizontal axis. Its e.y holds sin(angle).
+HD V panelX(const Tri& b){return V(b.e.x,0,b.e.z);}
+HD V panelY(const Tri& b){return V(-b.e.z*b.e.y,sqrtf(fmaxf(0.f,1-b.e.y*b.e.y)),b.e.x*b.e.y);}
+HD V facing(const Tri& b){
+    float c=sqrtf(fmaxf(0.f,1-b.e.y*b.e.y));
+    return V(-b.e.z*c,-b.e.y,b.e.x*c);
+}
+HD V toLocal(const Tri& b,V p){return V(dot(p,panelX(b)),dot(p,panelY(b)),dot(p,facing(b)))*b.mat.albedo;}
 HD V toWorld(const Tri& b,V p){
-    V s=p*b.f;return b.a+b.e*s.x+up(s.y)+facing(b)*s.z;
+    V s=p*b.f;return b.a+panelX(b)*s.x+panelY(b)*s.y+facing(b)*s.z;
 }
 // The surface atlas is shared by all painted boards, printed banners and canvas.
 // Real frames keep their metal materials. Cloth facets carry a negative face ID.
@@ -110,9 +125,10 @@ HD V windPoint(const Thread& a,float sec,const WindSample* track){
     return a.rest+(across*d.x+up(d.y)+a.axis*d.z)*a.reach;
 }
 #ifndef __CUDACC__
+inline Mechanism mechanics[WindFrames];
 inline WindSample winds[WindCount],envelope[WindKinds*WindX*WindY];
 inline void setupWind(){
-    simulateCloth(winds);
+    simulateWind(winds,mechanics);
     constexpr int stride=WindX*WindY;
     for(int j=0;j<WindCount;j++){
         auto &b=envelope[(j/(stride*WindFrames))*stride+j%stride];auto w=winds[j];
@@ -143,8 +159,46 @@ enum Detail { Adaptive, Solid, Flat };
 #include <string>
 #include <cstdio>
 #include <utility>
+enum Movement {Blade, ChainLight, Keel, Branches, Hawser, MovementCount};
+struct Rig {
+    Movement type;
+    V root,axis;
+    float phase,gain;
+    int parent=-1, lamp=-1;
+    V start,end;
+    float slack=0;
+};
+constexpr int RopeCount=12;
+inline V ropeAt(V p,V q,float h,float t){return mix(p,q,t)-up(h*4*t*(1-t));}
+inline float arcLength(V p,V q,float sag){
+    V prev=p;float total=0;
+    for(int j=1;j<=RopeCount;j++){
+        V next=ropeAt(p,q,sag,j/float(RopeCount));total+=len(next-prev);prev=next;
+    }
+    return total;
+}
+inline V turn(V a,V axis,float angle){
+    float c=cosf(angle);
+    return a*c+cross(axis,a)*sinf(angle)+axis*(dot(a,axis)*(1-c));
+}
+
 struct Mesh {
     std::vector<Tri> tris;
+    std::vector<Rig> rigs;
+    std::vector<MovingPart> parts;
+    int animateFrom(size_t begin,Rig rig){
+        int id=int(rigs.size());
+        if(begin>=tris.size())throw std::runtime_error("Empty rig");
+        rigs.push_back(rig);
+        for(size_t i=begin;i<tris.size();++i){
+            auto &a=tris[i];
+            if(a.mat.mode<0)throw std::runtime_error("Overlapping cloth and rigid motion");
+            parts.push_back({a.a,a.e,a.f,int(i),id});
+        }
+        return id;
+    }
+    void poseAt(float time,Pose* poses)const;
+    void auditPoses()const;
     std::vector<unsigned> atlas;
     std::vector<Thread> threads;
     std::vector<Stitch> seams;

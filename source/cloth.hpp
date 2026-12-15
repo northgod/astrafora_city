@@ -57,3 +57,29 @@
             return Sample{p+x*s+drop-up(y),.5f+s/total,v==0?0:y/(.266f*v)};
         });
     }
+    // A pair of pleated linen panels. The rod is outside the glass. The
+    // reduced swing keeps the hem clear of the planter beneath the sill.
+    int casements=0;
+    void curtains(V p,V f,float w,float h){
+        ++casements;
+        V x=rightOf(f),top=p+up(h*.495f)+f*.269f;
+        rod(top-x*(w*.55f),top+x*(w*.55f),.021f,iron,6);
+        for(float s:{-1.f,1.f}){
+            V end=top+x*(s*w*.55f);
+            globe(end,V(.043f),gold,6,3);
+            rod(end,end-f*.16f,.018f,iron,5);
+            for(int i=0;i<4;i++){
+                V a=top+x*(s*w*(.082f+i*.134f));
+                rod(a-up(.049f),a+up(.027f),.025f,gold,5);
+            }
+            V tint=V(1.f,.942f,.845f);
+            clothGrid(Standard,12,8,f,White,tint,breeze(p)+s*.16f,[&](float u,float v){
+                float billow=sinf(pi*v);
+                float breadth=w*(.446f-.21f*billow*billow-.051f*v);
+                float pleat=.035f*cosf(6*pi*u+.39f*v)*(.8f+.32f*billow);
+                V q=top+x*(s*(w*.49f-breadth*u))-up(.018f+v*h*.938f+.019f*v*cosf(tau*u*3))
+                    +f*(pleat+.029f*billow);
+                return Sample{q,.10f+.80f*u,v==0?0.f:.145f};
+            });
+        }
+    }

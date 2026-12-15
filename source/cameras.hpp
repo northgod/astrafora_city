@@ -96,8 +96,10 @@ Shot shots[]={
     {L"橋へ向かう夕べ",{}},
     {L"運河の風",{}},{L"商店街の三角旗",{}},{L"蜂蜜パンの縞庇",{}},
     {L"風に揺れる花屋の裾",{}},{L"ミルの店の染め布",{}},{L"橋から見た星章",{}},
-    {L"喫茶店の看板",{}},{L"鍛冶場の金具",{}},{L"宵の風",{}}
-
+    {L"喫茶店の看板",{}},{L"鍛冶場の金具",{}},{L"宵の風",{}},
+    {L"内環運河の船着場",{}},{L"舳先のもやい綱",{}},{L"桟橋の吊り灯",{}},
+    {L"白猫の看板",{}},{L"喫茶店の二階",{}},{L"河岸の梢",{}},
+    {L"樽を積む舟",{}},{L"橋を照らす灯",{}},{L"暮れゆく運河",{}}
 };
 constexpr int shotCount=sizeof(shots)/sizeof(Shot);
 constexpr int shotPageSize=9;
@@ -112,6 +114,7 @@ void shopShots(){
 }
 float sceneDusk(int i){
     const float sky[]={.0f,.884f,0.f,0.f,0.f,.0f,.0f,.962f,.898f};
+    if(i>=99){constexpr float time[]={.13f,.0f,.90f,.04f,.37f,.01f,0.f,.80f,.90f};return time[i-99];}
     if(i>=90)return i==98?.92f:i==97?.72f:0;
     return i>=81?sky[i-81]:i>=63?tradeDusk((i-63)%9):i==62?1.f:0;
 }
@@ -141,6 +144,29 @@ void details(){
     shots[96].camera=shots[73].camera;
     shots[97].camera=shots[74].camera;
     shots[98].camera={line-d*4.6f+x*.81f-up(1.03f),line+d*6-up(1.32f),43};
+    if(previousTown){for(int j=99;j<shotCount;j++)shots[j].camera=shots[90].camera;return;}
+    auto p=moored[0],q=quayLamp[0],r=bowLine[0],s=moored[1];
+    shots[99].camera={p+V(-8.35f,2.37f,5.72f),p+V(1.22f,1.92f,.55f),38};
+    shots[100].camera={r+V(2.47f,.81f,-.96f),r+V(-.19f,.149f,-.369f),32};
+    shots[101].camera={q+V(-3.21f,-.26f,.68f),q+V(.17f,.226f,.14f),36};
+    Front m=heroFront[MilkCafe];
+    shots[102].camera={m.board()-rightOf(m.f)*3.08f+m.f*2.06f-up(.13f),m.board()+up(.223f),36};
+    shots[103].camera={cafePane+cafeFace*3.92f+rightOf(cafeFace)*1.14f-up(.36f),cafePane+cafeFace*.26f,38};
+    shots[104].camera={treeTop+V(-6.33f,.72f,-6.22f),treeTop+V(1.14f,-1.84f,-1.95f),46};
+    shots[105].camera={s+V(7.49f,1.93f,4.53f),s+V(-.26f,1.722f,.12f),39};
+    V l(-22,8.21f,bank(-22,1)-1.19f);
+    shots[106].camera={l+V(-3.41f,-.26f,-.19f),l+V(.84f,.238f,-.53f),40};
+    shots[107].camera={p+V(-7.34f,1.17f,7.31f),p+V(9.44f,3.85f,3.86f),42};
+}
+constexpr int tideClips=6;
+Camera tideClip(int j,float t,float& dusk){
+    const int id[]={99,100,104,102,103,101};
+    int index=id[j];
+    Camera c=shots[index].camera;
+    V d=unit(c.look-c.eye);
+    float pan=(t-.5f)*(j==0?1.48f:j==2?.78f:.093f);
+    c.eye+=rightOf(d)*pan+d*(t*(j==0?.94f:.095f));
+    dusk=sceneDusk(index);return c;
 }
 constexpr int windClips=5;
 Camera breezeClip(int j,float t,float& dusk){
@@ -295,6 +321,12 @@ bool validate(const Block& mesh){
         float light;auto c=breezeClip(j,k/72.f,light);
         if(!mesh.clear(c.eye,c.eye+unit(c.look-c.eye)*.72f,d)){
             printf("Breeze %d at %d blocked %.3f\n",j,k,d);ok=false;break;
+        }
+    }
+    for(int j=0;j<tideClips;j++)for(int k=0;k<=72;k++){
+        float light;auto c=tideClip(j,k/72.f,light);
+        if(!mesh.clear(c.eye,c.eye+unit(c.look-c.eye)*.72f,d)){
+            printf("Tide %d at %d blocked %.3f\n",j,k,d);ok=false;break;
         }
     }
     if(!previousTown){

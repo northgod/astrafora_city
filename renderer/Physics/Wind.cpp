@@ -4,6 +4,11 @@
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/Physics/SoftBody/SoftBodyCreationSettings.h>
 #include <Jolt/Physics/SoftBody/SoftBodyMotionProperties.h>
+#include <Jolt/Physics/Constraints/HingeConstraint.h>
+#include <Jolt/Physics/Collision/Shape/BoxShape.h>
+#include <Jolt/Physics/Body/BodyCreationSettings.h>
+#include <Jolt/Core/JobSystemSingleThreaded.h>
+#include <Jolt/Core/TempAllocator.h>
 #include <vector>
 #include <cmath>
 #include <algorithm>
@@ -113,11 +118,78 @@ void simulate(PhysicsSystem &world,int kind,WindSample *out){
     if(drift>1e-6f||maxZ<.003f||maxZ>h||step>.25f||strain>.15f)
         throw std::runtime_error("Check soft body bounds");
 }
+
+// The street shares three driven rigid body solutions. All anchors are local
+// to the mounting point, with +X through the hinge and +Z downwind.
+void hardware(PhysicsSystem &world,Mechanism *out){
+    auto &bodies=world.GetBodyInterface();
+    TempAllocatorImpl temp(4*1024*1024);
+    JobSystemSingleThreaded jobs(256);
+    Body *objects[3]{};
+    float mass[3]{};
+    Ref<Constraint> hinges[2];
+    for(int j=0;j<3;++j){
+        Vec3 half=j==0?Vec3(.64f,.48f,.064f):j==1?Vec3(.18f,.25f,.18f):Vec3(3.f,.25f,.69f);
+        RefConst<Shape> shape=new BoxShape(half);
+        BodyCreationSettings setup(shape,RVec3(0,j==0?-1.012f:j==1?-.89f:0.f,0),Quat::sIdentity(),EMotionType::Dynamic,0);
+        setup.mAllowSleeping=false;
+        setup.mAngularDamping=j==0?.98f:.84f;
+        setup.mLinearDamping=.68f;
+        if(j==2)setup.mGravityFactor=0;
+        Body *b=objects[j]=bodies.CreateBody(setup);
+        if(!b)throw std::runtime_error("Rigid body allocation failed");
+        bodies.AddBody(b->GetID(),EActivation::Activate);
+        mass[j]=1/b->GetMotionProperties()->GetInverseMass();
+        if(j<2){
+            HingeConstraintSettings h;
+            h.mPoint1=h.mPoint2=RVec3::sZero();
+            h.mHingeAxis1=h.mHingeAxis2=Vec3::sAxisX();
+            h.mNormalAxis1=h.mNormalAxis2=Vec3::sAxisY();
+            hinges[j]=h.Create(Body::sFixedToWorld,*b);
+            world.AddConstraint(hinges[j]);
+        }
+    }
+    constexpr int sub=4,blend=36;
+    constexpr float dt=1.f/(WindHz*sub);
+    Mechanism track[WindFrames+blend];
+    for(int frame=-WindFrames;frame<WindFrames+blend;frame++){
+        for(int k=0;k<sub;k++){
+            float t=dt*(frame*sub+k),a=t*(pi/3);
+            float gust=2.1f+2.65f*sinf(2*a)+1.34f*sinf(3*a-.95f);
+            for(int j=0;j<2;j++)
+                bodies.AddTorque(objects[j]->GetID(),Vec3(-mass[j]*(j?.224f:.172f)*(gust+sinf(5*a-j)),0,0));
+            // Four buoyancy springs react to separate wave heights. Horizontal
+            // restoring force represents the net pull of the two moorings.
+            auto &b=*objects[2];
+            Vec3 p=Vec3(b.GetPosition()),v=b.GetLinearVelocity();
+            b.AddForce(Vec3(-p.GetX()*7-3*v.GetX(),0,.145f*gust-8*p.GetZ()-3*v.GetZ())*mass[2]);
+            for(float x:{-2.45f,2.45f})for(float z:{-.62f,.62f}){
+                Vec3 r=b.GetRotation()*Vec3(x,0,z);
+                float level=.047f*sinf(2*a-.29f*x+.86f*z)+.017f*sinf(4*a+.33f*x+1.23f*z);
+                float vy=(v+b.GetAngularVelocity().Cross(r)).GetY();
+                b.AddForce(Vec3(0,.25f*mass[2]*(27*(level-p.GetY()-r.GetY())-4.7f*vy),0),b.GetPosition()+r);
+            }
+            if(world.Update(dt,1,&temp,&jobs)!=EPhysicsUpdateError::None)throw std::runtime_error("Jolt rigid step failed");
+        }
+        if(frame>=0){
+            auto angle=[&](int i){Vec3 d=objects[i]->GetRotation()*Vec3::sAxisY();return atan2f(d.GetZ(),d.GetY());};
+            Vec3 r=objects[2]->GetRotation().GetEulerAngles(),p=Vec3(objects[2]->GetPosition());
+            track[frame]={angle(0),angle(1),p.GetY(),p.GetZ(),r.GetX(),r.GetZ(),r.GetY()};
+        }
+    }
+    for(auto &hinge:hinges){world.RemoveConstraint(hinge);hinge=nullptr;}
+    for(auto b:objects){BodyID id=b->GetID();bodies.RemoveBody(id);bodies.DestroyBody(id);}
+    for(int j=0;j<WindFrames;j++){
+        float t=std::min(1.f,float(j)/blend);
+        out[j]=j<blend?interpolate(track[j+WindFrames],track[j],t*t*(3-2*t)):track[j];
+    }
 }
-void simulateCloth(WindSample *out){
+}
+void simulateWind(WindSample *out,Mechanism *hardwareTrack){
     Runtime rt;
     Layers layers;
     PhysicsSystem world;
     world.Init(32,0,64,64,layers,layers,layers);
+    hardware(world,hardwareTrack);
     for(int i=0;i<WindKinds;i++)simulate(world,i,out+i*WindFrames*N);
 }

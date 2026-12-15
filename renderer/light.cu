@@ -123,7 +123,7 @@ __device__ __noinline__ V boardInk(const Geo &g,const Tri& p,V pos,V ray,int til
 D void carved(Tri &p,V d,unsigned face,V &n,const Geo& g,V pos){
     const Tri &s=catalog[p.mat.mode-Panel].tri[face-1];
     V q=cross(s.e,s.f)*p.mat.albedo;
-    n=unit(p.e*q.x+up(q.y)+facing(p)*q.z);
+    n=unit(panelX(p)*q.x+panelY(p)*q.y+facing(p)*q.z);
     if(dot(n,d)>0)n=-n;
     if(s.mat.mode>=InkBase)
         p.mat=Paint(boardInk(g,p,pos,d,s.mat.mode-InkBase),Plain);
@@ -333,7 +333,8 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t&
             Paint contact=g.tris[q].mat;
             vis=.11f+.89f*(1-expf(-distance*.44f));
             bounce=(contact.mode>=Panel?V(.44f,.32f,.2f):contact.mode>=Card?V(.24f,.41f,.13f):contact.albedo)*(.136f*(1-distance*.098f));
-            if(contact.mode==Bulb)bounce+=V(1,.44f,.11f)*2;
+            // Lamp irradiance is evaluated analytically below. Injecting it a
+            // second time via a random AO hit creates bright orange outliers.
         }
     }
     float hemi=.5f+.5f*n.y;
@@ -507,8 +508,15 @@ __global__ void refit(Node* tree,const Tri* tris,const int *jobs,int n){
     if(b.count){
         for(int j=b.start;j<b.start+b.count;++j){
             auto& t=tris[j];
-            V q=t.a+t.e,r=t.a+t.f;
-            low=lo(low,lo(t.a,lo(q,r)));high=hi(high,hi(t.a,hi(q,r)));
+            if(t.mat.mode>=Panel){
+                V a=panelX(t)*t.f.x,b=panelY(t)*t.f.y,c=facing(t)*t.f.z;
+                V ext=(hi(a,-a)+hi(b,-b)+hi(c,-c))*.5f;
+                low=lo(low,t.a-ext);high=hi(high,t.a+ext);
+            }else{
+                V q=t.a+t.e,r=t.a+t.f;
+                low=lo(low,lo(t.a,lo(q,r)));high=hi(high,hi(t.a,hi(q,r)));
+                if(t.mat.mode>=Card){low=lo(low,q+t.f);high=hi(high,q+t.f);}
+            }
         }
         low=low-V(.0002f);high+=V(.0002f);
     }else{
@@ -517,10 +525,28 @@ __global__ void refit(Node* tree,const Tri* tris,const int *jobs,int n){
     }
     b.low=low;b.high=high;
 }
+__global__ void articulate(Tri *mesh,Lamp *lamps,const MovingPart *parts,int n,const Pose *poses,int m){
+    int i=blockIdx.x*blockDim.x+threadIdx.x;
+    if(i<m&&poses[i].lamp>=0)lamps[poses[i].lamp].p=poses[i].light;
+    if(i>=n)return;
+    auto &part=parts[i];auto &p=poses[part.rig];
+    Tri &tri=mesh[part.index];
+    tri.a=p.point(part.a);
+    if(tri.mat.mode>=Panel){
+        // Only shop signs pivot about their own horizontal axis.
+        tri.e.y=dot(p.y,V(-part.e.z,0,part.e.x));
+    }else{
+        tri.e=p.vector(part.e);tri.f=p.vector(part.f);
+    }
+}
+extern "C" const Pose *evaluateStreet(float time);
 constexpr int RefitPasses=9;
 int *refitIDs=nullptr,firstJob[RefitPasses+1]{};
 namespace {
 Geo gpu{};
+MovingPart *moving=nullptr;
+Pose *poses=nullptr;
+int movingCount=0,poseCount=0;
 WindSample *drapeTrack=nullptr;
 V *drapeXYZ=nullptr,*drapeN=nullptr;
 int numThreads=0,numStitches=0;
@@ -533,17 +559,19 @@ template<class T> T* device(int n,const T* src=nullptr){
 }
 void freeFilm(){cudaFree(acc);cudaFree(tmp);cudaFree(glow);cudaFree(out);capacity=0;acc=tmp=glow=nullptr;out=nullptr;}
 }
-extern "C" void upload(const Tri* triangles,int tris,const Node* nodes,int count,const Lamp* lights,int lamps,const unsigned* atlas){
+extern "C" void upload(const Tri* triangles,int tris,const Node* nodes,int count,const Lamp* lights,int lamps,const unsigned* atlas,const MovingPart *parts,int nParts){
     int deviceId=0;check(cudaGetDevice(&deviceId));cudaDeviceProp p;check(cudaGetDeviceProperties(&p,deviceId));
     printf("CUDA %s\n",p.name);
-    std::vector<unsigned char> depth(count,0);
+    std::vector<unsigned char> depth(count,0),active(tris,0);
+    for(int j=0;j<nParts;j++)active[parts[j].index]=1;
     std::vector<int> list[RefitPasses],work;
     for(int j=count-1;j>=0;--j){
         auto& b=nodes[j];
         int level=0;
         if(b.count){
-            level=1;
-            for(int k=b.start;k<b.start+b.count;k++)if(triangles[k].mat.mode>=0){level=0;break;}
+            // Tighten only leaves touched by cloth or moving hardware. The
+            // upper levels retain their conservative full-motion envelope.
+            for(int k=b.start;k<b.start+b.count;k++)if(active[k]||triangles[k].mat.mode<0){level=1;break;}
         }else{
             int child=max(int(depth[b.start]),int(depth[b.start+1]));
             if(child)level=child+1;
@@ -557,6 +585,10 @@ extern "C" void upload(const Tri* triangles,int tris,const Node* nodes,int count
     if(!work.empty())refitIDs=device(int(work.size()),work.data());
     printf("REFIT %zu nodes %zu bytes\n",work.size(),work.size()*sizeof(int));
     gpu={device(tris,triangles),device(count,nodes),device(lamps,lights),lamps,device(AtlasWidth*AtlasWidth,atlas)};
+}
+extern "C" void bindStreet(const MovingPart *parts,int count,int rigs){
+    movingCount=count;poseCount=rigs;
+    if(count){moving=device(count,parts);poses=device<Pose>(rigs);}
 }
 extern "C" void bindCloth(const Thread *v,int nv,const Stitch *f,int nf,const unsigned short *tex,const WindSample *track){
     drapeTrack=device(WindCount,track);
@@ -576,14 +608,21 @@ void release(){
     }
     cudaFree((void*)gpu.tris);cudaFree((void*)gpu.tree);cudaFree((void*)gpu.lights);cudaFree((void*)gpu.atlas);
     cudaFree((void*)gpu.threads);cudaFree((void*)gpu.seams);cudaFree((void*)gpu.ink);
+    cudaFree(moving);cudaFree(poses);moving=nullptr;poses=nullptr;movingCount=poseCount=0;
     cudaFree(refitIDs);refitIDs=nullptr;
     cudaFree(drapeTrack);drapeTrack=nullptr;cudaFree(drapeXYZ);cudaFree(drapeN);drapeXYZ=drapeN=nullptr;
     numThreads=numStitches=0;gpu={};freeFilm();
 }
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality){
-    if(numStitches&&time!=windTime){
-        flutter<<<(numThreads+127)/128,128>>>(gpu.threads,drapeXYZ,numThreads,time,drapeTrack);
-        tailor<<<(max(numThreads,numStitches)+127)/128,128>>>(const_cast<Tri*>(gpu.tris),gpu.threads,gpu.seams,drapeXYZ,drapeN,numThreads,numStitches);
+    if((movingCount||numStitches)&&time!=windTime){
+        if(movingCount){
+            check(cudaMemcpy(poses,evaluateStreet(time),poseCount*sizeof(Pose),cudaMemcpyHostToDevice));
+            articulate<<<(movingCount+127)/128,128>>>(const_cast<Tri*>(gpu.tris),const_cast<Lamp*>(gpu.lights),moving,movingCount,poses,poseCount);
+        }
+        if(numStitches){
+            flutter<<<(numThreads+127)/128,128>>>(gpu.threads,drapeXYZ,numThreads,time,drapeTrack);
+            tailor<<<(max(numThreads,numStitches)+127)/128,128>>>(const_cast<Tri*>(gpu.tris),gpu.threads,gpu.seams,drapeXYZ,drapeN,numThreads,numStitches);
+        }
         for(int pass=0;pass<RefitPasses;pass++){
             int jobs=firstJob[pass+1]-firstJob[pass];
             if(jobs)refit<<<(jobs+127)/128,128>>>(const_cast<Node*>(gpu.tree),gpu.tris,refitIDs+firstJob[pass],jobs);

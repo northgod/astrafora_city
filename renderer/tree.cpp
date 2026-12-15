@@ -50,9 +50,122 @@ struct Builder {
     }
 };
 }
+
+// The same six second Jolt track travels between adjacent streets. CPU cost
+// scales with attachments, independent of their mesh resolution.
+void Mesh::poseAt(float time,Pose *poses)const{
+    float sag=0;
+    for(size_t i=0;i<rigs.size();++i){
+        auto &r=rigs[i];
+        auto &p=poses[i];
+        p={r.root,V(),side(),up(),along()};
+        if(r.type==Hawser){
+            V q=poses[r.parent].point(r.end);
+            int j=int(r.phase);
+            if(j==0){
+                float low=0,high=r.slack*.5f;
+                for(int k=0;k<16;k++){
+                    float h=.5f*(low+high);
+                    if(arcLength(r.start,q,h)<r.slack)low=h;else high=h;
+                }
+                sag=.5f*(low+high);
+            }
+            V a=ropeAt(r.start,q,sag,j/float(RopeCount));
+            V b=ropeAt(r.start,q,sag,(j+1.f)/RopeCount);
+            V d=(b-a-r.axis)/dot(r.axis,r.axis);
+            p.offset=a-r.root;p.x+=d*r.axis.x;p.y+=d*r.axis.y;p.z+=d*r.axis.z;
+            continue;
+        }
+        float t=(time-r.phase)*WindHz;
+        t-=floorf(t/WindFrames)*WindFrames;
+        int k=int(t)%WindFrames;
+        auto v=interpolate(mechanics[k],mechanics[(k+1)%WindFrames],t-floorf(t));
+        if(r.type==Keel){
+            auto rock=[&](V a){return turn(turn(turn(a,side(),v.roll),up(),v.yaw),along(),v.pitch);};
+            p.x=rock(p.x);p.y=rock(p.y);p.z=rock(p.z);p.offset=V(0,v.heave,v.sway);
+        }else{
+            float a=(r.type==Blade?v.board:r.type==ChainLight?v.light:
+                -.105f*v.board+.006f*sinf(t*tau*5/WindFrames+r.root.x))*r.gain;
+            p.x=turn(p.x,r.axis,a);p.y=turn(p.y,r.axis,a);p.z=turn(p.z,r.axis,a);
+            if(r.lamp>=0){p.lamp=r.lamp;p.light=p.point(lamps.at(r.lamp).p);}
+        }
+    }
+}
+// Compute component-wise conservative bounds for the rest mesh. For the entire
+// loop keep the extrema of each column of (M-I) and of the translation.
+struct MotionBound {
+    V x,y,z,d;
+    static V mag(V a){return hi(a,-a);}
+    void add(const Pose &p){
+        x=hi(x,mag(p.x-side()));y=hi(y,mag(p.y-up()));z=hi(z,mag(p.z-along()));d=hi(d,mag(p.offset));
+    }
+    V reach(V r)const{r=mag(r);return (x*r.x+y*r.y+z*r.z+d)*1.04f+V(.001f);}
+};
+void Mesh::auditPoses()const{
+    int count[MovementCount]={};
+    for(auto &r:rigs)count[r.type]++;
+    std::vector<Pose> poses(rigs.size()),initial(rigs.size());
+    poseAt(0,initial.data());
+    float drift=0,loop=0,extension=0,travel[MovementCount]={};
+    float maxTurn[2]={},minTurn[2]={},low=10,high=-10;
+    for(int frame=0;frame<=WindFrames*2;frame++){
+        poseAt(frame/(2.f*WindHz),poses.data());
+        for(size_t i=0;i<poses.size();i++){
+            auto &r=rigs[i];auto &p=poses[i];auto &s=initial[i];
+            float delta=len(s.offset-p.offset)+len(p.y-s.y)+len(p.x-s.x);
+            if(!std::isfinite(delta))throw std::runtime_error("Bad mechanical solution");
+            travel[r.type]=fmaxf(travel[r.type],delta);
+            if(frame==WindFrames*2)loop=fmaxf(loop,delta);
+            if(r.type==Blade||r.type==ChainLight){
+                float angle=atan2f(dot(cross(up(),p.y),r.axis),p.y.y)*(180.f/pi);
+                maxTurn[r.type]=fmaxf(maxTurn[r.type],angle);minTurn[r.type]=fminf(minTurn[r.type],angle);
+                drift=fmaxf(drift,len(p.point(r.root)-r.root));
+                if(r.lamp>=0)drift=fmaxf(drift,len(p.light-p.point(lamps[r.lamp].p)));
+            }
+            if(r.type==Keel){
+                low=fminf(low,p.offset.y);high=fmaxf(high,p.offset.y);
+            }
+            if(r.type!=Hawser)continue;
+            if(int(r.phase)==0){
+                float length=0;V prev=r.start;
+                for(int j=0;j<RopeCount;j++){
+                    const auto &piece=poses[i+j];
+                    V next=piece.point(piece.pivot+rigs[i+j].axis);
+                    drift=fmaxf(drift,len(prev-piece.point(piece.pivot)));
+                    length+=len(next-prev);prev=next;
+                }
+                drift=fmaxf(drift,len(prev-poses[r.parent].point(r.end)));
+                extension=fmaxf(extension,fabsf(length-r.slack));
+            }
+        }
+    }
+    printf("MECHANICS signs %d lights %d boats %d crowns %d lines %d | %zu moving primitives | rest %zu B poses %zu B\n",
+        count[Blade],count[ChainLight],count[Keel],count[Branches],count[Hawser]/RopeCount,parts.size(),parts.size()*sizeof(MovingPart),rigs.size()*sizeof(Pose));
+    for(int i=0;i<MovementCount;i++)if(count[i]&&travel[i]<.0001f)throw std::runtime_error("Frozen rig");
+    printf("RANGE sign %.2f..%.2f deg lamp %.2f..%.2f deg boat %.1f..%.1f mm\n",
+        minTurn[0],maxTurn[0],minTurn[1],maxTurn[1],low*1000,high*1000);
+    printf("MOORING drift %.7f m length error %.7f m | loop error %.7f\n",drift,extension,loop);
+    if(drift>.0001f||extension>.0001f||loop>.0001f)throw std::runtime_error("Mooring or loop tolerance");
+}
+
 void Mesh::build(){
     if(tris.empty())throw std::runtime_error("empty mesh");
     Builder b(tree);tree.resize(2*tris.size());b.items.reserve(tris.size());
+    std::vector<int> owner;
+    std::vector<MotionBound> motion(rigs.size());
+    if(!parts.empty()){
+        owner.assign(tris.size(),-1);
+        for(auto &a:parts){
+            int &id=owner.at(a.index);
+            if(id>=0)throw std::runtime_error("Duplicate moving part");
+            id=a.rig;
+        }
+        std::vector<Pose> poses(rigs.size());
+        for(int k=0;k<WindFrames*2;k++){
+            poseAt(k/(2.f*WindHz),poses.data());
+            for(size_t j=0;j<poses.size();j++)motion[j].add(poses[j]);
+        }
+    }
     int i=0;for(auto &t:tris){
         Bounds bounds;
         if(t.mat.mode<0){
@@ -72,12 +185,21 @@ void Mesh::build(){
             bounds.add(t.a);bounds.add(t.a+t.e);bounds.add(t.a+t.f);
             if(t.mat.mode>=Card)bounds.add(t.a+t.e+t.f);
         }
+        if(!owner.empty()&&owner[i]>=0){
+            int id=owner[i];V root=rigs[id].root;
+            V ext=hi(motion[id].reach(bounds.low-root),motion[id].reach(bounds.high-root));
+            bounds.low=bounds.low-ext;bounds.high+=ext;
+        }
         bounds.low=bounds.low-V(.0002f);bounds.high=bounds.high+V(.0002f);
         b.items.push_back({bounds,(bounds.low+bounds.high)*.5f,i++});
     }
     b.split(0,0,i,0);tree.resize(b.used.load());
     std::vector<Tri> ordered;ordered.reserve(i);
     for(auto& item:b.items)ordered.push_back(tris[item.index]);tris.swap(ordered);
+    if(!owner.empty()){
+        for(int j=0;j<i;j++)owner[b.items[j].index]=j;
+        for(auto &part:parts)part.index=owner[part.index];
+    }
     for(int j=0;j<i;++j)if(tris[j].mat.mode<0)seams[-1-tris[j].mat.mode].tri=j;
     printf("%d primitives (%zu leaf patches), %zu nodes, depth %d, %zu lamps\n",i,patches,tree.size(),b.depth.load(),lamps.size());
 }

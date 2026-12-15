@@ -1,11 +1,11 @@
 {
-  "version": "v006",
-  "title": "運河からの風",
-  "renderer": "Scarlet Renderer v006",
+  "version": "v007",
+  "title": "船着場の夕べ",
+  "renderer": "Scarlet Renderer v007",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "b307b48df242e046043d3a30cdd132c74389d2e213dae0621c102b136eceb6b5",
-    "Astrafora.glb": "441f76c8a5b5fa949af0dadf517dc0a8bf159d1f1c4f94725404266cef5c8e8e"
+    "Astrafora.exe": "19798bb5d65327fcc4e6cf1174254f44ce146a9181b8472160cd936f8ae73b8e",
+    "Astrafora.glb": "2d4cf6a149e0958a4922ab0fe0c0c9492d3c9e72c0f673dbe7a89ef9994d31e6"
   }
 }

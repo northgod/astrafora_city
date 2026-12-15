@@ -18,6 +18,8 @@ float bank(float x,float sign){
 #include "carving.hpp"
 #include "signs.hpp"
 inline V heroFlag;
+inline V moored[2],quayLamp[2],bowLine[2],cafePane,cafeFace,treeTop,treeBase;
+inline float treeDistance=1e8f;
 struct Block:Mesh {
     // Group triangles by placement function, not by the grass material used on the terrain.
     enum Group{Sprays,Climbers,StreetTrees,Orchards,GroupCount};
@@ -139,6 +141,7 @@ struct Block:Mesh {
         if(nearest(p)<2.8f)return;
         Scope batch(*this,StreetTrees);
         rod(p,p+up(h*.82f),h*.036f,oak,8,.07f);
+        size_t crownStart=tris.size();
         for(int i=0;i<9;i++){
             float level=R(.45f,.9f);
             V a=p+up(h*level)+disk(i*2.4f)*(h*(spire?.057f:.185f));
@@ -150,6 +153,9 @@ struct Block:Mesh {
             advance(22*11);
             crown(a,e,s,4,tint);
         }
+        float close=len(flat(p-V(-38,0,17)));
+        if(close<treeDistance){treeDistance=close;treeBase=p;treeTop=p+up(h*.79f);}
+        if(!previousTown)animateFrom(crownStart,{Branches,p+up(h*.33f),unit(V(.57f,0,-.81f)),breeze(p),spire?.55f:1.f});
     }
     void lantern(V p,float h=3.4f,bool cast=true){
         rod(p,p+up(.27f),.215f,iron,8,.19f);rod(p+up(.25f),p+up(.7f),.13f,iron,8,.086f);
@@ -179,7 +185,7 @@ struct Block:Mesh {
         beam(p,q+out*.72f,.065f,.07f,iron,f);globe(q+out*.72f,V(.083f),gold);
         standard(q-up(.024f),out,f,.98f,length,.32f,cloth,false);
     }
-    void window(V p,V f,float width,float h,bool fancy,bool rich){
+    void window(V p,V f,float width,float h,bool fancy,bool rich,bool drape=false){
         V x=rightOf(f);auto panel=[&](float a,float b,float c,float w,float ht,float d,Paint m){
             box(p+x*a+up(b)+f*c,x*(w/2),up(ht/2),f*(d/2),m);
         };
@@ -196,6 +202,7 @@ struct Block:Mesh {
             }
         }else{
             place(rich?Fanlight:Mullion,p+f*.17f,f,V(width,h,.056f));
+            if(drape)curtains(p,f,width,h);
             if(!rich)return;
             if(!fancy&&h>1.6f&&width<1.5f&&p.y>8){
                 float base=-h*.5f;
@@ -316,7 +323,10 @@ struct Block:Mesh {
             for(int i=0;i<bays;i++){
                 float a=-w*.5f+(i+.5f)*span;
                 if(i)wall(a-span*.5f,story*(j+.5f),.266f,.15f,story,.161f,timber);
-                window(pos(a,story*(j+.51f),.23f),f,fminf(1.24f,span*.59f),1.68f,detail&&R()<.44f,detail);
+                V sill=pos(a,story*(j+.51f),.23f);
+                bool drape=!previousTown&&j==1&&(tenant>=0||(merchant&&detail))&&(i==1||i==2);
+                if(drape&&tenant==MilkCafe&&i==1){cafePane=sill;cafeFace=f;}
+                window(sill,f,fminf(1.24f,span*.59f),1.68f,detail&&R()<.44f,detail,drape);
                 if(detail)beam(pos(a-span*.43f,story*j+.1f,.29f),pos(a+span*.43f,story*j+.53f,.29f),.105f,.126f,timber,f);
             }
             if(detail)for(int k:{-1,1}){
@@ -751,7 +761,9 @@ struct Block:Mesh {
         }
     }
 
-    void boat(V p){
+    #include "quay.hpp"
+    int boat(V p,const V *cleats=nullptr){
+        size_t start=tris.size();
         auto edge=[&](int i,int s,bool high){
             float a=i/8.f;return p+V(a*4,.16f+(high?.55f:0)+a*a*.38f,s*(1-a*a)*(high?.88f:.66f));
         };
@@ -760,10 +772,52 @@ struct Block:Mesh {
             for(int s:{-1,1}){
                 V a=edge(i,s,true),b=edge(i+1,s,true);
                 quad(a,b,edge(i+1,s,false),edge(i,s,false),teal);rod(a,b,.046f,trim,6);
+                if(cleats)for(float h:{.16f,.71f}){
+                    V x=mix(a,edge(i,s,false),h)+along(.008f*s),y=mix(b,edge(i+1,s,false),h)+along(.008f*s);
+                    rod(x,y,h<.2f?.017f:.024f,h<.2f?gold:oak,5);
+                }
             }
         }
-        for(int i=-2;i<=2;i++)cuboid(p+V(float(i),.5f,0),V(.29f,.11f,1.33f),plank);
-        for(int i=0;i<3;i++)cuboid(p+V(i*.69f-1.41f,.879f,0),V(.59f,.63f,.76f),plank);
+        for(int i=-2;i<=2;i++){
+            float edge=(fabsf(float(i))+.145f)/4;
+            float w=1.30f*(1-edge*edge);
+            cuboid(p+V(float(i),.5f,0),V(.29f,.11f,w),plank);
+        }
+        for(int i=0;i<3;i++){
+            V v=p+V(i*.69f-1.41f,.879f,0);
+            cuboid(v,V(.59f,.63f,.76f),plank);
+            if(cleats)for(int s:{-1,1}){
+                for(float y:{-.26f,.26f})cuboid(v+up(y)+along(.39f*s),V(.61f,.072f,.04f),oak);
+                beam(v+V(-.24f,-.23f,.39f*s),v+V(.24f,.23f,.39f*s),.068f,.041f,trim);
+                cuboid(v+side(.217f*s)+up(.322f),V(.069f,.021f,.78f),oak);
+            }
+        }
+        if(cleats){
+            for(int i=0;i<2;++i){
+                V q=cleats[i];
+                rod(q-up(.206f),q+up(.091f),.058f,iron,7);
+                rod(q-side(.156f)+up(.065f),q+side(.156f)+up(.065f),.036f,gold,6);
+                rod(q-up(.043f),q+up(.031f),.076f,Paint(0xcfaa63,Fabric),8);
+                for(int k:{-1,1})rod(q+up(.044f*k-.008f),q+up(.044f*k+.008f),.078f,oak,8);
+            }
+            for(int i=0;i<2;i++){
+                V b=p+side(.68f+.83f*i)+up(.56f);
+                rod(b,b+up(.659f),.302f,plank,12);
+                rod(b+up(.66f),b+up(.666f),.281f,plank,12);
+                for(int j=-1;j<=1;j++){
+                    V t=b+side(j*.122f)+up(.665f);
+                    rod(t-along(.242f),t+along(.242f),.004f,oak,4);
+                }
+                for(float h:{.04f,.51f,.623f})rod(b+up(h),b+up(h+.042f),.312f,iron,12);
+            }
+            for(int j=0;j<10;j++){
+                V q=p+V((j-4.5f)*.52f,.44f,0);
+                float edge=(fabsf((j-4.5f)*.52f)+.253f)/4;
+                cuboid(q,V(.506f,.054f,1.30f*(1-edge*edge)),plank);
+            }
+        }
+        if(previousTown)return -1;
+        return animateFrom(start,{Keel,p+up(.52f),side(),breeze(p),1});
     }
     void edges(){
         for(int s:{1,-1}){
