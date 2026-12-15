@@ -1,0 +1,126 @@
+#pragma once
+// View presets govern preview cost only. A photo is always a fresh exposure.
+#ifdef REFERENCE_KERNEL
+static void setWaterSources(V,float,float,const int*,int) {}
+static void waterSettings(int,int) {}
+#else
+void setWaterSources(V center,float radius,float halfWidth,const int *keels,int count);
+void waterSettings(int optics,int historyFrame);
+#endif
+enum Profile { Reference, Economical, Balanced, Fidelity };
+static const wchar_t *profileNames[]={L"旧表示",L"軽量",L"自動",L"精細"};
+struct Preview {
+    Profile profile=Balanced;
+    bool classic=false;
+    int width=1280,travelWidth=960,phase=0;
+    bool lastMove=false;
+    float fps=0,mean=0;
+    int slow=0,fast=0,frames=0;
+    double elapsed=0;
+    HANDLE timer=nullptr;
+    Preview(){
+        // CREATE_WAITABLE_TIMER_HIGH_RESOLUTION. Fall back on older systems.
+        timer=CreateWaitableTimerExW(nullptr,nullptr,2,TIMER_ALL_ACCESS);
+    }
+    ~Preview(){if(timer)CloseHandle(timer);}
+    Preview(const Preview&)=delete;
+    void choose(Profile p){
+        profile=p;phase=0;mean=0;width=1280;travelWidth=960;lastMove=false;slow=fast=frames=0;elapsed=0;fps=0;
+    }
+    int resolution(bool moving,bool active)const{
+        if(!moving&&!active)return 1344;
+        if(profile==Reference)return moving?768:1024;
+        if(profile==Economical)return moving?640:768;
+        if(profile==Fidelity)return moving?1152:1440;
+        return moving?std::min(width,travelWidth):width;
+    }
+    int optics(bool moving,bool active)const{
+        if(profile==Reference||classic)return 0;
+        if(!moving&&!active)return 2;
+        return profile==Economical||(profile==Balanced&&resolution(moving,active)<960)?1:2;
+    }
+    void drawPreview(Camera c,int w,int h,float dusk,float time,bool moving,bool active,
+                     unsigned* dst,int &samples){
+        const bool temporal=active&&!moving&&profile==Balanced;
+        if(!temporal)phase=0;
+        waterSettings(optics(moving,active),temporal?phase:-1);
+        if(temporal)phase=(phase==4096?1:phase+1);
+        if(active&&!moving&&(profile==Fidelity||profile==Reference)){
+            draw(c,w,h,dusk,time,0,false,nullptr);
+            draw(c,w,h,dusk,time,1,false,dst);samples=2;
+        }else{
+            draw(c,w,h,dusk,time,samples,moving||(active&&profile==Economical),dst);
+            samples++;
+        }
+    }
+    void regulate(double cost,bool moving){
+        if(profile!=Balanced)return;
+        if(moving!=lastMove){slow=fast=0;mean=0;lastMove=moving;}
+        int &scale=moving?travelWidth:width;
+        const int maximum=moving?960:1280;
+        mean=mean==0?float(cost):mean*.88f+float(cost)*.12f;
+        slow=mean>15.9f?slow+1:0;
+        fast=mean<9.4f?fast+1:0;
+        if((slow>=7&&scale>640)||(fast>=60&&scale<maximum)){
+            scale=std::clamp(scale+(slow>=7?-160:160),640,maximum);
+            phase=slow=fast=0;mean=0;
+        }
+    }
+    void pace(double cost,bool moving){
+        if(profile==Reference){
+            if(!moving&&int(cost)<32)Sleep(32-int(cost));
+            MsgWaitForMultipleObjects(0,nullptr,FALSE,1,QS_ALLINPUT);
+            return;
+        }
+        double spare=(profile==Fidelity&&!moving?1000./30:1000./60)-cost;
+        if(spare<.15)return;
+        LARGE_INTEGER due;due.QuadPart=-LONGLONG(spare*10000.);
+        if(timer&&SetWaitableTimer(timer,&due,0,nullptr,nullptr,FALSE)){
+            WaitForSingleObject(timer,50);return;
+        }
+        Sleep(DWORD(spare));
+    }
+    void count(double ms){
+        elapsed+=ms;frames++;
+        if(elapsed>=500){fps=float(1000*frames/elapsed);frames=0;elapsed=0;}
+    }
+};
+inline double millis(steady_clock::time_point since){
+    return duration<double,std::milli>(steady_clock::now()-since).count();
+}
+// Replays pass through the same draw, HUD, GDI and frame-pacing path as the
+// viewer. The window stays hidden, so these timings exclude desktop composition.
+struct Replay {
+    static constexpr int warmup=10;
+    int count=0,scene=0,frame=0;
+    static constexpr int ids[]={100,101,108,103,105,100,108,1,58};
+    std::vector<double> gpu,paint,wall;
+    std::vector<int> widths;
+    bool moving()const{return scene>=5&&scene!=7;}
+    int id()const{return ids[scene];}
+    Camera camera(float t)const{
+        if(scene==8)return city::track(10,15.f*t);
+        Camera c=city::shots[id()-1].camera;
+        if(moving()){
+            V v=unit(c.look-c.eye),d=unit(cross(up(),v));
+            c.eye+=d*(1.25f*sinf(t*1.55f))+v*(t*.73f);
+        }
+        return c;
+    }
+    bool record(Preview &screen,int width,double trace,double present,double seconds){
+        if(frame>=warmup){
+            gpu.push_back(trace);paint.push_back(present);wall.push_back(seconds);widths.push_back(width);
+        }
+        if(++frame<warmup+count)return false;
+        std::sort(gpu.begin(),gpu.end());std::sort(paint.begin(),paint.end());
+        std::sort(wall.begin(),wall.end());std::sort(widths.begin(),widths.end());
+        double sum=0;int over=0;
+        for(double t:wall){sum+=t;if(t>1000./30.)over++;}
+        printf("PLAY %d %d %d %s %d %d %d %d %.3f %.3f %.3f %.3f %.3f %d\n",
+            int(screen.profile),int(screen.classic),id(),scene==8?"route11":moving()?"move":"hold",count,widths[0],widths[count/2],widths.back(),
+            gpu[count/2],paint[count/2],wall[count/2],wall[(count*95-1)/100],1000*count/sum,over);
+        fflush(stdout);
+        gpu.clear();paint.clear();wall.clear();widths.clear();frame=0;
+        return ++scene==int(sizeof(ids)/sizeof(*ids));
+    }
+};

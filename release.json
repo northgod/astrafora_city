@@ -1,11 +1,11 @@
 {
-  "version": "v007",
-  "title": "船着場の夕べ",
-  "renderer": "Scarlet Renderer v007",
+  "version": "v008",
+  "title": "運河の光",
+  "renderer": "Scarlet Renderer v008",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "19798bb5d65327fcc4e6cf1174254f44ce146a9181b8472160cd936f8ae73b8e",
-    "Astrafora.glb": "2d4cf6a149e0958a4922ab0fe0c0c9492d3c9e72c0f673dbe7a89ef9994d31e6"
+    "Astrafora.exe": "84f909d54b9e26f140dc3aad1bf87c8a09020396cb0f570b384543dea26e75bf",
+    "Astrafora.glb": "33c189ca93841edd43ddfe4db2a11ef71d12b6ae18b67790b03dca30eaba0de5"
   }
 }

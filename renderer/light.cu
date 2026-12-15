@@ -275,6 +275,7 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
     mat.albedo=mat.albedo*V(value&255,(value>>8)&255,(value>>16)&255)/255.f;
     mat.mode=Botanical;
 }
+#include "water.cuh"
 D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t& seed,bool secondary){
     float dusk=f.dusk;int k=mat.mode;
     const bool sprig=k==Botanical;
@@ -364,6 +365,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t&
     float spec=powf(sat(dot(n,unit(sun-d))),k==Gilt?64.f:26.f);
     V result=light*color+direct*sheen*spec;
     if(k==Gilt||k==Metal)result+=color*sky(reflected(d,n),f)*.32f;
+    if(!secondary&&(k==Stone||k==Wood||k==Marble))result=wetEdge(result,pos,n,t,f);
     return result;
 }
 
@@ -406,10 +408,18 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
         else if(tri.mat.mode<0)fabric(g,tri,pos,d,n);
         else if(foliage)botanical(tri,foliage,n,tri.mat);
         if(tri.mat.mode==Stream){
-            float x=pos.x,z=pos.z,tick=f.time;
-            float ax=.048f*(fbm(x*4+tick*.7f,z*13)-.5f)+.014f*sinf(5*x+z*9+tick);
-            float az=.26f*(fbm(x*1.6f,z*10+tick)-.52f)+.02f*sinf(z*17-x*2+tick*1.7f);
-            n=unit(V(ax,1,az));V rd=reflected(d,n);rd.y=fabsf(rd.y);
+            const bool modern=river.mode!=0;
+            Wash wash{V(),0,0};
+            if(modern){
+                wash=displaced(pos,t,f.time);
+                n=ripples(pos,t,f.time,wash.slope);
+            }else{
+                float x=pos.x,z=pos.z,tick=f.time;
+                float ax=.048f*(fbm(x*4+tick*.7f,z*13)-.5f)+.014f*sinf(5*x+z*9+tick);
+                float az=.26f*(fbm(x*1.6f,z*10+tick)-.52f)+.02f*sinf(z*17-x*2+tick*1.7f);
+                n=unit(V(ax,1,az));
+            }
+            V rd=reflected(d,n);rd.y=fabsf(rd.y);
             V o=pos+up(.009f);
             float length=3700;int ref=trace(g,o,rd,length,false,&foliage);
             V image=sky(rd,f);
@@ -420,13 +430,17 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
                 else if(foliage)botanical(m,foliage,rn,m.mat);
                 image=fog(surface(g,f,rd,o+rd*length,rn,m.mat,length,seed,true),length,rd,f);
             }
-            float fresnel=.34f+.65f*powf(1-sat(dot(-d,n)),2.15f);
+            float c=sat(dot(-d,n));
+            float fresnel=modern?fresnelWater(c):.34f+.65f*powf(1-c,2.15f);
             float l=1400;bool direct=trace(g,o,f.sun,l,true)<0;
-            V water=V(.005f,.074f,.11f)*(direct?1.35f:.54f);
+            V water=modern?shallowLight(g,f,pos,d,n,t,canalBank(pos),direct?1.f:0.f):V(.005f,.074f,.11f)*(direct?1.35f:.54f);
             result=mix(water,image,fresnel);
+            if(modern)result=result*(1-.43f*wash.shade)+V(.61f,.89f,1)*wash.crest*(direct?.82f:.40f);
             if(direct)result+=V(9,6,3)*powf(sat(dot(rd,f.sun)),650);
             if(f.dusk>.1f)for(int j=0;j<g.lightCount;j++){
-                V l=unit(g.lights[j].p-pos);
+                V rel=g.lights[j].p-pos;
+                if(modern&&dot(rel,rel)>14400)continue;
+                V l=unit(rel);
                 float ax=(rd.x*l.z-l.x*rd.z),ay=l.y-rd.y;
                 result+=V(1.66f,.667f,.148f)*f.dusk*expf(-2640*ax*ax-45*ay*ay)*sat(dot(l,rd));
             }
@@ -444,15 +458,32 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
         result+=hotAir(hearth,d,t,g,f);
     return result;
 }
-__global__ __launch_bounds__(128,5) void renderSamples(Geo g,Film f,V *acc,int y0){
+__global__ __launch_bounds__(128,5) void renderSamples(Geo g,Film f,V *acc,int y0,int phase){
     int x=blockIdx.x*blockDim.x+threadIdx.x,y=blockIdx.y*blockDim.y+threadIdx.y+y0;
     if(x>=f.w||y>=f.h)return;
+    int current=f.sample;
+    if(phase>=0)f.sample=phase%16;
     int id=y*f.w+x;uint32_t seed=scramble(id)^scramble(f.sample*131+70843);
     float jx=fract(.754877666f*f.sample+hash(x,y)),jy=fract(.569840296f*f.sample+hash(y+17,x+19));
     V d=unit(f.forward+f.right*((x+jx-f.w*.5f)/f.h)+f.vertical*((f.h*.5f-y-jy)/f.h));
     V sample=pixel(g,f,f.eye,d,seed);
-    if(!f.sample)acc[id]=sample;
-    else acc[id]=mix(acc[id],sample,1.f/(f.sample+1));
+    if(!current)acc[id]=sample;
+    else acc[id]=mix(acc[id],sample,1.f/(current+1));
+}
+// The camera is locked for the lifetime of a history. Moving highlights and
+// lanterns reject stale samples. No history on a dolly, paused shot or export.
+__global__ void resolvePreview(const V* image,V* history,int w,int h,int phase){
+    int x=blockIdx.x*blockDim.x+threadIdx.x,y=blockIdx.y*blockDim.y+threadIdx.y;
+    if(x>=w||y>=h)return;
+    int id=y*w+x;
+    V p=image[id];
+    if(!phase||x==0||y==0||x==w-1||y==h-1){history[id]=p;return;}
+    V a=image[id+1],b=image[id-1],c=image[id+w],d=image[id-w];
+    V mn=lo(p,lo(lo(a,b),lo(c,d))),mx=hi(p,hi(hi(a,b),hi(c,d)));
+    V old=hi(mn,lo(mx,history[id]));
+    float delta=len(old-p)/(.13f+len(p)+len(old));
+    float keep=fminf(phase/(phase+1.f),.82f-.62f*smooth(.18f,.64f,delta));
+    history[id]=mix(p,old,keep);
 }
 __global__ void blur(V* src,V* dst,int w,int h,bool vertical,int size){
     int x=blockIdx.x*blockDim.x+threadIdx.x,y=blockIdx.y*blockDim.y+threadIdx.y;
@@ -552,12 +583,14 @@ V *drapeXYZ=nullptr,*drapeN=nullptr;
 int numThreads=0,numStitches=0;
 float windTime=-1e20f;
 Pattern books[MaxForms]{};
+V *history=nullptr;
 V *acc=nullptr,*tmp=nullptr,*glow=nullptr;unsigned* out=nullptr;int capacity=0;
 void check(cudaError_t code){if(code!=cudaSuccess)throw std::runtime_error(cudaGetErrorString(code));}
+size_t gpuAllocations=0;
 template<class T> T* device(int n,const T* src=nullptr){
-    T* p=nullptr;if(n>0){check(cudaMalloc((void**)&p,sizeof(T)*n));if(src)check(cudaMemcpy(p,src,n*sizeof(T),cudaMemcpyHostToDevice));}return p;
+    T* p=nullptr;if(n>0){check(cudaMalloc((void**)&p,sizeof(T)*n));gpuAllocations+=sizeof(T)*n;if(src)check(cudaMemcpy(p,src,n*sizeof(T),cudaMemcpyHostToDevice));}return p;
 }
-void freeFilm(){cudaFree(acc);cudaFree(tmp);cudaFree(glow);cudaFree(out);capacity=0;acc=tmp=glow=nullptr;out=nullptr;}
+void freeFilm(){cudaFree(acc);cudaFree(tmp);cudaFree(glow);cudaFree(out);cudaFree(history);capacity=0;history=acc=tmp=glow=nullptr;out=nullptr;}
 }
 extern "C" void upload(const Tri* triangles,int tris,const Node* nodes,int count,const Lamp* lights,int lamps,const unsigned* atlas,const MovingPart *parts,int nParts){
     int deviceId=0;check(cudaGetDevice(&deviceId));cudaDeviceProp p;check(cudaGetDeviceProperties(&p,deviceId));
@@ -611,9 +644,12 @@ void release(){
     cudaFree(moving);cudaFree(poses);moving=nullptr;poses=nullptr;movingCount=poseCount=0;
     cudaFree(refitIDs);refitIDs=nullptr;
     cudaFree(drapeTrack);drapeTrack=nullptr;cudaFree(drapeXYZ);cudaFree(drapeN);drapeXYZ=drapeN=nullptr;
-    numThreads=numStitches=0;gpu={};freeFilm();
+    numThreads=numStitches=0;gpu={};freeFilm();gpuAllocations=0;lastOptics=-1;
 }
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality){
+    if(lastOptics!=plan.mode||plan.pose!=poses){
+        plan.pose=poses;check(cudaMemcpyToSymbol(river,&plan,sizeof(plan)));lastOptics=plan.mode;
+    }
     if((movingCount||numStitches)&&time!=windTime){
         if(movingCount){
             check(cudaMemcpy(poses,evaluateStreet(time),poseCount*sizeof(Pose),cudaMemcpyHostToDevice));
@@ -629,6 +665,7 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
         }
         check(cudaGetLastError());windTime=time;
     }
+    if(!capacity)printf("DEVICE static %zu B, film %zu B/px + %zu B/px when accumulating history\n",gpuAllocations,3*sizeof(V)+sizeof(unsigned),sizeof(V));
     if(w*h>capacity){
         freeFilm();capacity=w*h;acc=device<V>(capacity);tmp=device<V>(capacity);
         glow=device<V>(capacity);out=device<unsigned>(capacity);
@@ -640,14 +677,20 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live};
     dim3 tile(16,8),grid((w+15)/16,(h+7)/8);
     for(int i=0;i<h;i+=256)
-        renderSamples<<<dim3(grid.x,min(32,(h-i+7)/8)),tile>>>(gpu,film,acc,i);
+        renderSamples<<<dim3(grid.x,min(32,(h-i+7)/8)),tile>>>(gpu,film,acc,i,historyStep);
     check(cudaGetLastError());
     if(!bgra)return;
+    V *resolved=acc;
+    if(historyStep>=0){
+        if(!history){history=device<V>(capacity);historyStep=0;}
+        resolvePreview<<<grid,tile>>>(acc,history,w,h,historyStep);
+        resolved=history;
+    }
     if(!live){
         int radius=min(34,max(5,h/46));
-        blur<<<grid,tile>>>(acc,tmp,w,h,false,radius);
+        blur<<<grid,tile>>>(resolved,tmp,w,h,false,radius);
         blur<<<grid,tile>>>(tmp,glow,w,h,true,radius);
     }
-    finish<<<grid,tile>>>(acc,glow,out,film);
+    finish<<<grid,tile>>>(resolved,glow,out,film);
     check(cudaGetLastError());check(cudaMemcpy(bgra,out,w*h*sizeof(unsigned),cudaMemcpyDeviceToHost));
 }

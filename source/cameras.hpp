@@ -158,6 +158,23 @@ void details(){
     shots[106].camera={l+V(-3.41f,-.26f,-.19f),l+V(.84f,.238f,-.53f),40};
     shots[107].camera={p+V(-7.34f,1.17f,7.31f),p+V(9.44f,3.85f,3.86f),42};
 }
+// A water study. Keep the tips of the hull in view on the top-down pass.
+constexpr int riverClips=4;
+Camera riverClip(int j,float t,float& dusk){
+    float u=t-.5f;
+    if(j==1){
+        dusk=0;
+        V p=moored[0];
+        return {p+V(3.89f+u*1.4f,4.04f,2.05f),p+V(2.32f+u*.83f,.49f,-.15f),49};
+    }
+    int index=j==0?99:j==2?105:107;
+    dusk=sceneDusk(index);
+    Camera c=shots[index].camera;
+    V front=unit(c.look-c.eye),slide=unit(cross(up(),front));
+    c.eye+=slide*(u*(j==0?1.88f:1.26f))+front*(u*(j==0?1.24f:.89f));
+    c.look+=slide*(u*.37f);
+    return c;
+}
 constexpr int tideClips=6;
 Camera tideClip(int j,float t,float& dusk){
     const int id[]={99,100,104,102,103,101};
