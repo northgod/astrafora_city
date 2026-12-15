@@ -144,11 +144,33 @@ struct Block:Mesh {
             spray(p+up(e.y*.32f*k),disk(a)*e*1.01f,disk(a+pi*.5f)*e+up(e.y*.3f*k),int(4*rnd(s)),hue);
         }
     }
+    // Species are fixed by the site. Keep the original tree layout stream.
+    int treeKind(V p,bool narrow)const{
+        if(fabsf(p.z-bank(p.x,p.z>=bank(p.x,0)?1.f:-1.f))<13.f)return Willow;
+        if(narrow||p.z>158.f)return Oak;
+        if(p.z>=76&&p.z<150&&fabsf(p.x)<22)return Linden;
+        if(p.z>27&&p.z<44)return p.x>0?Maple:Willow;
+        if(p.z>=44&&p.z<76&&p.x<-18)return Oak;
+        if(p.z>=44&&p.z<76)return Maple;
+        return (int(floorf((p.x+540.f)*.033f))&1)?Oak:Linden;
+    }
+    void bough(V centre,V radius,V tint,float heading,int species){
+        V span=radius*2.19f;
+        // A drooping spray extends further down than a spreading bough.
+        if(species==Willow)span.y*=1.14f;
+        Tri frame{centre,disk(heading),span,
+            Paint(V(1/span.x,1/span.y,1/span.z),Panel+MaxForms+FlowerForms+species)};
+        float diameter=fmaxf(span.x,span.y*.63f);
+        plants.push_back({frame,tint,diameter,int(tris.size())-6,6,int(rigs.size())});
+    }
     void treeAt(V p,float h,bool spire=false){
         if(nearest(p)<2.8f)return;
         Scope batch(*this,StreetTrees);
+        size_t base=tris.size();
         rod(p,p+up(h*.82f),h*.036f,oak,8,.07f);
+        if(!previousTown)trunks.push_back({base,tris.size(),0});
         size_t crownStart=tris.size();
+        int species=treeKind(p,spire);
         for(int i=0;i<9;i++){
             float level=R(.45f,.9f);
             V a=p+up(h*level)+disk(i*2.4f)*(h*(spire?.057f:.185f));
@@ -159,6 +181,7 @@ struct Block:Mesh {
             uint32_t s=scramble(seed);
             advance(22*11);
             crown(a,e,s,4,tint);
+            if(!previousTown)bough(a,e,tint,i*2.4f+rnd(s)*.98f,species);
         }
         float close=len(flat(p-V(-38,0,17)));
         if(close<treeDistance){treeDistance=close;treeBase=p;treeTop=p+up(h*.79f);}

@@ -39,7 +39,7 @@ HD V tangent(V n){return unit(cross(n,fabsf(n.y)>.9f?side():up()));}
 HD V rgb(unsigned c){return V(float((c>>16)&255),float((c>>8)&255),float(c&255))/255.f;}
 HD uint32_t scramble(uint32_t x){x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;return x^(x>>16);}
 HD float rnd(uint32_t &s){s=s*1664525u+1013904223u;return (scramble(s)>>8)*5.96046448e-8f;}
-enum Surface:int {Plain,Wall,Stone,Wood,Shingle,Street,Metal,Leaf,Glass,Bulb,Stream,Foam,Fabric,Gilt,Brick,Skin,Marble,Town,Botanical,Textile};
+enum Surface:int {Plain,Wall,Stone,Wood,Shingle,Street,Metal,Leaf,Glass,Bulb,Stream,Foam,Fabric,Gilt,Brick,Skin,Marble,Town,Botanical,Textile,TreeBark};
 // Each leaf patch is one parallelogram in the tracer, two triangles in a GLB.
 // Its two edges form the UV and tangent frame. Ordinary geometry stays unchanged.
 constexpr int Card=64, Tile=320, AtlasWidth=Tile*4;
@@ -65,12 +65,14 @@ struct Lamp {V p;float power;};
 constexpr int Panel=Card+16, MaxForms=24, BakeSize=512, Cell=8, Grid=BakeSize/Cell;
 // Plant placements refer to a handful of shared, curved botanical meshes.
 // The five original sprays remain untouched for the static model and distance.
-constexpr int PlantCode=256, PlantForms=4;
+enum TreeKind {Linden, Maple, Oak, Willow, TreeForms};
+constexpr int PlantCode=256, FlowerForms=4, PlantForms=FlowerForms+TreeForms;
 struct Plant {
     Tri frame;
     V tint;
     float diameter;
     int first, count;
+    int rig=-1;
 };
 struct LeafFace {
     V n,nu,nv,uv,du,dv;
@@ -89,6 +91,8 @@ struct Pose {
     V light;
     HD V vector(V d)const{return x*d.x+y*d.y+z*d.z;}
     HD V point(V p)const{return pivot+offset+vector(p-pivot);}
+    HD V unrotate(V d)const{return V(dot(x,d),dot(y,d),dot(z,d));}
+    HD V unpose(V p)const{return pivot+unrotate(p-pivot-offset);}
 };
 // A hinged panel rotates about its horizontal axis. Its e.y holds sin(angle).
 HD V panelX(const Tri& b){return V(b.e.x,0,b.e.z);}
@@ -167,7 +171,7 @@ constexpr int ViewSamples=16;
 struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live,finish,weathered,upkeep,materialLight,garden;};
 struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;const unsigned *atlas; V eye; float lens; int quality; V hearth,hearthFacing;
     const unsigned short* ink; const Thread *threads; const Stitch *seams; const V *normals;
-    float gardenScale; int lampShadows;};
+    float gardenScale,crownScale; int lampShadows;};
 struct Pattern {
     const Tri *tri;
     const Node *bvh;
@@ -209,6 +213,7 @@ struct Mesh {
     std::vector<Tri> tris;
     struct Span {size_t first,end;int id;};
     std::vector<Span> frontage;
+    std::vector<Span> trunks;
     void assignLot(size_t start,int id){
         if(start>=tris.size()||(!frontage.empty()&&frontage.back().end>start))
             throw std::runtime_error("House spans must be non-empty and disjoint");

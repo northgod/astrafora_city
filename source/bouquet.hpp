@@ -142,6 +142,9 @@ struct Bouquet : Mesh {
                 head(tip,n,pick(.051f,.085f),i);
             }
         }
+        finish();
+    }
+    void finish(){
         V reach;
         for(const auto& t:tris)for(V p:{t.a,t.a+t.e,t.a+t.f})reach=hi(reach,hi(p,-p));
         float scale=.488f/fmaxf(reach.y,fmaxf(reach.x,reach.z));
@@ -156,14 +159,29 @@ struct Bouquet : Mesh {
         }
     }
 };
+#include "bough.hpp"
 inline void upload(const Mesh& city){
     std::vector<LeafFace> faces;
-    for(int i=0;i<PlantForms;i++){
-        Bouquet plant(i,faces);plant.grow();
+    auto send=[&](int i,const Bouquet& plant){
         sendForm(MaxForms+i,plant.tris.data(),int(plant.tris.size()),plant.tree.data(),
                  int(plant.tree.size()),nullptr,nullptr,0,0);
+    };
+    int counts[TreeForms]={};
+    for(const auto& p:city.plants)if(p.rig>=0)++counts[p.frame.mat.mode-Panel-MaxForms-FlowerForms];
+    int total=0;
+    for(int n:counts)total+=n;
+    for(int i=0;i<FlowerForms;i++){
+        Bouquet plant(i,faces);plant.grow();send(i,plant);
+    }
+    size_t flowers=faces.size();
+    printf("GARDEN %zu clusters, %zu shared faces, %d variants\n",city.plants.size()-total,flowers,FlowerForms);
+    if(total){
+        for(int i=0;i<TreeForms;i++){
+            Bough branch(i,faces);branch.grow();send(FlowerForms+i,branch);
+            printf("BOUGH %d %d trees %zu faces\n",i,counts[i]/9,branch.tris.size());
+        }
+        printf("CANOPY %d branches, %zu shared faces, %d variants\n",total,faces.size()-flowers,TreeForms);
     }
     bindPlants(city.plants.data(),int(city.plants.size()),faces.data(),int(faces.size()));
-    printf("GARDEN %zu clusters, %zu shared faces, %d variants\n",city.plants.size(),faces.size(),PlantForms);
 }
 } // namespace garden

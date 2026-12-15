@@ -172,7 +172,12 @@ D int trace(const Geo& geo,V a,V d,float& t,bool any=false,unsigned *botany=null
                     if(useModel(geo,plant)){
                         if(!plantRoot(mode))continue;
                         float where;
-                        unsigned face=ornament(plant.frame,a,d,t,geo,where,any);
+                        V eye=a,ray=d;
+                        if(plant.rig>=0){
+                            const Pose& pose=branchPoses[plant.rig];
+                            eye=pose.unpose(a);ray=pose.unrotate(d);
+                        }
+                        unsigned face=ornament(plant.frame,eye,ray,t,geo,where,any);
                         if(face){
                             if(botany)*botany=face;
                             hit=k;t=where;if(any)return k;
@@ -301,6 +306,13 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
 D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint32_t& seed,bool secondary,int lot,bool cachedAO=false){
     Paint mat=tri.mat;
     V geometric=n;float gloss=0;
+    if(mat.mode==TreeBark){
+        mat.mode=Wood;
+        if(f.finish&&g.crownScale>0&&t<26){
+            mat.albedo=barkTint(tri,pos,n,t,t*len(f.vertical)/f.h);
+            mat.mode=Plain;
+        }
+    }
     float dusk=f.dusk,night=evening(dusk),lantern=lampsOn(dusk);int k=mat.mode;
     const bool sprig=k==Botanical;
     if(!f.upkeep||!f.finish||t>=52.f)lot=-1;
@@ -578,6 +590,8 @@ __global__ __launch_bounds__(128,5) void renderSamples(Geo g,Film f,V *acc,int y
     float gate=fract(hash(x+11,y-3)+float(f.sample%16)*.5625f);
     float cutoff=62.f+64.f*gate;
     g.gardenScale/=cutoff*cutoff;
+    float treeCutoff=178.f+182.f*gate;
+    g.crownScale/=treeCutoff*treeCutoff;
     float jx=fract(.754877666f*f.sample+hash(x,y)),jy=fract(.569840296f*f.sample+hash(y+17,x+19));
     V d=unit(f.forward+f.right*((x+jx-f.w*.5f)/f.h)+f.vertical*((f.h*.5f-y-jy)/f.h));
     bool movingHit=false;
@@ -670,7 +684,14 @@ __global__ void refit(Node* tree,const Tri* tris,const int *jobs,int n){
                 if(t.mat.mode>=PlantCode&&plantRoot(t.mat.mode)){
                     const Plant& plant=gardenPlants[plantIndex(t.mat.mode)];
                     V ext=plantExtent(plant);
-                    low=lo(low,plant.frame.a-ext);high=hi(high,plant.frame.a+ext);
+                    V centre=plant.frame.a;
+                    if(plant.rig>=0){
+                        const Pose& pose=branchPoses[plant.rig];
+                        centre=pose.point(centre);
+                        V u=pose.x*ext.x,v=pose.y*ext.y,w=pose.z*ext.z;
+                        ext=hi(u,-u)+hi(v,-v)+hi(w,-w);
+                    }
+                    low=lo(low,centre-ext);high=hi(high,centre+ext);
                 }
             }
         }
@@ -688,7 +709,7 @@ __global__ void articulate(Tri *mesh,Lamp *lamps,const MovingPart *parts,int n,c
     auto &part=parts[i];auto &p=poses[part.rig];
     Tri &tri=mesh[part.index];
     tri.a=p.point(part.a);
-    if(tri.mat.mode>=Panel){
+    if(tri.mat.mode>=Panel&&tri.mat.mode<PlantCode){
         // Only shop signs pivot about their own horizontal axis.
         tri.e.y=dot(p.y,V(-part.e.z,0,part.e.x));
     }else{
@@ -791,6 +812,7 @@ extern "C" void upload(const Tri* triangles,int tris,const Node* nodes,int count
 extern "C" void bindStreet(const MovingPart *parts,int count,int rigs){
     movingCount=count;poseCount=rigs;
     if(count){moving=device(count,parts);poses=device<Pose>(rigs);}
+    check(cudaMemcpyToSymbol(branchPoses,&poses,sizeof(poses)));
 }
 extern "C" void bindCloth(const Thread *v,int nv,const Stitch *f,int nf,const unsigned short *tex,const WindSample *track){
     drapeTrack=device(WindCount,track);
@@ -819,7 +841,7 @@ void release(){
     cudaFree(drapeTrack);drapeTrack=nullptr;cudaFree(drapeXYZ);cudaFree(drapeN);drapeXYZ=drapeN=nullptr;
     numThreads=numStitches=0;gpu={};freeFilm();gpuAllocations=0;lastOptics=-1;
 }
-extern bool detailedMaterials,livedIn,showUpkeep,materialLight,gardenDetail,lampShadows;
+extern bool detailedMaterials,livedIn,showUpkeep,materialLight,gardenDetail,treeDetail,lampShadows;
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality){
     if(lastOptics!=plan.mode||plan.pose!=poses){
         plan.pose=poses;check(cudaMemcpyToSymbol(river,&plan,sizeof(plan)));lastOptics=plan.mode;
@@ -853,6 +875,7 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     V sun=unit(mix(V(.96f,.18f,-.46f),V(-1,.055f,-.26f),dusk)+up(.435f*sinf(3.14159265f*dusk)));
     gpu.eye=camera.eye;gpu.lens=900.f/s;gpu.quality=quality;
     gpu.gardenScale=gardenDetail?gpu.lens*gpu.lens:0.f;
+    gpu.crownScale=treeDetail?gpu.lens*gpu.lens:0.f;
     gpu.lampShadows=int(lampShadows);
     Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live,(int)detailedMaterials,(int)livedIn,(int)showUpkeep,(int)materialLight,(int)gardenDetail};
     dim3 tile(16,8),grid((w+15)/16,(h+7)/8);

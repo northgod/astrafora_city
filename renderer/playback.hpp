@@ -114,11 +114,15 @@ inline double millis(steady_clock::time_point since){
 struct Replay {
     static constexpr int warmup=10;
     int count=0,scene=0,frame=0;
+    // The optional tree study alternates detailed and card views per camera.
+    // Each pair starts at the same clock. Its final pair is a moving shot.
+    int treeViews=0;
+    bool fine()const{return ((scene/2+scene)%2)!=0;}
     static constexpr int ids[]={100,101,108,103,105,100,108,1,58,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,118,120,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144};
     std::vector<double> gpu,paint,wall;
     std::vector<int> widths;
-    bool moving()const{return scene==5||scene==6||scene==8||scene==27||scene==28;}
-    int id()const{return ids[scene];}
+    bool moving()const{if(treeViews)return scene/2==treeViews;return scene==5||scene==6||scene==8||scene==27||scene==28;}
+    int id()const{return treeViews?scene/2:ids[scene];}
     Camera camera(float t)const{
         if(scene==8)return city::track(10,15.f*t);
         Camera c=city::shots[id()-1].camera;
@@ -137,11 +141,11 @@ struct Replay {
         std::sort(wall.begin(),wall.end());std::sort(widths.begin(),widths.end());
         double sum=0;int over=0;
         for(double t:wall){sum+=t;if(t>1000./30.)over++;}
-        printf("PLAY %d %d %d %s %d %d %d %d %.3f %.3f %.3f %.3f %.3f %d\n",
-            int(screen.profile),int(screen.classic),id(),scene==8?"route11":moving()?"move":"hold",count,widths[0],widths[count/2],widths.back(),
+        printf("%s %d %d %d %s %d %d %d %d %.3f %.3f %.3f %.3f %.3f %d\n",
+            treeViews?"TREEPLAY":"PLAY",int(screen.profile),treeViews?int(fine()):int(screen.classic),id(),!treeViews&&scene==8?"route11":moving()?"move":"hold",count,widths[0],widths[count/2],widths.back(),
             gpu[count/2],paint[count/2],wall[count/2],wall[(count*95-1)/100],1000*count/sum,over);
         fflush(stdout);
         gpu.clear();paint.clear();wall.clear();widths.clear();frame=0;
-        return ++scene==int(sizeof(ids)/sizeof(*ids));
+        return ++scene==(treeViews?2*(treeViews+1):int(sizeof(ids)/sizeof(*ids)));
     }
 };

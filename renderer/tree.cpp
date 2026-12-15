@@ -151,6 +151,33 @@ void Mesh::auditPoses()const{
         minTurn[0],maxTurn[0],minTurn[1],maxTurn[1],low*1000,high*1000);
     printf("MOORING drift %.7f m length error %.7f m | loop error %.7f\n",drift,extension,loop);
     if(drift>.0001f||extension>.0001f||loop>.0001f)throw std::runtime_error("Mooring or loop tolerance");
+    // The same inverse must land on the same vein throughout the Jolt loop.
+    if(count[Branches]>0){
+        std::vector<int> members(rigs.size());
+        int species[TreeForms]={};
+        float error=0;
+        for(const auto& p:plants)if(p.rig>=0){
+            auto& r=rigs.at(p.rig);
+            int kind=p.frame.mat.mode-Panel-MaxForms-FlowerForms;
+            if(r.type!=Branches||kind<0||kind>=TreeForms||p.count!=6||p.diameter<=0)
+                throw std::runtime_error("Invalid bough");
+            members[p.rig]++;species[kind]++;
+        }
+        for(int i=0;i<int(rigs.size());i++)if(rigs[i].type==Branches&&members[i]!=9)
+            throw std::runtime_error("Incomplete tree");
+        for(int frame=0;frame<=WindFrames;frame+=3){
+            poseAt(frame/float(WindHz),poses.data());
+            for(const auto& plant:plants)if(plant.rig>=0){
+                const auto& pose=poses[plant.rig];
+                V p=plant.frame.a+plantExtent(plant);
+                float drift=len(pose.unpose(pose.point(p))-p);
+                if(!std::isfinite(drift)||drift>.0005f)throw std::runtime_error("Bough pose error");
+                error=fmaxf(error,drift);
+            }
+        }
+        printf("CANOPYCHECK %d trees, %d linden %d maple %d oak %d willow, max error %.6f m\n",
+            count[Branches],species[Linden]/9,species[Maple]/9,species[Oak]/9,species[Willow]/9,error);
+    }
 }
 
 void Mesh::build(bool decorate){
@@ -194,6 +221,8 @@ void Mesh::build(bool decorate){
         }
         if(decorate&&nextPlant<plants.size()&&plants[nextPlant].first==i){
             const Plant& plant=plants[nextPlant++];
+            if(plant.rig>=0&&(owner.at(i)!=plant.rig||rigs.at(plant.rig).type!=Branches))
+                throw std::runtime_error("Detached crown");
             V ext=plantExtent(plant);
             bounds.add(plant.frame.a-ext);bounds.add(plant.frame.a+ext);
         }
@@ -226,9 +255,15 @@ void Mesh::build(bool decorate){
             auto& plant=plants[id];
             for(int j=0;j<plant.count;j++){
                 int& mode=tris[owner.at(plant.first+j)].mat.mode;
-                if(mode<Card+8||mode>=Panel)throw std::runtime_error("Unexpected flower card");
+                bool valid=plant.rig<0?mode>=Card+8&&mode<Panel:mode>=Card&&mode<Card+4;
+                if(!valid)throw std::runtime_error("Unexpected plant card");
                 mode=PlantCode+32*id+(j==0?16:0)+mode-Card;
             }
+        }
+        for(auto span:trunks)for(size_t j=span.first;j<span.end;++j){
+            auto& t=tris[owner.at(j)];
+            if(t.mat.mode!=Wood)throw std::runtime_error("Unexpected trunk material");
+            if(fabsf(unit(cross(t.e,t.f)).y)<.5f)t.mat.mode=TreeBark;
         }
         size_t decorated=0;
         for(auto r:frontage){
