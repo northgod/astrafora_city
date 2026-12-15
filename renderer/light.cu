@@ -306,6 +306,7 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
 #include "materials.cuh"
 #include "reflections.cuh"
 #include "window.cuh"
+#include "drift.cuh"
 __device__ __noinline__ V poolImage(const Geo& g,const Film& f,V pos,V d,V result,V ground,float t,float pool){
     float rate=weather(pos).b;
     V slope=dropSlope(pos,f.time,rate,t);
@@ -313,6 +314,11 @@ __device__ __noinline__ V poolImage(const Geo& g,const Film& f,V pos,V d,V resul
     V n=unit(mix(up(),ground,.038f)+slope);
     V ray=reflected(d,n);ray.y=fmaxf(.029f,ray.y);
     V image=streetImage(g,f,pos,up(),ray);
+    if(drift::grove.count&&t<12){
+        float reach=2.2f;drift::Hit leaf;
+        if(drift::cast(pos+up(.001f),ray,reach,leaf,false))
+            image=drift::colour(g,f,pos+ray*reach,ray,leaf,t+reach,true);
+    }
     float fresnel=.16f+(.70f-.24f*(1-evening(f.dusk)))*powf(1-sat(dot(-d,n)),2.65f);
     V reflection=image*V(.89f,.936f,1);
     return mix(result,result*.42f+reflection*fresnel,pool);
@@ -492,6 +498,8 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         result+=windowSpill(g,f,color,pos,t);
     if(!secondary&&(k==Stone||k==Wood||k==Marble))result=wetEdge(result,pos,n,t,f);
     if(film.pool>.005f)result=poolImage(g,f,pos,d,result,n,t,film.pool);
+    if(drift::grove.count&&!secondary&&t<12&&k==Street&&geometric.y>.82f)
+        result=drift::contact(result,pos,f.sun);
     return result;
 }
 
@@ -528,7 +536,11 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
     unsigned foliage=0;
     float t=13500;int hit=trace(g,origin,d,t,false,&foliage);
     V result;
-    if(hit<0)result=sky(d,f);
+    drift::Hit leaf;
+    if(drift::grove.count&&drift::cast(origin,d,t,leaf,false)){
+        movingHit=true;
+        result=fog(drift::colour(g,f,origin+d*t,d,leaf,t,false),t,d,f,origin);
+    }else if(hit<0)result=sky(d,f);
     else{
         Tri tri=g.tris[hit];V pos=origin+d*t,n=unit(cross(tri.e,tri.f));if(dot(n,d)>0)n=-n;
         int lot=readHouse(tri.mat.mode);
@@ -830,6 +842,19 @@ void freeFilm(){cudaFree(acc);cudaFree(tmp);cudaFree(glow);cudaFree(out);cudaFre
 }
 namespace { ContactMap contacts{}; Upkeep* housesGPU=nullptr; }
 namespace { rain::Tile *skyGPU=nullptr,*roadGPU=nullptr,*reliefGPU=nullptr; }
+namespace { drift::Blade* fallenGPU=nullptr;drift::Branch* leafTreeGPU=nullptr; }
+void setDrift(const drift::Blade* blades,int n,const drift::Branch* nodes,int count){
+    drift::Grove scene{};
+    if(n){
+        if(n>drift::capacity||count!=2*n-1)throw std::runtime_error("Invalid fallen leaf BVH");
+        if(!fallenGPU)fallenGPU=device<drift::Blade>(drift::capacity);
+        if(!leafTreeGPU)leafTreeGPU=device<drift::Branch>(drift::capacity*2);
+        check(cudaMemcpy(fallenGPU,blades,sizeof(*blades)*n,cudaMemcpyHostToDevice));
+        check(cudaMemcpy(leafTreeGPU,nodes,sizeof(*nodes)*count,cudaMemcpyHostToDevice));
+        scene={fallenGPU,leafTreeGPU,count};
+    }
+    check(cudaMemcpyToSymbol(drift::grove,&scene,sizeof(scene)));
+}
 extern "C" void setStorm(rain::Field state){
     if(state.air){
         if(!skyGPU)skyGPU=device<rain::Tile>(rain::M);
@@ -968,6 +993,7 @@ extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int 
     check(cudaMemcpyToSymbol(catalog,&books[id],sizeof(Pattern),sizeof(Pattern)*id));
 }
 void release(){
+    cudaFree(fallenGPU);cudaFree(leafTreeGPU);fallenGPU=nullptr;leafTreeGPU=nullptr;
     cudaFree(skyGPU);cudaFree(roadGPU);skyGPU=roadGPU=nullptr;
     cudaFree(reliefGPU);reliefGPU=nullptr;
     cudaFree(restTips);cudaFree(tipPose);cudaFree(tipJobs);

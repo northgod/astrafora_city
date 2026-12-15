@@ -1,6 +1,7 @@
 #pragma once
 #include "rain.hpp"
 #include <iomanip>
+#include "windfall.hpp"
 
 // One seed yields a whole shower, including the rain that fell *before* a cut.
 // Only this host solver changes water stores. The GPU samples immutable fields.
@@ -16,6 +17,7 @@ struct State {
     std::vector<Tile> road=std::vector<Tile>(N),air=std::vector<Tile>(M);
     double incoming=0,lost=0;
     double roof[8]{};
+    drift::Litter litter;
 };
 struct Stone {
     float elevation,edge,outlet,roof,receive,track,gutter;
@@ -33,6 +35,7 @@ struct Solver {
     unsigned seed=1450;
     int vapour=100;
     float wind=0,crosswind=0,phase=0;
+    bool leaves=false;
     std::vector<Stone> stone;
     std::vector<Tile> relief;
     std::vector<float> flux;
@@ -140,12 +143,15 @@ struct Solver {
     }
     // Each edge is visited once. At most .244 of the donor can leave on
     // each of its four edges, so parallel updates cannot exhaust a cell.
+    template<bool leavesOn>
     void flow(State& s){
+        if constexpr(leavesOn)std::fill(drift::lane.flux.begin(),drift::lane.flux.end(),drift::Current{});
         auto link=[&](int i,int j){
             float a=s.road[i].water,b=s.road[j].water;
             float diff=stone[i].elevation+a-stone[j].elevation-b;
             float h=diff>0?fminf(.244f*a,.205f*diff):-fminf(.244f*b,-.205f*diff);
             flux[i]-=h;flux[j]+=h;
+            if constexpr(leavesOn)drift::lane.transfer(i,j,h,j==i+1);
         };
         for(int pass=0;pass<4;pass++){
             std::fill(flux.begin(),flux.end(),0.f);
@@ -189,13 +195,21 @@ struct Solver {
         for(int k=0;k<N;k++){
             const auto& b=stone[k];auto& q=s.road[k];
             q.water+=float(out[b.shop]*b.receive);
-            s.lost+=soak(q,b.edge,flux[k],b.outlet);
+            float outlet=b.outlet;
+            if(leaves&&outlet>.10f&&outlet<2.f)
+                outlet*=1-.78f*sat(s.litter.trapped[b.shop]);
+            s.lost+=soak(q,b.edge,flux[k],outlet);
         }
-        flow(s);advanceSky(s);
+        if(leaves){
+            flow<true>(s);
+            drift::lane.move(s.litter,s.road.data(),s.air.data(),s.tick*dt,dt,wind);
+        }else flow<false>(s);
+        advanceSky(s);
     }
-    void reset(unsigned number,int moisture){
+    void reset(unsigned number,int moisture,bool fallen){
         if(number>999999||!number||moisture<0||moisture>160)throw std::runtime_error("Use sky 1..999999, vapour 0..160");
-        if(!keys.empty()&&seed==number&&vapour==moisture)return;
+        if(!keys.empty()&&seed==number&&vapour==moisture&&leaves==fallen)return;
+        leaves=fallen;
         seed=number;vapour=moisture;sampled=-1;
         if(stone.empty())survey();
         low=State{};
@@ -204,6 +218,7 @@ struct Solver {
             low.road[k].a=(stone[k+(i<W-1)].elevation-stone[k-(i>0)].elevation)/250;
             low.road[k].b=(stone[k+(j<H-1)*W].elevation-stone[k-(j>0)*W].elevation)/250;
         }
+        if(leaves)drift::lane.scatter(low.litter,seed);
         startSky(low);airMap(low);keys.clear();keys.push_back(low);
         high=low;step(high);
     }
@@ -230,8 +245,8 @@ struct Solver {
 inline Solver model;
 inline bool active=false,bound=false;
 inline float fixedMinute=-1;
-inline void enable(unsigned seed=1450,int moisture=100){
-    model.reset(seed,moisture);active=true;
+inline void enable(unsigned seed=1450,int moisture=100,bool fallen=false){
+    model.reset(seed,moisture,fallen);active=true;
 }
 inline void upload(float clock){
     if(active){
@@ -248,7 +263,9 @@ inline void upload(float clock){
             scene.pipe[scene.count++]={p.x,p.y,p.z,mark.out.x,mark.out.z,float(model.view.roof[shop])*.0041f};
         }
         setStorm(scene);
-    }else if(bound)setStorm({});
+        if(model.leaves)drift::lane.draw(model.low.litter,model.high.litter,t/dt-model.low.tick,t,model.view.road.data());
+        else setDrift(nullptr,0,nullptr,0);
+    }else if(bound){setStorm({});setDrift(nullptr,0,nullptr,0);}
     bound=active;
 }
 
@@ -259,10 +276,11 @@ struct Take {
     int moisture;
     float minute,time,dusk;
     Camera camera;
+    bool leaves=false;
     void write(const std::filesystem::path& path)const{
         if(std::filesystem::exists(path))throw std::runtime_error("Choose a new weather file");
         std::ofstream out(path);
-        out<<std::setprecision(9)<<"ASTRAFORA_RAIN_019 "<<seed<<" "<<moisture<<" "<<minute<<" "<<time<<" "<<dusk;
+        out<<std::setprecision(9)<<(leaves?"ASTRAFORA_RAIN_020 ":"ASTRAFORA_RAIN_019 ")<<seed<<" "<<moisture<<" "<<minute<<" "<<time<<" "<<dusk;
         for(V p:{camera.eye,camera.look})out<<" "<<p.x<<" "<<p.y<<" "<<p.z;
         out<<" "<<camera.fov<<"\n";out.close();
         if(!out)throw std::runtime_error("Could not save weather");
@@ -272,10 +290,11 @@ struct Take {
         in>>version>>t.seed>>t.moisture>>t.minute>>t.time>>t.dusk;
         auto& c=t.camera;
         in>>c.eye.x>>c.eye.y>>c.eye.z>>c.look.x>>c.look.y>>c.look.z>>c.fov;
-        if(!in||version!="ASTRAFORA_RAIN_019"||!t.seed||t.seed>999999||t.moisture<0||t.moisture>160||
+        t.leaves=version=="ASTRAFORA_RAIN_020";
+        if(!in||(!t.leaves&&version!="ASTRAFORA_RAIN_019")||!t.seed||t.seed>999999||t.moisture<0||t.moisture>160||
            !(t.minute>=0&&t.minute<=duration&&t.time>=0&&t.time<1.e6f&&t.dusk>=0&&t.dusk<=1&&
              c.fov>=10&&c.fov<=100&&len(c.eye)<1.e5f&&len(c.look)<1.e5f&&len(c.eye-c.look)>.001f)||(in>>extra))
-            throw std::runtime_error("Invalid v019 weather file");
+            throw std::runtime_error("Invalid v019/v020 weather file");
         return t;
     }
 };

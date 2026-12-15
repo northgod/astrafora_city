@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>風と水が運ぶもの ｜ 学園都市アストラフォラ　v020</title>
+<style>
+:root{color-scheme:dark;--gold:#e4bb7b;--paper:#f7ead4;--quiet:#b1b7bb;--edge:#3b4045}
+*{box-sizing:border-box}
+body{background:#14191d;color:var(--paper);margin:0;font:14px/1.65 "Yu Gothic UI",Meiryo,sans-serif}
+main{max-width:1480px;padding:26px 3.7vw 34px;margin:auto}
+button,a{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--gold);text-decoration-thickness:1px;text-underline-offset:4px}
+button{border:none;background:transparent;padding:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+small, .code{font:12px/1.35 Georgia,serif;letter-spacing:.17em;color:var(--gold)}
+header{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+h1,h2,b{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-weight:500}
+h1{font-size:clamp(23px,2.4vw,36px);margin:.18em 0 0;line-height:1.28;letter-spacing:.1em}
+.switch{display:flex;gap:0;padding:3px;border:1px solid var(--edge);border-radius:6px;background:#101418}
+.switch button{padding:7px 13px;color:var(--quiet);font-weight:500;border-radius:3px}
+.switch button[aria-pressed=true]{background:var(--paper);color:#26231f}
+#scenes{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;padding:20px 0 14px}
+#scenes button{font-size:clamp(12px,1vw,15px);border-bottom:2px solid var(--edge);padding:6px 0 10px;color:var(--quiet)}
+#scenes button[aria-pressed=true],#scenes button:hover{color:var(--paper);border-color:var(--gold)}
+#scenes small{margin-right:9px;letter-spacing:.08em;font-size:12px}
+#about{color:var(--quiet);margin:0 0 12px;min-height:1.65em;letter-spacing:.03em}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.plate img,.pair img,#folio img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#202830}
+.plate{text-align:left}
+.plate img{outline:1px solid #dee3dc0e;outline-offset:-1px}
+.plate:hover img{outline-color:var(--gold)}
+.plate span,.cap{display:flex;align-items:center;gap:10px;margin:7px 0 0}
+.plate em{font-size:12px;font-style:normal;color:var(--quiet);margin-left:auto}
+b{font-size:18px;letter-spacing:.12em}
+#bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0 12px}
+#times{flex-wrap:wrap}
+#times button{padding:6px 11px}
+select{font:inherit;color:var(--paper);background:#1b252f;padding:6px;border:1px solid #52606b;border-radius:4px}
+#measure{display:flex;gap:8px;flex-wrap:wrap;color:#a8c6d8;letter-spacing:.04em;margin:0 0 12px}
+#measure b{font:inherit;font-weight:bold;color:var(--paper)}
+.pair{position:relative;overflow:hidden;--cut:50%;user-select:none;isolation:isolate}
+.pair #before{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.pair input{position:absolute;width:100%;height:100%;inset:0;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+.pair:focus-within{outline:2px solid var(--gold);outline-offset:3px}
+#divider{position:absolute;top:0;height:100%;left:var(--cut);border-left:2px solid var(--paper);pointer-events:none;box-shadow:0 0 6px #000b}
+#divider::after{content:"◂  ▸";text-align:center;line-height:36px;font-size:16px;color:#2d2721;position:absolute;top:50%;left:0;transform:translate(-52%,-50%);width:36px;height:36px;background:var(--paper);border-radius:50%}
+.badge{position:absolute;top:14px;padding:3px 10px;background:#11191dd6;letter-spacing:.09em;pointer-events:none}
+#bad1{left:14px}#bad2{right:14px;color:#f7ca82}
+#help,footer{display:flex;gap:15px;align-items:center;justify-content:space-between;color:var(--quiet);font-size:13px;flex-wrap:wrap}
+#help{margin:10px 0}#help button{color:var(--gold);padding:5px 7px;border-bottom:1px solid var(--edge)}
+footer{margin-top:20px;padding-top:14px;border-top:1px solid var(--edge)}
+#film video{display:block;width:100%;aspect-ratio:16/9;max-height:68vh;background:#070b12}
+.chapters{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.chapters button{color:var(--quiet);border-bottom:1px solid var(--edge);padding:6px 10px}
+.chapters button[aria-pressed=true]{color:var(--paper);border-color:var(--gold)}
+.chapters small{margin-right:7px}
+#folio{width:1440px;padding:28px 36px 26px;background:linear-gradient(135deg,#131a22,#241c21)}
+#folio h1{font-size:34px;letter-spacing:.18em}
+#folio header{margin:0 0 22px}
+#folio .still{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px}
+#folio figure{margin:0}
+#folio figcaption{display:flex;align-items:baseline;gap:14px;margin:9px 0 0}
+#folio figcaption span{color:#c5bdb3;letter-spacing:.1em;margin-left:auto;font-size:14px}
+#folio b{font-size:20px}
+#folio small{font-size:14px}
+@media(max-width:1100px){main{padding:18px 4vw}#scenes{grid-template-columns:repeat(4,1fr);padding:12px 0;gap:5px}#scenes button{font-size:13px}#times button{padding:6px 10px}#grid{gap:12px}.plate em{display:none}}
+@media(max-width:590px){header .switch{width:100%}header button{flex:1 0 auto}header .switch button{font-size:13px;padding:7px 4px}#grid{grid-template-columns:1fr}#scenes{grid-template-columns:repeat(2,1fr)}#scenes small{display:none}b{font-size:16px}.plate em{display:block}#about{font-size:13px}#times{width:100%}#times button{flex:1 1 23%;padding:6px 0}}
+</style>
+<main>
+<header>
+ <div><div class="code">ASTRAFORA　 /　 WINDFALL　 ·　 020</div><h1>風と水が運ぶもの</h1></div>
+ <div class="switch" aria-label="見比べ方"><button id="four">四つの時刻</button><button id="two">葉を見比べる</button><button id="watch">▶ 短編</button><button id="still">▶ 定点</button></div>
+</header>
+<nav id="scenes" aria-label="撮影地点"></nav>
+<p id="about" aria-live="polite"></p>
+<section id="grid" aria-label="時刻別の試写"></section>
+<section id="detail" hidden>
+ <div id="bar">
+  <div id="times" class="switch" aria-label="時刻"></div>
+  <div><a id="beforeLink" target="_blank" rel="noopener">左を原寸で ↗</a>　　 <a id="afterLink" target="_blank" rel="noopener">右を原寸で ↗</a></div>
+ </div>
+ <div id="measure"></div>
+ <div class="pair">
+  <img id="after" alt="右"><img id="before" alt="左">
+  <div id="divider"></div>
+  <div id="bad1" class="badge">左だけ</div><div id="bad2" class="badge">右だけ</div>
+  <input id="range" type="range" min="0" max="1000" value="500" aria-label="左の絵が占める幅">
+ </div>
+ <div id="help"><span>境目を動かして、葉の影や水面の反射を見比べてください。</span><div><button id="oldOnly">左だけ</button>　<button id="half">左右に分割</button>　<button id="newOnly">右だけ</button></div></div>
+</section>
+<section id="film" aria-label="通学路の雨と落ち葉" hidden>
+ <video controls playsinline loop preload="none" poster="0_2_on.png" src="leaves.mp4"></video>
+ <div class="chapters"></div>
+</section>
+<footer><span id="props"></span><span>学園都市アストラフォラ　 ·　 Scarlet Renderer</span></footer>
+</main>
+<div id="folio" hidden></div>
+<script>
+const $=s=>document.querySelector(s);
+const scenes=[
+ ['パン屋の前','窯から出たパンの下まで、雨に押された落ち葉がやってきます。窓が映る頃、路肩に一本の葉の列ができます。'],
+ ['石の継ぎ目','石に貼りついた葉が水に浮き、また止まる。雨が上がると、葉のあいだに天幕の縞模様が残ります。'],
+ ['雨樋の下','雨を集める銅の樋。花鉢を回り込む水と、敷居に沿って残る乾いた石を見比べてください。'],
+ ['花鉢の根元','植木鉢の陰は風が弱く、降り始めに吹き寄せられた葉が雨上がりにも残ります。'],
+ ['流れの行方','灯りを映した筋に沿って、水は坂の先へ向かいます。歩道に残る葉と、水に運ばれる葉の境目です。'],
+ ['側溝の吹きだまり','水が引くにつれて、奥の樽の前に小さな島ができます。葉が折り重なると、その場所だけ水はけが変わります。'],
+ ['白猫の喫茶店','店番の白猫の足元。軒先から水が広がると、葉の間に椅子やランプが映ります。'],
+ ['並木からの風','並木の梢から通学路に葉が舞い降ります。石畳が乾いてくると、軽くなった葉がまた動き出します。']
+];
+const times=['5分','25分','36分','70分','116分'];
+// Airborne, floating, held at an outlet, caught on a planter/cask. Whole lane, seed 1450.
+const counts=[[7,0,0,13],[28,18,0,20],[28,283,21,32],[12,23,79,35],[0,0,88,28]];
+const url=(i,t,on=true)=>i+'_'+t+(on?'_on.png':'_off.png');
+const label=t=>'経過 '+times[t];
+const num=i=>String(i+1).padStart(2,'0');
+function button(root,html,cb,cls=''){
+ const el=document.createElement('button');el.className=cls;el.innerHTML=html;el.onclick=cb;$(root).append(el);return el;
+}
+function present(){
+ $('main').hidden=true;
+ const folio=$('#folio');folio.hidden=false;
+ folio.innerHTML='<header><h1>風と水が運ぶもの</h1><div class="code">ASTRAFORA　 /　 WINDFALL　 ·　 020</div></header><div class="still"></div>';
+ const picks=[[0,2,'パン屋の灯り'],[1,3,'葉の間に残る水'],[4,2,'流れの行方'],[5,2,'側溝の吹きだまり']];
+ picks.forEach(([i,t,caption],n)=>$('.still').insertAdjacentHTML('beforeend','<figure><img src="'+url(i,t)+'" alt="'+scenes[i][0]+'"><figcaption><small>'+num(n)+'</small><b>'+caption+'</b><span>'+times[t]+'</span></figcaption></figure>'));
+}
+function gallery(){
+ let scene=0,time=2,mode='four';
+ const player=$('video');
+ const places=scenes.map(([title],i)=>button('#scenes','<small>'+num(i)+'</small>'+title,()=>{
+  scene=i;if(mode==='watch'||mode==='still')mode='four';render();
+ }));
+ const hours=times.map((t,i)=>button('#times',t,()=>{time=i;render()}));
+ const stages=[0,1,2,3],titles=['風に転がる','石に貼りつく','水に浮く','雨上がり'];
+ const grid=stages.map((t,i)=>button('#grid','<img><span><small>'+times[t]+'</small><b>'+titles[i]+'</b><em>見比べる　↗</em></span>',()=>{
+  time=t;mode='two';split(500);render();
+ },'plate'));
+ const chapters=['店先の風','並木道','雨樋','流れの行方','吹きだまり','石の継ぎ目','雨上がり'];
+ const cues=chapters.map((t,i)=>button('.chapters','<small>'+num(i)+'</small>'+t,()=>{
+  if(!Number.isFinite(player.duration))return;
+  player.currentTime=i*player.duration/chapters.length;player.play().catch(()=>{});
+ }));
+ function mark(node,on){node.setAttribute('aria-pressed',String(on))}
+ function cue(){
+  const active=Math.floor(player.currentTime/player.duration*chapters.length);
+  cues.forEach((node,i)=>mark(node,i===active));
+ }
+ player.ontimeupdate=cue;player.onloadedmetadata=cue;
+ function render(){
+  const fixed=mode==='still',shown=mode==='watch'||fixed;
+  places.forEach((node,i)=>mark(node,!shown&&i===scene));hours.forEach((node,i)=>mark(node,i===time));
+  for(const tab of ['two','four','watch','still'])mark($('#'+tab),mode===tab);
+  $('#grid').hidden=mode!=='four';$('#detail').hidden=mode!=='two';$('#film').hidden=!shown;
+  if(shown){
+   $('#about').textContent=fixed?'パン屋の窓に灯りがともる頃。気象時計の2分から70分まで、同じ位置から撮影しました。':'風に転がった落ち葉が雨に打たれ、水に運ばれて側溝に寄るまで。下の章から好きな場面を再生できます。';
+   $('#props').textContent=(fixed?'18':'21')+' 秒　 ·　 24 fps　 ·　 無音';
+   $('.chapters').hidden=fixed;
+   const src=fixed?'bakery.mp4':'leaves.mp4';
+   if(player.getAttribute('src')!==src)player.setAttribute('src',src);
+   player.play().catch(()=>{});return;
+  }
+  player.pause();
+  $('#about').textContent=scenes[scene][1];
+  $('#props').textContent='空 1450　 ·　 水蒸気 100%　 ·　 写真を選ぶと、同じ時刻の落ち葉の有無を比較できます。';
+  if(mode==='two'){
+   for(const [id,on,badge] of [['before',false,'bad1'],['after',true,'bad2']]){
+    const text=(on?'葉あり':'葉なし')+'　'+times[time];
+    const img=$('#'+id);img.alt=scenes[scene][0]+'　'+text;img.src=url(scene,time,on);$('#'+id+'Link').href=img.src;
+    $('#'+badge).textContent=text;
+   }
+   const [air,water,drains,planters]=counts[time];
+   $('#measure').innerHTML='<b>通学路42 mの集計</b>　空中 '+air+' 枚　水に浮く '+water+' 枚　排水口 '+drains+' 枚　鉢や樽の足元 '+planters+' 枚';
+   $('#props').textContent='空・光・カメラは共通です。右の絵には、葉が排水口にかかって水が引きにくくなる効果も含まれます。';
+  }else grid.forEach((n,i)=>{const img=n.querySelector('img');img.alt=scenes[scene][0]+'　'+label(stages[i]);img.src=url(scene,stages[i])});
+ }
+ function split(value){
+  $('#range').value=value;$('.pair').style.setProperty('--cut',value/10+'%');
+  $('#range').setAttribute('aria-valuetext','左の絵 '+value/10+'%');
+  $('#bad1').hidden=value<130;$('#bad2').hidden=value>870;$('#divider').hidden=value===0||value===1000;
+ }
+ $('#four').onclick=()=>{mode='four';render()};
+ $('#two').onclick=()=>{mode='two';split(500);render()};
+ $('#still').onclick=()=>{mode='still';render()};
+ $('#watch').onclick=()=>{mode='watch';render()};
+ $('#range').oninput=e=>split(Number(e.target.value));
+ $('#oldOnly').onclick=()=>split(1000);$('#half').onclick=()=>split(500);$('#newOnly').onclick=()=>split(0);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode!=='four')$('#four').click()});
+ grid[0].querySelector('img').onerror=()=>{$('#props').textContent='このHTMLを --fallen の出力先に置いてください。'};
+ player.onerror=()=>{$('#props').textContent='同じフォルダに leaves.mp4 と bakery.mp4 を置いてください。'};
+ render();
+}
+if(location.search==='?folio')present();else gallery();
+</script>
+</html>
