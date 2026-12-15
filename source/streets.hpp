@@ -216,6 +216,7 @@ void avenue(){
         }
     }
     void construct(){
+        if(!legacyScene)prepareOrnaments();
         Nursery{atlas}.bake();
         terrain.setup();
         tris.reserve(2800000);

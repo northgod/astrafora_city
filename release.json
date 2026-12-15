@@ -1,11 +1,11 @@
 {
-  "version": "v003",
-  "title": "石段から夕暮れの運河へ",
-  "renderer": "Scarlet Renderer v003",
+  "version": "v004",
+  "title": "橋と窓の意匠",
+  "renderer": "Scarlet Renderer v004",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "994297a4f58463d83f54755d608a0da20036511f7bfa34e19e8dffab69b6cb91",
-    "Astrafora.glb": "6a6e9726990f1ea91e4f1d74d4bcaa977c827513a90ddf86b879f88a64326a49"
+    "Astrafora.exe": "08231e527a9f9409ba19707552ea644f803131f7835c3d08ba87f20c640b4bde",
+    "Astrafora.glb": "f573dfe9656ef89f9243fca3742c00334d1e02e5b7ef304af83ae2b5652cd963"
   }
 }

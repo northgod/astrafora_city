@@ -58,8 +58,15 @@ void pennant(V p,V f,float w,float h,Paint m){
         V a=p+up(h*.77f)+f*.135f;
         triangle(a-x*(w*.5f),a+x*(w*.5f),a+up(h*.23f),dark);
         rect(p+up(h*.39f)+f*.165f,f,w*.79f,h*.706f,.095f,Paint(0xca9262,Glass));
-        rect(p+up(h*.426f)+f*.22f,f,w*.071f,.806f*h,.093f,trim);
-        rect(p+up(h*.529f)+f*.22f,f,w,.12f,.11f,pale);
+        if(legacyScene||h>7){
+            rect(p+up(h*.426f)+f*.22f,f,w*.071f,.806f*h,.093f,trim);
+            rect(p+up(h*.529f)+f*.22f,f,w,.12f,.11f,pale);
+        }else{
+            V cap=p+up(h*.743f)+f*.211f;
+            triangle(cap-x*(w*.395f),cap+x*(w*.395f),cap+up(h*.21f),Paint(0xca9262,Glass));
+            rect(p+up(h-.024f),f,.267f,.289f,.581f,trim);
+            place(Lancet,p+up(.485f*h)+f*.278f,f,V(w*.952f,h*.944f,.153f));
+        }
         for(int j:{-1,1}){
             V b=p+x*(j*.53f*w);
             rect(b+up(.387f*h),f,.195f,h*.79f,.44f,pale);

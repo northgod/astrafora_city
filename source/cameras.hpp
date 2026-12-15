@@ -1,6 +1,8 @@
 struct Shot{const wchar_t* name;Camera camera;};
 Camera overlook(V p,V offset,V aim,float fov=48){return {p+offset,p+aim,fov};}
 Camera front(V a,V b){V f=unit(flat(b-a));return {a+f*21+up(1.32f),a-f*12+up(10),52};}
+const V ovenStreet=unit(flat(S::bridgeS-S::bakery)),ovenSide=rightOf(ovenStreet);
+const V northFacade=S::northWing-N*21;
 const Shot shots[]={
     {L"全景・南の空", {world(295,-3370,2120),world(0,-377,18),42}},
     {L"イグニス寮",front(S::ignis,S::stairTop)},
@@ -55,7 +57,16 @@ const Shot shots[]={
     {L"ベンチ横の木立",{S::bench+E*8+N*4+up(2.13f),S::bench-E*5+N*9+up(3.25f),47}},
     {L"西の通りと時計塔",{world(-698,1,24),world(-520,2,47),44}},
     {L"石橋の欄干",{{-1.95f,6.64f,-10.28f},{-4.22f,6.49f,-6.71f},37}},
-    {L"内環運河の夕映え",{{-26.4f,2.67f,-6.37f},{1,7.14f,5},44}}
+    {L"内環運河の夕映え",{{-26.4f,2.67f,-6.37f},{1,7.14f,5},44}},
+    {L"水の星・透かし欄干",{{-1.7f,5.98f,2.35f},{-3.88f,5.58f,3.1f},31}},
+    {L"舟からの見上げ",{{-13,2.31f,-3.7f},{-3,4.55f,1},37}},
+    {L"橋灯と石の回廊",{{-2.03f,5.94f,-6.55f},{-3.8f,5.84f,-2.87f},36}},
+    {L"運河の中景",{{-37,3.6f,-4},{-2,6,2},34}},
+    {L"運河の遠景",{{-72,5,-3},{0,7,5},32}},
+    {L"パン屋の出窓",{S::bakery+ovenSide*1.3f-ovenStreet*3.8f+up(4.13f),S::bakery+ovenSide*7.3f+up(5.13f),36}},
+    {L"軒先の鉄細工",{S::bakery+ovenSide*4.09f-ovenStreet*.55f+up(4.11f),S::bakery+ovenSide*7.14f+ovenStreet*1.44f+up(4.65f),30}},
+    {L"北棟・薔薇窓",{northFacade-N*7-E*34+up(7.4f),northFacade-E*30.24f+up(7.83f),36}},
+    {L"宵の橋と灯り",{{-26.6f,2.41f,-6.25f},{1,6.63f,4.12f},41}}
 };
 constexpr int shotCount=sizeof(shots)/sizeof(Shot);
 constexpr int shotPageSize=9;
@@ -88,6 +99,35 @@ Camera garden(int shot,float t,float& dusk){
     }else{
         c.eye+=right*(6.48f*a-.69f)+forward*(4.33f*a)+up(.58f*a);
         c.look+=up(.28f*a);dusk=1;
+    }
+    return c;
+}
+constexpr int detailShots=5;
+Camera ornaments(int shot,float t,float& dusk){
+    // Travelling close-up, then cross the LOD range on an unbroken boat shot.
+    const int pose[]={55,56,60,62,63};
+    Camera c=shots[pose[shot]-1].camera;
+    float a=t-.5f;
+    dusk=0;
+    if(shot==0){
+        c.eye+=along(a*1.32f)-side(a*.47f)-up(a*.26f);
+        c.look+=along(a*.44f)+up(a*.052f);
+        c.fov=34;
+    }else if(shot==1){
+        c.eye=V(-12.8f-24.2f*t,2.4f+t*1.08f,-5.42f-2.28f*t);
+        c.look=V(-3,4.58f+1.7f*t,1.f+1.04f*t);
+        c.fov=36;
+    }else if(shot==2){
+        c.eye+=ovenStreet*(a*3.91f)+ovenSide*(1.08f*a)+up(.82f*a);
+        c.look+=ovenStreet*(a*2.76f)-up(.43f*a);
+    }else if(shot==3){
+        c.eye+=E*(a*5.67f)-N*(a*1.41f)+up(1.04f*a);
+        c.look+=E*(a*.85f)+up(.26f*a);
+        c.fov=38;
+    }else{
+        dusk=.96f;
+        c.eye+=V(a*5.6f,a*.68f,-a*5.78f);
+        c.look+=V(0,.31f*a,1.78f*a);
     }
     return c;
 }
@@ -136,6 +176,13 @@ bool validate(const Block& mesh){
         Camera a=garden(i,j/72.f,dusk);
         if(!mesh.clear(a.eye,a.eye+unit(a.look-a.eye)*.75f,d)){
             printf("Garden %d at %d blocked %.3f\n",i+1,j,d);ok=false;break;
+        }
+    }
+    for(int i=0;i<detailShots;++i)for(int j=0;j<=96;++j){
+        float dusk;
+        Camera a=ornaments(i,j/96.f,dusk);
+        if(!mesh.clear(a.eye,a.eye+unit(a.look-a.eye)*.85f,d)){
+            printf("Ornaments %d at %d blocked %.3f\n",i,j,d);ok=false;break;
         }
     }
     printf("City audit %s\n",ok?"PASS":"FAIL");return ok;

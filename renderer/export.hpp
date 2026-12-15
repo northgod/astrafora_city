@@ -44,7 +44,7 @@ static uint32_t tint(V c){
 }
 void exportGLB(const Mesh& m,const std::filesystem::path& path){
     if(std::filesystem::exists(path))throw std::runtime_error("Choose a new GLB file.");
-    struct Bounds{ V mn=1e10f,mx=-1e10f; } bounds[2];
+    struct Bounds{ V mn=1e10f,mx=-1e10f; } bounds[2+MaxForms];
     std::vector<V> vertices;
     std::vector<uint32_t> colors,indices;
     std::vector<float> uv;
@@ -68,7 +68,7 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
     uint32_t n0=uint32_t(vertices.size()),i0=uint32_t(indices.size());
     // Four shared corners per patch. Atlas coordinates have their origin at the upper left.
     for(const auto& t:m.tris){
-        if(t.mat.mode<Card)continue;
+        if(t.mat.mode<Card||t.mat.mode>=Panel)continue;
         const int tile=t.mat.mode-Card;
         auto corner=[&](V p,int x,int y){
             vertex(1,p,tint(t.mat.albedo));
@@ -79,14 +79,50 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
         corner(t.a,0,0);corner(t.a+t.e,1,0);corner(t.a+t.f,0,1);corner(t.a+t.e+t.f,1,1);
         for(int v:{0,1,2,3,2,1})indices.push_back(base+v);
     }
+    uint32_t n1=uint32_t(vertices.size()),i1=uint32_t(indices.size());
+    // Keep one indexed mesh per master. Instance nodes carry the local-to-city transform.
+    struct Range {uint32_t first,count,begin,length;} ranges[MaxForms]{};
+    for(int k=0;k<formCount;k++){
+        ids.clear();
+        auto& g=ranges[k];
+        g.first=uint32_t(vertices.size());g.begin=uint32_t(indices.size());
+        for(const Tri& t:forms[k].tris){
+            uint32_t col=tint(t.mat.albedo);
+            for(V p:{t.a,t.a+t.e,t.a+t.f}){
+                auto id=ids.emplace(Key{p,col},uint32_t(vertices.size())-g.first);
+                if(id.second)vertex(2+k,p,col);
+                indices.push_back(id.first->second);
+            }
+        }
+        g.count=uint32_t(vertices.size())-g.first;g.length=uint32_t(indices.size())-g.begin;
+    }
     auto png=atlasPNG(m);
     uint32_t n=uint32_t(vertices.size()),idx=uint32_t(indices.size());
     uint32_t uvStart=n*16+4*idx,bytesUV=uint32_t(uv.size())*4,pngStart=uvStart+bytesUV;
     uint32_t pngBytes=uint32_t(png.size()),size=(pngStart+pngBytes+3u)&~3u;
     std::ostringstream s;s.precision(9);
-    s<<R"({"asset":{"version":"2.0","generator":"Scarlet Renderer v003"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0,"name":"Astrafora"}],"meshes":[{"primitives":[)"
+    s<<R"({"asset":{"version":"2.0","generator":"Scarlet Renderer v004"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0,"name":"Astrafora")";
+    if(m.placements){
+        s<<R"(,"children":[)";
+        for(size_t j=1;j<=m.placements;++j)s<<(j==1?"":",")<<j;
+        s<<"]";
+    }
+    s<<"}";
+    for(const Tri& t:m.tris)if(t.mat.mode>=Panel){
+        V x=t.e*t.f.x,z=facing(t)*t.f.z;
+        // Reflect world Z and local Z. The local vertices are already right-handed.
+        s<<R"(,{"mesh":)"<<1+t.mat.mode-Panel<<R"(,"matrix":[)"<<x.x<<",0,"<<-x.z<<",0,"
+         <<"0,"<<t.f.y<<",0,0,"<<-z.x<<",0,"<<z.z<<",0,"<<t.a.x<<","<<t.a.y<<","<<-t.a.z<<",1]}";
+    }
+    s<<R"(],"meshes":[{"primitives":[)"
      <<R"({"attributes":{"POSITION":0,"COLOR_0":1},"indices":2,"material":0},)"
-     <<R"({"attributes":{"POSITION":3,"COLOR_0":4,"TEXCOORD_0":6},"indices":5,"material":1}]}],)"
+     <<R"({"attributes":{"POSITION":3,"COLOR_0":4,"TEXCOORD_0":6},"indices":5,"material":1}]})";
+    for(int k=0;k<formCount;++k){
+        int nAttr=7+3*k;
+        s<<R"(,{"name":")"<<forms[k].name<<R"(","primitives":[{"attributes":{"POSITION":)"<<nAttr
+         <<R"(,"COLOR_0":)"<<nAttr+1<<R"(},"indices":)"<<nAttr+2<<R"(,"material":0}]})";
+    }
+    s<<"],"
      <<R"("materials":[{"name":"City","doubleSided":true,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":0.85}},)"
      <<R"({"name":"Garden","doubleSided":true,"alphaMode":"MASK","alphaCutoff":0.5,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":1,"baseColorTexture":{"index":0}}}],)"
      <<R"("images":[{"bufferView":4,"mimeType":"image/png"}],"textures":[{"sampler":0,"source":0}],"samplers":[{"magFilter":9729,"minFilter":9729,"wrapS":33071,"wrapT":33071}],)"
@@ -104,10 +140,14 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
         s<<R"({"bufferView":0,"byteOffset":)"<<12*first<<R"(,"componentType":5126,"count":)"<<count<<R"(,"type":"VEC3","min":[)"
          <<b.mn.x<<","<<b.mn.y<<","<<b.mn.z<<R"(],"max":[)"<<b.mx.x<<","<<b.mx.y<<","<<b.mx.z<<R"(]},)"
          <<R"({"bufferView":1,"byteOffset":)"<<4*first<<R"(,"componentType":5121,"normalized":true,"count":)"<<count<<R"(,"type":"VEC4"},)"
-         <<R"({"bufferView":2,"byteOffset":)"<<4*begin<<R"(,"componentType":5125,"count":)"<<len<<R"(,"type":"SCALAR"},)";
+         <<R"({"bufferView":2,"byteOffset":)"<<4*begin<<R"(,"componentType":5125,"count":)"<<len<<R"(,"type":"SCALAR"})";
     };
-    layer(0,0,n0,0,i0);layer(1,n0,n-n0,i0,idx-i0);
-    s<<R"({"bufferView":3,"componentType":5126,"count":)"<<n-n0<<R"(,"type":"VEC2"}]})";
+    layer(0,0,n0,0,i0);s<<",";layer(1,n0,n1-n0,i0,i1-i0);
+    s<<R"(,{"bufferView":3,"componentType":5126,"count":)"<<n1-n0<<R"(,"type":"VEC2"})";
+    for(int k=0;k<formCount;++k){
+        const auto& g=ranges[k];s<<",";layer(2+k,g.first,g.count,g.begin,g.length);
+    }
+    s<<"]}";
     auto js=s.str();while(js.size()%4)js+=' ';
     std::ofstream file(path,std::ios::binary);file.exceptions(std::ios::badbit|std::ios::failbit);
     auto ui=[&](uint32_t a){file.write((const char*)&a,4);};
@@ -115,5 +155,5 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
     ui(size);ui(0x004e4942);file.write((char*)vertices.data(),12*n);file.write((char*)colors.data(),4*n);file.write((char*)indices.data(),idx*4);
     file.write((char*)uv.data(),bytesUV);file.write((char*)png.data(),pngBytes);
     file.write("\0\0\0",size-pngStart-pngBytes);file.close();
-    printf("GLB %u vertices (%u textured), %u triangles, %u PNG bytes\n",n,n-n0,idx/3,pngBytes);
+    printf("GLB %u vertices (%u textured), %u triangles, %u PNG bytes\n",n,n1-n0,idx/3,pngBytes);
 }

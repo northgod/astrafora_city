@@ -18,6 +18,90 @@ D float bound(const Node& b,V a,V inv,float limit){
     float s=fmaxf(fmaxf(l.x,l.y),fmaxf(l.z,0)),e=fminf(fminf(h.x,h.y),fminf(h.z,limit));
     return s<=e?s:1e10f;
 }
+
+__constant__ Pattern catalog[MaxForms];
+// Intersect an upright master in its own unit box. The instance, projection
+// and falloff are independent of the order in which pixels are visited.
+__device__ __noinline__ unsigned ornament(const Tri& panel,V a,V d,float limit,const Geo& geo,float &where,bool any){
+    V o=toLocal(panel,a-panel.a),r=toLocal(panel,d);
+    V inv(1.f/(fabsf(r.x)<1e-12f?1e-12f:r.x),1.f/(fabsf(r.y)<1e-12f?1e-12f:r.y),1.f/(fabsf(r.z)<1e-12f?1e-12f:r.z));
+    V a1=(V(-.5001f)-o)*inv,a2=(V(.5001f)-o)*inv,L=lo(a1,a2),H=hi(a1,a2);
+    float nearT=fmaxf(L.x,fmaxf(L.y,L.z)),farT=fminf(H.x,fminf(H.y,H.z));
+    if(farT<.00045f||nearT>=limit||nearT>farT)return 0;
+    const Pattern book=catalog[panel.mat.mode-Panel];
+    V v=geo.eye-panel.a;
+    const float dist2=dot(v,v),depth=panel.f.z;
+    // Use a fixed reference raster for LOD. Moving and settled frames agree.
+    // Slightly stagger the switches of adjacent frames without temporal noise.
+    float jitter=.91f+.18f*hash(int(panel.a.x*73),int(panel.a.z*69+panel.a.y*17));
+    float gap=fmaxf(depth*.080f,fminf(panel.f.x,panel.f.y)*.0056f)*geo.lens*jitter;
+    // Longer range on oblique surfaces. A fixed pattern on the master
+    // spreads the switch over a band, without a clock or a frame counter.
+    float cosine=fabsf(r.z)*depth;
+    gap*=1.f+.76f*(1.f-cosine);
+    bool coarse=geo.quality==Flat||(geo.quality==Adaptive&&dist2>gap*gap);
+    if(coarse&&geo.quality==Adaptive&&cosine>.245f&&dist2<gap*gap*1.69f){
+        float mid=-o.z*inv.z;
+        float z=hash(__float2int_rd((o.x+mid*r.x)*256),__float2int_rd((o.y+mid*r.y)*256));
+        coarse=dist2>gap*gap*(1.f+.69f*z);
+    }
+    if(coarse&&cosine>.245f){
+        // A two-sided cutout. The depth and the surface normal come from
+        // the same source face, including in canal reflections and shadows.
+        if(nearT<0)return 0;
+        const float probe=((r.z<0?.215f:-.215f)-o.z)*inv.z;
+        int x=__float2int_rd((o.x+probe*r.x+.5f)*BakeSize);
+        int y=__float2int_rd((o.y+probe*r.y+.5f)*BakeSize);
+        if(unsigned(x)>=BakeSize||unsigned(y)>=BakeSize)return 0;
+        const unsigned base=book.index[(r.z<0?Grid*Grid:0)+(y/Cell)*Grid+x/Cell];
+        if(!base)return 0;
+        unsigned q=book.samples[base+(y%Cell)*Cell+(x%Cell)];
+        if(!q)return 0;
+        float t=(((q>>16)*(1.f/65535)-.5f)-o.z)*inv.z;
+        if(t>.00045f&&t<limit){where=t;return q&65535;}
+        return 0;
+    }
+    // Close and glancing views use the complete bevels and side walls.
+    int todo[48],sp=0,id=0;
+    unsigned best=0;
+    for(;;){
+        Node node=book.bvh[id];
+        if(node.count){
+            for(int k=node.start;k<node.start+node.count;k++){
+                const Tri& b=book.tri[k];
+                V q=cross(r,b.f);float det=dot(q,b.e);
+                if(fabsf(det)<1e-12f)continue;
+                V delta=o-b.a;
+                float u=dot(q,delta)/det;if(u<0||u>1)continue;
+                V p=cross(delta,b.e);float v=dot(p,r)/det;
+                if(v>=0&&v+u<=1){
+                    float t=dot(p,b.f)/det;
+                    if(t>.00045f&&t<limit){
+                        limit=t;best=k+1;if(any){where=t;return best;}
+                    }
+                }
+            }
+        }else{
+            int k=node.start;
+            float x=bound(book.bvh[k],o,inv,limit),y=bound(book.bvh[k+1],o,inv,limit);
+            if(x<limit||y<limit){
+                id=k+(y<x);
+                if(x<limit&&y<limit)todo[sp++]=k+(y>=x);
+                continue;
+            }
+        }
+        if(!sp)break;
+        id=todo[--sp];
+    }
+    where=limit;return best;
+}
+D void carved(Tri &p,V d,unsigned face,V &n){
+    const Tri &s=catalog[p.mat.mode-Panel].tri[face-1];
+    V q=cross(s.e,s.f)*p.mat.albedo;
+    n=unit(p.e*q.x+up(q.y)+facing(p)*q.z);
+    if(dot(n,d)>0)n=-n;
+    p.mat=s.mat;
+}
 D int trace(const Geo& geo,V a,V d,float& t,bool any=false,unsigned *botany=nullptr){
     V inv(1.f/(fabsf(d.x)<1e-11f?1e-11f:d.x),1.f/(fabsf(d.y)<1e-11f?1e-11f:d.y),1.f/(fabsf(d.z)<1e-11f?1e-11f:d.z));
     int stack[48],sp=0,id=0,hit=-1;
@@ -26,6 +110,15 @@ D int trace(const Geo& geo,V a,V d,float& t,bool any=false,unsigned *botany=null
         if(n.count){
             for(int k=n.start;k<n.start+n.count;k++){
                 const Tri& b=geo.tris[k];
+                if(b.mat.mode>=Panel){
+                    float where;
+                    unsigned face=ornament(b,a,d,t,geo,where,any);
+                    if(face){
+                        if(botany)*botany=face;
+                        hit=k;t=where;if(any)return hit;
+                    }
+                    continue;
+                }
                 V q=cross(d,b.f);float det=dot(q,b.e);
                 if(fabsf(det)<1e-10f)continue;
                 V r=a-b.a;
@@ -187,7 +280,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t&
         if(q>=0){
             Paint contact=g.tris[q].mat;
             vis=.11f+.89f*(1-expf(-distance*.44f));
-            bounce=(contact.mode>=Card?V(.24f,.41f,.13f):contact.albedo)*(.136f*(1-distance*.098f));
+            bounce=(contact.mode>=Panel?V(.44f,.32f,.2f):contact.mode>=Card?V(.24f,.41f,.13f):contact.albedo)*(.136f*(1-distance*.098f));
             if(contact.mode==Bulb)bounce+=V(1,.44f,.11f)*2;
         }
     }
@@ -223,7 +316,8 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
     if(hit<0)result=sky(d,f);
     else{
         Tri tri=g.tris[hit];V pos=origin+d*t,n=unit(cross(tri.e,tri.f));if(dot(n,d)>0)n=-n;
-        if(foliage)botanical(tri,foliage,n,tri.mat);
+        if(tri.mat.mode>=Panel)carved(tri,d,foliage,n);
+        else if(foliage)botanical(tri,foliage,n,tri.mat);
         if(tri.mat.mode==Stream){
             float x=pos.x,z=pos.z,tick=f.time;
             float ax=.048f*(fbm(x*4+tick*.7f,z*13)-.5f)+.014f*sinf(5*x+z*9+tick);
@@ -234,7 +328,8 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
             V image=sky(rd,f);
             if(ref>=0){
                 Tri m=g.tris[ref];V rn=unit(cross(m.e,m.f));if(dot(rd,rn)>0)rn=-rn;
-                if(foliage)botanical(m,foliage,rn,m.mat);
+                if(m.mat.mode>=Panel)carved(m,rd,foliage,rn);
+                else if(foliage)botanical(m,foliage,rn,m.mat);
                 image=fog(surface(g,f,rd,o+rd*length,rn,m.mat,length,seed,true),length,rd,f);
             }
             float fresnel=.34f+.65f*powf(1-sat(dot(-d,n)),2.15f);
@@ -295,6 +390,7 @@ __global__ void finish(V *acc,V *bloom,unsigned *out,Film f){
 }
 namespace {
 Geo gpu{};
+Pattern books[MaxForms]{};
 V *acc=nullptr,*tmp=nullptr,*glow=nullptr;unsigned* out=nullptr;int capacity=0;
 void check(cudaError_t code){if(code!=cudaSuccess)throw std::runtime_error(cudaGetErrorString(code));}
 template<class T> T* device(int n,const T* src=nullptr){
@@ -307,11 +403,18 @@ extern "C" void upload(const Tri* triangles,int tris,const Node* nodes,int count
     printf("CUDA %s\n",p.name);
     gpu={device(tris,triangles),device(count,nodes),device(lamps,lights),lamps,device(AtlasWidth*AtlasWidth,atlas)};
 }
+extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int n,const unsigned *grid,const unsigned *pixels,int amount){
+    books[id]={device(count,tris),device(n,nodes),device(Grid*Grid*2,grid),device(amount,pixels)};
+    check(cudaMemcpyToSymbol(catalog,&books[id],sizeof(Pattern),sizeof(Pattern)*id));
+}
 void release(){
+    for(auto& b:books)if(b.tri){
+        cudaFree((void*)b.tri);cudaFree((void*)b.bvh);cudaFree((void*)b.index);cudaFree((void*)b.samples);b={};
+    }
     cudaFree((void*)gpu.tris);cudaFree((void*)gpu.tree);cudaFree((void*)gpu.lights);cudaFree((void*)gpu.atlas);
     gpu={};freeFilm();
 }
-void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra){
+void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality){
     if(w*h>capacity){
         freeFilm();capacity=w*h;acc=device<V>(capacity);tmp=device<V>(capacity);
         glow=device<V>(capacity);out=device<unsigned>(capacity);
@@ -319,6 +422,7 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     V f=unit(camera.look-camera.eye),r=unit(cross(up(),f)),u=cross(f,r);
     float s=2*tanf(camera.fov*pi/360);
     V sun=unit(mix(V(.73f,.60f,-.46f),V(-.96f,.195f,.29f),dusk));
+    gpu.eye=camera.eye;gpu.lens=900.f/s;gpu.quality=quality;
     Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live};
     dim3 tile(16,8),grid((w+15)/16,(h+7)/8);
     for(int i=0;i<h;i+=256)

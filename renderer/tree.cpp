@@ -54,8 +54,18 @@ void Mesh::build(){
     if(tris.empty())throw std::runtime_error("empty mesh");
     Builder b(tree);tree.resize(2*tris.size());b.items.reserve(tris.size());
     int i=0;for(auto &t:tris){
-        Bounds bounds;bounds.add(t.a);bounds.add(t.a+t.e);bounds.add(t.a+t.f);
-        if(t.mat.mode>=Card)bounds.add(t.a+t.e+t.f);
+        Bounds bounds;
+        if(t.mat.mode>=Panel){
+            const auto& f=forms[t.mat.mode-Panel];
+            for(int j=0;j<8;j++){
+                auto &root=f.tree[0];
+                V p((j&1?root.high:root.low).x,(j&2?root.high:root.low).y,(j&4?root.high:root.low).z);
+                bounds.add(toWorld(t,p));
+            }
+        }else{
+            bounds.add(t.a);bounds.add(t.a+t.e);bounds.add(t.a+t.f);
+            if(t.mat.mode>=Card)bounds.add(t.a+t.e+t.f);
+        }
         bounds.low=bounds.low-V(.0002f);bounds.high=bounds.high+V(.0002f);
         b.items.push_back({bounds,(bounds.low+bounds.high)*.5f,i++});
     }
@@ -76,7 +86,16 @@ bool Mesh::clear(V a,V b,float &distance)const{
         if(fmaxf(0,fmaxf(l.x,fmaxf(l.y,l.z)))>fminf(distance,fminf(h.x,fminf(h.y,h.z))))continue;
         if(!node.count){stack[n++]=node.start;stack[n++]=node.start+1;continue;}
         for(int j=node.start;j<node.start+node.count;j++){
-            const auto& tri=tris[j];V g=cross(d,tri.f),s=a-tri.a; float det=dot(tri.e,g);
+            const auto& tri=tris[j];
+            if(tri.mat.mode>=Panel){
+                V p=toLocal(tri,a-tri.a),u=toLocal(tri,d);
+                float local=0;
+                if(!forms[tri.mat.mode-Panel].clear(p,p+u*distance,local)){
+                    distance=local/len(u);visible=false;
+                }
+                continue;
+            }
+            V g=cross(d,tri.f),s=a-tri.a; float det=dot(tri.e,g);
             if(fabsf(det)<1e-10f)continue;
             // A vertical ray may land exactly on a radial seam. Permit only roundoff at a shared edge.
             constexpr float epsilon=2e-6f;
@@ -90,4 +109,50 @@ bool Mesh::clear(V a,V b,float &distance)const{
         }
     }
     return visible;
+}
+
+// Precompute orthographic visibility on both faces, after partitioning
+// the master BVH. Empty 8x8 blocks have no allocated texels. A sample
+// identifies a real triangle and its depth across the unit volume.
+void Form::bake(){
+    build();
+    if(tris.size()>=65535)throw std::runtime_error("Master exceeds 16-bit index");
+    const int size=BakeSize;
+    index.clear();samples.assign(1,0);
+    size_t live=0;
+    for(int face=0;face<2;face++){
+        std::vector<unsigned> slab(size*size,0);
+        for(unsigned i=0;i<tris.size();++i){
+            auto &t=tris[i];
+            V a=t.a,b=a+t.e,c=a+t.f;
+            V l=lo(a,lo(b,c)),h=hi(a,hi(b,c));
+            if(l.x<-.5001f||l.y<-.5001f||l.z<-.5001f||h.x>.5001f||h.y>.5001f||h.z>.5001f)
+                throw std::runtime_error("Master out of bounds: "+name+" "+std::to_string(i)+" xyz "+std::to_string(l.x)+","+std::to_string(l.y)+","+std::to_string(l.z)+" to "+std::to_string(h.x)+","+std::to_string(h.y)+","+std::to_string(h.z));
+            float det=t.e.x*t.f.y-t.e.y*t.f.x;
+            if(fabsf(det)<1e-12f)continue;
+            auto cell=[](float x){return std::clamp(int((x+.5f)*BakeSize),0,BakeSize-1);};
+            for(int j=cell(l.y);j<=cell(h.y);++j)for(int k=cell(l.x);k<=cell(h.x);++k){
+                float x=(k+.5f)/size-.5f-a.x,y=(j+.5f)/size-.5f-a.y;
+                float u=(x*t.f.y-y*t.f.x)/det,v=(y*t.e.x-x*t.e.y)/det;
+                if(u<-.00001f||v<-.00001f||u+v>1.00001f)continue;
+                auto &pixel=slab[j*size+k];
+                unsigned z=unsigned(sat(.5f+a.z+t.e.z*u+t.f.z*v)*65535+.5f);
+                if(!pixel||(face?z>(pixel>>16):z<(pixel>>16)))pixel=(z<<16)|(i+1);
+            }
+        }
+        for(int y=0;y<Grid;y++)for(int x=0;x<Grid;x++){
+            unsigned base=unsigned(samples.size()),opaque=0;
+            for(int row=0;row<Cell;row++)for(int col=0;col<Cell;col++){
+                auto texel=slab[(y*Cell+row)*size+x*Cell+col];
+                samples.push_back(texel);opaque+=texel!=0;
+            }
+            if(!opaque)samples.resize(base);
+            index.push_back(opaque?base:0);
+            live+=opaque;
+        }
+    }
+    if(!live||!tree.size())throw std::runtime_error("Invalid master");
+    printf("MASTER %s: %zu faces, %.2f%% holes, %.2f%% empty blocks, %zu bytes\n",name.c_str(),tris.size(),
+        100.-50.*live/(size*size),100.*std::count(index.begin(),index.end(),0)/index.size(),
+        sizeof(unsigned)*(samples.size()+index.size())+tree.size()*sizeof(Node)+tris.size()*sizeof(Tri));
 }

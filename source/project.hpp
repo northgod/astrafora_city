@@ -15,6 +15,7 @@ float bank(float x,float sign){
 }
 #include "field.hpp"
 #include "flora.hpp"
+#include "carving.hpp"
 struct Block:Mesh {
     // Group triangles by placement function, not by the grass material used on the terrain.
     enum Group{Sprays,Climbers,StreetTrees,Orchards,GroupCount};
@@ -41,6 +42,15 @@ struct Block:Mesh {
         }
     };
     void budget(){
+        size_t counts[MaxForms]{},expanded=0,masters=0,atlasBytes=0;
+        for(const Tri &t:tris)if(t.mat.mode>=Panel)++counts[t.mat.mode-Panel];
+        for(int j=0;j<formCount;j++){
+            const Form &form=forms[j];
+            masters+=form.tris.size();expanded+=counts[j]*form.tris.size();
+            atlasBytes+=4*(form.samples.size()+form.index.size());
+            printf("USE %s: %zu copies of %zu triangles\n",form.name.c_str(),counts[j],form.tris.size());
+        }
+        printf("DETAIL %zu instances, %zu unique tris, %zu expanded tris, %zu map bytes\n",placements,masters,expanded,atlasBytes);
         size_t sum=0;
         const char* labels[]={"beds","vines","street","otherTrees"};
         for(int j=0;j<GroupCount;j++){
@@ -173,12 +183,24 @@ struct Block:Mesh {
         panel(0,0,.039f,width+.19f,h+.19f,.16f,dark);
         unsigned pane=pick(3)?(pick(2)?0xfb9843:0xac5629):0x33415e;
         panel(0,0,.128f,width,h,.031f,Paint(pane,Glass));
-        panel(0,0,.156f,.063f,h,.05f,oak);
-        panel(0,.12f*h,.156f,width,.058f,.052f,oak);
-        if(!rich)return;
-        for(int j:{-1,1}){
-            panel(width*j*.25f,0,.158f,.025f,h,.027f,oak);
-            panel(0,j*h*.304f,.155f,width,.03f,.03f,oak);
+        if(legacyScene){
+            panel(0,0,.156f,.063f,h,.05f,oak);
+            panel(0,.12f*h,.156f,width,.058f,.052f,oak);
+            if(!rich)return;
+            for(int j:{-1,1}){
+                panel(width*j*.25f,0,.158f,.025f,h,.027f,oak);
+                panel(0,j*h*.304f,.155f,width,.03f,.03f,oak);
+            }
+        }else{
+            place(rich?Fanlight:Mullion,p+f*.17f,f,V(width,h,.056f));
+            if(!rich)return;
+            if(!fancy&&h>1.6f&&width<1.5f&&p.y>8){
+                float base=-h*.5f;
+                panel(0,base-.058f,.268f,width+.29f,.126f,.453f,trim);
+                place(Grille,p+up(base+.246f)+f*.454f,f,V(width+.20f,.52f,.047f));
+                panel(0,base+.504f,.453f,width+.27f,.049f,.071f,iron);
+                for(int sign:{-1,1})panel(sign*(width+.16f)*.5f,base+.504f,.288f,.038f,.039f,.31f,iron);
+            }
         }
         panel(0,h*.5f+.13f,.12f,width+.37f,.115f,.36f,oak);
         panel(0,-h*.5f-.144f,.14f,width+.44f,.14f,.465f,trim);
@@ -595,6 +617,11 @@ struct Block:Mesh {
                     Paint m=trim*R(.86f,1.1f);
                     quad(arch(i,rim,.0f),arch(i+1,rim,0),arch(i+1,rim,.515f),arch(i,rim,.515f),m);
                     quad(arch(i,x,0),arch(i+1,x,0),arch(i+1,rim,0),arch(i,rim,0),m);
+                    if(!legacyScene){
+                        float g=rim+.012f*sign;
+                        quad(arch(i,g,.439f),arch(i+1,g,.439f),arch(i+1,g,.485f),arch(i,g,.485f),gold);
+                        quad(arch(i,g,.076f),arch(i+1,g,.076f),arch(i+1,g,.115f),arch(i,g,.115f),teal);
+                    }
                     beam(arch(i,rim+.01f*sign,0),arch(i,rim+.01f*sign,.52f),.022f,.017f,stone*.5f,side());
                 }
             }
@@ -606,12 +633,34 @@ struct Block:Mesh {
         for(int sign:{-1,1}){
             float x=sign*(width-.124f);
             for(float t:{4.8f,5.14f,6.f})cuboid(a(x,t,0),V(.59f,.19f,31.32f*size),trim);
-            for(int i=-38;i<=38;i++){
+            if(legacyScene)for(int i=-38;i<=38;i++){
                 V b=a(x,5.2f,i*.4f);rod(b,b+up(.72f),.105f,stone,6,.078f);
                 rod(b+up(.22f),b+up(.46f),.139f,trim,6,.092f);
             }
+            else{
+                V face=side(float(sign));
+                constexpr float step=(7.31f-.79f)/4;
+                for(int bay=-2;bay<2;++bay)for(int j=0;j<4;++j){
+                    float pos=bay*7.31f+.395f+step*(j+.5f);
+                    place(Arcade,a(x,5.57f,pos),face,V(step*size,.691f,.153f));
+                }
+                for(int k:{-1,1}){
+                    for(float t:{5.14f,6.f}){
+                        cuboid(a(x+k*.297f,t,0),V(.019f,.072f,31.31f*size),teal);
+                        cuboid(a(x+k*.306f,t+.042f,0),V(.012f,.019f,31.31f*size),gold);
+                    }
+                    cuboid(a((width+.121f)*sign,4.407f,k*5.52f),V(.196f,.648f,.687f),stone);
+                    place(Compass,a((width+.276f)*sign,4.407f,k*5.52f),face,V(.763f,.763f,.15f));
+                }
+                for(int i=-9;i<9;++i)place(Moulding,a(x+.322f*sign,4.808f,(i+.5f)*1.74f),face,V(1.74f*size,.241f,.085f));
+                cuboid(a((width+.301f)*sign,3.53f,0),V(.719f,1.96f,1.66f),pale);
+                cuboid(a((width+.301f)*sign,4.51f,0),V(.876f,.19f,1.877f),trim);
+                place(Compass,a((width+.747f)*sign,3.53f,0),face,V(1.657f,1.657f,.236f));
+            }
             for(int i=-2;i<=2;i++){
                 V b=a(x,5,i*7.31f);
+                if(!legacyScene)for(int k:{-1,1})
+                    place(Compass,b+up(.597f)+side(k*.431f),side(float(k)),V(.508f,.508f,.105f));
                 cuboid(b+up(.64f),V(.792f,1.28f,.79f),stone);
                 cuboid(b+up(1.28f),V(.949f,.169f,.94f),pale);
                 if(i%2==0){

@@ -1,4 +1,4 @@
-"""Read-only checks for the two city GLBs. Requires numpy and Pillow."""
+"""Read-only checks for the city and its seven shared architectural meshes. Requires numpy and Pillow."""
 from pathlib import Path
 from struct import unpack_from
 from io import BytesIO
@@ -8,7 +8,7 @@ from PIL import Image
 import numpy as np
 
 
-def test(path, atlas=None):
+def test(path, atlas):
     data = Path(path).read_bytes()
     magic, version, length, n, tag = unpack_from("<4s4I", data)
     assert (magic, version, length, tag) == (b"glTF", 2, len(data), 0x4e4f534a)
@@ -31,8 +31,27 @@ def test(path, atlas=None):
         return x.reshape(-1, cols)
 
     vertices = faces = 0
-    prims = manifest["meshes"][0]["primitives"]
-    assert len(prims) == (2 if atlas else 1)
+    meshes = manifest["meshes"]
+    assert len(meshes) == 8 and len(meshes[0]["primitives"]) == 2
+    assert len(set(m["name"] for m in meshes[1:])) == 7
+    assert all(len(m["primitives"]) == 1 for m in meshes[1:])
+    nodes = manifest["nodes"]
+    assert manifest["scenes"][manifest["scene"]]["nodes"] == [0]
+    assert nodes[0]["mesh"] == 0 and nodes[0]["children"] == list(range(1, len(nodes)))
+    matrices = np.asarray([n["matrix"] for n in nodes[1:]]).reshape(-1,4,4).transpose(0,2,1)
+    assert np.isfinite(matrices).all() and np.all(matrices[:,3] == [0,0,0,1])
+    axes = matrices[:,:3,:3]
+    assert (np.linalg.det(axes) > 0).all()
+    axes = axes / np.linalg.norm(axes, axis=1, keepdims=True)
+    assert np.allclose(axes.transpose(0,2,1) @ axes, np.eye(3), atol=1e-5)
+    assert np.allclose(axes[:,:,1], [0,1,0])
+    copies = np.bincount([n["mesh"] for n in nodes])
+    assert len(copies) == len(meshes) and copies[0] == 1 and (copies > 0).all()
+    tri_counts = [sum(manifest["accessors"][p["indices"]]["count"]//3
+                      for p in m["primitives"]) for m in meshes]
+    print("Copies", copies[1:].tolist(), "stored ornament tris", sum(tri_counts[1:]),
+          "expanded ornament tris", np.dot(tri_counts[1:], copies[1:]))
+    prims = [p for m in meshes for p in m["primitives"]]
     for p in prims:
         attr = p["attributes"]
         xyz = read(attr["POSITION"])
@@ -72,9 +91,6 @@ def test(path, atlas=None):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        raise SystemExit("Provide the previous GLB, new GLB and atlas PNG")
-    before = test(sys.argv[1])
-    after = test(sys.argv[2], sys.argv[3])
-    assert (after < before).all()
-    print("Reduction (%)", np.round(100*(1-after/before), 2))
+    if len(sys.argv) != 3:
+        raise SystemExit("Provide city.glb and atlas.png")
+    test(sys.argv[1], sys.argv[2])

@@ -57,9 +57,24 @@ struct Paint{
 struct Tri {V a,e,f;Paint mat;};
 struct Node {V low;int start;V high;int count;};
 struct Lamp {V p;float power;};
+// A master is stored once, in a centred unit box. For a placement, a is
+// the centre, e the horizontal direction, f the physical dimensions and
+// mat.albedo their reciprocal. The master holds the actual materials.
+constexpr int Panel=Card+16, MaxForms=12, BakeSize=512, Cell=8, Grid=BakeSize/Cell;
+HD V facing(const Tri& b){return V(-b.e.z,0,b.e.x);}
+HD V toLocal(const Tri& b,V p){return V(dot(p,b.e),p.y,dot(p,facing(b)))*b.mat.albedo;}
+HD V toWorld(const Tri& b,V p){
+    V s=p*b.f;return b.a+b.e*s.x+up(s.y)+facing(b)*s.z;
+}
 struct Camera {V eye,look;float fov;};
 struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live;};
-struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;const unsigned *atlas;};
+struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;const unsigned *atlas; V eye; float lens; int quality;};
+struct Pattern {
+    const Tri *tri;
+    const Node *bvh;
+    const unsigned *index,*samples;
+};
+enum Detail { Adaptive, Solid, Flat };
 #ifndef __CUDACC__
 #include <vector>
 #include <algorithm>
@@ -70,8 +85,16 @@ struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;c
 struct Mesh {
     std::vector<Tri> tris;
     std::vector<unsigned> atlas;
-    size_t patches=0;
-    size_t triangleCount()const{return tris.size()+patches;}
+    size_t patches=0,placements=0;
+    void place(int kind,V p,V normal,V dimensions){
+        if(kind<0||kind>=MaxForms||dimensions.x<=0||dimensions.y<=0||dimensions.z<=0)throw std::runtime_error("Invalid trim");
+        V u=unit(cross(up(),normal));
+        if(dot(u,u)<.99f)throw std::runtime_error("Invalid frame");
+        V inv(1/dimensions.x,1/dimensions.y,1/dimensions.z);
+        tris.push_back({p,u,dimensions,Paint(inv,Panel+kind)});
+        placements++;
+    }
+    size_t triangleCount()const{return tris.size()+patches-placements;}
     void spray(V ctr,V span,V rise,int tile,V tint=V(1)){
         if(tile<0||tile>=16)throw std::runtime_error("Unknown foliage pattern");
         V n=cross(span,rise);
@@ -124,7 +147,15 @@ struct Mesh {
     void build();
     bool clear(V a,V b,float &distance)const;
 };
+struct Form:Mesh {
+    std::string name;
+    std::vector<unsigned> index,samples;
+    void bake();
+};
+inline Form forms[MaxForms];
+inline int formCount=0,detailMode=Adaptive;
+inline bool legacyScene=false;
 void startup(const Mesh& mesh);
-void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra);
+void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality=detailMode);
 void release();
 #endif
