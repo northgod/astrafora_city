@@ -21,7 +21,7 @@ def digest(data):
     return sha256(data).hexdigest()
 
 
-def pack(tag, viewer, mesh):
+def pack(tag, viewer, mesh, stage=None):
     if not re.fullmatch(r"v\d{3,}", tag, re.ASCII):
         raise ValueError("Expected a release tag such as v012")
     tags = sorted((t for t in git("tag", "--merged", "HEAD").decode().splitlines()
@@ -35,7 +35,19 @@ def pack(tag, viewer, mesh):
     existing = [p for p in DEST.iterdir() if p.suffix.lower() == ".zip"]
     if out.resolve() != out or out.is_symlink():
         raise ValueError("Cannot write to a linked ZIP")
-    if not out.exists() and len(existing) >= LIMIT:
+    if stage is not None:
+        # Validate a candidate independently of the three published ZIPs.
+        # Staging never changes the contents of archive/.
+        if not re.fullmatch(r"archive_r[0-9]{2,3}", stage):
+            raise ValueError("Expected a trial directory such as archive_r01")
+        folder = ROOT / "tmp" / stage
+        if folder.resolve() != folder:
+            raise ValueError("Use a local staging directory")
+        out = folder / (out.name + ".pending")
+        if out.resolve() != out or out.is_symlink():
+            raise ValueError("Cannot stage to a linked file")
+        folder.mkdir(parents=True, exist_ok=True)
+    elif not out.exists() and len(existing) >= LIMIT:
         raise ValueError("Three ZIPs already exist. Review the oldest archive before adding a release.")
 
     commit = git("rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}").strip()
@@ -81,7 +93,7 @@ def pack(tag, viewer, mesh):
             stream.write(ready)
         if digest(out.read_bytes()) != digest(ready):
             raise IOError(out)
-    print(f"{tag}  {len(files)} files  {len(ready):,} bytes  {digest(ready)}  {out.name}")
+    print(f"{tag}  {len(files)} files  {len(ready):,} bytes  {digest(ready)}  {out.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
@@ -89,5 +101,6 @@ if __name__ == "__main__":
     parser.add_argument("tag")
     parser.add_argument("viewer", type=Path)
     parser.add_argument("mesh", type=Path)
+    parser.add_argument("--stage", metavar="archive_rNN", help="Verify a candidate in tmp/ without replacing a ZIP")
     args = parser.parse_args()
-    pack(args.tag, args.viewer, args.mesh)
+    pack(args.tag, args.viewer, args.mesh, args.stage)

@@ -265,7 +265,7 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
 }
 #include "upkeep.cuh"
 #include "materials.cuh"
-D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint32_t& seed,bool secondary,int lot){
+D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint32_t& seed,bool secondary,int lot,bool cachedAO=false){
     Paint mat=tri.mat;
     V geometric=n;float gloss=0;
     float dusk=f.dusk,night=evening(dusk),lantern=lampsOn(dusk);int k=mat.mode;
@@ -319,7 +319,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     }
     float vis=1;
     V bounce=0;
-    if(!secondary&&!f.live){
+    if(!secondary&&!f.live&&!cachedAO){
         // A low discrepancy hemisphere sequence with a shared octant inside
         // each wavefront. Slight per-ray jitter breaks up visible banding.
         // The same number of AO rays are cast as in the original integrator.
@@ -408,7 +408,8 @@ __device__ __noinline__ V hotAir(V a,V d,float limit,const Geo& g,const Film& fi
     }
     return V(5.8f,.59f,.042f)*(fire*delta)+V(7.82f,4.91f,.657f)*(core*delta);
 }
-D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
+D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
+          const unsigned char* rigged,bool cachedAO,bool& movingHit){
     unsigned foliage=0;
     float t=13500;int hit=trace(g,origin,d,t,false,&foliage);
     V result;
@@ -416,6 +417,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
     else{
         Tri tri=g.tris[hit];V pos=origin+d*t,n=unit(cross(tri.e,tri.f));if(dot(n,d)>0)n=-n;
         int lot=readHouse(tri.mat.mode);
+        if(rigged) movingHit=rigged[hit]||tri.mat.mode<0||tri.mat.mode==Stream||tri.mat.mode==Foam;
         if(tri.mat.mode>=Panel)carved(tri,d,foliage,n,g,pos,f.weathered);
         else if(tri.mat.mode<0)fabric(g,tri,pos,d,n);
         else if(foliage)botanical(tri,foliage,n,tri.mat);
@@ -462,7 +464,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
                 float stroke=expf(-7580*ax*ax-147*ay*ay)*gate*(1-smooth(78.f,97.f,sqrtf(d2)));
                 result+=V(1.77f,.627f,.116f)*(shine*stroke*g.lights[j].power/(1+.0015f*d2));
             }
-        }else result=surface(g,f,d,pos,n,tri,t,seed,false,lot);
+        }else result=surface(g,f,d,pos,n,tri,t,seed,false,lot,cachedAO&&!movingHit);
         result=fog(result,t,d,f,origin);
     }
     if(lampsOn(f.dusk)>0)for(int j=0;j<g.lightCount;j++){
@@ -479,32 +481,53 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
         result+=hotAir(hearth,d,t,g,f);
     return result;
 }
-__global__ __launch_bounds__(128,5) void renderSamples(Geo g,Film f,V *acc,int y0,int phase){
+// One ray per pixel per preview frame. During the first ViewSamples frames
+// integrate a full exposure. Then store its difference from a cheaper fixed
+// ray, evaluated without AO. The live ray still responds to direct shadows,
+// mist and changing lamps. Never accumulate a moving object's silhouette.
+__global__ __launch_bounds__(128,5) void renderSamples(Geo g,Film f,V *acc,int y0,
+        int phase,float4 *history,const unsigned char *rigged){
     int x=blockIdx.x*blockDim.x+threadIdx.x,y=blockIdx.y*blockDim.y+threadIdx.y+y0;
     if(x>=f.w||y>=f.h)return;
+    int id=y*f.w+x;
     int current=f.sample;
-    if(phase>=0)f.sample=phase%16;
-    int id=y*f.w+x;uint32_t seed=scramble(id)^scramble(f.sample*131+70843);
+    float4 record=make_float4(0,0,0,0);
+    if(phase>0)record=history[id];
+    bool background=phase>=0&&record.w==0;
+    bool settled=background&&phase>=ViewSamples;
+    if(phase>=0){
+        // Permute 1..15 per pixel to avoid coherent waves of shading across
+        // a wall while it settles. Phase 0 is also the ongoing live ray.
+        f.sample=background&&phase>0&&phase<ViewSamples?
+            1+int((phase-1+scramble(id)%(ViewSamples-1))%(ViewSamples-1)):0;
+    }
+    uint32_t seed=scramble(id)^scramble(f.sample*131+70843);
     float jx=fract(.754877666f*f.sample+hash(x,y)),jy=fract(.569840296f*f.sample+hash(y+17,x+19));
     V d=unit(f.forward+f.right*((x+jx-f.w*.5f)/f.h)+f.vertical*((f.h*.5f-y-jy)/f.h));
-    V sample=pixel(g,f,f.eye,d,seed);
-    if(!current)acc[id]=sample;
-    else acc[id]=mix(acc[id],sample,1.f/(current+1));
-}
-// The camera is locked for the lifetime of a history. Moving highlights and
-// lanterns reject stale samples. No history on a dolly, paused shot or export.
-__global__ void resolvePreview(const V* image,V* history,int w,int h,int phase){
-    int x=blockIdx.x*blockDim.x+threadIdx.x,y=blockIdx.y*blockDim.y+threadIdx.y;
-    if(x>=w||y>=h)return;
-    int id=y*w+x;
-    V p=image[id];
-    if(!phase||x==0||y==0||x==w-1||y==h-1){history[id]=p;return;}
-    V a=image[id+1],b=image[id-1],c=image[id+w],d=image[id-w];
-    V mn=lo(p,lo(lo(a,b),lo(c,d))),mx=hi(p,hi(hi(a,b),hi(c,d)));
-    V old=hi(mn,lo(mx,history[id]));
-    float delta=len(old-p)/(.13f+len(p)+len(old));
-    float keep=fminf(phase/(phase+1.f),.82f-.62f*smooth(.18f,.64f,delta));
-    history[id]=mix(p,old,keep);
+    bool movingHit=false;
+    V sample=pixel(g,f,f.eye,d,seed,phase>=0?rigged:nullptr,settled,movingHit);
+    if(phase<0){
+        if(!current)acc[id]=sample;
+        else acc[id]=mix(acc[id],sample,1.f/(current+1));
+        return;
+    }
+    V value(record.x,record.y,record.z);
+    if(movingHit||!background){
+        // If the background was hidden during integration it has no reliable
+        // estimate. Otherwise keep its correction for after the object passes.
+        if(background&&phase<=ViewSamples)history[id]=make_float4(0,0,0,1);
+        acc[id]=sample;
+    }else if(phase<ViewSamples){
+        V mean=phase?mix(value,sample,1.f/(phase+1)):sample;
+        history[id]=make_float4(mean.x,mean.y,mean.z,0);
+        acc[id]=mean;
+    }else if(phase==ViewSamples){
+        V correction=value-sample;
+        history[id]=make_float4(correction.x,correction.y,correction.z,0);
+        acc[id]=value;
+    }else{
+        acc[id]=hi(V(0),sample+value);
+    }
 }
 __global__ void blur(V* src,V* dst,int w,int h,bool vertical,int size){
     int x=blockIdx.x*blockDim.x+threadIdx.x,y=blockIdx.y*blockDim.y+threadIdx.y;
@@ -604,14 +627,16 @@ V *drapeXYZ=nullptr,*drapeN=nullptr;
 int numThreads=0,numStitches=0;
 float windTime=-1e20f;
 Pattern books[MaxForms]{};
-V *history=nullptr;
+unsigned char *rigMask=nullptr;
+float4 *history=nullptr;
+int historyPixels=0;
 V *acc=nullptr,*tmp=nullptr,*glow=nullptr;unsigned* out=nullptr;int capacity=0;
 void check(cudaError_t code){if(code!=cudaSuccess)throw std::runtime_error(cudaGetErrorString(code));}
 size_t gpuAllocations=0;
 template<class T> T* device(int n,const T* src=nullptr){
     T* p=nullptr;if(n>0){check(cudaMalloc((void**)&p,sizeof(T)*n));gpuAllocations+=sizeof(T)*n;if(src)check(cudaMemcpy(p,src,n*sizeof(T),cudaMemcpyHostToDevice));}return p;
 }
-void freeFilm(){cudaFree(acc);cudaFree(tmp);cudaFree(glow);cudaFree(out);cudaFree(history);capacity=0;history=acc=tmp=glow=nullptr;out=nullptr;}
+void freeFilm(){cudaFree(acc);cudaFree(tmp);cudaFree(glow);cudaFree(out);cudaFree(history);capacity=historyPixels=0;history=nullptr;acc=tmp=glow=nullptr;out=nullptr;}
 }
 namespace { ContactMap contacts{}; Upkeep* housesGPU=nullptr; }
 extern "C" void bindUpkeep(const Upkeep* data,int n){
@@ -652,6 +677,7 @@ extern "C" void upload(const Tri* triangles,int tris,const Node* nodes,int count
     printf("CUDA %s\n",p.name);
     std::vector<unsigned char> depth(count,0),active(tris,0);
     for(int j=0;j<nParts;j++)active[parts[j].index]=1;
+    rigMask=device(tris,active.data());
     std::vector<int> list[RefitPasses],work;
     for(int j=count-1;j>=0;--j){
         auto& b=nodes[j];
@@ -697,6 +723,7 @@ void release(){
         cudaFree((void*)b.tri);cudaFree((void*)b.bvh);cudaFree((void*)b.index);cudaFree((void*)b.samples);b={};
     }
     cudaFree((void*)gpu.tris);cudaFree((void*)gpu.tree);cudaFree((void*)gpu.lights);cudaFree((void*)gpu.atlas);
+    cudaFree(rigMask);rigMask=nullptr;
     cudaFree((void*)gpu.threads);cudaFree((void*)gpu.seams);cudaFree((void*)gpu.ink);
     cudaFree(moving);cudaFree(poses);moving=nullptr;poses=nullptr;movingCount=poseCount=0;
     cudaFree(refitIDs);refitIDs=nullptr;
@@ -723,10 +750,14 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
         }
         check(cudaGetLastError());windTime=time;
     }
-    if(!capacity)printf("DEVICE static %zu B, film %zu B/px + %zu B/px when accumulating history\n",gpuAllocations,3*sizeof(V)+sizeof(unsigned),sizeof(V));
+    if(!capacity)printf("DEVICE static %zu B, film %zu B/px + %zu B/px for a locked preview\n",gpuAllocations,3*sizeof(V)+sizeof(unsigned),sizeof(float4));
     if(w*h>capacity){
         freeFilm();capacity=w*h;acc=device<V>(capacity);tmp=device<V>(capacity);
         glow=device<V>(capacity);out=device<unsigned>(capacity);
+    }
+    if(historyStep>=0&&w*h>historyPixels){
+        cudaFree(history);history=nullptr;historyPixels=0;
+        history=device<float4>(w*h);historyPixels=w*h;historyStep=0;
     }
     V f=unit(camera.look-camera.eye),r=unit(cross(up(),f)),u=cross(f,r);
     float s=2*tanf(camera.fov*pi/360);
@@ -735,15 +766,10 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live,(int)detailedMaterials,(int)livedIn,(int)showUpkeep};
     dim3 tile(16,8),grid((w+15)/16,(h+7)/8);
     for(int i=0;i<h;i+=256)
-        renderSamples<<<dim3(grid.x,min(32,(h-i+7)/8)),tile>>>(gpu,film,acc,i,historyStep);
+        renderSamples<<<dim3(grid.x,min(32,(h-i+7)/8)),tile>>>(gpu,film,acc,i,historyStep,history,rigMask);
     check(cudaGetLastError());
     if(!bgra)return;
     V *resolved=acc;
-    if(historyStep>=0){
-        if(!history){history=device<V>(capacity);historyStep=0;}
-        resolvePreview<<<grid,tile>>>(acc,history,w,h,historyStep);
-        resolved=history;
-    }
     if(!live){
         int radius=min(34,max(5,h/46));
         blur<<<grid,tile>>>(resolved,tmp,w,h,false,radius);

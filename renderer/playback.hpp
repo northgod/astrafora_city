@@ -13,6 +13,10 @@ struct Preview {
     Profile profile=Balanced;
     bool classic=false;
     int width=1280,travelWidth=960,phase=0;
+    Camera previous{};
+    int previousWidth=0,previousHeight=0;
+    float previousDusk=0;
+    bool previousClassic=false;
     bool lastMove=false;
     float fps=0,mean=0;
     int slow=0,fast=0,frames=0;
@@ -42,9 +46,15 @@ struct Preview {
     void drawPreview(Camera c,int w,int h,float dusk,float time,bool moving,bool active,
                      unsigned* dst,int &samples){
         const bool temporal=active&&!moving&&profile==Balanced;
-        if(!temporal)phase=0;
+        // A stored correction is valid only for the exact same rays. The
+        // editor also invalidates phase for material and detail changes.
+        auto differs=[](V a,V b){return a.x!=b.x||a.y!=b.y||a.z!=b.z;};
+        if(!temporal||w!=previousWidth||h!=previousHeight||dusk!=previousDusk||
+           classic!=previousClassic||c.fov!=previous.fov||differs(c.eye,previous.eye)||
+           differs(c.look,previous.look))phase=0;
+        previous=c;previousWidth=w;previousHeight=h;previousDusk=dusk;previousClassic=classic;
         waterSettings(optics(moving,active),temporal?phase:-1);
-        if(temporal)phase=(phase==4096?1:phase+1);
+        if(temporal)phase=std::min(phase+1,ViewSamples+1);
         if(active&&!moving&&(profile==Fidelity||profile==Reference)){
             draw(c,w,h,dusk,time,0,false,nullptr);
             draw(c,w,h,dusk,time,1,false,dst);samples=2;
@@ -56,6 +66,11 @@ struct Preview {
     void regulate(double cost,bool moving){
         if(profile!=Balanced)return;
         if(moving!=lastMove){slow=fast=0;mean=0;lastMove=moving;}
+        // Do not repeatedly lower the resolution and restart integration
+        // just because the first samples cost more than a settled view.
+        if(!moving&&phase>0&&phase<=ViewSamples&&cost<33.33){
+            slow=fast=0;mean=0;return;
+        }
         int &scale=moving?travelWidth:width;
         const int maximum=moving?960:1280;
         mean=mean==0?float(cost):mean*.88f+float(cost)*.12f;
