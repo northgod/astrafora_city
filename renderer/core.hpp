@@ -63,6 +63,24 @@ struct Lamp {V p;float power;};
 // the centre, e the horizontal direction, f the physical dimensions and
 // mat.albedo their reciprocal. The master holds the actual materials.
 constexpr int Panel=Card+16, MaxForms=24, BakeSize=512, Cell=8, Grid=BakeSize/Cell;
+// Plant placements refer to a handful of shared, curved botanical meshes.
+// The five original sprays remain untouched for the static model and distance.
+constexpr int PlantCode=256, PlantForms=4;
+struct Plant {
+    Tri frame;
+    V tint;
+    float diameter;
+    int first, count;
+};
+struct LeafFace {
+    V n,nu,nv,uv,du,dv;
+};
+HD int plantIndex(int mode){return (mode-PlantCode)/32;}
+HD bool plantRoot(int mode){return ((mode-PlantCode)&16)!=0;}
+HD V plantExtent(const Plant& p){
+    V x=p.frame.e;
+    return (hi(x,-x)*p.frame.f.x+up(p.frame.f.y)+hi(V(-x.z,0,x.x),V(x.z,0,-x.x))*p.frame.f.z)*.501f;
+}
 // One immutable copy per moving primitive. All poses map from rest coordinates.
 struct MovingPart {V a,e,f;int index,rig;};
 struct Pose {
@@ -146,9 +164,10 @@ struct Camera {V eye,look;float fov;};
 // Balanced preview integrates this many views of a stationary camera.
 // The next frame measures the fixed ray. Later frames reuse the difference.
 constexpr int ViewSamples=16;
-struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live,finish,weathered,upkeep,materialLight;};
+struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live,finish,weathered,upkeep,materialLight,garden;};
 struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;const unsigned *atlas; V eye; float lens; int quality; V hearth,hearthFacing;
-    const unsigned short* ink; const Thread *threads; const Stitch *seams; const V *normals;};
+    const unsigned short* ink; const Thread *threads; const Stitch *seams; const V *normals;
+    float gardenScale; int lampShadows;};
 struct Pattern {
     const Tri *tri;
     const Node *bvh;
@@ -211,6 +230,17 @@ struct Mesh {
     void poseAt(float time,Pose* poses)const;
     void auditPoses()const;
     std::vector<unsigned> atlas;
+    std::vector<Plant> plants;
+    void bed(int count,V center,V span,float azimuth,int tile,uint32_t key){
+        // Registration uses only local randomness. Planting cannot change
+        // the random stream used for houses, neighbours or camera locations.
+        V tones[]={rgb(0xe83a59),rgb(0xfc896c),rgb(0xffbe45),rgb(0xfff6df),
+                   rgb(0xa787ef),rgb(0xee679a),V(0),rgb(0xc3a0ef)};
+        int kind=tile==14?3:int(scramble(key)%3);
+        V axis=disk(azimuth);
+        Tri frame{center,axis,span,Paint(V(1/span.x,1/span.y,1/span.z),Panel+MaxForms+kind)};
+        plants.push_back({frame,tones[tile-8],fmaxf(span.x,span.z),int(tris.size())-count,count});
+    }
     std::vector<Thread> threads;
     std::vector<Stitch> seams;
     void stitch(int a,int b,int c,int tile,V shade){

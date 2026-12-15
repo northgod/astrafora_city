@@ -66,10 +66,16 @@ struct Preview {
     void regulate(double cost,bool moving){
         if(profile!=Balanced)return;
         if(moving!=lastMove){slow=fast=0;mean=0;lastMove=moving;}
-        // Do not repeatedly lower the resolution and restart integration
-        // just because the first samples cost more than a settled view.
-        if(!moving&&phase>0&&phase<=ViewSamples&&cost<33.33){
-            slow=fast=0;mean=0;return;
+        // Never count the 16 expensive AO samples as steady-state frames.
+        // If the first three are all very slow, restart just once at a
+        // cheaper width. Further drops wait for the cached preview.
+        if(!moving&&phase>0&&phase<=ViewSamples){
+            if(phase==1)slow=fast=0;
+            mean=0;
+            if(width==1280&&phase<=3&&cost>41.0)++slow;
+            if(phase==3&&slow==3){width=960;phase=0;}
+            if(phase==0||phase>=3)slow=0;
+            return;
         }
         int &scale=moving?travelWidth:width;
         const int maximum=moving?960:1280;

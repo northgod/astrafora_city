@@ -1,11 +1,11 @@
 {
-  "version": "v014",
-  "title": "扉と石畳の一日",
-  "renderer": "Scarlet Renderer v014",
+  "version": "v015",
+  "title": "花びらと軒灯",
+  "renderer": "Scarlet Renderer v015",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "85f406801b4228d6f25a632a65f7bbf8e70fc832114f50f824e4f589d9353347",
+    "Astrafora.exe": "59eb83f5bc5c2daba2eb378fc40988371ccedaceffbff9a3edcebe2fe698afaa",
     "Astrafora.glb": "7c0670886e9a9b1fa69ce3fb0b98b12685199932bc265435b352975ad9984df2"
   }
 }

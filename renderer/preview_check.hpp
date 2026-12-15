@@ -25,10 +25,25 @@ static void take(Preview& preview,Camera cam,float dusk,float time,Frame& dst){
     int samples=0;
     preview.drawPreview(cam,width,height,dusk,time,false,true,dst.data(),samples);
 }
+static void checkSettling(){
+    Preview test;
+    auto step=[&](double cost){
+        test.phase=std::min(ViewSamples+1,test.phase+1);
+        test.regulate(cost,false);
+    };
+    for(int j=0;j<ViewSamples;j++)step(37);
+    if(test.width!=1280||test.phase!=ViewSamples)throw std::runtime_error("Premature preview restart");
+    test.choose(Balanced);
+    for(int j=0;j<ViewSamples+3;j++)step(59);
+    if(test.width!=960||test.phase!=ViewSamples)throw std::runtime_error("Repeated preview restart");
+    for(int j=0;j<7;j++)step(22);
+    if(test.width!=800||test.phase!=0)throw std::runtime_error("Preview overload");
+}
 static void run(const std::filesystem::path& dir){
+    checkSettling();
     if(!std::filesystem::create_directory(dir))throw std::runtime_error("Choose a new stability directory");
     Frame previous(width*height),current(width*height),held(width*height),adjacent(width*height),reference(width*height);
-    for(int id:{136,118,144,143,117,109,100,91}){
+    for(int id:{127,134,64,136,118,144,143,117,109,100,91}){
         Editor editor;editor.preset(id-1);
         Camera cam=editor.cam;
         float x=editor.yaw,y=editor.pitch;

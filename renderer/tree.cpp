@@ -171,6 +171,8 @@ void Mesh::build(bool decorate){
             for(size_t j=0;j<poses.size();j++)motion[j].add(poses[j]);
         }
     }
+    // Only the first card of a group must also enclose the detailed plant.
+    size_t nextPlant=0;
     int i=0;for(auto &t:tris){
         Bounds bounds;
         if(t.mat.mode<0){
@@ -189,6 +191,11 @@ void Mesh::build(bool decorate){
         }else{
             bounds.add(t.a);bounds.add(t.a+t.e);bounds.add(t.a+t.f);
             if(t.mat.mode>=Card)bounds.add(t.a+t.e+t.f);
+        }
+        if(decorate&&nextPlant<plants.size()&&plants[nextPlant].first==i){
+            const Plant& plant=plants[nextPlant++];
+            V ext=plantExtent(plant);
+            bounds.add(plant.frame.a-ext);bounds.add(plant.frame.a+ext);
         }
         if(!owner.empty()&&owner[i]>=0){
             int id=owner[i];V root=rigs[id].root;
@@ -213,6 +220,15 @@ void Mesh::build(bool decorate){
         if(owner.empty()){
             owner.resize(tris.size());
             for(int j=0;j<i;++j)owner[b.items[j].index]=j;
+        }
+        if(nextPlant!=plants.size())throw std::runtime_error("Plant order mismatch");
+        for(int id=0;id<int(plants.size());id++){
+            auto& plant=plants[id];
+            for(int j=0;j<plant.count;j++){
+                int& mode=tris[owner.at(plant.first+j)].mat.mode;
+                if(mode<Card+8||mode>=Panel)throw std::runtime_error("Unexpected flower card");
+                mode=PlantCode+32*id+(j==0?16:0)+mode-Card;
+            }
         }
         size_t decorated=0;
         for(auto r:frontage){

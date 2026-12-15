@@ -107,6 +107,9 @@ struct Block:Mesh {
                 spray(center,u*1.22f,up(y*(.92f+.24f*rnd(s)))+v*(k%2?-.47f:.48f),k==2?14:tile,V(.86f+.14f*rnd(s)));
             }
             spray(a+up(y*.29f),side((x/nx+.017f)*.99f)+up(.43f*y),along((z/nz+.02f)*1.05f)+up(.37f*y),tile);
+            float spread=amount==134?2.73f:2.37f;
+            bed(5,a,V((x/nx+.041f)*spread,y*2.32f,(z/nz+.042f)*spread),
+                r*7.97f,tile,s);
         }
     }
     void vines(V a,float span,int strands){
@@ -228,6 +231,7 @@ struct Block:Mesh {
                 int tint=8+int(rnd(s)*6);
                 spray(a,x*(width*.246f),up(.235f)+f*.102f,tint);
                 spray(a+up(.07f),x*(width*.21f),f*.245f+up(.046f),k==1?15:tint);
+                bed(2,a,V(width*.536f,.543f,.427f),atan2f(x.z,x.x),tint,s);
             }
         }
     }

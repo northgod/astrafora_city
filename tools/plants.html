@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>花びらと軒灯 ｜ 学園都市アストラフォラ　v015</title>
+<style>
+:root{color-scheme:dark;--gold:#e4bb7b;--paper:#f7ead4;--quiet:#b1b7bb;--edge:#3b4045}
+*{box-sizing:border-box}
+body{background:#101917;color:var(--paper);margin:0;font:14px/1.65 "Yu Gothic UI",Meiryo,sans-serif}
+main{max-width:1480px;padding:26px 3.7vw 34px;margin:auto}
+button,a{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--gold);text-decoration-thickness:1px;text-underline-offset:4px}
+button{border:none;background:transparent;padding:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+small, .code{font:12px/1.35 Georgia,serif;letter-spacing:.17em;color:var(--gold)}
+header{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+h1,h2,b{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-weight:500}
+h1{font-size:clamp(23px,2.4vw,36px);margin:.18em 0 0;line-height:1.28;letter-spacing:.1em}
+.switch{display:flex;gap:0;padding:3px;border:1px solid var(--edge);border-radius:6px;background:#0e1513}
+.switch button{padding:6px 14px;color:var(--quiet);font-weight:500;border-radius:3px}
+.switch button[aria-pressed=true]{background:var(--paper);color:#26231f}
+#scenes{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:20px 0 14px}
+#scenes button{border-bottom:2px solid var(--edge);padding:6px 0 10px;color:var(--quiet)}
+#scenes button[aria-pressed=true],#scenes button:hover{color:var(--paper);border-color:var(--gold)}
+#scenes small{margin-right:9px;letter-spacing:.08em;font-size:13px}
+#about{color:var(--quiet);margin:0 0 12px;min-height:1.65em;letter-spacing:.03em}
+.pair img,#folio img,video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#202830}
+b{font-size:18px;letter-spacing:.12em}
+#bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0 12px}
+#times button{padding:6px 20px}
+.pair{position:relative;overflow:hidden;--cut:50%;user-select:none;isolation:isolate}
+.pair #before{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.pair input{position:absolute;width:100%;height:100%;inset:0;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+.pair:focus-within{outline:2px solid var(--gold);outline-offset:3px}
+#divider{position:absolute;top:0;height:100%;left:var(--cut);border-left:2px solid var(--paper);pointer-events:none;box-shadow:0 0 6px #000b}
+#divider::after{content:"◂  ▸";text-align:center;line-height:36px;font-size:16px;color:#2d2721;position:absolute;top:50%;left:0;transform:translate(-52%,-50%);width:36px;height:36px;background:var(--paper);border-radius:50%}
+.badge{position:absolute;top:14px;padding:3px 10px;background:#11191dd6;letter-spacing:.09em;pointer-events:none}
+#bad1{left:14px}#bad2{right:14px;color:#f7ca82}
+#help,footer{display:flex;gap:15px;align-items:center;justify-content:space-between;color:var(--quiet);font-size:13px;flex-wrap:wrap}
+#help{margin:10px 0}#help button{color:var(--gold);padding:5px 7px;border-bottom:1px solid var(--edge)}
+footer{margin-top:20px;padding-top:14px;border-top:1px solid var(--edge)}
+#folio{width:1500px;padding:30px 36px 36px;background:#14201d}
+#folio h1{font-size:33px;letter-spacing:.12em}
+#folio header{margin:0 0 18px}
+#folio .row{display:grid;grid-template-columns:84px 1fr 1fr;gap:10px;align-items:center}
+#folio .row+.row{margin-top:10px}
+#folio .labels{color:#cdd2d1;font:23px/1.4 "Yu Mincho",serif;letter-spacing:.12em;text-align:center}
+#folio .cap{flex-direction:column;justify-content:center;margin:0 10px 0 0;gap:16px}
+#folio .cap b{font-size:27px;letter-spacing:.18em;writing-mode:vertical-rl}
+#folio .cap small{font-size:18px;letter-spacing:.08em}
+#folio .cap{display:flex}
+#folio .labels span:last-child{color:var(--gold)}
+#folio small{color:var(--gold)}
+#film{margin:14px auto;max-width:1050px}
+#film p{color:var(--quiet);margin:10px 0}
+.pair{background:#0e1614}
+.pair img{max-height:72vh;object-fit:contain;background:#0f1513}
+.pair{width:min(100%,128vh);margin:auto}
+.switch{max-width:100%}
+@media(max-width:980px){main{padding:18px 4vw}#scenes{grid-template-columns:repeat(4,1fr);padding:12px 0;gap:5px}#scenes button{font-size:13px}#times button{padding:6px 11px}}
+@media(max-width:610px){#scenes small{display:none}b{font-size:16px}#about{font-size:13px}#times{width:100%}#times button{flex:1 1 auto;padding:6px 0}#help{gap:3px}.badge{top:8px;font-size:12px}#bad1{left:8px}#bad2{right:8px}.switch button{padding:6px 10px}}
+</style>
+<main>
+<header>
+ <div><div class="code">ASTRAFORA　 /　 GARDEN STUDIES　 ·　 015</div><h1>花びらと軒灯</h1></div>
+ <div class="switch" aria-label="試写"><button id="still">見比べる</button><button id="distance">距離を変える</button><button id="movie" hidden>通りを歩く</button></div>
+</header>
+<section id="detail">
+ <nav id="scenes" aria-label="撮影地点"></nav>
+ <p id="about" aria-live="polite"></p>
+ <div id="bar">
+  <div id="times" class="switch" aria-label="比較する条件"></div>
+  <div><a id="left" target="_blank" rel="noopener">左の原寸 ↗</a>　　 <a id="right" target="_blank" rel="noopener">右の原寸 ↗</a></div>
+ </div>
+ <div class="pair">
+  <img id="after" alt="新版"><img id="before" alt="比較用">
+  <div id="divider"></div>
+  <div id="bad1" class="badge"></div><div id="bad2" class="badge"></div>
+  <input id="range" type="range" min="0" max="1000" value="500" aria-label="左の写真が占める幅">
+ </div>
+ <div id="help"><span>仕切りを左右に動かして重ねられます。</span><div><button id="oldOnly">左だけ</button>　<button id="half">左右に分割</button>　<button id="newOnly">右だけ</button></div></div>
+</section>
+<section id="film" hidden>
+ <p>白猫の店の前を通り、縞の日よけの下へ。陶器の縁から垂れる葉を追ってみてください。</p>
+ <video controls muted playsinline preload="metadata" aria-label="通りから花屋の白い花まで" src="approach.mp4"></video>
+ <p><a href="approach.mp4" target="_blank" rel="noopener">映像を開く　↗</a></p>
+</section>
+<footer><span id="props"></span><span>学園都市アストラフォラ　 ·　 Scarlet Renderer</span></footer>
+</main>
+<div id="folio" hidden></div>
+<script>
+const $=s=>document.querySelector(s);
+const scenes=[
+ ['macro','白い花','花の中心から走る淡い紅色の筋と、横を向いた花の縁に光が差す様子を見比べられます。'],
+ ['127','鉢と敷石','手前の葉が鉢の縁を越えて垂れています。葉先をたどると、素焼きの面に落ちた影が見えます。'],
+ ['134','花屋の店先','手前に並ぶ鉢、軒下の吊り籠、通りの奥の花へと、距離で描き分けています。'],
+ ['140','青い家の窓','窓辺を斜めから見た構図です。花箱に咲く赤と紫の花の間から、青い壁と窓枠がのぞきます。'],
+ ['eaves','軒灯の下','赤い扉を横切る金具の影と、葉が重なった鉢の内側の暗さに注目してください。左右とも花は立体です。'],
+ ['64','パン屋','灯りが届く赤い扉や鉢のそばと、通りの奥にある店の明るさを見比べられます。'],
+ ['118','商店街','石畳の高さまで視点を下げ、日よけの下に続く花の色がどこまで見えるかを確かめます。']
+];
+const options=[
+ ['晴れ間の花','day','card','model','従来の植栽','植栽・自動'],
+ ['宵の花','night','card','model','従来の植栽','距離に応じた植栽'],
+ ['軒灯の影','night','model','lamp','軒灯の影なし','軒灯の影あり'],
+ ['宵の全体','night','card','lamp','従来の植栽','立体と軒灯の影']
+];
+const distances=['20 m','15.5 m','11 m','6.5 m','2 m'];
+const path=(base,kind)=>base+'_'+kind+'.png';
+let scene=0,mode=0,choice=0,step=2;
+function button(root,html,cb){
+ const el=document.createElement('button');el.innerHTML=html;el.onclick=cb;$(root).append(el);return el;
+}
+function marked(node,on){node.setAttribute('aria-pressed',String(on))}
+function split(value){
+ $('#range').value=value;$('.pair').style.setProperty('--cut',value/10+'%');
+ $('#range').setAttribute('aria-valuetext','左 '+value/10+'%');
+ $('#bad1').hidden=value<185;$('#bad2').hidden=value>815;$('#divider').hidden=value==0||value==1000;
+}
+const places=scenes.map((s,i)=>button('#scenes','<small>0'+(i+1)+'</small>'+s[1],()=>{scene=i;render()}));
+const times=options.map((s,i)=>button('#times',s[0],()=>{choice=i;render()}));
+const points=distances.map((s,i)=>button('#times',s,()=>{step=i;render()}));
+const tabs=['#still','#distance','#movie'];
+const movie=$('video');
+function render(){
+ tabs.forEach((id,i)=>marked($(id),mode===i));
+ $('#film').hidden=mode!==2;$('#detail').hidden=mode===2;
+ if(mode===2){$('#props').textContent='花屋までの道　 ·　 24 fps';return}
+ movie.pause();
+ const dist=mode===1, [base,title,desc]=scenes[scene], fixed=base==='macro'||base==='eaves';
+ const option=dist||base==='macro'?0:base==='eaves'?2:choice;
+ const [label,hour,old,now,left,right]=options[option];
+ const key=dist?'walk_'+(4-step):fixed?base:base+'_'+hour;
+ $('#scenes').hidden=dist;$('#times').hidden=!dist&&fixed;
+ places.forEach((n,i)=>marked(n,i===scene));
+ times.forEach((n,i)=>{n.hidden=dist;marked(n,option===i)});
+ points.forEach((n,i)=>{n.hidden=!dist;marked(n,step===i)});
+ $('#about').textContent=dist?'通りに沿って花屋へ近づきます。数字は店先から通り方向に測った距離です。画面に大きく映る株から順に立体になります。':desc;
+ $('#bad1').textContent=left;$('#bad2').textContent=right;
+ const name=dist?distances[step]:title+'　'+label;
+ for(const [which,link,kind,tag] of [['before','left',old,left],['after','right',now,right]]){
+   const img=$('#'+which);img.alt=name+'　'+tag;img.src=path(key,kind);$('#'+link).href=img.src;
+ }
+ $('#props').textContent=name+'　 ·　 同じ視点・同じ時刻';
+}
+tabs.forEach((id,i)=>$(id).onclick=()=>{
+ mode=i;split(500);render();
+ if(i===2)movie.play().catch(()=>{});
+});
+$('#range').oninput=e=>split(Number(e.target.value));
+$('#oldOnly').onclick=()=>split(1000);$('#half').onclick=()=>split(500);$('#newOnly').onclick=()=>split(0);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#still').click()});
+if(location.search==='?folio'){
+ $('main').hidden=true;
+ const folio=$('#folio');folio.hidden=false;
+ folio.innerHTML='<header><h1>花びらと軒灯</h1><div class="code">ASTRAFORA　 /　 GARDEN STUDIES　 ·　 015</div></header>';
+ folio.insertAdjacentHTML('beforeend','<div class="row labels"><span></span><span>従来の植栽</span><span>近景の立体表現</span></div>');
+ let i=0;
+ for(const [key,name,a,b] of [['macro','花の重なり','card','model'],['127_day','葉の影','card','model'],['eaves','軒灯の影','model','lamp']]){
+  if(key==='eaves')folio.insertAdjacentHTML('beforeend','<div class="row labels"><span></span><span>軒灯の影なし</span><span>軒灯の影あり</span></div>');
+  const row=document.createElement('div');row.className='row';
+  row.innerHTML='<div class="cap"><small>0'+(++i)+'</small><b>'+name+'</b></div><img src="'+path(key,a)+'" alt="'+name+'　比較用"><img src="'+path(key,b)+'" alt="'+name+'　新版">';
+  folio.append(row);
+ }
+}else{
+ const img=$('#after');
+ img.onerror=()=>{$('#props').textContent='このHTMLを --plantlight の出力先に置いてください。'};
+ movie.onloadedmetadata=()=>$('#movie').hidden=false;
+ if(movie.readyState>=1)$('#movie').hidden=false;
+ render();
+}
+</script>
+</html>

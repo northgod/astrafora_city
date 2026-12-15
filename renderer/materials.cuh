@@ -156,7 +156,7 @@ D V streetFinish(const Tri& tri,Paint mat,V p,V& n,V d,const Film& f,float dista
         detail=rubbed(k,dye,p,n,k==Wood?longSide(tri.e,tri.f):side(),footprint);
     }else detail=dressedBlock(k,dye,p,n,footprint,f.dusk,lot,distance,response);
     if(f.weathered&&distance<24&&footprint<.072f&&(k==Street||k==Stone||k==Brick||k==Marble||k==Wood))
-        detail.paint=contactFinish(k,detail.paint,p,n,detail.seam,footprint,detail.shine,detail.normal,distance);
+        detail.paint=contactFinish(k,detail.paint,p,n,detail.seam,footprint,detail.shine,detail.normal,distance,f.garden);
     gloss=detail.shine*blend;
     if(blend>=1){n=detail.normal;return detail.paint;}
     V plain=textureAt(mat,p,n,distance);

@@ -21,7 +21,7 @@ D float bound(const Node& b,V a,V inv,float limit){
     return s<=e?s:1e10f;
 }
 
-__constant__ Pattern catalog[MaxForms];
+__constant__ Pattern catalog[MaxForms+PlantForms];
 // Intersect an upright master in its own unit box. The instance, projection
 // and falloff are independent of the order in which pixels are visited.
 __device__ __noinline__ unsigned ornament(const Tri& panel,V a,V d,float limit,const Geo& geo,float &where,bool any){
@@ -41,7 +41,7 @@ __device__ __noinline__ unsigned ornament(const Tri& panel,V a,V d,float limit,c
     // spreads the switch over a band, without a clock or a frame counter.
     float cosine=fabsf(r.z)*depth;
     gap*=1.f+.76f*(1.f-cosine);
-    bool coarse=geo.quality==Flat||(geo.quality==Adaptive&&dist2>gap*gap);
+    bool coarse=panel.mat.mode<Panel+MaxForms&&(geo.quality==Flat||(geo.quality==Adaptive&&dist2>gap*gap));
     if(coarse&&geo.quality==Adaptive&&cosine>.245f&&dist2<gap*gap*1.69f){
         float mid=-o.z*inv.z;
         float z=hash(__float2int_rd((o.x+mid*r.x)*256),__float2int_rd((o.y+mid*r.y)*256));
@@ -157,6 +157,7 @@ __device__ __noinline__ void fabric(const Geo& g,Tri& t,V pos,V ray,V& n){
     float strand=.953f+close*(.023f-.06f*yarn)+.055f*(noise(u*66,v*99)-.5f);
     t.mat=Paint(t.mat.albedo*dyeColor*strand,Textile);
 }
+#include "plant_light.cuh"
 D int trace(const Geo& geo,V a,V d,float& t,bool any=false,unsigned *botany=nullptr){
     V inv(1.f/(fabsf(d.x)<1e-11f?1e-11f:d.x),1.f/(fabsf(d.y)<1e-11f?1e-11f:d.y),1.f/(fabsf(d.z)<1e-11f?1e-11f:d.z));
     int stack[48],sp=0,id=0,hit=-1;
@@ -165,7 +166,21 @@ D int trace(const Geo& geo,V a,V d,float& t,bool any=false,unsigned *botany=null
         if(n.count){
             for(int k=n.start;k<n.start+n.count;k++){
                 const Tri& b=geo.tris[k];
-                if(b.mat.mode>=Panel){
+                int mode=b.mat.mode;
+                if(mode>=PlantCode){
+                    const Plant& plant=gardenPlants[plantIndex(mode)];
+                    if(useModel(geo,plant)){
+                        if(!plantRoot(mode))continue;
+                        float where;
+                        unsigned face=ornament(plant.frame,a,d,t,geo,where,any);
+                        if(face){
+                            if(botany)*botany=face;
+                            hit=k;t=where;if(any)return k;
+                        }
+                        continue;
+                    }
+                    mode=Card+(mode&15);
+                }else if(mode>=Panel){
                     float where;
                     unsigned face=ornament(b,a,d,t,geo,where,any);
                     if(face){
@@ -184,7 +199,7 @@ D int trace(const Geo& geo,V a,V d,float& t,bool any=false,unsigned *botany=null
                     if(dist>.00045f&&dist<t){
                         unsigned texel=0;
                         if(b.mat.mode>=Card){
-                            texel=atlasSample(geo.atlas,b.mat.mode,u,v);
+                            texel=atlasSample(geo.atlas,mode,u,v);
                             if(!texel)continue;
                         }
                         if(botany)*botany=texel;
@@ -205,6 +220,23 @@ D int trace(const Geo& geo,V a,V d,float& t,bool any=false,unsigned *botany=null
         id=stack[--sp];
     }
     return hit;
+}
+// Keep the strongest lamp at this point. Its emitter is inside a lantern,
+// so stop before the glass and its frame. One ray at most, no recursion.
+// The disk samples stay on the same 16-phase pattern as the locked preview.
+__device__ __noinline__ float lampOcclusion(const Geo& g,const Film& f,V origin,V delta,float range){
+    float dist=len(delta);
+    if(dist<.52f||dist>=5.8f)return 0;
+    V ray=delta/dist;
+    if(!f.live){
+        float t=fract((f.sample+.5f)*.61803399f);
+        float radius=.099f*sqrtf(fract((f.sample+.5f)*.4375f));
+        V x=tangent(ray),y=cross(ray,x);
+        ray=unit(delta+(x*cosf(tau*t)+y*sinf(tau*t))*radius);
+    }
+    float limit=dist-.465f;
+    if(trace(g,origin,ray,limit,true)<0)return 0;
+    return .76f*(1-smooth(3.4f,5.8f,dist))*(1-smooth(6.f,12.f,range));
 }
 #include "water.cuh"
 #include "atmosphere.cuh"
@@ -337,7 +369,8 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         if(q>=0){
             Paint contact=g.tris[q].mat;
             vis=.11f+.89f*(1-expf(-distance*.44f));
-            bounce=(contact.mode>=Panel?V(.44f,.32f,.2f):contact.mode>=Card?V(.24f,.41f,.13f):contact.albedo)*(.136f*(1-distance*.098f));
+            bool carving=contact.mode>=Panel&&contact.mode<PlantCode;
+            bounce=(carving?V(.44f,.32f,.2f):contact.mode>=Card?V(.24f,.41f,.13f):contact.albedo)*(.136f*(1-distance*.098f));
             // Lamp irradiance is evaluated analytically below. Injecting it a
             // second time via a random AO hit creates bright orange outliers.
         }
@@ -359,21 +392,33 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         vis=.25f+.75f*vis;
     }
     V light=ambient*vis+bounce*(1-.78f*night)+direct;
+    bool shadow=g.lampShadows&&!secondary&&t<12.f&&lantern>.01f;
+    float best=0;
+    V key=0,delta=0;
     V glints=0;
     if(lantern>0){
         for(int i=0;i<g.lightCount;i++){
             V l=g.lights[i].p-pos;float d2=dot(l,l);
-            if(d2<68)light+=V(1,.389f,.092f)*(3.85f*g.lights[i].power*lantern*(.096f+sat(dot(n,unit(l))))*(1-d2/68)/(1+d2));
+            V diffuse=0,flash=0;
+            if(d2<68){
+                diffuse=V(1,.389f,.092f)*(3.85f*g.lights[i].power*lantern*(.096f+sat(dot(n,unit(l))))*(1-d2/68)/(1+d2));
+                light+=diffuse;
+            }
             if((gloss>.032f||(response>0&&(k==Gilt||k==Metal)))&&!secondary&&d2<160&&dot(geometric,l)>0){
                 float spec=sat(dot(n,unit(unit(l)-d)));
                 float cone=powf(spec,169.f)+.183f*powf(spec,35.f);
                 float weight=g.lights[i].power*lantern*gloss*cone*(1-d2/160)/(1+d2*.058f);
-                V flash=V(1.f,.389f,.078f)*(weight*(k==Street?2.53f:.461f));
+                flash=V(1.f,.389f,.078f)*(weight*(k==Street?2.53f:.461f));
                 if(response>0){
                     float strength=g.lights[i].power*lantern*(1-d2/160)/(1+d2*.058f);
                     flash=mix(flash,lampReflection(k,spec,gloss,gloss*cone*.461f)*strength,response);
                 }
                 glints+=flash;
+            }
+            if(shadow&&d2<33.64f){
+                V part=diffuse*color+flash;
+                float strength=dot(part,V(.64f,.3f,.06f));
+                if(strength>best){best=strength;delta=l;key=part;}
             }
         }
     }
@@ -389,6 +434,10 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         V ray=reflected(d,n);
         float skyFactor=1-response*(.94f-.43f*smooth(.04f,.66f,ray.y));
         result+=color*sky(ray,f)*((.31f-.15f*night)*skyFactor);
+    }
+    if(best>.004f){
+        V offset=sprig?pos+unit(delta)*.0026f:pos+geometric*.0021f;
+        result=result-key*(smooth(.004f,.026f,best)*lampOcclusion(g,f,offset,delta,t));
     }
     if(response>0)
         result+=surfaceReflection(f,k,n,d,color,gloss,vis,direct,geometric)*response;
@@ -434,7 +483,10 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
         Tri tri=g.tris[hit];V pos=origin+d*t,n=unit(cross(tri.e,tri.f));if(dot(n,d)>0)n=-n;
         int lot=readHouse(tri.mat.mode);
         if(rigged) movingHit=rigged[hit]||tri.mat.mode<0||tri.mat.mode==Stream||tri.mat.mode==Foam;
-        if(tri.mat.mode>=Panel)carved(tri,d,foliage,n,g,pos,f.weathered);
+        if(tri.mat.mode>=PlantCode){
+            if(foliage>>24)botanical(tri,foliage,n,tri.mat);
+            else plantColour(g,tri,foliage,pos,d,n,t);
+        }else if(tri.mat.mode>=Panel)carved(tri,d,foliage,n,g,pos,f.weathered);
         else if(tri.mat.mode<0)fabric(g,tri,pos,d,n);
         else if(foliage)botanical(tri,foliage,n,tri.mat);
         if(tri.mat.mode==Stream){
@@ -456,7 +508,10 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
             if(ref>=0){
                 Tri m=g.tris[ref];V rn=unit(cross(m.e,m.f));if(dot(rd,rn)>0)rn=-rn;
                 int mirrorLot=readHouse(m.mat.mode);
-                if(m.mat.mode>=Panel)carved(m,rd,foliage,rn,g,o+rd*length,f.weathered);
+                if(m.mat.mode>=PlantCode){
+                    if(foliage>>24)botanical(m,foliage,rn,m.mat);
+                    else plantColour(g,m,foliage,o+rd*length,rd,rn,t+length);
+                }else if(m.mat.mode>=Panel)carved(m,rd,foliage,rn,g,o+rd*length,f.weathered);
                 else if(m.mat.mode<0)fabric(g,m,o+rd*length,rd,rn);
                 else if(foliage)botanical(m,foliage,rn,m.mat);
                 image=fog(surface(g,f,rd,o+rd*length,rn,m,length,seed,true,mirrorLot),length,rd,f,o);
@@ -518,6 +573,11 @@ __global__ __launch_bounds__(128,5) void renderSamples(Geo g,Film f,V *acc,int y
             1+int((phase-1+scramble(id)%(ViewSamples-1))%(ViewSamples-1)):0;
     }
     uint32_t seed=scramble(id)^scramble(f.sample*131+70843);
+    // One stratified decision per ray for the whole plant, shared with
+    // shadows, ambient visibility and canal reflections. Independent of time.
+    float gate=fract(hash(x+11,y-3)+float(f.sample%16)*.5625f);
+    float cutoff=62.f+64.f*gate;
+    g.gardenScale/=cutoff*cutoff;
     float jx=fract(.754877666f*f.sample+hash(x,y)),jy=fract(.569840296f*f.sample+hash(y+17,x+19));
     V d=unit(f.forward+f.right*((x+jx-f.w*.5f)/f.h)+f.vertical*((f.h*.5f-y-jy)/f.h));
     bool movingHit=false;
@@ -599,7 +659,7 @@ __global__ void refit(Node* tree,const Tri* tris,const int *jobs,int n){
     if(b.count){
         for(int j=b.start;j<b.start+b.count;++j){
             auto& t=tris[j];
-            if(t.mat.mode>=Panel){
+            if(t.mat.mode>=Panel&&t.mat.mode<PlantCode){
                 V a=panelX(t)*t.f.x,b=panelY(t)*t.f.y,c=facing(t)*t.f.z;
                 V ext=(hi(a,-a)+hi(b,-b)+hi(c,-c))*.5f;
                 low=lo(low,t.a-ext);high=hi(high,t.a+ext);
@@ -607,6 +667,11 @@ __global__ void refit(Node* tree,const Tri* tris,const int *jobs,int n){
                 V q=t.a+t.e,r=t.a+t.f;
                 low=lo(low,lo(t.a,lo(q,r)));high=hi(high,hi(t.a,hi(q,r)));
                 if(t.mat.mode>=Card){low=lo(low,q+t.f);high=hi(high,q+t.f);}
+                if(t.mat.mode>=PlantCode&&plantRoot(t.mat.mode)){
+                    const Plant& plant=gardenPlants[plantIndex(t.mat.mode)];
+                    V ext=plantExtent(plant);
+                    low=lo(low,plant.frame.a-ext);high=hi(high,plant.frame.a+ext);
+                }
             }
         }
         low=low-V(.0002f);high+=V(.0002f);
@@ -642,7 +707,9 @@ WindSample *drapeTrack=nullptr;
 V *drapeXYZ=nullptr,*drapeN=nullptr;
 int numThreads=0,numStitches=0;
 float windTime=-1e20f;
-Pattern books[MaxForms]{};
+Pattern books[MaxForms+PlantForms]{};
+Plant *plantsGPU=nullptr;
+LeafFace *leafGPU=nullptr;
 unsigned char *rigMask=nullptr;
 float4 *history=nullptr;
 int historyPixels=0;
@@ -655,6 +722,11 @@ template<class T> T* device(int n,const T* src=nullptr){
 void freeFilm(){cudaFree(acc);cudaFree(tmp);cudaFree(glow);cudaFree(out);cudaFree(history);capacity=historyPixels=0;history=nullptr;acc=tmp=glow=nullptr;out=nullptr;}
 }
 namespace { ContactMap contacts{}; Upkeep* housesGPU=nullptr; }
+extern "C" void bindPlants(const Plant* plants,int n,const LeafFace* records,int count){
+    plantsGPU=device(n,plants);leafGPU=device(count,records);
+    check(cudaMemcpyToSymbol(gardenPlants,&plantsGPU,sizeof(plantsGPU)));
+    check(cudaMemcpyToSymbol(gardenFaces,&leafGPU,sizeof(leafGPU)));
+}
 extern "C" void bindUpkeep(const Upkeep* data,int n){
     housesGPU=device(n,data);
     check(cudaMemcpyToSymbol(houseData,&housesGPU,sizeof(housesGPU)));
@@ -733,6 +805,7 @@ extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int 
     check(cudaMemcpyToSymbol(catalog,&books[id],sizeof(Pattern),sizeof(Pattern)*id));
 }
 void release(){
+    cudaFree(plantsGPU);cudaFree(leafGPU);plantsGPU=nullptr;leafGPU=nullptr;
     cudaFree(housesGPU);housesGPU=nullptr;
     cudaFree((void*)contacts.source);cudaFree((void*)contacts.start);cudaFree((void*)contacts.ids);contacts={};
     for(auto& b:books)if(b.tri){
@@ -746,7 +819,7 @@ void release(){
     cudaFree(drapeTrack);drapeTrack=nullptr;cudaFree(drapeXYZ);cudaFree(drapeN);drapeXYZ=drapeN=nullptr;
     numThreads=numStitches=0;gpu={};freeFilm();gpuAllocations=0;lastOptics=-1;
 }
-extern bool detailedMaterials,livedIn,showUpkeep,materialLight;
+extern bool detailedMaterials,livedIn,showUpkeep,materialLight,gardenDetail,lampShadows;
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality){
     if(lastOptics!=plan.mode||plan.pose!=poses){
         plan.pose=poses;check(cudaMemcpyToSymbol(river,&plan,sizeof(plan)));lastOptics=plan.mode;
@@ -779,7 +852,9 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     float s=2*tanf(camera.fov*pi/360);
     V sun=unit(mix(V(.96f,.18f,-.46f),V(-1,.055f,-.26f),dusk)+up(.435f*sinf(3.14159265f*dusk)));
     gpu.eye=camera.eye;gpu.lens=900.f/s;gpu.quality=quality;
-    Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live,(int)detailedMaterials,(int)livedIn,(int)showUpkeep,(int)materialLight};
+    gpu.gardenScale=gardenDetail?gpu.lens*gpu.lens:0.f;
+    gpu.lampShadows=int(lampShadows);
+    Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live,(int)detailedMaterials,(int)livedIn,(int)showUpkeep,(int)materialLight,(int)gardenDetail};
     dim3 tile(16,8),grid((w+15)/16,(h+7)/8);
     for(int i=0;i<h;i+=256)
         renderSamples<<<dim3(grid.x,min(32,(h-i+7)/8)),tile>>>(gpu,film,acc,i,historyStep,history,rigMask);

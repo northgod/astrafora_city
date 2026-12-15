@@ -98,7 +98,7 @@ D V litter(V base,V p,float density,float fp){
     V petal=r<.09f?V(.86f,.267f,.132f):r<.15f?V(.99f,.691f,.424f):V(.389f,.286f,.047f);
     return mix(base,petal*(w<0?.71f:1.18f),mask);
 }
-__device__ __noinline__ V contactFinish(int k,V base,V p,V n,float seam,float fp,float& gloss,V& normal,float range){
+__device__ __noinline__ V contactFinish(int k,V base,V p,V n,float seam,float fp,float& gloss,V& normal,float range,bool garden=false){
     int cell=contactBin(contactCell(p.x),contactCell(p.z));
     int last=localMarks.start[cell+1];
     float fade=(1-smooth(11,24,range))*(1-smooth(.022f,.072f,fp));
@@ -171,6 +171,15 @@ __device__ __noinline__ V contactFinish(int k,V base,V p,V n,float seam,float fp
             float size=m.rx/.24f;
             float y=q.y/size;
             V radial=unit(V(q.x,0,q.z));
+            if(garden&&street&&k==Marble&&y>.628f&&y<.632f&&edge<.134f*size){
+                float r=(edge+m.rx)/size;
+                float grain=noise(152*p.x,152*p.z)-.5f;
+                float soil=1-smooth(.327f,.356f+fp,r+.011f*grain);
+                V earth=V(.109f,.053f,.025f)*(.48f+.47f*fbm(16*p.x,16*p.z)+.38f*grain);
+                float rim=smooth(.327f,.345f,r)*(1-smooth(.347f,.362f,r));
+                gloss*=1-.94f*soil*fade;
+                return mix(base,mix(base*(1-.39f*rim),earth,soil),fade);
+            }
             if(k==Marble&&y>=.529f&&y<.631f&&edge<.19f*size&&edge>.15f*size){
                 float wear=fbm(12*p.x,12*p.z)-.5f;
                 float lime=noise(134*p.x,134*p.z)-.5f;
