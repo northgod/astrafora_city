@@ -47,7 +47,7 @@ try {
     Set-Content -LiteralPath 'kernel.hash' -Value $hash -Encoding ASCII
   }
   if (!$KernelOnly) {
-    & cl.exe /nologo /O2 /EHsc /MT /std:c++17 /utf-8 /DNOMINMAX /W3 main.cpp tree.cpp light.obj /Fe:Canal.exe /link "/LIBPATH:$cudaLib" cudart_static.lib user32.lib gdi32.lib windowscodecs.lib ole32.lib /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup
+    & cl.exe /nologo /O2 /EHsc /MT /std:c++17 /utf-8 /DNOMINMAX /W3 main.cpp tree.cpp light.obj /Fe:Astrafora.exe /link "/LIBPATH:$cudaLib" cudart_static.lib user32.lib gdi32.lib windowscodecs.lib ole32.lib /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup
     if ($LASTEXITCODE) { throw 'Host compile failed.' }
   }
   Write-Output "Build $build"

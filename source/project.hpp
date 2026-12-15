@@ -13,20 +13,7 @@ float bank(float x,float sign){
     float dx=x-S::clock.x;
     return S::clock.z-sqrtf(fmaxf(0,r*r-dx*dx));
 }
-float street(float z){
-    if(z<S::bridgeS.z)return 5+(S::bridgeS.z-z)/(S::bridgeS.z-S::bakery.z);
-    if(z<=S::bridgeN.z)return 5;
-    if(z<=S::fountain.z-9)return 5+3*(z-S::bridgeN.z)/(S::fountain.z-9-S::bridgeN.z);
-    if(z<69)return 8;
-    if(z<S::approach.z)return 8+3*(z-69)/(S::approach.z-69);
-    return 11+(z-S::approach.z)*.078f;
-}
-float height(float x,float z){
-    if(z<0)return 5+(street(z)-5)*smooth(0,28,bank(x,-1)-z);
-    float h=street(z);
-    return 5+(h-5)*smooth(0,4.1f,z-bank(x,1));
-}
-V ground(float x,float z){return V(x,height(x,z),z);}
+#include "field.hpp"
 struct Block:Mesh {
     uint32_t seed=120814;
     float R(float a=0,float b=1){return a+(b-a)*rnd(seed);}
@@ -57,6 +44,7 @@ struct Block:Mesh {
         }
     }
     void treeAt(V p,float h,bool spire=false){
+        if(nearest(p)<2.8f)return;
         rod(p,p+up(h*.82f),h*.036f,oak,8,.07f);
         for(int i=0;i<9;i++){
             float s=R(.45f,.9f);
@@ -67,12 +55,12 @@ struct Block:Mesh {
             Paint m(pick(2)?0x4c7535:0x6d8d3d,Leaf);
             globe(a,e*.89f,m,7,5);
             uint32_t keep=seed;
-            for(int k=0;k<18;k++){
+            for(int k=0;k<6;k++){
                 V b=a+unit(random())*e*.73f;
                 globe(b,e*R(.265f,.43f),m*R(.8f,1.27f),5,3);
             }
             seed=keep;
-            for(int j=0;j<68;j++){
+            for(int j=0;j<22;j++){
                 V q=a+unit(random())*e,d=unit(random())*R(.09f,.32f);
                 triangle(q-d,q+d,q+unit(cross(d,random()))*.32f,m*R(.72f,1.35f));
             }
@@ -174,6 +162,7 @@ struct Block:Mesh {
 
     // Origin is the shop threshold. Local f points out toward the street.
     void house(V p,V f,float w,int floors,bool detail,int shop=0){
+        if(shop!=2&&nearest(p-f*4.6f)<8.7f)return;
         V x=rightOf(f);float story=3.32f,h=floors*story+.27f,depth=w*R(.91f,1.28f);
         const unsigned plaster[]={0xffe1b9,0xe7c6aa,0xd49a70,0xf6e4c9,0xe5cd9e,0xe3dfc8};
         const unsigned tile[]={0x9c4936,0x95413a,0xbe6641,0x65464a,0x48566d,0x984634};
@@ -429,47 +418,12 @@ struct Block:Mesh {
         }
     }
 
-    void skyline(){
-        for(int i=-6;i<=6;i++){
-            V a=V(i*43.f,0,195+R(-15,22));float H=R(21,36)+13*expf(-i*i*.15f);
-            cuboid(a+up(H*.5f),{44,H,29},stone);
-            cuboid(a+up(H),{47,1.84f,32},trim);
-            for(int j=-1;j<=1;j++)if(R()<.25f)spire(a+side(j*11.f)+up(H),R(8,22),R(1.5f,3.5f));
-        }
-        church(V(-12,32,161),-along(),33,32);
-        church(V(-97,23,37),unit(V(1,0,-.46f)),22,23);
-        church(V(135,20,58),-side(),21,26);
-        spire(V(31,38,194),35,4.61f);spire(V(-53,35,203),24,3.66f);
-        for(int j=0;j<92;j++){
-            float a=j*tau/92;
-            V p=disk(a)*R(320,475);
-            rod(p-up(58),p+up(R(8,42)),R(55,143),Paint(0x628292),9,1.7f);
-        }
-        for(int s:{-1,1})for(int i=0;i<24;i++){
-            float x=i*12.f-141,z=s*(s==1?R(135,167):R(106,129));
-            V a=ground(x,z);float h=s<0?R(10,19):R(15,29);
-            uint32_t keep=seed;
-            house(a+along(-s*7.97f),along(float(-s)),11.9f,int(h/3.3f),false);
-            seed=keep;pick(2);pick(2);
-            if(i%6==0)spire(a+up(h-8),R(12,24),2.2f);
-            for(int j=0;j<5;j++){if(pick(3))pick(2);}
-        }
-    }
-
     void landscape(){
         for(int i=-72;i<72;i++){
             float x=i*2.75f,X=x+2.75f;
             auto sidewall=[&](float t,float s,float d){return V(t,d,bank(t,s));};
-            float zs=bank(x,-1),zn=bank(x,1),Zs=bank(X,-1),Zn=bank(X,1);
-            quad({x,0,zs},{x,0,zn},{X,0,Zn},{X,0,Zs},water);
             for(float s:{-1.f,1.f}){
                 V a=sidewall(x,s,-1),b=sidewall(X,s,-1);
-                quad(a,b,b+up(6),a+up(6),stone);
-                V prev=a+up(6),next=b+up(6);
-                for(float offset=.5f;offset<=180;offset+=1.5f){
-                    V c=ground(x,a.z+offset*s),d=ground(X,b.z+offset*s);
-                    quad(prev,next,d,c,Paint(0xc1ad96,Street));prev=c;next=d;
-                }
                 V edgeA=a+up(6),edgeB=b+up(6),out=unit(edgeB-edgeA);
                 if(fabsf((x+X)*.5f)>5){
                     beam(edgeA,edgeB,.21f,.57f,trim,along());
@@ -541,7 +495,7 @@ struct Block:Mesh {
                 if(i%2==0)treeAt(ground(p.x-2.4f,p.z-s*4.2f),R(8,13),i%4==0);
             }
         }
-        for(int i=0;i<52;i++){
+        for(int i=0;i<20;i++){
             float x=R(32,142)*(pick(2)?1:-1),z=R(85,137);
             treeAt(ground(x,z),R(8,21),pick(2));
         }
@@ -692,94 +646,7 @@ struct Block:Mesh {
             if(i%2)pot(ground(x,z),1.29f);else barrel(ground(x,z));
         }
     }
-    void construct(){
-        tris.reserve(1850000);
-        landscape();viaduct(0,0,0,len(S::bridgeN-S::bridgeS)/31.32f,true);
-        viaduct(-105,bank(-105,0),0,1,false);viaduct(114,bank(114,0),0,1,false);
-        spring();skyline();dressing();edges();
-        boat(V(-21,0,-3.6f));boat(V(14,0,7.3f));boat(V(46,0,-4));boat(V(-56,0,7));
-    }
-};
-struct Shot{const wchar_t* name;Camera camera;};
-const Shot shots[]={
-    {L"Canal",{{33,3.97f,-5.51f},{-2,8.27f,4.6f},43}},
-    {L"Bridge",{V(0,6.53f,0),S::fountain+up(7.34f),49}},
-    {L"Meeting",{S::fountain+up(1.52f),V(0,6.54f,0),36}},
-    {L"Fountain",{V(-.7f,9.49f,51.6f),S::basin+up(3.31f),46}},
-    {L"Bakery",{S::bakery+V(-3.45f,1.6f,-4.72f),S::bakery+V(-5.02f,1.95f,3.57f),51}},
-    {L"Slope",{S::approach+up(1.58f),V(-8,8,47),52}},
-    {L"Aerial",{{-42,54,-66},{4,6,8},47}},
-    {L"Quay",{{-30,3.19f,-8.05f},{1,7.1f,5},41}},
-    {L"Market",{{-16,7.57f,-76},{0,9,-13},54}}
-};
-constexpr int shotCount=sizeof(shots)/sizeof(Shot);
-Camera cruise(float t){
-    return {mix(V(41,4.75f,-5.62f),V(18,2.79f,-3.8f),t),
-            mix(V(-2,9.05f,5),V(-1,5.99f,2.9f),t),40};
-}
-// Each shot is evaluated at the frame time, without image-space warping.
-Camera track(float distance){
-    auto eye=[](float walk){
-        const V route[]={S::bakery,S::bridgeS,S::bridgeN,S::fountain,S::approach,S::cross};
-        for(int i=0;i<5;i++){
-            float span=len(route[i+1]-route[i]);
-            if(walk<span){
-                V p=mix(route[i],route[i+1],walk/span);
-                p.y=street(p.z)+1.54f;
-                return p;
-            }
-            walk-=span;
-        }
-        return S::cross+up(1.54f);
-    };
-    return {eye(distance),eye(distance+11)+up(.89f),53};
-}
-Camera reel(int index,float t,float& dusk){
-    float u=t*t*(3-2*t)*.38f+t*.62f;
-    if(index==0){
-        dusk=0;
-        return {S::bakery+mix(V(-3.45f,1.6f,-4.72f),V(-2.31f,1.64f,-1.56f),u),
-                S::bakery+mix(V(-5.02f,1.95f,3.57f),V(-3.18f,2.11f,6.5f),u),51};
-    }
-    if(index==1){
-        dusk=.04f;
-        return {mix(V(.47f,6.48f,-4.81f),V(-1.01f,6.65f,3.85f),u),S::fountain+up(7.05f),51};
-    }
-    if(index==2){
-        dusk=.95f;float a=-.67f+.64f*u;
-        return {S::basin+disk(a)*15.61f+up(1.58f),S::basin+up(3.67f),48};
-    }
-    dusk=1;
-    return {mix(V(-35.7f,4.05f,-7.81f),V(-24.61f,2.31f,-6.4f),u),
-            mix(V(1,7.42f,4.48f),V(1,6.7f,3.7f),u),43};
-}
-bool validate(const Block& mesh){
-    auto b=(S::bridgeS+S::bridgeN)*.5f;V plaza=S::fountain;
-    bool ok=true;float dist=0;
-    printf("Bridge %.3f m / width %.1f m / round basin r=%.1f m\n",len(S::bridgeN-S::bridgeS),S::bridgeWidth,S::fountainRadius);
-    for(float a:{-0.65f,.65f}){
-        V p=b+up(1.5f)+side(a),q=plaza+up(1.52f);
-        bool vis=mesh.clear(q,p,dist);ok&=vis;
-        printf("Sightline fountain -> bridge %+.2f: %s %.3f m\n",a,vis?"clear":"blocked",dist);
-        vis=mesh.clear(p,q,dist);ok&=vis;
-        printf("Sightline bridge -> fountain: %s %.3f m\n",vis?"clear":"blocked",dist);
-    }
-    V route[]={S::bakery,S::bridgeS,S::bridgeN,plaza,S::approach};
-    float meters=0;
-    for(int i=1;i<5;i++){
-        V a=route[i-1],b=route[i];meters+=len(a-b);
-        for(int j=0;j<25;j++){
-            V p=mix(a,b,j/25.f),q=mix(a,b,(j+1)/25.f);
-            p.y=street(p.z);q.y=street(q.z);
-            for(float h:{.15f,.81f,1.52f,1.77f}){
-                if(!mesh.clear(p+up(h),q+up(h),dist)){printf("obstacle: %.2f %.2f %.2f\n",p.x,p.y+h,p.z);ok=false;}
-            }
-            if(mesh.clear(p+up(.18f),p-up(.18f),dist)){printf("floor missing %.2f, %.2f\n",p.x,p.z);ok=false;}
-        }
-    }
-    for(int i=0;i<=100;i++){
-        Camera c=track(i*2.f);if(!mesh.clear(c.eye,c.eye+unit(c.look-c.eye)*2.f,dist))ok=false;
-    }
-    printf("Control polyline %.3f m. Audit %s\n",meters,ok?"PASS":"FAIL");return ok;
-}
-}
+    #include "outer.hpp"
+    #include "buildings.hpp"
+    #include "streets.hpp"
+#include "cameras.hpp"

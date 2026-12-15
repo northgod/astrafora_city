@@ -38,7 +38,7 @@ HD V tangent(V n){return unit(cross(n,fabsf(n.y)>.9f?side():up()));}
 HD V rgb(unsigned c){return V(float((c>>16)&255),float((c>>8)&255),float(c&255))/255.f;}
 HD uint32_t scramble(uint32_t x){x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;return x^(x>>16);}
 HD float rnd(uint32_t &s){s=s*1664525u+1013904223u;return (scramble(s)>>8)*5.96046448e-8f;}
-enum Surface:int {Plain,Wall,Stone,Wood,Shingle,Street,Metal,Leaf,Glass,Bulb,Stream,Foam,Fabric,Gilt,Brick,Skin,Marble};
+enum Surface:int {Plain,Wall,Stone,Wood,Shingle,Street,Metal,Leaf,Glass,Bulb,Stream,Foam,Fabric,Gilt,Brick,Skin,Marble,Town};
 struct Paint{
     V albedo;int mode;
     HD Paint(V v,int m=Plain):albedo(v),mode(m){}

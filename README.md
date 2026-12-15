@@ -1,4 +1,4 @@
-# 学園都市アストラフォラ　v001「内環運河の朝と夕方」
+# 学園都市アストラフォラ　v002「全市と城外」
 
 『緋色の魔法遣い』の市街ソースと、同じ版の Scarlet Renderer を当時の制作ファイルから復元しました。都市設計 v001 の座標を収録しています。
 
@@ -8,7 +8,7 @@ Windows、PowerShell 7、Visual Studio C++、CUDA Toolkit、Python 3 を使用�
 
 ```powershell
 ./Build.ps1 -Run build_r01
-$exe = './tmp/build_r01/Canal.exe'
+$exe = './tmp/build_r01/Astrafora.exe'
 & $exe --check | Out-String
 & $exe --glb './tmp/build_r01/Astrafora.glb' | Out-String
 & $exe

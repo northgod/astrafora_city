@@ -114,12 +114,28 @@ D V fog(V color,float dist,V d,const Film& f){
     float m=f.dusk;
     V haze=mix(V(.48f,.73f,.99f),V(.19f,.181f,.434f),m);
     haze+=mix(V(.55f,.34f,.17f),V(1,.335f,.096f),m)*powf(sat(dot(d,f.sun)),6);
-    float a=expf(-dist*(.00235f+.00098f*m));
+    float skyView=smooth(40,400,f.eye.y);
+    float a=expf(-dist*mix(V(.00044f+.00017f*m),V(.000016f+.000009f*m),skyView).x
+                 -(.079f+.101f*m)*(1-expf(-dist*.006f))*(1.f-skyView));
     return color*a+haze*(1-a);
 }
 D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t& seed,bool secondary){
     float dusk=f.dusk;int k=mat.mode;
     V color=textureAt(mat,pos,n,t);
+    if(k==Town&&fabsf(n.y)<.16f){
+        // Timber frames and glazed bays on the simple houses outside the hero streets.
+        float x=dot(pos,V(n.z,0,-n.x)), y=pos.y;
+        float u=grid(x/2.84f),v=grid(y/3.3f);
+        float fade=smooth(380,1250,t);
+        if(u<.034f||v<.036f)color=color*(.23f+.77f*fade);
+        else if(u>.243f&&v>.216f){
+            float g=noise(fl(x/2.84f),fl(y/3.3f));
+            if(g>.23f){
+                color=color*(.18f+.69f*fade);
+                if(dusk>.02f&&g>.54f)return color*.3f+V(1.16f,.59f,.146f)*dusk*(.29f+g);
+            }
+        }
+    }
     if(k==Bulb)return color*(1.15f+9*dusk);
     if(k==Foam)return V(.83f,1.25f,1.57f)*(.78f+.4f*rnd(seed));
     if(k==Glass){
@@ -176,7 +192,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t&
 }
 
 D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
-    float t=2300;int hit=trace(g,origin,d,t);
+    float t=13500;int hit=trace(g,origin,d,t);
     V result;
     if(hit<0)result=sky(d,f);
     else{
@@ -187,7 +203,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
             float az=.26f*(fbm(x*1.6f,z*10+tick)-.52f)+.02f*sinf(z*17-x*2+tick*1.7f);
             n=unit(V(ax,1,az));V rd=reflected(d,n);rd.y=fabsf(rd.y);
             V o=pos+up(.009f);
-            float length=1400;int ref=trace(g,o,rd,length);
+            float length=3700;int ref=trace(g,o,rd,length);
             V image=sky(rd,f);
             if(ref>=0){
                 Tri m=g.tris[ref];V rn=unit(cross(m.e,m.f));if(dot(rd,rn)>0)rn=-rn;

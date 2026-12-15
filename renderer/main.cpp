@@ -44,14 +44,59 @@ struct Editor{
     int w=0,h=0,index=0,samples=0;
     float yaw=0,pitch=0,dusk=0,clock=0;
     Camera cam{};
-    float walk=0;bool following=false;
+    float walk=0;bool following=false,locked=false,map=true;
+    int route=0,dir=1;
     bool dragging=false,dirty=true,hud=true,quit=false,photo=false,refresh=true;
     POINT mouse{};
     std::vector<unsigned> bitmap;
     std::wstring status;
     void preset(int id){
-        following=false;index=id;cam=city::shots[id].camera;V f=unit(cam.look-cam.eye);
+        locked=false;following=false;index=id;cam=city::shots[id].camera;V f=unit(cam.look-cam.eye);
         yaw=atan2f(f.x,f.z);pitch=asinf(f.y);dirty=true;status.clear();
+    }
+    void travel(float t,bool moving){
+        locked=true;following=moving;
+        const auto &path=city::routes[route];
+        walk=std::clamp(t,0.f,path.length);
+        cam=city::track(route,walk,dir);
+        V f=unit(cam.look-cam.eye);pitch=asinf(f.y);yaw=atan2f(f.x,f.z);
+        status=std::to_wstring(int(walk))+L" / "+std::to_wstring(int(path.length))+L" m";
+        dirty=true;
+    }
+    void chart(HDC dc,int x,int y,int size){
+        using namespace city;
+        RECT r{x,y,x+size,y+size};
+        auto brush=CreateSolidBrush(RGB(24,38,48));FillRect(dc,&r,brush);DeleteObject(brush);
+        float s=size/4650.f;
+        int mx=x+size/2,my=y+size/2;
+        auto pos=[&](V p){V v=p-S::clock;
+            return POINT{mx+LONG(roundf(dot(v,E)*s)),my-LONG(roundf(dot(v,N)*s))};};
+        auto circle=[&](int radius,COLORREF color,int width){
+            auto pen=CreatePen(PS_SOLID,width,color);auto old=SelectObject(dc,pen);
+            auto fill=SelectObject(dc,GetStockObject(HOLLOW_BRUSH));
+            int d=int(radius*s);Ellipse(dc,mx-d,my-d,mx+d,my+d);
+            SelectObject(dc,fill);SelectObject(dc,old);DeleteObject(pen);
+        };
+        circle(1780,RGB(42,107,139),6);circle(1680,RGB(171,157,124),1);
+        circle(945,RGB(55,128,157),3);circle(400,RGB(96,109,115),1);
+        for(int k=-1;k<routeCount;k++){
+            auto pen=CreatePen(PS_SOLID,k<0?1:2,k<0?RGB(95,126,140):k==route?RGB(255,203,88):RGB(151,161,158));
+            auto old=SelectObject(dc,pen);
+            if(k<0){
+                for(int i=0;i<16;i++){auto a=pos(flat(S::clock)+radial(tau*i/16)*1680);MoveToEx(dc,mx,my,nullptr);LineTo(dc,a.x,a.y);}
+            }else{
+                int which=(route+1+k)%routeCount;
+                if(which==route||k==route){SelectObject(dc,old);DeleteObject(pen);pen=CreatePen(PS_SOLID,2,which==route?RGB(255,203,88):RGB(151,161,158));SelectObject(dc,pen);}
+                bool first=true;
+                for(V p:routes[which].path){auto a=pos(p);if(first)MoveToEx(dc,a.x,a.y,nullptr);else LineTo(dc,a.x,a.y);first=false;}
+            }
+            SelectObject(dc,old);DeleteObject(pen);
+        }
+        auto p=pos(cam.eye);p.x=std::clamp(p.x,LONG(x+6),LONG(x+size-6));p.y=std::clamp(p.y,LONG(y+6),LONG(y+size-6));
+        V v=unit(flat(cam.look-cam.eye));auto pen=CreatePen(PS_SOLID,3,RGB(255,119,80));auto old=SelectObject(dc,pen);
+        MoveToEx(dc,p.x,p.y,nullptr);LineTo(dc,p.x+int(13*dot(v,E)),p.y-int(13*dot(v,N)));
+        Ellipse(dc,p.x-4,p.y-4,p.x+5,p.y+5);SelectObject(dc,old);DeleteObject(pen);
+        TextOutW(dc,x+6,y+3,L"N ↑",3);
     }
     void paint(){
         if(bitmap.empty()||!window||IsIconic(window))return;
@@ -65,10 +110,13 @@ struct Editor{
             SetBkColor(dc,RGB(28,31,39));SetTextColor(dc,RGB(255,237,190));
             HFONT font=CreateFontW(-17,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Yu Gothic UI");
             auto old=SelectObject(dc,font);
-            std::wstring title=L"  ASTRAFORA    /    "+std::to_wstring(index+1)+L"   "+city::shots[index].name+
+            std::wstring title=L"  ASTRAFORA    /    "+(locked?std::wstring(L"ROUTE"):std::wstring(1,wchar_t('A'+index/9))+std::to_wstring(index%9+1)+L"   "+city::shots[index].name)+
                 (dusk>.5f?L"    夕景":L"    朝")+L"    FOV "+std::to_wstring(int(cam.fov))+L"°    "+status+L"  ";
             TextOutW(dc,left+12,top+12,title.c_str(),int(title.size()));
-            const std::wstring keys=L"  1–9 視点    左ドラッグ 見回す    ホイール 画角    Space 通学路    WASD 移動    Q/E 下降・上昇    Shift 加速    T 朝夕    P 撮影    H 表示    Esc 終了  ";
+            std::wstring chosen=(route==12?std::wstring(L"  B"):std::wstring(L"  F")+std::to_wstring(route+1))+L"   "+city::routes[route].title+(dir<0?L"   逆方向  ":L"  ");
+            TextOutW(dc,left+12,top+39,chosen.c_str(),int(chosen.size()));
+            if(map&&width>=620&&height>=360)chart(dc,left+width-216,top+12,204);
+            const std::wstring keys=L"  1–9 視点   Tab 切替   Space 出発/停止   R/G 経路   ← → 50m   F 反転   WASD・QE 飛行   Shift 加速   T 朝夕   M 地図   P 撮影   H 表示   Esc 終了  ";
             TextOutW(dc,left+12,top+height-34,keys.c_str(),int(keys.size()));
             SelectObject(dc,old);DeleteObject(font);
         }
@@ -96,8 +144,22 @@ struct Editor{
         if(msg==WM_MOUSEWHEEL){cam.fov=std::clamp(cam.fov-GET_WHEEL_DELTA_WPARAM(wp)*.025f,16.f,95.f);dirty=true;}
         if(msg==WM_KEYDOWN&&!(lp&0x40000000)){
             if(wp==VK_ESCAPE)quit=true;
-            if(wp>='1'&&wp<='9')preset(int(wp-'1'));
-            if(wp==VK_SPACE){following=!following;walk=0;dirty=true;status=following?L"通学路":L"";}
+            if(wp>='1'&&wp<='9')preset((index/9)*9+int(wp-'1'));
+            if(wp==VK_TAB)preset((index+9)%city::shotCount);
+            if(wp==VK_HOME)preset(0);
+            if(wp=='M'){map=!map;refresh=true;}
+            if(wp=='R'||wp=='G'){
+                route=(route+(wp=='R'?1:city::routeCount-1))%city::routeCount;dir=1;travel(0,false);
+            }
+            if(wp=='B'){route=12;dir=1;travel(0,false);}
+            if(wp==VK_END){dir=-1;travel(city::routes[route].length,false);}
+            if(wp>=VK_F1&&wp<=VK_F12){route=int(wp-VK_F1);dir=1;travel(0,false);}
+            if(wp=='F'){dir=-dir;travel(locked?walk:(dir<0?city::routes[route].length:0),following);}
+            if(wp==VK_RIGHT||wp==VK_LEFT)travel((locked?walk:0)+(wp==VK_RIGHT?50:-50),false);
+            if(wp==VK_SPACE){
+                bool restart=!locked||(dir>0?walk>=city::routes[route].length:walk<=0);
+                travel(restart?(dir<0?city::routes[route].length:0):walk,!following);
+            }
             if(wp=='H'){hud=!hud;refresh=true;}
             if(wp=='T'){dusk=1-dusk;dirty=true;}
             if(wp=='P')photo=true;
@@ -126,15 +188,19 @@ struct Editor{
             auto key=[&](int code){return GetForegroundWindow()==window&&(GetAsyncKeyState(code)&0x8000)?1.f:0.f;};
             V f(sinf(yaw)*cosf(pitch),sinf(pitch),cosf(yaw)*cosf(pitch));
             V v=f*(key('W')-key('S'))+unit(cross(up(),f))*(key('D')-key('A'))+up(key('E')-key('Q'));
-            if(len(v)>.01f||dragging){following=false;status.clear();}
+            if(len(v)>.01f||dragging){following=false;locked=false;status.clear();}
             if(following){
-                if(!IsIconic(window))walk=std::min(200.24f,walk+dt*(key(VK_SHIFT)?12.f:3.2f));
-                cam=city::track(walk);
-                f=unit(cam.look-cam.eye);yaw=atan2f(f.x,f.z);pitch=asinf(f.y);
-                status=L"通学路   "+std::to_wstring(int(walk))+L" / 200 m";dirty=true;
-                if(walk>=200.24f)following=false;
+                if(!IsIconic(window)){
+                    float limit=city::routes[route].length;
+                    walk+=dir*dt*(city::routes[route].boatRadius>0?(key(VK_SHIFT)?130.f:15.f):(key(VK_SHIFT)?49.f:4.8f));
+                    travel(walk,dir>0?walk<limit:walk>0);
+                    f=unit(cam.look-cam.eye);
+                }
             }
-            if(len(v)>.01f){cam.eye+=unit(v)*(dt*(key(VK_SHIFT)?18:4.1f));dirty=true;}
+            if(len(v)>.01f){
+                float speed=(key(VK_SHIFT)?58.f:5.f)*(1+sat((cam.eye.y-80.f)/800.f)*14);
+                cam.eye+=unit(v)*(dt*speed);dirty=true;
+            }
             cam.look=cam.eye+f;
             if(photo){photo=false;save();}
             if(dirty)last=now;
@@ -151,7 +217,17 @@ struct Editor{
                 if(step==2)last=now-seconds(1);
                 if(step==4){
                     if(!dusk||index!=3||w!=1344||samples<2)throw std::runtime_error("Window test failed");
-                    printf("Viewer smoke PASS: %dx%d, preset 4 + dusk + progressive\n",w,h);quit=true;
+                    SendMessageW(window,WM_KEYDOWN,VK_TAB,0);if(index!=12)throw std::runtime_error("Tab");
+                    for(int i=0;i<city::routeCount;i++){
+                        SendMessageW(window,WM_KEYDOWN,'R',0);SendMessageW(window,WM_KEYDOWN,VK_RIGHT,0);
+                        if(walk!=50||!locked)throw std::runtime_error("route");
+                        SendMessageW(window,WM_KEYDOWN,'F',0);if(dir!=-1)throw std::runtime_error("reverse");
+                    }
+                    SendMessageW(window,WM_KEYDOWN,VK_SPACE,0);
+                }
+                if(step==6){
+                    if(!following||walk>=50||walk<=0)throw std::runtime_error("autotravel");
+                    printf("Viewer smoke PASS: preset 4 / dusk / progressive / 13 paths / jump / reverse / playback\n");quit=true;
                 }
             }else MsgWaitForMultipleObjects(0,nullptr,FALSE,samples>=20?120:1,QS_ALLINPUT);
         }
@@ -163,15 +239,22 @@ int wmain(int argc,wchar_t** argv){
     int ret=0;try{
         std::wstring mode=argc>1?argv[1]:L"--view";
         city::Block cityMesh;cityMesh.construct();
-        if(mode==L"--check"){return city::validate(cityMesh)?0:1;}
+        if(mode==L"--check"){cityMesh.build();return city::validate(cityMesh)?0:1;}
         if(mode==L"--glb"&&argc==3){exportGLB(cityMesh,argv[2]);return 0;}
         cityMesh.build();startup(cityMesh);
         if(mode==L"--view"||mode==L"--smoke"){Editor viewer;viewer.run(mode==L"--smoke");}
+        else if(mode==L"--routes"&&argc==3){
+            if(!std::filesystem::create_directory(argv[2]))throw std::runtime_error("Choose a new route directory");
+            for(int i=0;i<city::routeCount;i++)for(int j=0;j<9;j++){
+                shoot(city::track(i,city::routes[i].length*(j+.22f)/9),640,360,2,.04f,0,
+                    (std::filesystem::path(argv[2])/(std::to_wstring(i*9+j+1)+L".png")).wstring());
+            }
+        }
         else if(mode==L"--reel"&&argc==6){
             int fpshot=_wtoi(argv[2]),w=_wtoi(argv[3]),spp=_wtoi(argv[4]);
             if(fpshot<2||fpshot>480||w<320||w>4096||spp<1||spp>128)throw std::runtime_error("Bad reel parameters");
             if(!std::filesystem::create_directory(argv[5]))throw std::runtime_error("Select a new reel directory");
-            for(int i=0;i<4*fpshot;i++){
+            for(int i=0;i<city::movieCount*fpshot;i++){
                 float dusk=0;Camera cam=city::reel(i/fpshot,float(i%fpshot)/(fpshot-1),dusk);
                 wchar_t name[64];swprintf_s(name,L"%04d.png",i);
                 shoot(cam,w,w*9/16,spp,dusk,i/24.f,(std::filesystem::path(argv[5])/name).wstring());
