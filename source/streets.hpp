@@ -217,6 +217,7 @@ void avenue(){
     }
     void construct(){
         if(!legacyScene)prepareOrnaments();
+        if(!previousTown)prepareShops();
         Nursery{atlas}.bake();
         terrain.setup();
         tris.reserve(2800000);
@@ -225,6 +226,7 @@ void avenue(){
         for(V p:{V(-21,0,-3.6f),V(14,0,7.3f),V(46,0,-4),V(-56,0,7)})boat(p);
         printf("Terrain and canal: %zu triangles\n",triangleCount());
         seed=16471;surroundings();town();highTown();steps();avenue();townsfolk();extensions();hashPlain();
+        for(int j=0;j<Trades;j++)if(!heroFront[j].width)printf("MISSING SHOP %d\n",j);
         printf("Outer houses %d, street frontages %d, geometry %zu triangles\n",lots,alongRoad,triangleCount());
     }
 };

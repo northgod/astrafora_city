@@ -50,10 +50,11 @@ __device__ __noinline__ unsigned ornament(const Tri& panel,V a,V d,float limit,c
         // the same source face, including in canal reflections and shadows.
         if(nearT<0)return 0;
         const float probe=((r.z<0?.215f:-.215f)-o.z)*inv.z;
-        int x=__float2int_rd((o.x+probe*r.x+.5f)*BakeSize);
-        int y=__float2int_rd((o.y+probe*r.y+.5f)*BakeSize);
-        if(unsigned(x)>=BakeSize||unsigned(y)>=BakeSize)return 0;
-        const unsigned base=book.index[(r.z<0?Grid*Grid:0)+(y/Cell)*Grid+x/Cell];
+        const int size=book.size,grid=size/Cell;
+        int x=__float2int_rd((o.x+probe*r.x+.5f)*size);
+        int y=__float2int_rd((o.y+probe*r.y+.5f)*size);
+        if(unsigned(x)>=unsigned(size)||unsigned(y)>=unsigned(size))return 0;
+        const unsigned base=book.index[(r.z<0?grid*grid:0)+(y/Cell)*grid+x/Cell];
         if(!base)return 0;
         unsigned q=book.samples[base+(y%Cell)*Cell+(x%Cell)];
         if(!q)return 0;
@@ -309,6 +310,34 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,Paint mat,float t,uint32_t&
     return result;
 }
 
+// Primary emission integrated in the actual furnace, clipped by the first
+// solid hit, so the foreground ledge, iron and individual coals occlude it.
+__device__ __noinline__ V hotAir(V a,V d,float limit,const Geo& g,const Film& film){
+    V n=g.hearthFacing,u=V(-n.z,0,n.x);
+    V o(dot(a,u),a.y,dot(a,n)),v(dot(d,u),d.y,dot(d,n));
+    V inv(1/fmaf(v.x,1.f,1.e-16f),1/fmaf(v.y,1.f,1.e-16f),1/fmaf(v.z,1.f,1.e-16f));
+    V b=V(.987f,.577f,.271f);
+    V l=(-b-o)*inv,h=(b-o)*inv,mn=lo(l,h),mx=hi(l,h);
+    float enter=fmaxf(0.f,fmaxf(mn.x,fmaxf(mn.y,mn.z))),end=fminf(limit,fminf(mx.x,fminf(mx.y,mx.z)));
+    if(end<=enter)return V(0);
+    int steps=film.live?7:16;
+    float delta=(end-enter)/steps,sec=film.time;
+    float fire=0,core=0;
+    V q=o+v*(enter+.5f*delta);
+    for(int i=0;i<steps;i++,q+=v*delta){
+        float z=q.y+.577f;
+        float flow=sec*2.23f-z*3.5f;
+        float jitter=noise(q.x*4+z*.6f,q.z*3+flow)-.5f;
+        float drift=q.x+jitter*(.082f+.35f*z)+.077f*sinf(sec*3.54f+z*6);
+        float gas=fbm(drift*6.f+.51f*flow,q.z*6+flow*1.43f);
+        float envelope=sat(1-q.z*q.z*14.f-drift*drift*.78f);
+        float temperature=1.27f*gas+envelope*.475f-.51f-z*.85f;
+        float fade=smooth(.018f,.297f,envelope)*(.63f+.37f*smooth(.0f,.5f,envelope));
+        fire+=fade*smooth(-.085f,.193f,temperature);
+        core+=fade*smooth(.15f,.543f,temperature);
+    }
+    return V(5.8f,.59f,.042f)*(fire*delta)+V(7.82f,4.91f,.657f)*(core*delta);
+}
 D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
     unsigned foliage=0;
     float t=13500;int hit=trace(g,origin,d,t,false,&foliage);
@@ -350,6 +379,10 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed){
         V off=dif-d*a;float q=dot(off,off);
         if(q<3)result+=V(1,.52f,.137f)*((.016f+.6f*f.dusk)*g.lights[j].power*.004f/(.012f+q)*(1-.33f*q));
     }
+    V hearth=origin-g.hearth;
+    float r2=dot(hearth,hearth),ahead=-dot(hearth,d);
+    if(r2<2500&&ahead>-.98f&&ahead<t+1.29f&&r2-ahead*ahead<1.65f&&dot(g.hearthFacing,g.hearthFacing)>.5f)
+        result+=hotAir(hearth,d,t,g,f);
     return result;
 }
 __global__ void renderSamples(Geo g,Film f,V *acc,int y0){
@@ -403,8 +436,10 @@ extern "C" void upload(const Tri* triangles,int tris,const Node* nodes,int count
     printf("CUDA %s\n",p.name);
     gpu={device(tris,triangles),device(count,nodes),device(lamps,lights),lamps,device(AtlasWidth*AtlasWidth,atlas)};
 }
-extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int n,const unsigned *grid,const unsigned *pixels,int amount){
-    books[id]={device(count,tris),device(n,nodes),device(Grid*Grid*2,grid),device(amount,pixels)};
+extern "C" void bindHearth(V c,V n){gpu.hearth=c;gpu.hearthFacing=n;}
+extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int n,const unsigned *grid,const unsigned *pixels,int amount,int size){
+    int rows=size/Cell;
+    books[id]={device(count,tris),device(n,nodes),device(rows*rows*2,grid),device(amount,pixels),size};
     check(cudaMemcpyToSymbol(catalog,&books[id],sizeof(Pattern),sizeof(Pattern)*id));
 }
 void release(){

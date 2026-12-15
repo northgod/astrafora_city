@@ -1,11 +1,11 @@
 {
-  "version": "v004",
-  "title": "橋と窓の意匠",
-  "renderer": "Scarlet Renderer v004",
+  "version": "v005",
+  "title": "石段から石橋へ",
+  "renderer": "Scarlet Renderer v005",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "08231e527a9f9409ba19707552ea644f803131f7835c3d08ba87f20c640b4bde",
-    "Astrafora.glb": "f573dfe9656ef89f9243fca3742c00334d1e02e5b7ef304af83ae2b5652cd963"
+    "Astrafora.exe": "c50da91790b7e8280360def4bfdab91f7103427b02119e908e9d3e7bd7d70967",
+    "Astrafora.glb": "e5cb38e65ca7ea1e1ebe7d99d2071bffff3ec71fa7d3f769b9b808e8a14606de"
   }
 }

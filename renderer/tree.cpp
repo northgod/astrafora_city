@@ -117,7 +117,8 @@ bool Mesh::clear(V a,V b,float &distance)const{
 void Form::bake(){
     build();
     if(tris.size()>=65535)throw std::runtime_error("Master exceeds 16-bit index");
-    const int size=BakeSize;
+    const int size=mapSize,grid=mapSize/Cell;
+    if(size<=0||size%Cell||size>BakeSize)throw std::runtime_error("Invalid relief map size");
     index.clear();samples.assign(1,0);
     size_t live=0;
     for(int face=0;face<2;face++){
@@ -130,7 +131,7 @@ void Form::bake(){
                 throw std::runtime_error("Master out of bounds: "+name+" "+std::to_string(i)+" xyz "+std::to_string(l.x)+","+std::to_string(l.y)+","+std::to_string(l.z)+" to "+std::to_string(h.x)+","+std::to_string(h.y)+","+std::to_string(h.z));
             float det=t.e.x*t.f.y-t.e.y*t.f.x;
             if(fabsf(det)<1e-12f)continue;
-            auto cell=[](float x){return std::clamp(int((x+.5f)*BakeSize),0,BakeSize-1);};
+            auto cell=[size](float x){return std::clamp(int((x+.5f)*size),0,size-1);};
             for(int j=cell(l.y);j<=cell(h.y);++j)for(int k=cell(l.x);k<=cell(h.x);++k){
                 float x=(k+.5f)/size-.5f-a.x,y=(j+.5f)/size-.5f-a.y;
                 float u=(x*t.f.y-y*t.f.x)/det,v=(y*t.e.x-x*t.e.y)/det;
@@ -140,7 +141,7 @@ void Form::bake(){
                 if(!pixel||(face?z>(pixel>>16):z<(pixel>>16)))pixel=(z<<16)|(i+1);
             }
         }
-        for(int y=0;y<Grid;y++)for(int x=0;x<Grid;x++){
+        for(int y=0;y<grid;y++)for(int x=0;x<grid;x++){
             unsigned base=unsigned(samples.size()),opaque=0;
             for(int row=0;row<Cell;row++)for(int col=0;col<Cell;col++){
                 auto texel=slab[(y*Cell+row)*size+x*Cell+col];

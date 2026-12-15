@@ -3,7 +3,7 @@ Camera overlook(V p,V offset,V aim,float fov=48){return {p+offset,p+aim,fov};}
 Camera front(V a,V b){V f=unit(flat(b-a));return {a+f*21+up(1.32f),a-f*12+up(10),52};}
 const V ovenStreet=unit(flat(S::bridgeS-S::bakery)),ovenSide=rightOf(ovenStreet);
 const V northFacade=S::northWing-N*21;
-const Shot shots[]={
+Shot shots[]={
     {L"全景・南の空", {world(295,-3370,2120),world(0,-377,18),42}},
     {L"イグニス寮",front(S::ignis,S::stairTop)},
     {L"黒猫の石段",{S::stairTop+up(1.63f),S::lane+up(6),56}},
@@ -66,10 +66,80 @@ const Shot shots[]={
     {L"パン屋の出窓",{S::bakery+ovenSide*1.3f-ovenStreet*3.8f+up(4.13f),S::bakery+ovenSide*7.3f+up(5.13f),36}},
     {L"軒先の鉄細工",{S::bakery+ovenSide*4.09f-ovenStreet*.55f+up(4.11f),S::bakery+ovenSide*7.14f+ovenStreet*1.44f+up(4.65f),30}},
     {L"北棟・薔薇窓",{northFacade-N*7-E*34+up(7.4f),northFacade-E*30.24f+up(7.83f),36}},
-    {L"宵の橋と灯り",{{-26.6f,2.41f,-6.25f},{1,6.63f,4.12f},41}}
+    {L"宵の橋と灯り",{{-26.6f,2.41f,-6.25f},{1,6.63f,4.12f},41}},
+    {L"蜂蜜パンの店",{}},
+    {L"ミルの喫茶店",{}},
+    {L"生活鍛冶の店",{}},
+    {L"商工会の窓口",{}},
+    {L"煮込み食堂",{}},
+    {L"製本屋",{}},
+    {L"薬草店",{}},
+    {L"花屋",{}},
+    {L"天球儀の工房",{}},
+    {L"麦穂と蜂",{}},
+    {L"金色の目のミル",{}},
+    {L"炎と金床",{}},
+    {L"商いの天秤",{}},
+    {L"湯気の立つ鉢",{}},
+    {L"栞のある本",{}},
+    {L"薬瓶と若葉",{}},
+    {L"八重の花",{}},
+    {L"星の軌道",{}},
+    {L"ミルの特等席",{}},
+    {L"工房の炉",{}},
+    {L"掲示と天秤",{}},
+    {L"蜂蜜パンの朝",{}},
+    {L"古書の背",{}},
+    {L"坂から見た棟飾り",{}},
+    {L"通りの連なり",{}},
+    {L"軒灯と食堂",{}},
+    {L"橋へ向かう夕べ",{}}
 };
 constexpr int shotCount=sizeof(shots)/sizeof(Shot);
 constexpr int shotPageSize=9;
+float tradeDusk(int j){return j==Smith?.7f:j==Kitchen?.83f:j==Orrery?.88f:0.f;}
+void shopShots(){
+    for(int j=0;j<Trades;j++){
+        Front m=heroFront[j];
+        if(!m.width)throw std::runtime_error("Missing shop "+std::to_string(j));
+        shots[j+63].camera={m.pt(j==Guild?-6.4f:-7.31f,1.65f,j==Guild?7.2f:6.25f),m.pt(j==Guild?-1.04f:-.78f,2.15f,1.21f),38};
+        shots[j+72].camera={m.board()-rightOf(m.f)*2.69f+m.f*.98f-up(.335f),m.board(),37};
+    }
+}
+float sceneDusk(int i){
+    const float sky[]={.0f,.884f,0.f,0.f,0.f,.0f,.0f,.962f,.898f};
+    return i>=81?sky[i-81]:i>=63?tradeDusk((i-63)%9):i==62?1.f:0;
+}
+void details(){
+    auto stage=[&](int j,int k,V e,V t,float fov){
+        auto front=heroFront[k];
+        shots[81+j].camera={front.pt(e.x,e.y,e.z),front.pt(t.x,t.y,t.z),fov};
+    };
+    stage(0,MilkCafe,{.349f,1.558f,4.03f},{1.21f,1.015f,2.42f},32);
+    stage(1,Smith,{-1.844f,1.768f,5.43f},{.894f,1.385f,1.187f},34);
+    stage(2,Guild,{-2.376f,1.646f,5.316f},{.475f,1.615f,1.298f},33);
+    stage(3,Bakery,{-.38f,1.756f,4.81f},{1.23f,1.324f,1.401f},32);
+    stage(4,Bindery,{-1.501f,1.486f,3.8f},{.689f,1.409f,.91f},31);
+    stage(5,Bakery,{-5.93f,14.84f,5.41f},{1.064f,13.44f,-2.704f},39);
+    stage(6,Bakery,{-10.667f,2.688f,6.68f},{6.81f,3.041f,6.33f},49);
+    stage(7,Kitchen,{-6.62f,2.272f,4.031f},{-2.91f,2.734f,1.431f},41);
+    stage(8,MilkCafe,{-5.67f,1.689f,4.914f},{8.674f,2.475f,5.57f},49);
+}
+constexpr int streetClips=9;
+Camera parade(int j,float t,float& dusk){
+    const int poses[]={86,87,72,81,66,70,65,71,89};
+    int i=poses[j];
+    Camera c=shots[i].camera;
+    dusk=sceneDusk(i);
+    float a=t-.5f;
+    V f=unit(flat(c.look-c.eye)),r=unit(cross(up(),f));
+    float along[]={1.72f,5.6f,.65f,.29f,1.3f,2.1f,2.f,1.66f,6.2f};
+    float across[]={4.7f,1.f,1.12f,.82f,3.81f,2.916f,3.6f,1.763f,-.94f};
+    c.eye+=f*(a*along[j])+r*(a*across[j])+up(a*(i==81?-.153f:.172f));
+    if(i==86)c.eye+=up(-a*1.49f);
+    if(i!=72&&i!=81)c.look+=r*(a*across[j]*.38f);
+    return c;
+}
 constexpr int movieCount=6;
 Camera reel(int i,float t,float& dusk){
     dusk=i==0?.71f:(i>=3?.94f:.017f);
@@ -184,6 +254,31 @@ bool validate(const Block& mesh){
         if(!mesh.clear(a.eye,a.eye+unit(a.look-a.eye)*.85f,d)){
             printf("Ornaments %d at %d blocked %.3f\n",i,j,d);ok=false;break;
         }
+    }
+    for(int j=0;j<streetClips;j++)for(int k=0;k<=72;k++){
+        float dusk;
+        auto c=parade(j,k/72.f,dusk);
+        if(!mesh.clear(c.eye,c.eye+unit(c.look-c.eye)*.68f,d)){
+            printf("Parade %d at %d blocked %.3f\n",j,k,d);ok=false;break;
+        }
+    }
+    if(!previousTown){
+        // Mode numbers include the material offset. Require one board per
+        // address and one individual storefront for each of the nine trades.
+        int matches=0,featured[Trades]{};
+        std::vector<const Tri*> blades;
+        for(auto& t:mesh.tris)if(t.mat.mode>=Panel+SignBase&&t.mat.mode<Panel+SignBase+Trades)
+            blades.push_back(&t);
+        for(const auto& addr:mesh.addresses){
+            int count=0;
+            for(auto t:blades)if(t->mat.mode==Panel+SignBase+addr.id&&len(t->a-addr.m.board())<.001f
+                &&dot(facing(*t),rightOf(addr.m.f))>.999f&&t->a.y-t->f.y*.5f>=addr.m.origin.y+2.19f)++count;
+            if(count==1)++matches;
+            if(addr.featured&&len(addr.m.origin-heroFront[addr.id].origin)<.001f)++featured[addr.id];
+        }
+        for(int n:featured)if(n!=1)ok=false;
+        if(matches!=mesh.frontCount||mesh.addresses.size()!=mesh.frontCount||!matches)ok=false;
+        printf("Market: %d matching signs, %d total\n",matches,mesh.frontCount);
     }
     printf("City audit %s\n",ok?"PASS":"FAIL");return ok;
 }

@@ -60,7 +60,7 @@ struct Lamp {V p;float power;};
 // A master is stored once, in a centred unit box. For a placement, a is
 // the centre, e the horizontal direction, f the physical dimensions and
 // mat.albedo their reciprocal. The master holds the actual materials.
-constexpr int Panel=Card+16, MaxForms=12, BakeSize=512, Cell=8, Grid=BakeSize/Cell;
+constexpr int Panel=Card+16, MaxForms=24, BakeSize=512, Cell=8, Grid=BakeSize/Cell;
 HD V facing(const Tri& b){return V(-b.e.z,0,b.e.x);}
 HD V toLocal(const Tri& b,V p){return V(dot(p,b.e),p.y,dot(p,facing(b)))*b.mat.albedo;}
 HD V toWorld(const Tri& b,V p){
@@ -68,11 +68,12 @@ HD V toWorld(const Tri& b,V p){
 }
 struct Camera {V eye,look;float fov;};
 struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live;};
-struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;const unsigned *atlas; V eye; float lens; int quality;};
+struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;const unsigned *atlas; V eye; float lens; int quality; V hearth,hearthFacing;};
 struct Pattern {
     const Tri *tri;
     const Node *bvh;
     const unsigned *index,*samples;
+    int size;
 };
 enum Detail { Adaptive, Solid, Flat };
 #ifndef __CUDACC__
@@ -149,12 +150,13 @@ struct Mesh {
 };
 struct Form:Mesh {
     std::string name;
+    int mapSize=BakeSize;
     std::vector<unsigned> index,samples;
     void bake();
 };
 inline Form forms[MaxForms];
 inline int formCount=0,detailMode=Adaptive;
-inline bool legacyScene=false;
+inline bool legacyScene=false,previousTown=false;
 void startup(const Mesh& mesh);
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality=detailMode);
 void release();

@@ -16,6 +16,7 @@ float bank(float x,float sign){
 #include "field.hpp"
 #include "flora.hpp"
 #include "carving.hpp"
+#include "signs.hpp"
 struct Block:Mesh {
     // Group triangles by placement function, not by the grass material used on the terrain.
     enum Group{Sprays,Climbers,StreetTrees,Orchards,GroupCount};
@@ -42,6 +43,7 @@ struct Block:Mesh {
         }
     };
     void budget(){
+        printf("MARKET %d shopfronts, %d named studios\n",frontCount,int(Trades));
         size_t counts[MaxForms]{},expanded=0,masters=0,atlasBytes=0;
         for(const Tri &t:tris)if(t.mat.mode>=Panel)++counts[t.mat.mode-Panel];
         for(int j=0;j<formCount;j++){
@@ -154,6 +156,10 @@ struct Block:Mesh {
         for(int j=0;j<6;j++){V d=disk(tau*j/6);rod(q+d*.171f-up(.225f),q+d*.26f+up(.26f),.014f,iron,5);}
         rod(q+up(.24f),q+up(.295f),.296f,iron,6);
         rod(q+up(.292f),q+up(.52f),.292f,iron,6,.052f);globe(q+up(.57f),V(.064f,.12f,.064f),gold);
+        if(cast&&!previousTown&&h>2.37f)for(int j=0;j<6;j++){
+            V n=disk(tau*(j+.5f)/6);
+            place(LanternFrame,q-up(.014f)+n*.218f,n,V(.234f,.496f,.038f));
+        }
         if(cast)lamps.push_back({q,.92f});
     }
     void emblem(V p,V x,V n,float r){
@@ -244,6 +250,7 @@ struct Block:Mesh {
                 for(float dx:{-.04f,.01f,.06f})beam(o+x*dx+up(.077f)-f*.044f,o+x*(dx-.05f)+up(.088f)+f*.05f,.017f,.014f,cream,up());
             }
         }
+        if(!previousTown)return;
         V q=p+up(2.76f)-x*3.73f+f*1.14f;
         rod(q-f*2.62f+up(.75f),q+f*.34f+up(.75f),.047f,iron);
         for(float t:{-.27f,.27f})rod(q+f*t+up(.24f),q+f*t+up(.76f),.018f,gold);
@@ -256,9 +263,15 @@ struct Block:Mesh {
         }
     }
 
+    #include "shopfront.hpp"
     // Origin is the shop threshold. Local f points out toward the street.
-    void house(V p,V f,float w,int floors,bool detail,int shop=0){
+    void house(V p,V f,float w,int floors,bool detail,int shop=0,int tenant=-1){
         if(shop!=2&&nearest(p-f*4.6f)<8.7f)return;
+        if(tenant>=0){
+            heroFront[tenant]={p,f,w};
+            printf("SHOP %d %s %.2f %.2f %.2f\n",tenant,livery[tenant].name,p.x,p.y,p.z);
+        }
+        bool merchant=!previousTown&&(shop!=0||tenant>=0);
         V x=rightOf(f);float story=3.32f,h=floors*story+.27f,depth=w*R(.91f,1.28f);
         const unsigned plaster[]={0xffe1b9,0xe7c6aa,0xd49a70,0xf6e4c9,0xe5cd9e,0xe3dfc8};
         const unsigned tile[]={0x9c4936,0x95413a,0xbe6641,0x65464a,0x48566d,0x984634};
@@ -330,7 +343,7 @@ struct Block:Mesh {
         for(int i=1;i<bays;i++)window(pos(-w*.5f+(i+.5f)*span,1.58f,.029f),f,span*.83f,1.99f,false,detail);
         if(shop){
             Paint c(shop==2?0xb83f31:pick(2)?0x2a5776:0x288177,Fabric);
-            shade(pos(w*.128f,3.32f,.41f),f,w*.73f,c);
+            if(previousTown)shade(pos(w*.128f,3.32f,.41f),f,w*.73f,c);
             if(shop==2){
                 bakeryGoods(pos(w*.135f,0,1.48f),f);
                 uint32_t keep=seed;
@@ -360,6 +373,7 @@ struct Block:Mesh {
                 for(int i=0;i<10;i++)globe(pos(3.31f+R(-.21f,.2f),1.112f,R(1.24f,1.52f)),V(.067f,.48f,.069f),Paint(0xf0a144),7,6);
                 barrel(pos(3.33f,.035f,1.45f));seed=keep;
             }
+            else if(detail&&!previousTown)advance(150); // 50 samples of the old fruit stand
             else if(detail){
                 for(int row=0;row<6;row++)wall(w*.139f,.076f+row*.15f,1.1f,w*.602f,.131f,.962f,row%2?oak:plank);
                 for(int i=0;i<6;i++)wall(w*(-.15f+i*.116f),.49f,1.606f,.065f,.97f,.09f,oak);
@@ -381,7 +395,12 @@ struct Block:Mesh {
         }
         seed=keep;
         if(detail&&R()<.69f)vines(pos(.405f*w,h-.24f,.46f),h*.39f,4);
-        if(detail&&R()<.40f)flag(pos(-w*.42f,5.48f,.34f),f,1.97f,indigo);
+        if(detail&&R()<.40f&&!merchant)flag(pos(-w*.42f,5.48f,.34f),f,1.97f,indigo);
+        if(merchant){
+            uint32_t keepLayout=seed;
+            shopfront({p,f,w},h,pitch,depth,tenant,detail);
+            seed=keepLayout;
+        }
     }
     void spire(V base,float h,float r){
         for(int i=0;i<8;i++){
@@ -467,8 +486,17 @@ struct Block:Mesh {
             for(int j=0;j<7;j++){
                 float t=j/7.f;
                 V p=mix(S::bakery,S::bridgeS,t)+rightOf(unit(flat(S::bridgeS-S::bakery)))*(sign*4.82f);
+                if(!previousTown&&j<5){
+                    V d=unit(flat(S::bridgeS-S::bakery));
+                    p=S::bakery+d*(j*10.4f-5.05f)+rightOf(d)*(sign*5.74f);
+                }
                 pot(ground(p.x,p.z),R(.91f,1.32f));
-                if(j%3==1)barrel(ground(p.x-.62f,p.z-.87f));
+                if(j%3==1){
+                    if(!previousTown&&j<5){
+                        V b=p-rightOf(unit(flat(S::bridgeS-S::bakery)))*(sign*1.04f);
+                        barrel(ground(b.x,b.z));
+                    }else barrel(ground(p.x-.62f,p.z-.87f));
+                }
             }
             for(int i=0;i<16;i++){
                 float x=R(5.3f,47)*sign;
@@ -549,14 +577,18 @@ struct Block:Mesh {
             V dir=unit(flat(S::bridgeS-S::bakery)),f=rightOf(dir)*float(s);
             for(int i=-1;i<=3;i++){
                 V a=S::bakery+dir*(10.4f*i)-f*7.34f;
-                house(ground(a.x,a.z),f,9.94f,2+pick(2),true,(s==-1&&i==0)?2:(i%2==0?1:0));
+                const int west[]={Bakery,MilkCafe,Flowers,Orrery};
+                const int east[]={Kitchen,Bindery,Remedies,-1};
+                int trade=i<0?-1:(s<0?west[i]:east[i]);
+                house(ground(a.x,a.z),f,9.94f,2+pick(2),true,(s==-1&&i==0)?2:(i%2==0?1:0),trade);
             }
         }
         for(int i=0;i<7;i++){
             V q=S::shop+unit(flat(S::bakery-S::shop))*(i*11.f);
             for(int s:{1,-1}){
                 V f=rightOf(unit(flat(S::bakery-S::shop)))*float(s);
-                V v=q-f*7.61f;house(ground(v.x,v.z),f,10.3f,2+pick(2),i>=4,1);
+                int trade=s<0&&i==4?Smith:s<0&&i==6?Guild:-1;
+                V v=q-f*7.61f;house(ground(v.x,v.z),f,10.3f,2+pick(2),i>=4,1,trade);
             }
         }
         for(int i=-4;i<6;i++)if(i!=-2&&i!=-1){
@@ -596,7 +628,7 @@ struct Block:Mesh {
             treeAt(ground(x,z),R(8,21),pick(2));
         }
         for(V p:{ground(-12.56f,33),ground(8,35),ground(-27,46),ground(-27,66),ground(4,67),ground(-7.7f,78),ground(-2.1f,-38),ground(-16,-46)})treeAt(p,R(6.5f,9.5f));
-        for(V a:{ground(-6,29),ground(7,24),ground(8,44),ground(-4.5f,-47),ground(-19,-62),ground(3,-24),ground(-21,46),ground(-24,65),ground(-3.6f,74),ground(7.2f,79)})lantern(a);
+        for(V a:{ground(-6,29),ground(7,24),ground(8,44),ground(-4.5f,-47),(previousTown?ground(-19,-62):ground(-16.91f,-59.33f)),ground(3,-24),ground(-21,46),ground(-24,65),ground(-3.6f,74),ground(7.2f,79)})lantern(a);
     }
     void viaduct(float loc,float z,float y,float size,bool hero){
         const float width=hero?S::bridgeWidth*.5f:3.3f;

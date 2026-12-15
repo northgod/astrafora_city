@@ -1,4 +1,4 @@
-"""Read-only checks for the city and its seven shared architectural meshes. Requires numpy and Pillow."""
+"""Read-only checks for the city and its twenty shared architectural meshes. Requires numpy and Pillow."""
 from pathlib import Path
 from struct import unpack_from
 from io import BytesIO
@@ -32,8 +32,8 @@ def test(path, atlas):
 
     vertices = faces = 0
     meshes = manifest["meshes"]
-    assert len(meshes) == 8 and len(meshes[0]["primitives"]) == 2
-    assert len(set(m["name"] for m in meshes[1:])) == 7
+    assert len(meshes) == 21 and len(meshes[0]["primitives"]) == 2
+    assert len(set(m["name"] for m in meshes[1:])) == 20
     assert all(len(m["primitives"]) == 1 for m in meshes[1:])
     nodes = manifest["nodes"]
     assert manifest["scenes"][manifest["scene"]]["nodes"] == [0]
@@ -47,6 +47,19 @@ def test(path, atlas):
     assert np.allclose(axes[:,:,1], [0,1,0])
     copies = np.bincount([n["mesh"] for n in nodes])
     assert len(copies) == len(meshes) and copies[0] == 1 and (copies > 0).all()
+    # Each shop uses one arm and one blade. Other wall medallions can also
+    # reuse the blade, so origins are tested geometrically as well as by count.
+    idx = np.array([n["mesh"] for n in nodes[1:]])
+    arms = matrices[idx == 17]
+    boards = matrices[(idx >= 8) & (idx <= 16)]
+    assert len(arms) > 0 and len(boards) >= len(arms)
+    centres = arms[:,:3,3] + axes[idx == 17,:,0] * .51
+    centres[:,1] -= .647
+    expected = boards[:,:3,3]
+    distances = np.linalg.norm(centres[:,None,:] - expected[None,:,:],axis=-1)
+    assert (distances.min(1) < .002).all()
+    assert len(set(distances.argmin(1))) == len(arms)
+    print("Paired signs and arms", len(arms))
     tri_counts = [sum(manifest["accessors"][p["indices"]]["count"]//3
                       for p in m["primitives"]) for m in meshes]
     print("Copies", copies[1:].tolist(), "stored ornament tris", sum(tri_counts[1:]),

@@ -12,13 +12,17 @@
 
 using Microsoft::WRL::ComPtr;
 using namespace std::chrono;
+extern "C" void bindHearth(V,V);
 extern "C" void upload(const Tri*,int,const Node*,int,const Lamp*,int,const unsigned*);
-extern "C" void sendForm(int,const Tri*,int,const Node*,int,const unsigned*,const unsigned*,int);
+extern "C" void sendForm(int,const Tri*,int,const Node*,int,const unsigned*,const unsigned*,int,int);
 void startup(const Mesh& mesh){
     upload(mesh.tris.data(),int(mesh.tris.size()),mesh.tree.data(),int(mesh.tree.size()),mesh.lamps.data(),int(mesh.lamps.size()),mesh.atlas.data());
+    if(!previousTown){
+        auto &forge=city::heroFront[city::Smith];bindHearth(forge.pt(0,1.66f,1.333f),forge.f);
+    }
     for(int i=0;i<formCount;++i){
         auto &m=forms[i];
-        sendForm(i,m.tris.data(),int(m.tris.size()),m.tree.data(),int(m.tree.size()),m.index.data(),m.samples.data(),int(m.samples.size()));
+        sendForm(i,m.tris.data(),int(m.tris.size()),m.tree.data(),int(m.tree.size()),m.index.data(),m.samples.data(),int(m.samples.size()),m.mapSize);
     }
 }
 static void expect(HRESULT r){if(FAILED(r))throw std::runtime_error("WIC error "+std::to_string(unsigned(r)));}
@@ -124,7 +128,7 @@ struct Editor{
             std::wstring chosen=(route==12?std::wstring(L"  B"):std::wstring(L"  F")+std::to_wstring(route+1))+L"   "+city::routes[route].title+(dir<0?L"   逆方向  ":L"  ");
             TextOutW(dc,left+12,top+39,chosen.c_str(),int(chosen.size()));
             if(map&&width>=620&&height>=360)chart(dc,left+width-216,top+12,204);
-            const std::wstring keys=L"  1–9 視点   Tab 切替   J 装飾   O 比較   V 植栽   Space 進行   R/G 経路   ← → 50m   F 反転   WASD・QE 飛行   Shift 加速   T 朝夕   M 地図   P 撮影   H 表示   Esc 終了  ";
+            const std::wstring keys=L"  1–9 視点   Tab 切替   K 店   L 看板   U 特写   J 橋   O 比較   V 木   Space 進行   R/G 経路   ← → 50m   F 反転   WASD・QE 飛行   Shift 加速   T 朝夕   M 地図   P 撮影   H 表示   Esc 終了  ";
             TextOutW(dc,left+12,top+height-34,keys.c_str(),int(keys.size()));
             SelectObject(dc,old);DeleteObject(font);
         }
@@ -154,12 +158,15 @@ struct Editor{
             if(wp==VK_ESCAPE)quit=true;
             if(wp>='1'&&wp<='9'){
                 preset((index/9)*9+int(wp-'1'));
-                if(index>=54)dusk=index==62?1.f:0.f;
+                if(index>=63)dusk=city::sceneDusk(index);
+                else if(index>=54)dusk=index==62?1.f:0.f;
             }
             if(wp==VK_TAB)preset((index+9)%city::shotCount);
             if(wp==VK_HOME)preset(0);
             if(wp=='V')preset(45);
             if(wp=='J'){preset(54);dusk=0;}
+            if(wp=='U'){preset(81);dusk=0;}
+            if(wp=='K'||wp=='L'){preset(wp=='K'?63:72);dusk=0;}
             if(wp=='O'){detailMode=detailMode==Adaptive?Solid:Adaptive;dirty=true;}
             if(wp=='M'){map=!map;refresh=true;}
             if(wp=='R'||wp=='G'){
@@ -186,7 +193,7 @@ struct Editor{
         return app?app->event(win,msg,wp,lp):DefWindowProcW(win,msg,wp,lp);
     }
     void run(bool test){
-        preset(test?0:57);SetProcessDPIAware();
+        preset(test?0:87);SetProcessDPIAware();
         WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
         wc.lpszClassName=L"ScarletFilmViewer";wc.lpfnWndProc=proc;wc.hbrBackground=(HBRUSH)GetStockObject(BLACK_BRUSH);
         if(!RegisterClassW(&wc))throw std::runtime_error("Window class failed");
@@ -217,7 +224,7 @@ struct Editor{
             }
             cam.look=cam.eye+f;
             if(photo){photo=false;save();}
-            if(dirty)last=now;
+            if(dirty){last=now;if(!test)clock+=dt;}
             bool live=duration<float>(now-last).count()<.14f;
             int width=live?768:1344;
             if(dirty||w!=width||(!live&&samples<20)){
@@ -239,7 +246,17 @@ struct Editor{
                     SendMessageW(window,WM_KEYDOWN,VK_TAB,0);
                     if(index!=62)throw std::runtime_error("Bridge view");
                     SendMessageW(window,WM_KEYDOWN,VK_TAB,0);
+                    if(index!=71)throw std::runtime_error("Shops");
+                    SendMessageW(window,WM_KEYDOWN,VK_TAB,0);
+                    if(index!=80)throw std::runtime_error("Signs");
+                    SendMessageW(window,WM_KEYDOWN,VK_TAB,0);
+                    if(index!=89)throw std::runtime_error("Details");
+                    SendMessageW(window,WM_KEYDOWN,VK_TAB,0);
                     if(index!=8)throw std::runtime_error("Page wrap");
+                    SendMessageW(window,WM_KEYDOWN,'K',0);SendMessageW(window,WM_KEYDOWN,'3',0);
+                    if(index!=65||dusk==0)throw std::runtime_error("Forge");
+                    SendMessageW(window,WM_KEYDOWN,'L',0);SendMessageW(window,WM_KEYDOWN,'2',0);
+                    if(index!=73||dusk!=0)throw std::runtime_error("Cafe sign");
                     SendMessageW(window,WM_KEYDOWN,'J',0);
                     SendMessageW(window,WM_KEYDOWN,'O',0);
                     if(index!=54||detailMode!=Solid)throw std::runtime_error("Ornament controls");
@@ -253,7 +270,7 @@ struct Editor{
                 }
                 if(step==6){
                     if(!following||walk>=50||walk<=0)throw std::runtime_error("autotravel");
-                    printf("Viewer smoke PASS: preset 4 / V9 / J / O / dusk / progressive / 13 paths / jump / reverse / playback\n");quit=true;
+                    printf("Viewer smoke PASS: preset 4 / V9 / K3 / L2 / J / O / dusk / progressive / 13 paths / jump / reverse / playback\n");quit=true;
                 }
             }else MsgWaitForMultipleObjects(0,nullptr,FALSE,samples>=20?120:1,QS_ALLINPUT);
         }
@@ -265,18 +282,20 @@ int wmain(int argc,wchar_t** argv){
     int ret=0;try{
         if(argc>1){
             std::wstring policy=argv[1];
-            if(policy==L"--legacy"||policy==L"--solid"||policy==L"--flat"){
+            if(policy==L"--legacy"||policy==L"--solid"||policy==L"--flat"||policy==L"--v004"){
                 legacyScene=policy==L"--legacy";
+                previousTown=legacyScene||policy==L"--v004";
                 detailMode=policy==L"--solid"?Solid:policy==L"--flat"?Flat:Adaptive;
                 --argc;++argv;
             }
         }
         std::wstring mode=argc>1?argv[1]:L"--view";
-        city::Block cityMesh;cityMesh.construct();
+        city::Block cityMesh;cityMesh.construct();city::shopShots();city::details();
         if(mode==L"--atlas"&&argc==3){
             auto p=atlasBGRA(cityMesh);
             png(argv[2],AtlasWidth,AtlasWidth,p.data());return 0;
         }
+        if(mode==L"--addresses"){cityMesh.printAddresses();return 0;}
         if(mode==L"--budget"){
             cityMesh.build();cityMesh.budget();return 0;
         }
@@ -287,14 +306,14 @@ int wmain(int argc,wchar_t** argv){
             // Swap measurement order after every pair, warm both paths before sampling.
             constexpr int count=13;
             std::vector<unsigned> frames[2];for(auto& pixels:frames)pixels.resize(1280*720);
-            for(int index:{55,56,57,58,59,60,61,62,63,2,6})for(int kind:{0,1}){
+            for(int index:{64,65,66,67,68,69,70,71,72,73,74,82,87,88,90,27,58,2})for(int kind:{0,1}){
                 Camera c=city::shots[index-1].camera;
                 int w=kind?1280:768,h=w*9/16,spp=kind?4:1;
                 double times[2][count];
                 for(int loop=-2;loop<count;loop++)for(int i:{0,1}){
                     int k=i^(loop&1);
                     auto start=steady_clock::now();
-                    for(int s=0;s<spp;++s)draw(c,w,h,index==63?1.f:0.f,0,s,!kind,
+                    for(int s=0;s<spp;++s)draw(c,w,h,city::sceneDusk(index-1),0,s,!kind,
                         s==spp-1?frames[k].data():nullptr,k?Adaptive:Solid);
                     if(loop>=0)times[k][loop]=duration<double,std::milli>(steady_clock::now()-start).count();
                 }
@@ -312,6 +331,12 @@ int wmain(int argc,wchar_t** argv){
                 printf("PAIR %d %s solid %.3f adaptive %.3f ms saved %.2f%% MAE %.5f over8 %.4f%%\n",index,
                     kind?"still":"moving",a,b,100*(a-b)/a,sum/(3*w*h),100.*changed/(w*h));fflush(stdout);
             }
+        }
+        else if(mode==L"--shops"&&argc==5){
+            int w=std::clamp(_wtoi(argv[2]),320,4096),spp=std::clamp(_wtoi(argv[3]),1,256);
+            if(!std::filesystem::create_directory(argv[4]))throw std::runtime_error("Choose a new study directory");
+            for(int i=63;i<city::shotCount;++i)shoot(city::shots[i].camera,w,w*9/16,spp,city::sceneDusk(i),0,
+                (std::filesystem::path(argv[4])/(std::to_wstring(i+1)+L".png")).wstring());
         }
         else if(mode==L"--stone"&&argc==5){
             int w=std::clamp(_wtoi(argv[2]),320,4096),spp=std::clamp(_wtoi(argv[3]),1,256);
@@ -353,11 +378,12 @@ int wmain(int argc,wchar_t** argv){
                     (std::filesystem::path(argv[2])/(std::to_wstring(i*9+j+1)+L".png")).wstring());
             }
         }
-        else if((mode==L"--reel"||mode==L"--garden"||mode==L"--ornaments")&&argc==6){
+        else if((mode==L"--reel"||mode==L"--garden"||mode==L"--ornaments"||mode==L"--parade")&&argc==6){
             bool foliage=mode==L"--garden";
             bool detail=mode==L"--ornaments";
-            const int count=detail?city::detailShots:foliage?city::gardenCount:city::movieCount;
-            auto path=detail?city::ornaments:foliage?city::garden:city::reel;
+            bool market=mode==L"--parade";
+            const int count=market?city::streetClips:detail?city::detailShots:foliage?city::gardenCount:city::movieCount;
+            auto path=market?city::parade:detail?city::ornaments:foliage?city::garden:city::reel;
             int fpshot=_wtoi(argv[2]),w=_wtoi(argv[3]),spp=_wtoi(argv[4]);
             if(fpshot<2||fpshot>480||w<320||w>4096||spp<1||spp>128)throw std::runtime_error("Bad reel parameters");
             if(!std::filesystem::create_directory(argv[5]))throw std::runtime_error("Select a new reel directory");
@@ -388,7 +414,7 @@ int wmain(int argc,wchar_t** argv){
             for(int j=0;j<city::shotCount;j++){
                 shoot(city::shots[j].camera,w,w*9/16,spp,(float)_wtof(argv[4]),0,(std::filesystem::path(argv[5])/(std::to_wstring(j+1)+L".png")).wstring());
             }
-        }else throw std::runtime_error("Usage: [--solid|--legacy|--flat] --view | --stone width spp folder | --compare | --atlas output.png | --grove width spp folder | --bench | --budget | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
+        }else throw std::runtime_error("Usage: [--solid|--v004|--legacy|--flat] --view | --shops width spp folder | --stone width spp folder | --compare | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
     }catch(const std::exception& ex){
         if(argc==1)MessageBoxA(nullptr,ex.what(),"Scarlet Renderer",MB_ICONERROR);
         fprintf(stderr,"Scarlet: %s\n",ex.what());ret=1;

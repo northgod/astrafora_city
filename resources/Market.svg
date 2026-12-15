@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 704" role="img" aria-label="商店街の軒先と石橋への道。上が北。">
+<title>石段から石橋へ　商店街の九軒</title>
+<defs>
+ <pattern id="grid" width="61.2" height="61.2" patternUnits="userSpaceOnUse"><path d="M61.2 0H0V61.2" stroke="#526968" stroke-width=".7" fill="none"/></pattern>
+ <style>
+ text{font-family:'Yu Gothic UI','Meiryo',sans-serif;fill:#f4eed9}
+ .label{font-size:18px;font-weight:600;paint-order:stroke;stroke:#15252a;stroke-linejoin:round;stroke-width:7}
+ .index{font-family:Georgia,serif;fill:#fff8df;font-size:19px}
+ .road{fill:none;stroke-linejoin:round}
+ .small{font-size:14px;fill:#b5c7c5}
+ </style>
+</defs>
+<rect width="1040" height="704" fill="#15252a"/>
+<rect width="1040" height="704" fill="url(#grid)" opacity=".46"/>
+<g transform="translate(42,56)">
+ <text fill="#f1d398" font-size="28" font-weight="600" letter-spacing="3">石段から石橋へ</text>
+ <text y="34" class="small">アストラフォラ　通学路沿いの九軒</text>
+ <path d="M0 60h122.4M0 54v12m61.2-12v12m61.2-12v12" fill="none" stroke="#dfc694" stroke-width="2"/>
+ <text x="140" y="65" class="small">20 m</text>
+</g>
+<g transform="translate(965,64)"><path d="M0-32 10 9 0 2 -10 9Z" fill="#f2d19e"/><text y="32" text-anchor="middle" font-family="Georgia">N</text></g>
+<path class="road" d="M-159.1,722.2 L122.4,605.9 691.6,403.9 893.5,85.7 948.6,-85.7" stroke="#435351" stroke-width="85"/>
+<path class="road" d="M-159.1,722.2 L122.4,605.9 691.6,403.9 893.5,85.7 948.6,-85.7" stroke="#f1ce95" stroke-width="2.7" stroke-dasharray="7 7"/>
+
+<text x="45" y="463" class="label">黒猫の石段から</text>
+<circle cx="893.52" cy="85.68" r="5" fill="#f8dfb0"/>
+<text x="865" y="78" text-anchor="end" class="label">石橋南詰</text>
+<path d="M669.0,355.7 L638.3,404.0 605.3,383.0 635.9,334.7z" fill="#b34b3d" stroke="#d6b789" stroke-width="1.1"/>
+<path d="M703.1,302.0 L672.4,350.2 639.4,329.2 670.0,281.0z" fill="#287d77" stroke="#d6b789" stroke-width="1.1"/>
+<path d="M737.2,248.2 L706.5,296.5 673.5,275.5 704.1,227.2z" fill="#b45579" stroke="#d6b789" stroke-width="1.1"/>
+<path d="M771.3,194.5 L740.6,242.8 707.6,221.8 738.2,173.5z" fill="#325e74" stroke="#d6b789" stroke-width="1.1"/>
+<path d="M714.2,452.1 L744.8,403.9 777.9,424.9 747.2,473.1z" fill="#98602d" stroke="#d6b789" stroke-width="1.1"/>
+<path d="M748.3,398.4 L778.9,350.1 812.0,371.1 781.3,419.4z" fill="#764564" stroke="#d6b789" stroke-width="1.1"/>
+<path d="M782.4,344.6 L813.0,296.4 846.1,317.4 815.4,365.6z" fill="#467252" stroke="#d6b789" stroke-width="1.1"/>
+<path d="M110.1,659.7 L165.9,639.9 179.0,676.8 123.1,696.6z" fill="#2b3e42" stroke="#536962" stroke-width="1.1"/>
+<path d="M134.7,552.1 L78.9,571.9 65.8,535.0 121.7,515.2z" fill="#2b3e42" stroke="#536962" stroke-width="1.1"/>
+<path d="M173.5,637.2 L229.3,617.4 242.4,654.3 186.6,674.0z" fill="#2b3e42" stroke="#536962" stroke-width="1.1"/>
+<path d="M198.2,529.6 L142.4,549.4 129.3,512.5 185.1,492.7z" fill="#2b3e42" stroke="#536962" stroke-width="1.1"/>
+<path d="M237.0,614.6 L292.8,594.9 305.9,631.7 250.0,651.5z" fill="#2b3e42" stroke="#536962" stroke-width="1.1"/>
+<path d="M261.6,507.1 L205.8,526.9 192.7,490.0 248.5,470.2z" fill="#2b3e42" stroke="#536962" stroke-width="1.1"/>
+<path d="M300.4,592.1 L356.2,572.3 369.3,609.2 313.5,629.0z" fill="#2b3e42" stroke="#536962" stroke-width="1.1"/>
+<path d="M325.1,484.6 L269.2,504.3 256.2,467.5 312.0,447.7z" fill="#2b3e42" stroke="#536962" stroke-width="1.1"/>
+<path d="M363.8,569.6 L419.7,549.8 432.7,586.7 376.9,606.5z" fill="#2b3e42" stroke="#536962" stroke-width="1.1"/>
+<path d="M388.5,462.0 L332.7,481.8 319.6,444.9 375.4,425.1z" fill="#9e5634" stroke="#d6b789" stroke-width="1.1"/>
+<path d="M427.3,547.1 L483.1,527.3 496.2,564.2 440.4,584.0z" fill="#2b3e42" stroke="#536962" stroke-width="1.1"/>
+<path d="M452.0,439.5 L396.1,459.3 383.1,422.4 438.9,402.6z" fill="#2b3e42" stroke="#536962" stroke-width="1.1"/>
+<path d="M490.7,524.6 L546.5,504.8 559.6,541.7 503.8,561.5z" fill="#2b3e42" stroke="#536962" stroke-width="1.1"/>
+<path d="M515.4,417.0 L459.6,436.8 446.5,399.9 502.3,380.1z" fill="#355187" stroke="#d6b789" stroke-width="1.1"/>
+<g transform="translate(653.6,379.9)"><path d="M0 0L-64 -19H-85" fill="none" stroke="#e7d19d"/><circle r="15" fill="#b34b3d" stroke="#f1d395" stroke-width="1.6"/><text y="6" text-anchor="middle" class="index">1</text><text x="-93" y="-13" text-anchor="end" class="label">蜂蜜パンの店</text></g>
+<g transform="translate(687.7,326.1)"><path d="M0 0L-82.5 -18H-110" fill="none" stroke="#e7d19d"/><circle r="15" fill="#287d77" stroke="#f1d395" stroke-width="1.6"/><text y="6" text-anchor="middle" class="index">2</text><text x="-118" y="-12" text-anchor="end" class="label">ミルの喫茶店</text></g>
+<g transform="translate(721.8,272.4)"><path d="M0 0L-79.5 -15H-106" fill="none" stroke="#e7d19d"/><circle r="15" fill="#b45579" stroke="#f1d395" stroke-width="1.6"/><text y="6" text-anchor="middle" class="index">8</text><text x="-114" y="-9" text-anchor="end" class="label">花屋</text></g>
+<g transform="translate(755.9,218.6)"><path d="M0 0L-81 -16H-108" fill="none" stroke="#e7d19d"/><circle r="15" fill="#325e74" stroke="#f1d395" stroke-width="1.6"/><text y="6" text-anchor="middle" class="index">9</text><text x="-116" y="-10" text-anchor="end" class="label">天球儀の工房</text></g>
+<g transform="translate(729.5,428.0)"><path d="M0 0L69 12H92" fill="none" stroke="#e7d19d"/><circle r="15" fill="#98602d" stroke="#f1d395" stroke-width="1.6"/><text y="6" text-anchor="middle" class="index">5</text><text x="100" y="18" text-anchor="start" class="label">煮込み食堂</text></g>
+<g transform="translate(763.6,374.3)"><path d="M0 0L64.5 14H86" fill="none" stroke="#e7d19d"/><circle r="15" fill="#764564" stroke="#f1d395" stroke-width="1.6"/><text y="6" text-anchor="middle" class="index">6</text><text x="94" y="20" text-anchor="start" class="label">製本屋</text></g>
+<g transform="translate(797.7,320.5)"><path d="M0 0L64.5 9H86" fill="none" stroke="#e7d19d"/><circle r="15" fill="#467252" stroke="#f1d395" stroke-width="1.6"/><text y="6" text-anchor="middle" class="index">7</text><text x="94" y="15" text-anchor="start" class="label">薬草店</text></g>
+<g transform="translate(360.6,471.9)"><path d="M0 0L-58.5 -105H-78" fill="none" stroke="#e7d19d"/><circle r="15" fill="#9e5634" stroke="#f1d395" stroke-width="1.6"/><text y="6" text-anchor="middle" class="index">3</text><text x="-86" y="-99" text-anchor="end" class="label">鍛冶場</text></g>
+<g transform="translate(487.5,426.9)"><path d="M0 0L-84 -119H-103" fill="none" stroke="#e7d19d"/><circle r="15" fill="#355187" stroke="#f1d395" stroke-width="1.6"/><text y="6" text-anchor="middle" class="index">4</text><text x="-111" y="-113" text-anchor="end" class="label">商工会</text></g>
+<text x="995" y="645" class="small" text-anchor="end">● は入口の位置。番号は K / L の数字キーに対応。</text>
+<text x="995" y="670" class="small" text-anchor="end">破線は通学路。色面は間口と建物の向きを示す。</text>
+</svg>
