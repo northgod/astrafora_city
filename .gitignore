@@ -1,0 +1,8 @@
+# Local production work and ZIP snapshots
+/tmp/
+/archive/
+
+# Local Python and IDE state
+__pycache__/
+*.py[cod]
+.vs/

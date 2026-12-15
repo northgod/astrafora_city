@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.csv -text
+*.glb binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.zip binary

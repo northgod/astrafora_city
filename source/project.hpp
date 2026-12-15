@@ -1,0 +1,785 @@
+#pragma once
+#include "survey.hpp"
+namespace city {
+namespace S=survey;
+const Paint oak(0x583629,Wood), dark(0x382832,Wood), plank(0x986343,Wood), cream(0xffedc0,Wall),
+    stone(0xb7a593,Stone), pale(0xe5d1af,Marble),trim(0xcab896,Marble),iron(0x29303c,Metal),
+    gold(0xf3ba5e,Gilt),teal(0x32656a,Metal),indigo(0x273f66,Fabric),slate(0x435574,Shingle),
+    lampGlass(0xffbc59,Bulb),water(0x195966,Stream),foam(0x98dcf9,Foam);
+V flat(V v){return {v.x,0,v.z};}
+V rightOf(V f){return {-f.z,0,f.x};}
+float bank(float x,float sign){
+    float r=S::radius-sign*S::waterWidth/2;
+    float dx=x-S::clock.x;
+    return S::clock.z-sqrtf(fmaxf(0,r*r-dx*dx));
+}
+float street(float z){
+    if(z<S::bridgeS.z)return 5+(S::bridgeS.z-z)/(S::bridgeS.z-S::bakery.z);
+    if(z<=S::bridgeN.z)return 5;
+    if(z<=S::fountain.z-9)return 5+3*(z-S::bridgeN.z)/(S::fountain.z-9-S::bridgeN.z);
+    if(z<69)return 8;
+    if(z<S::approach.z)return 8+3*(z-69)/(S::approach.z-69);
+    return 11+(z-S::approach.z)*.078f;
+}
+float height(float x,float z){
+    if(z<0)return 5+(street(z)-5)*smooth(0,28,bank(x,-1)-z);
+    float h=street(z);
+    return 5+(h-5)*smooth(0,4.1f,z-bank(x,1));
+}
+V ground(float x,float z){return V(x,height(x,z),z);}
+struct Block:Mesh {
+    uint32_t seed=120814;
+    float R(float a=0,float b=1){return a+(b-a)*rnd(seed);}
+    int pick(int n){return std::min(int(R()*n),n-1);}
+    V random(){return {R(-1,1),R(-1,1),R(-1,1)};}
+    void leaves(V p,V extent,int amount,int flourish=0){
+        const unsigned greens[]={0x416737,0x65833d,0x284d37,0x8fa646,0x496334,0x516834};
+        const unsigned blossoms[]={0xca4457,0xf69178,0xffd785,0xebe5cb,0xb7a3ed,0xfff4df,0xc54762};
+        int base=pick(7);
+        for(int j=0;j<amount;j++){
+            V a=p+extent*random(),v=unit(random()+up(.3f))*.1f;
+            V w=unit(cross(random(),v))*R(.03f,.068f);
+            Paint leaf(greens[pick(6)],Leaf);
+            quad(a-v,a+w,a+v+up(.05f),a-w,leaf);
+            if(flourish&&j%flourish==0){
+                V o=a+up(.105f);Paint flower(blossoms[(base+pick(2))%7],Fabric);
+                V g=unit(random())*.06f,r=unit(cross(g,random()))*.055f;
+                quad(o-g,o+r,o+g,o-r,flower);
+                quad(o-g,o+up(.04f),o+g,o-up(.04f),flower);
+            }
+        }
+    }
+    void vines(V a,float span,int strands){
+        for(int i=0;i<strands;i++){
+            V root=a+V(R(-.22f,.22f),0,R(-.18f,.18f));
+            float t=R(.3f,1.3f)*span;
+            for(float y=0;y<t;y+=.17f)leaves(root-up(y),V(.13f,.09f,.12f)*(1-y*.6f/t),9,i%2?6:0);
+        }
+    }
+    void treeAt(V p,float h,bool spire=false){
+        rod(p,p+up(h*.82f),h*.036f,oak,8,.07f);
+        for(int i=0;i<9;i++){
+            float s=R(.45f,.9f);
+            V a=p+up(h*s)+disk(i*2.4f)*(h*(spire?.057f:.185f));
+            rod(p+up(h*.33f),a,.11f,oak,5,.035f);
+            float size=h*R(.142f,.245f)*(spire?.35f:1.f);
+            V e(size,h*(spire?.19f:.163f),size);
+            Paint m(pick(2)?0x4c7535:0x6d8d3d,Leaf);
+            globe(a,e*.89f,m,7,5);
+            uint32_t keep=seed;
+            for(int k=0;k<18;k++){
+                V b=a+unit(random())*e*.73f;
+                globe(b,e*R(.265f,.43f),m*R(.8f,1.27f),5,3);
+            }
+            seed=keep;
+            for(int j=0;j<68;j++){
+                V q=a+unit(random())*e,d=unit(random())*R(.09f,.32f);
+                triangle(q-d,q+d,q+unit(cross(d,random()))*.32f,m*R(.72f,1.35f));
+            }
+        }
+    }
+    void lantern(V p,float h=3.4f,bool cast=true){
+        rod(p,p+up(.27f),.215f,iron,8,.19f);rod(p+up(.25f),p+up(.7f),.13f,iron,8,.086f);
+        rod(p+up(.66f),p+up(h),.073f,iron,8,.044f);
+        for(float y:{.32f,.69f,h-.46f,h-.37f})rod(p+up(y),p+up(y+.05f),.103f,gold,10);
+        V q=p+up(h);rod(q-up(.35f),q-up(.22f),.08f,iron,6,.194f);
+        rod(q-up(.22f),q+up(.25f),.151f,lampGlass,6,.245f);
+        for(int j=0;j<6;j++){V d=disk(tau*j/6);rod(q+d*.171f-up(.225f),q+d*.26f+up(.26f),.014f,iron,5);}
+        rod(q+up(.24f),q+up(.295f),.296f,iron,6);
+        rod(q+up(.292f),q+up(.52f),.292f,iron,6,.052f);globe(q+up(.57f),V(.064f,.12f,.064f),gold);
+        if(cast)lamps.push_back({q,.92f});
+    }
+    void emblem(V p,V x,V n,float r){
+        for(int j=0;j<16;j++){
+            auto at=[&](int i,float radius){return p+(x*cosf(i*pi/8)+up(sinf(i*pi/8)))*r*radius;};
+            triangle(p+n*.025f,at(j,j%2?.28f:1),at(j+1,j%2?1:.28f),gold);
+            beam(at(j,.74f),at(j+1,.74f),.033f,.013f,gold,n);
+        }
+    }
+    void flag(V p,V out,float length,Paint cloth){
+        V f=rightOf(out);float a=.49f;
+        V q=p+out*.77f;
+        beam(p,q+out*.72f,.065f,.07f,iron,f);globe(q+out*.72f,V(.083f),gold);
+        for(int j=0;j<10;j++){
+            auto at=[&](int i,int bot){float u=i/5.f-1;
+                return q+out*(a*u)-up(.07f+bot*(length-.32f*fabsf(u)))+f*(.033f*sinf(u*6)+bot*.055f);};
+            quad(at(j,0),at(j+1,0),at(j+1,1),at(j,1),cloth);
+            beam(at(j,1),at(j+1,1),.056f,.05f,gold,f);
+        }
+        for(int t:{-1,1})rod(q+out*(t*a),q+out*(t*a)-up(length-.26f),.026f,gold,5);
+        emblem(q-up(length*.47f)+f*.1f,out,f,.422f);emblem(q-up(length*.47f)-f*.06f,out,-f,.422f);
+    }
+    void window(V p,V f,float width,float h,bool fancy,bool rich){
+        V x=rightOf(f);auto panel=[&](float a,float b,float c,float w,float ht,float d,Paint m){
+            box(p+x*a+up(b)+f*c,x*(w/2),up(ht/2),f*(d/2),m);
+        };
+        panel(0,0,.039f,width+.19f,h+.19f,.16f,dark);
+        unsigned pane=pick(3)?(pick(2)?0xfb9843:0xac5629):0x33415e;
+        panel(0,0,.128f,width,h,.031f,Paint(pane,Glass));
+        panel(0,0,.156f,.063f,h,.05f,oak);
+        panel(0,.12f*h,.156f,width,.058f,.052f,oak);
+        if(!rich)return;
+        for(int j:{-1,1}){
+            panel(width*j*.25f,0,.158f,.025f,h,.027f,oak);
+            panel(0,j*h*.304f,.155f,width,.03f,.03f,oak);
+        }
+        panel(0,h*.5f+.13f,.12f,width+.37f,.115f,.36f,oak);
+        panel(0,-h*.5f-.144f,.14f,width+.44f,.14f,.465f,trim);
+        if(fancy){
+            panel(0,-h*.5f-.02f,.37f,width+.16f,.24f,.36f,plank);
+            for(int i=0;i<42;i++){
+                V c=p-up(h*.5f-.15f)+x*R(-.49f*width,.49f*width)+f*.46f;
+                leaves(c,V(.077f,.112f,.09f),4,3);
+            }
+        }
+    }
+    void shade(V p,V f,float w,Paint color){
+        V x=rightOf(f);
+        for(int j=0;j<12;j++){
+            float step=w/12;
+            V a=p+x*(-w*.5f+step*j),b=a+x*step;
+            Paint m=j%2?color:Paint(0xf7dfb0,Fabric);
+            V drop=f*1.94f-up(.72f);
+            quad(a,b,b+drop,a+drop,m);
+            quad(a+drop,b+drop,b+drop-up(.18f),a+drop-up(.18f),m);
+            triangle(a+drop-up(.18f),b+drop-up(.18f),a+drop+x*(step*.5f)-up(.30f),m);
+        }
+        for(int i:{-1,1})rod(p+x*(w*.49f*i)-up(1.55f),p+x*(w*.49f*i)+f*1.94f-up(.72f),.031f,iron);
+    }
+    void bakeryGoods(V p,V f){
+        V x=rightOf(f);
+        box(p+up(.445f),x*1.68f,up(.44f),f*.415f,plank);
+        for(int j=0;j<7;j++)box(p+up(.09f+j*.121f),x*1.72f,up(.053f),f*.448f,oak);
+        box(p+up(.91f),x*1.8f,up(.07f),f*.49f,plank);
+        for(int j=0;j<4;j++){
+            V a=p+up(1.015f)+x*(j*.85f-1.28f);
+            box(a,x*.391f,up(.089f),f*.4f,Paint(0xb2763a,Wood));
+            for(int i=-1;i<=1;i++)for(int k=-1;k<=1;k++){
+                V o=a+x*(i*.24f)+f*(k*.23f)+up(R(.124f,.19f));
+                globe(o,V(.129f,.096f,.119f),Paint(pick(2)?0xd68938:0xe9ab53),8,5);
+                for(float dx:{-.04f,.01f,.06f})beam(o+x*dx+up(.077f)-f*.044f,o+x*(dx-.05f)+up(.088f)+f*.05f,.017f,.014f,cream,up());
+            }
+        }
+        V q=p+up(2.76f)-x*3.73f+f*1.14f;
+        rod(q-f*2.62f+up(.75f),q+f*.34f+up(.75f),.047f,iron);
+        for(float t:{-.27f,.27f})rod(q+f*t+up(.24f),q+f*t+up(.76f),.018f,gold);
+        rod(q-x*.088f,q+x*.088f,.59f,oak,24);
+        for(int i:{-1,1}){
+            rod(q+x*(.089f*i),q+x*(.11f*i),.54f,gold,24);
+            rod(q+x*(.11f*i),q+x*(.125f*i),.496f,indigo,24);
+            V mid=q+x*(.134f*i);globe(mid,V(.068f,.163f,.347f),Paint(0xf0b955),16,9);
+            for(float j:{-.125f,0.f,.125f})beam(mid+x*(.075f*i)+f*j-up(.057f),mid+x*(.077f*i)+f*(j-.056f)+up(.071f),.034f,.049f,cream,x);
+        }
+    }
+
+    // Origin is the shop threshold. Local f points out toward the street.
+    void house(V p,V f,float w,int floors,bool detail,int shop=0){
+        V x=rightOf(f);float story=3.32f,h=floors*story+.27f,depth=w*R(.91f,1.28f);
+        const unsigned plaster[]={0xffe1b9,0xe7c6aa,0xd49a70,0xf6e4c9,0xe5cd9e,0xe3dfc8};
+        const unsigned tile[]={0x9c4936,0x95413a,0xbe6641,0x65464a,0x48566d,0x984634};
+        Paint cladding(plaster[pick(6)],Wall),roof(tile[pick(6)],Shingle);
+        Paint timber=pick(2)?dark:oak;
+        if(shop==2)cladding=cream,roof=Paint(0xb54d2e,Shingle);
+        auto pos=[&](float a,float b,float c){return p+x*a+up(b)+f*c;};
+        auto wall=[&](float a,float b,float c,float W,float H,float D,Paint m){
+            box(pos(a,b,c),x*(W/2),up(H/2),f*(D/2),m);};
+        float pitch=w*R(.49f,.78f);
+        wall(0,.175f,-depth*.5f,w,4.2f,depth,stone);
+        wall(0,2.6f,-depth*.5f,w,1.1f,depth,stone);
+        wall(0,(3.1f+h)/2,-depth*.5f+.11f,w,h-3.1f,depth+.22f,cladding);
+        for(float c:{.215f,-depth})triangle(pos(-w*.5f,h,c),pos(w*.5f,h,c),pos(0,h+pitch,c),cladding);
+        for(int j:{-1,1}){
+            float u=j*(w*.5f+.325f);
+            quad(pos(u,h-.29f,.73f),pos(0,h+pitch+.06f,.73f),pos(0,h+pitch+.06f,-depth-.48f),pos(u,h-.29f,-depth-.48f),roof);
+            beam(pos(u,h-.29f,.73f),pos(0,h+pitch+.06f,.73f),.215f,.17f,timber,f);
+            beam(pos(u,h-.29f,.73f),pos(u,h-.29f,-depth-.48f),.23f,.21f,timber,x);
+            wall(j*(w*.5f-.114f),h/2,.164f,.216f,h,.29f,timber);
+            if(detail){
+                for(int k=1;k<=3;k++){
+                    float a=k*w*.11f*j;
+                    wall(a,h+pitch*(1-k*.22f)*.5f,.282f,.125f,pitch*(1-k*.22f),.135f,timber);
+                }
+                beam(pos(j*w*.35f,h+.13f,.326f),pos(0,h+pitch*.714f,.326f),.145f,.14f,timber,f);
+            }
+        }
+        wall(0,h+pitch,-depth/2,.235f,.2f,depth+1.65f,roof*.74f);
+        float chimneyX=.24f*w*(pick(2)?1:-1),chimneyZ=-depth*R(.24f,.79f);
+        wall(chimneyX,h+pitch*.53f,chimneyZ,.82f,pitch*.9f,.73f,Paint(0xa2694e,Brick));
+        wall(chimneyX,h+pitch,chimneyZ,1.04f,.225f,.94f,trim);
+        wall(0,h,.281f,w+.38f,.246f,.376f,timber);
+        wall(0,h+pitch*.45f,.276f,.206f,pitch*.92f,.131f,timber);
+        if(detail){
+            for(int e:{-1,1}){
+                for(int j=1;j<floors;j++)beam(pos(w*.49f*e,j*story+.16f,-depth*.9f),pos(w*.49f*e,(j+1)*story,-depth*.67f),.167f,.27f,timber,x);
+                wall(w*.42f*e,1.71f,.107f,.216f,3.42f,.282f,timber);
+                wall(w*.46f*e,1.8f,.198f,.173f,3.6f,.25f,trim);
+            }
+            wall(.095f*w,.36f,.13f,.72f*w,.13f,.38f,timber);
+            wall(0,2.812f,.173f,w,.191f,.34f,timber);
+        }
+        if(detail)window(pos(0,h+pitch*.324f,.332f),f,1,1.26f,false,true);
+        int bays=w>7.7f?4:3;float span=w/bays;
+        for(int j=1;j<floors;j++){
+            wall(0,story*j,.251f,w+.23f,.248f,.50f,timber);
+            wall(0,story*j+.53f,.285f,w,.11f,.128f,timber);
+            for(int i=0;i<bays;i++){
+                float a=-w*.5f+(i+.5f)*span;
+                if(i)wall(a-span*.5f,story*(j+.5f),.266f,.15f,story,.161f,timber);
+                window(pos(a,story*(j+.51f),.23f),f,fminf(1.24f,span*.59f),1.68f,detail&&R()<.44f,detail);
+                if(detail)beam(pos(a-span*.43f,story*j+.1f,.29f),pos(a+span*.43f,story*j+.53f,.29f),.105f,.126f,timber,f);
+            }
+            if(detail)for(int k:{-1,1}){
+                V n=x*float(k);wall(k*w/2,story*j,-depth*.5f,.198f,.18f,depth,timber);
+                for(int b=0;b<3;b++)window(pos(k*w/2,story*(j+.5f),-depth*(b+.5f)/3),n,1.08f,1.63f,false,false);
+            }
+        }
+        float door=-.328f*w;
+        wall(door,1.32f,.072f,1.67f,2.7f,.21f,dark);
+        wall(door,1.27f,.201f,1.38f,2.52f,.128f,plank);
+        wall(door,.062f,.34f,1.92f,.15f,.83f,trim);
+        if(detail){
+            for(int k=-2;k<3;k++)wall(door+k*.246f,1.24f,.277f,.026f,2.44f,.04f,oak);
+            for(float h:{.28f,2.12f})wall(door,h,.313f,1.4f,.089f,.048f,iron);
+            globe(pos(door+.525f,1.13f,.372f),V(.088f),gold);
+        }
+        for(int i=1;i<bays;i++)window(pos(-w*.5f+(i+.5f)*span,1.58f,.029f),f,span*.83f,1.99f,false,detail);
+        if(shop){
+            Paint c(shop==2?0xb83f31:pick(2)?0x2a5776:0x288177,Fabric);
+            shade(pos(w*.128f,3.32f,.41f),f,w*.73f,c);
+            if(shop==2){
+                bakeryGoods(pos(w*.135f,0,1.48f),f);
+                uint32_t keep=seed;
+                for(float dx:{-1.86f,4.45f}){
+                    pot(pos(dx,.035f,1),1.53f);
+                    wall(dx,1.6f,.82f,.135f,3.14f,.16f,oak);
+                    rod(pos(dx,2.96f,.43f),pos(dx,2.96f,1.42f),.045f,iron);
+                    V a=pos(dx,2.56f,1.31f);
+                    rod(a-up(.204f),a+up(.19f),.162f,lampGlass,6,.212f);
+                    rod(a+up(.19f),a+up(.443f),.261f,iron,6,.033f);
+                    rod(a-up(.28f),a-up(.192f),.062f,iron,6,.18f);
+                    for(int i=0;i<6;i++)rod(a-up(.207f)+disk(tau*i/6)*.159f,a+up(.192f)+disk(tau*i/6)*.21f,.013f,iron,4);
+                    lamps.push_back({a,1.62f});
+                }
+                for(int k=0;k<3;k++){
+                    wall(1.19f,.75f+k*.52f,.368f,5.29f,.073f,.65f,plank);
+                    for(int i=0;i<21;i++){
+                        V a=pos(-1.25f+i*.246f,.873f+k*.52f,.521f);
+                        if(k!=1)globe(a,V(.138f,.091f,.094f),Paint(pick(2)?0xea9c4b:0xb85c26),7,5);
+                        else{
+                            rod(a-up(.076f),a+up(.14f),.092f,Paint(0xb76419,Metal),9,.08f);
+                            rod(a+up(.14f),a+up(.195f),.093f,cream,8);
+                            rod(a,a+up(.067f),.094f,cream,8);
+                        }
+                    }
+                }
+                for(int i=0;i<10;i++)globe(pos(3.31f+R(-.21f,.2f),1.112f,R(1.24f,1.52f)),V(.067f,.48f,.069f),Paint(0xf0a144),7,6);
+                barrel(pos(3.33f,.035f,1.45f));seed=keep;
+            }
+            else if(detail){
+                for(int row=0;row<6;row++)wall(w*.139f,.076f+row*.15f,1.1f,w*.602f,.131f,.962f,row%2?oak:plank);
+                for(int i=0;i<6;i++)wall(w*(-.15f+i*.116f),.49f,1.606f,.065f,.97f,.09f,oak);
+                wall(w*.139f,.45f,1.1f,w*.58f,.9f,.86f,plank);
+                for(int i=0;i<50;i++)globe(pos(R(-.13f,.41f)*w,1.018f,R(.78f,1.4f)),V(.128f),Paint(pick(2)?0xe8a537:0xc84936),5,3);
+            }
+        }
+        uint32_t keep=seed;
+        for(int t=1;t<=floors;t++)wall(0,t*story,-depth-.047f,w+.18f,.181f,.25f,timber);
+        for(int i=-1;i<=1;i++){
+            wall(i*.462f*w,h*.5f,-depth-.05f,.18f,h,.21f,timber);
+            for(int j=1;j<floors;j++)window(pos(i*.31f*w,story*(j+.51f),-depth),-f,1.23f,1.67f,false,false);
+            if(i)beam(pos(i*w*.49f,h,-depth-.077f),pos(0,h+pitch,-depth-.074f),.195f,.19f,timber,f);
+        }
+        window(pos(0,h+pitch*.32f,-depth-.08f),-f,.97f,1.22f,false,false);
+        for(int j:{-1,1}){
+            wall(j*w*.5f,h*.5f,-depth*.93f,.195f,h,.22f,timber);
+            if(detail)window(pos(w*.5f*j,1.61f,-depth*.424f),x*float(j),1.53f,1.83f,false,true);
+        }
+        seed=keep;
+        if(detail&&R()<.69f)vines(pos(.405f*w,h-.24f,.46f),h*.39f,4);
+        if(detail&&R()<.40f)flag(pos(-w*.42f,5.48f,.34f),f,1.97f,indigo);
+    }
+    void spire(V base,float h,float r){
+        for(int i=0;i<8;i++){
+            V n=disk(tau*i/8),x=rightOf(n);
+            V a=base+n*r;
+            box(a+up(h*.58f),x*(r*.255f),up(.27f*h),n*(r*.066f),dark);
+            box(a+up(h*.585f)+n*(r*.08f),x*(r*.083f),up(.253f*h),n*(r*.04f),Paint(0xc17d43,Glass));
+            box(a+x*(r*.363f)+up(h*.557f),x*(r*.058f),up(h*.55f),n*(r*.14f),pale);
+        }
+        rod(base,base+up(h),r,stone,8);
+        for(float a:{.25f,.85f,.95f,1.f})rod(base+up(h*a),base+up(h*a+r*.136f),r*1.12f,trim,8);
+        rod(base+up(h),base+up(h+r*4.16f),r*1.25f,slate,8,0);
+        rod(base+up(h+r*3.82f),base+up(h+r*4.91f),r*.042f,gold,6,.02f);
+        globe(base+up(h+r*4.05f),V(.12f*r),gold);
+    }
+
+    void church(V base,V front,float w,float h){
+        V x=rightOf(front);
+        auto p=[&](float a,float b,float c){return base+x*a+up(b)+front*c;};
+        auto part=[&](float a,float b,float c,float u,float v,float z,Paint mat){box(p(a,b,c),x*(u/2),up(v/2),front*(z/2),mat);};
+        part(0,h*.5f,-w*.86f,w,h,w*1.72f,stone);
+        float H=h+w*.63f;
+        triangle(p(-w*.5f,h,0),p(w*.5f,h,0),p(0,H,0),pale);
+        for(int sign:{1,-1}){
+            float X=sign*w*.53f;
+            quad(p(X,h,-w*1.80f),p(X,h,1),p(0,H,1),p(0,H,-w*1.80f),slate);
+            beam(p(X,h,1.1f),p(0,H,1.1f),1,1,pale,front);
+            spire(p(X,0,-w*.04f),h*1.37f,.135f*w);
+            for(int j=1;j<=6;j++){
+                float z=-w*j*.25f;
+                part(X,h*.52f,z,w*.16f,h*1.12f,.96f,pale);
+                rod(p(X,h,z),p(X,h+w*.263f,z),w*.081f,slate,6,.06f);
+                part(X*.969f,h*.612f,z+w*.124f,.93f,h*.525f,w*.151f,dark);
+                for(int i:{-1,1})part(X,h*.62f,z+w*(.124f+i*.027f),.8f,h*.495f,w*.045f,Paint(0xd9a456,Glass));
+            }
+            part(X,h*.91f,-w*.82f,1.55f,1.28f,w*1.71f,pale);
+        }
+        for(int j=-3;j<=3;j++){
+            float center=j*w*.089f,ht=h*.59f-fabsf((float)j)*1.09f;
+            part(center,ht/2+1,.52f,w*.081f,ht+.7f,.72f,dark);
+            part(center,ht/2+1,.92f,w*.052f,ht,.18f,Paint(0xf3bf6a,Glass));
+            part(center+w*.046f,h*.326f,1.08f,.27f,.61f*h,.52f,pale);
+        }
+        V rose=p(0,.854f*h,1.31f);
+        rod(rose,rose+front*.32f,.235f*w,pale,32);
+        rod(rose+front*.36f,rose+front*.46f,.212f*w,indigo,32);
+        emblem(rose+front*.5f,x,front,w*.181f);
+        spire(p(0,h,-w),w*.46f,w*.129f);
+    }
+    void pot(V p,float sz){
+        Paint clay(0xa4533b,Brick);
+        rod(p,p+up(.57f*sz),.24f*sz,clay,10,.388f*sz);
+        rod(p+up(.53f*sz),p+up(.63f*sz),.422f*sz,trim,10);
+        leaves(p+up(.762f*sz),V(.39f,.24f,.38f)*sz,134,3);
+    }
+    void planter(float x,float z,float extent){
+        V p=ground(x,z);
+        cuboid(p+up(.19f),V(1.24f,1.17f,extent),stone);
+        cuboid(p+up(.79f),V(1.37f,.18f,extent+.18f),pale);
+        for(float q=-extent*.5f+.25f;q<extent*.5f;q+=.52f)
+            leaves(p+up(1.048f)+along(q),V(.515f,.226f,.27f),97,3);
+    }
+    void barrel(V p){
+        rod(p,p+up(.54f),.317f,plank,12,.421f);
+        rod(p+up(.54f),p+up(1.034f),.419f,plank,12,.316f);
+        for(float y:{.079f,.406f,.67f,.95f})rod(p+up(y),p+up(y+.045f),.43f-.18f*fabsf(.52f-y),iron,12);
+    }
+    void dressing(){
+        // Low planted edges frame the view but leave the line to the fountain open.
+        for(int sign:{-1,1}){
+            for(int i=0;i<4;i++){
+                float z=19.7f+7.3f*i;
+                float x=sign*(5.3f+i*.82f)-.83f;
+                planter(x,z,5.65f);
+                if(i%2==0)lantern(ground(x,z)+up(.83f),2.82f);
+            }
+            for(int i=0;i<6;i++){
+                float z=70+i*9.5f;
+                float x=(z-69)*.156f-2.5f+sign*6.25f;
+                planter(x,z,5.7f);
+                if(i%2==0)lantern(ground(x,z)+up(.87f),2.84f);
+            }
+            for(int j=0;j<7;j++){
+                float t=j/7.f;
+                V p=mix(S::bakery,S::bridgeS,t)+rightOf(unit(flat(S::bridgeS-S::bakery)))*(sign*4.82f);
+                pot(ground(p.x,p.z),R(.91f,1.32f));
+                if(j%3==1)barrel(ground(p.x-.62f,p.z-.87f));
+            }
+            for(int i=0;i<16;i++){
+                float x=R(5.3f,47)*sign;
+                for(int t:{-1,1}){float z=bank(x,t*1.f)+t*R(1.2f,2.08f);pot(ground(x,z),R(.8f,1.43f));}
+            }
+        }
+        for(int i:{1,3,4,5,6}){
+            float t=tau*i/8;
+            V p=S::basin+disk(t)*13.2f;
+            lantern(ground(p.x,p.z),3.85f);
+            flag(ground(p.x,p.z)+up(3.33f),rightOf(disk(t)),1.74f,i%2?indigo:Paint(0x893d42,Fabric));
+        }
+        for(int i=0;i<12;i++){
+            float x=R(-34,-5),z=R(37,78);
+            V d=ground(x,z)-S::basin;
+            if(len(d)>14&&len(d)<18)treeAt(ground(x,z),R(6,9));
+        }
+        for(int s:{-1,1}){
+            float x=s<0?-19.45f:27.6f;
+            for(int j=0;j<15;j++){
+                float u=x+j*.29f,z=bank(u,-1)+1.12f;
+                cuboid({u,.78f,z},{.277f,.18f,2.41f},plank);
+                if(j%7==0)rod({u,-.58f,z+1.01f},{u,1.48f,z+1.01f},.154f,oak,8);
+            }
+            barrel({x+.52f,.87f,bank(x,-1)+.75f});barrel({x+1.25f,.87f,bank(x,-1)+.69f});
+        }
+        for(int i=0;i<15;i++){
+            float x=R(-62,66);if(fabsf(x)<6)continue;
+            int t=pick(2)?1:-1;
+            vines(V(x,5.14f,bank(x,float(t))-.24f*t),R(1.46f,4.01f),6);
+        }
+        // Three strings of fabric pennants, with a different rhythm on each crossing.
+        for(int i=0;i<3;i++){
+            V a=mix(S::bakery,S::bridgeS,.128f+i*.239f)+up(5.54f);
+            V x=rightOf(unit(flat(S::bridgeS-S::bakery)));
+            auto cord=[&](float t){return a+x*t-up(.89f-t*t*.0138f);};
+            for(int j=0;j<22;j++){
+                float t=-7.7f+.7f*j;
+                rod(cord(t),cord(t+.7f),.018f,iron,4);
+                Paint colors[]={indigo,cream,Paint(0x993645,Fabric),Paint(0xe4a14b,Fabric)};
+                triangle(cord(t+.05f),cord(t+.55f),cord(t+.37f)-up(R(.47f,.69f))+along(.08f),colors[(i+j)%4]);
+            }
+        }
+    }
+
+    void skyline(){
+        for(int i=-6;i<=6;i++){
+            V a=V(i*43.f,0,195+R(-15,22));float H=R(21,36)+13*expf(-i*i*.15f);
+            cuboid(a+up(H*.5f),{44,H,29},stone);
+            cuboid(a+up(H),{47,1.84f,32},trim);
+            for(int j=-1;j<=1;j++)if(R()<.25f)spire(a+side(j*11.f)+up(H),R(8,22),R(1.5f,3.5f));
+        }
+        church(V(-12,32,161),-along(),33,32);
+        church(V(-97,23,37),unit(V(1,0,-.46f)),22,23);
+        church(V(135,20,58),-side(),21,26);
+        spire(V(31,38,194),35,4.61f);spire(V(-53,35,203),24,3.66f);
+        for(int j=0;j<92;j++){
+            float a=j*tau/92;
+            V p=disk(a)*R(320,475);
+            rod(p-up(58),p+up(R(8,42)),R(55,143),Paint(0x628292),9,1.7f);
+        }
+        for(int s:{-1,1})for(int i=0;i<24;i++){
+            float x=i*12.f-141,z=s*(s==1?R(135,167):R(106,129));
+            V a=ground(x,z);float h=s<0?R(10,19):R(15,29);
+            uint32_t keep=seed;
+            house(a+along(-s*7.97f),along(float(-s)),11.9f,int(h/3.3f),false);
+            seed=keep;pick(2);pick(2);
+            if(i%6==0)spire(a+up(h-8),R(12,24),2.2f);
+            for(int j=0;j<5;j++){if(pick(3))pick(2);}
+        }
+    }
+
+    void landscape(){
+        for(int i=-72;i<72;i++){
+            float x=i*2.75f,X=x+2.75f;
+            auto sidewall=[&](float t,float s,float d){return V(t,d,bank(t,s));};
+            float zs=bank(x,-1),zn=bank(x,1),Zs=bank(X,-1),Zn=bank(X,1);
+            quad({x,0,zs},{x,0,zn},{X,0,Zn},{X,0,Zs},water);
+            for(float s:{-1.f,1.f}){
+                V a=sidewall(x,s,-1),b=sidewall(X,s,-1);
+                quad(a,b,b+up(6),a+up(6),stone);
+                V prev=a+up(6),next=b+up(6);
+                for(float offset=.5f;offset<=180;offset+=1.5f){
+                    V c=ground(x,a.z+offset*s),d=ground(X,b.z+offset*s);
+                    quad(prev,next,d,c,Paint(0xc1ad96,Street));prev=c;next=d;
+                }
+                V edgeA=a+up(6),edgeB=b+up(6),out=unit(edgeB-edgeA);
+                if(fabsf((x+X)*.5f)>5){
+                    beam(edgeA,edgeB,.21f,.57f,trim,along());
+                    rod(edgeA,edgeA+up(.88f),.092f,iron,6);
+                    for(float v:{.28f,.82f})rod(edgeA+up(v),edgeB+up(v),.039f,iron,5);
+                    for(int j=1;j<8;j++)rod(edgeA+out*(.344f*j),edgeA+out*(.344f*j)+up(.83f),.021f,iron,4);
+                    if(abs(i)%4==0){
+                        cuboid(edgeA+up(.53f),{.57f,1.14f,.59f},stone);
+                        cuboid(edgeA+up(1.102f),{.7f,.114f,.72f},pale);
+                        if(abs(i)<22)vines(edgeA-along(s*.226f),2,4);
+                    }
+                }
+            }
+        }
+        for(int s:{-1,1}){
+            for(int j=-13;j<=13;j++){
+                float x=11.2f*j;
+                if(abs(j)<2)continue;
+                float z=bank(x,(float)s)+s*R(10,14);
+                V p=ground(x,z);V n=unit(V(x-S::clock.x,0,z-S::clock.z))*float(s);
+                house(p,n,R(8.54f,10.62f),pick(2)+2,abs(j)<6,pick(4)==1);
+                if(j%3==0)treeAt(ground(x-4.6f,z-s*4),R(6,10));
+                if(j%2){float t=bank(x,float(s))+s*1.8f;lantern(ground(x,t),3.32f,abs(j)<5);}
+            }
+        }
+        for(int s:{-1,1}){
+            V dir=unit(flat(S::bridgeS-S::bakery)),f=rightOf(dir)*float(s);
+            for(int i=-1;i<=3;i++){
+                V a=S::bakery+dir*(10.4f*i)-f*7.34f;
+                house(ground(a.x,a.z),f,9.94f,2+pick(2),true,(s==-1&&i==0)?2:(i%2==0?1:0));
+            }
+        }
+        for(int i=0;i<7;i++){
+            V q=S::shop+unit(flat(S::bakery-S::shop))*(i*11.f);
+            for(int s:{1,-1}){
+                V f=rightOf(unit(flat(S::bakery-S::shop)))*float(s);
+                V v=q-f*7.61f;house(ground(v.x,v.z),f,10.3f,2+pick(2),i>=4,1);
+            }
+        }
+        for(int i=-4;i<6;i++)if(i!=-2&&i!=-1){
+            V a=ground(12.f*i,-104.f);house(a,along(),11.4f,3,false);
+        }
+        for(int i=0;i<=5;i++){
+            for(int s:{1,-1}){
+                V a=ground(s*16.f-3,31.f+i*10);
+                if(s==-1&&i>=1)continue;
+                if(s==1&&i>=2&&i<=3)continue;
+                house(a,side(float(-s)),9.97f,2+pick(2),true,i==0||i==4);
+            }
+        }
+        V square=flat(S::basin);
+        for(int i=0;i<11;i++){
+            float t=.88f+i*.336f;
+            if(i==0||i>=9)continue;
+            V dir=disk(t);V a=square+dir*23.5f;
+            house(ground(a.x,a.z),-dir,6.64f,2+pick(2),true,pick(2));
+        }
+        for(int s:{-1,1})for(int j=0;j<6;j++){
+            float z=87+10.8f*j,xc= -2+(z-64)*.144f;
+            V a=ground(xc+s*11.64f,z);
+            house(a,unit(V(-s*1.f,0,s*.144f)),10.27f,3,j<4,j<3);
+            if(j%2==0)treeAt(ground(xc+s*6.8f,z),R(7.3f,11));
+        }
+        for(int i=-10;i<=10;i++){
+            if(i>-4&&i<3)continue;
+            for(int s:{-1,1}){
+                V p=ground(12.55f*i,58.f+s*12);
+                house(p,along(float(-s)),R(10.4f,12.2f),pick(2)+2,abs(i)<6,pick(2));
+                if(i%2==0)treeAt(ground(p.x-2.4f,p.z-s*4.2f),R(8,13),i%4==0);
+            }
+        }
+        for(int i=0;i<52;i++){
+            float x=R(32,142)*(pick(2)?1:-1),z=R(85,137);
+            treeAt(ground(x,z),R(8,21),pick(2));
+        }
+        for(V p:{ground(-12.56f,33),ground(8,35),ground(-27,46),ground(-27,66),ground(4,67),ground(-7.7f,78),ground(-2.1f,-38),ground(-16,-46)})treeAt(p,R(6.5f,9.5f));
+        for(V a:{ground(-6,29),ground(7,24),ground(8,44),ground(-4.5f,-47),ground(-19,-62),ground(3,-24),ground(-21,46),ground(-24,65),ground(-3.6f,74),ground(7.2f,79)})lantern(a);
+    }
+    void viaduct(float loc,float z,float y,float size,bool hero){
+        const float width=hero?S::bridgeWidth*.5f:3.3f;
+        auto a=[&](float x,float d,float v){return V(loc+x,y+d,z+v*size);};
+        for(int j:{-1,1}){
+            const int count=20;
+            auto arch=[&](int i,float x,float bump){
+                float t=pi*i/count;
+                return a(x,.46f+sinf(t)*(3.18f+bump),j*5.52f+cosf(t)*(4.865f+bump));
+            };
+            for(int i=0;i<count;i++){
+                quad(arch(i,-width,0),arch(i,width,0),arch(i+1,width,0),arch(i+1,-width,0),stone*.84f);
+                for(int sign:{-1,1}){
+                    float x=width*sign;
+                    V b=arch(i,x,0),c=arch(i+1,x,0);
+                    quad(b,c,{c.x,y+4.96f,c.z},{b.x,y+4.96f,b.z},stone);
+                    float rim=x+.108f*sign;
+                    Paint m=trim*R(.86f,1.1f);
+                    quad(arch(i,rim,.0f),arch(i+1,rim,0),arch(i+1,rim,.515f),arch(i,rim,.515f),m);
+                    quad(arch(i,x,0),arch(i+1,x,0),arch(i+1,rim,0),arch(i,rim,0),m);
+                    beam(arch(i,rim+.01f*sign,0),arch(i,rim+.01f*sign,.52f),.022f,.017f,stone*.5f,side());
+                }
+            }
+            cuboid(a(0,1.91f,j*13.13f),V(width*2,6.07f,5.50f*size),stone);
+            cuboid(a(0,-.22f,j*10.59f),V(2*width,1.46f,.48f*size),stone);
+        }
+        cuboid(a(0,-.2f,0),V(2*width,1.4f,1.37f*size),stone);
+        cuboid(a(0,4.866f,0),V(2*width,.268f,31.326f*size),Paint(0xd6bda1,Street));
+        for(int sign:{-1,1}){
+            float x=sign*(width-.124f);
+            for(float t:{4.8f,5.14f,6.f})cuboid(a(x,t,0),V(.59f,.19f,31.32f*size),trim);
+            for(int i=-38;i<=38;i++){
+                V b=a(x,5.2f,i*.4f);rod(b,b+up(.72f),.105f,stone,6,.078f);
+                rod(b+up(.22f),b+up(.46f),.139f,trim,6,.092f);
+            }
+            for(int i=-2;i<=2;i++){
+                V b=a(x,5,i*7.31f);
+                cuboid(b+up(.64f),V(.792f,1.28f,.79f),stone);
+                cuboid(b+up(1.28f),V(.949f,.169f,.94f),pale);
+                if(i%2==0){
+                    lantern(b+up(1.36f),1.67f,hero);
+                    if(i==0||i==2)flag(b+up(2.58f),side(float(sign)),1.71f,indigo);
+                }else if(hero){
+                    leaves(b+up(1.5f),V(.53f,.157f,.31f),154,2);
+                    vines(b+side(sign*.495f)+up(1.33f),2.03f,6);
+                }
+            }
+            rod(a(x,-.9f,0),a(x,1.26f,0),1.09f,stone,8,.92f);
+            rod(a(x,1.24f,0),a(x,4.81f,0),.94f,stone,8,.57f);
+            for(int j:{-1,1})if(hero){
+                V p=a(x+sign*.354f,5.2f,j*12.12f);leaves(p,V(.25f,.286f,1.67f),300,6);vines(p,3.65f,8);
+            }
+        }
+    }
+    void spring(){
+        V p=S::basin;float r=S::fountainRadius;
+        for(int t=0;t<3;t++)rod(p+up(-.126f+t*.15f),p+up(.045f+t*.15f),r+.78f-t*.34f,pale,64);
+        rod(p+up(.34f),p+up(.838f),r,stone,64);
+        rod(p+up(.806f),p+up(.984f),r+.122f,pale,64);
+        rod(p+up(.987f),p+up(1),r-.28f,water,64);
+        for(int j=0;j<32;j++){
+            V n=disk(tau*j/32);
+            if(j%4==0)globe(p+n*r+up(.57f),V(.154f),gold);
+            if(j%8!=0)leaves(p+n*(r+.78f)+up(.25f),V(.572f,.24f,.558f),218,3);
+        }
+        for(int j=0;j<2;j++){
+            V a=p+up(1+j*2.1f);float size=2.12f-j*.81f;
+            rod(a,a+up(1.14f),size*.399f,trim,16,size*.221f);
+            rod(a+up(1.02f),a+up(1.88f),size*.25f,pale,24,size);
+            rod(a+up(1.85f),a+up(2),size*1.025f,gold,32);
+            rod(a+up(2),a+up(2.1f),size,water,32);
+            for(int i=0;i<18;i++){
+                V d=disk(tau*i/18),b=a+d*size+up(2.09f);
+                for(int k=1;k<=9;k++){
+                    float t=k/9.f;V c=a+d*(size+t*.86f)+up(2.09f+.47f*t-2.6f*t*t);
+                    rod(b,c,.025f+.027f*(1-t),Paint(0x93ddec,Gilt),5);
+                    if(k>5)globe(c+random()*.122f,V(.027f),foam,4,2);
+                    b=c;
+                }
+                leaves(b,V(.16f,.078f,.16f),0);
+                for(int k=0;k<5;k++)globe(b+random()*.1f+up(.12f),V(.035f),foam,4,2);
+            }
+        }
+        rod(p+up(5),p+up(6.09f),.37f,teal,12,.168f);
+        V o=p+up(6.92f);
+        for(int i=0;i<3;i++){
+            auto ringPoint=[&](float a){return o+disk(i*2.13f)*(1.23f*cosf(a))+up(1.25f*sinf(a));};
+            for(int j=0;j<40;j++)rod(ringPoint(tau*j/40),ringPoint(tau*(j+1)/40),.043f,i==0?gold:teal,6);
+        }
+        globe(o,V(.38f),gold,16,9);
+        for(int j=0;j<8;j++)rod(o+disk(tau*j/8)*.29f,o+disk(tau*j/8)*.927f,.154f,gold,6,0);
+        rod(o+up(.37f),o+up(1.85f),.128f,gold,6,.02f);
+        for(int j=0;j<8;j++){
+            float angle=tau*j/8;V u=disk(angle);if(j==0||j==7)continue;
+            V b=ground(p.x+u.x*9,p.z+u.z*9),v=rightOf(u);
+            for(int k=0;k<5;k++)box(b+up(.52f)+u*(.12f*k),v*1.21f,up(.045f),u*.052f,plank);
+            for(int k:{-1,1})rod(b+v*(k*.94f)+u*.24f,b+v*(k*.94f)+up(.533f)+u*.24f,.074f,iron);
+            for(int k=0;k<3;k++)box(b+up(.69f+k*.14f)+u*.5f,v*1.21f,up(.057f),u*.05f,plank);
+        }
+    }
+
+    void boat(V p){
+        auto edge=[&](int i,int s,bool high){
+            float a=i/8.f;return p+V(a*4,.16f+(high?.55f:0)+a*a*.38f,s*(1-a*a)*(high?.88f:.66f));
+        };
+        for(int i=-8;i<8;i++){
+            quad(edge(i,1,false),edge(i+1,1,false),edge(i+1,-1,false),edge(i,-1,false),oak);
+            for(int s:{-1,1}){
+                V a=edge(i,s,true),b=edge(i+1,s,true);
+                quad(a,b,edge(i+1,s,false),edge(i,s,false),teal);rod(a,b,.046f,trim,6);
+            }
+        }
+        for(int i=-2;i<=2;i++)cuboid(p+V(float(i),.5f,0),V(.29f,.11f,1.33f),plank);
+        for(int i=0;i<3;i++)cuboid(p+V(i*.69f-1.41f,.879f,0),V(.59f,.63f,.76f),plank);
+    }
+    void edges(){
+        for(int s:{1,-1}){
+            for(int i=0;i<11;i++){
+                float x=s*R(12,68),z=R(-99,-66);
+                if(s<0&&x>-35)continue;
+                treeAt(ground(x,z),R(7,16));
+            }
+            for(int k=0;k<5;k++){
+                float x=(6.f+1.81f*k)*s;
+                for(int n:{-1,1}){
+                    V p=ground(x,bank(x,float(n))+.72f*n);
+                    cuboid(p+up(.29f),V(1.73f,.65f,.64f),stone);
+                    leaves(p+up(.806f),V(.857f,.262f,.36f),186,4);
+                    vines(p+V(-.28f,.77f,-n*.88f),R(1.21f,2.84f),4);
+                }
+            }
+        }
+        for(int i=0;i<8;i++){
+            float x=-24+R(-2,2),z=34.f+i*7;
+            if(i<2||i>=6)treeAt(ground(x,z),R(7,11));
+        }
+        for(int i=0;i<5;i++){
+            float x=R(3,7),z=65+R(0,7);
+            if(i==0)treeAt(ground(x,z),7);
+        }
+        for(int i=0;i<6;i++){
+            float x=i*1.126f+6.9f,z=bank(x,-1)-4.25f;
+            if(i%2)pot(ground(x,z),1.29f);else barrel(ground(x,z));
+        }
+    }
+    void construct(){
+        tris.reserve(1850000);
+        landscape();viaduct(0,0,0,len(S::bridgeN-S::bridgeS)/31.32f,true);
+        viaduct(-105,bank(-105,0),0,1,false);viaduct(114,bank(114,0),0,1,false);
+        spring();skyline();dressing();edges();
+        boat(V(-21,0,-3.6f));boat(V(14,0,7.3f));boat(V(46,0,-4));boat(V(-56,0,7));
+    }
+};
+struct Shot{const wchar_t* name;Camera camera;};
+const Shot shots[]={
+    {L"Canal",{{33,3.97f,-5.51f},{-2,8.27f,4.6f},43}},
+    {L"Bridge",{V(0,6.53f,0),S::fountain+up(7.34f),49}},
+    {L"Meeting",{S::fountain+up(1.52f),V(0,6.54f,0),36}},
+    {L"Fountain",{V(-.7f,9.49f,51.6f),S::basin+up(3.31f),46}},
+    {L"Bakery",{S::bakery+V(-3.45f,1.6f,-4.72f),S::bakery+V(-5.02f,1.95f,3.57f),51}},
+    {L"Slope",{S::approach+up(1.58f),V(-8,8,47),52}},
+    {L"Aerial",{{-42,54,-66},{4,6,8},47}},
+    {L"Quay",{{-30,3.19f,-8.05f},{1,7.1f,5},41}},
+    {L"Market",{{-16,7.57f,-76},{0,9,-13},54}}
+};
+constexpr int shotCount=sizeof(shots)/sizeof(Shot);
+Camera cruise(float t){
+    return {mix(V(41,4.75f,-5.62f),V(18,2.79f,-3.8f),t),
+            mix(V(-2,9.05f,5),V(-1,5.99f,2.9f),t),40};
+}
+// Each shot is evaluated at the frame time, without image-space warping.
+Camera track(float distance){
+    auto eye=[](float walk){
+        const V route[]={S::bakery,S::bridgeS,S::bridgeN,S::fountain,S::approach,S::cross};
+        for(int i=0;i<5;i++){
+            float span=len(route[i+1]-route[i]);
+            if(walk<span){
+                V p=mix(route[i],route[i+1],walk/span);
+                p.y=street(p.z)+1.54f;
+                return p;
+            }
+            walk-=span;
+        }
+        return S::cross+up(1.54f);
+    };
+    return {eye(distance),eye(distance+11)+up(.89f),53};
+}
+Camera reel(int index,float t,float& dusk){
+    float u=t*t*(3-2*t)*.38f+t*.62f;
+    if(index==0){
+        dusk=0;
+        return {S::bakery+mix(V(-3.45f,1.6f,-4.72f),V(-2.31f,1.64f,-1.56f),u),
+                S::bakery+mix(V(-5.02f,1.95f,3.57f),V(-3.18f,2.11f,6.5f),u),51};
+    }
+    if(index==1){
+        dusk=.04f;
+        return {mix(V(.47f,6.48f,-4.81f),V(-1.01f,6.65f,3.85f),u),S::fountain+up(7.05f),51};
+    }
+    if(index==2){
+        dusk=.95f;float a=-.67f+.64f*u;
+        return {S::basin+disk(a)*15.61f+up(1.58f),S::basin+up(3.67f),48};
+    }
+    dusk=1;
+    return {mix(V(-35.7f,4.05f,-7.81f),V(-24.61f,2.31f,-6.4f),u),
+            mix(V(1,7.42f,4.48f),V(1,6.7f,3.7f),u),43};
+}
+bool validate(const Block& mesh){
+    auto b=(S::bridgeS+S::bridgeN)*.5f;V plaza=S::fountain;
+    bool ok=true;float dist=0;
+    printf("Bridge %.3f m / width %.1f m / round basin r=%.1f m\n",len(S::bridgeN-S::bridgeS),S::bridgeWidth,S::fountainRadius);
+    for(float a:{-0.65f,.65f}){
+        V p=b+up(1.5f)+side(a),q=plaza+up(1.52f);
+        bool vis=mesh.clear(q,p,dist);ok&=vis;
+        printf("Sightline fountain -> bridge %+.2f: %s %.3f m\n",a,vis?"clear":"blocked",dist);
+        vis=mesh.clear(p,q,dist);ok&=vis;
+        printf("Sightline bridge -> fountain: %s %.3f m\n",vis?"clear":"blocked",dist);
+    }
+    V route[]={S::bakery,S::bridgeS,S::bridgeN,plaza,S::approach};
+    float meters=0;
+    for(int i=1;i<5;i++){
+        V a=route[i-1],b=route[i];meters+=len(a-b);
+        for(int j=0;j<25;j++){
+            V p=mix(a,b,j/25.f),q=mix(a,b,(j+1)/25.f);
+            p.y=street(p.z);q.y=street(q.z);
+            for(float h:{.15f,.81f,1.52f,1.77f}){
+                if(!mesh.clear(p+up(h),q+up(h),dist)){printf("obstacle: %.2f %.2f %.2f\n",p.x,p.y+h,p.z);ok=false;}
+            }
+            if(mesh.clear(p+up(.18f),p-up(.18f),dist)){printf("floor missing %.2f, %.2f\n",p.x,p.z);ok=false;}
+        }
+    }
+    for(int i=0;i<=100;i++){
+        Camera c=track(i*2.f);if(!mesh.clear(c.eye,c.eye+unit(c.look-c.eye)*2.f,dist))ok=false;
+    }
+    printf("Control polyline %.3f m. Audit %s\n",meters,ok?"PASS":"FAIL");return ok;
+}
+}

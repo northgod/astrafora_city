@@ -1,0 +1,158 @@
+{
+  "revision": "v001",
+  "status": "作者回答をもとにした検討案。座標・標高・時刻は未採用。",
+  "axes": [
+    "名称",
+    "東 m",
+    "北 m",
+    "地表または路面高 m"
+  ],
+  "origin": "平面原点は白い時計塔の基部。高さ0は内環運河の平水位。北が上。建築物の高さは含まない。",
+  "water": {
+    "canal": {
+      "radius": 945,
+      "width": 22,
+      "level": 0
+    },
+    "basin": {
+      "center": "basin",
+      "radius": 5.5
+    },
+    "marketArm": {
+      "width": 24,
+      "centerline": [
+        [
+          208,
+          -922
+        ],
+        [
+          228,
+          -1030
+        ],
+        [
+          227,
+          -1140
+        ],
+        [
+          189,
+          -1240
+        ],
+        [
+          169,
+          -1360
+        ],
+        [
+          168,
+          -1460
+        ]
+      ],
+      "level": 0
+    },
+    "river": {
+      "meanRadius": 1780,
+      "width": 120,
+      "level": -4,
+      "upstream": "NW",
+      "downstream": "SE"
+    }
+  },
+  "wall": {
+    "radius": 1680
+  },
+  "bridges": {
+    "foot": {
+      "ends": [
+        "bridgeS",
+        "bridgeN"
+      ],
+      "roadWidth": 8
+    },
+    "carriage": {
+      "ends": [
+        "carriageS",
+        "carriageN"
+      ],
+      "roadWidth": 18
+    }
+  },
+  "model": {
+    "walkingMps": 1.1,
+    "bakeryStopSec": 24,
+    "meeting": "fountain",
+    "waiting": "同時に出発、先着したユスティナがイグニスの二人を待つ。クロノスは道だけ比較し、同時登校を仮定しない。"
+  },
+  "points": {
+    "clock": ["白い時計塔",0,0,72],
+    "civic": ["市庁舎",85,65,72],
+    "council": ["議会議事堂",310,160,60],
+    "sanctuary": ["大聖堂",-240,300,56],
+    "northWing": ["学園北棟の地面",-182,-152,55],
+    "quad": ["本校中庭",-160,-242,50],
+    "lab": ["研究棟・三階実験室前の地面",-88,-242,50],
+    "lesson": ["講義棟",-232,-242,50],
+    "lecture": ["大講堂",-265,-326,45],
+    "library": ["図書館塔",-79,-314,45],
+    "bench": ["図書館塔裏のベンチ",-74,-288,45],
+    "registry": ["教務棟",-217,-361,42],
+    "infirmary": ["医務室",-106,-373,41],
+    "arena": ["公開演習場",-355,-215,47],
+    "under": ["学園地下入口",-291,-267,46],
+    "terrace": ["正門広場",-160,-381,40],
+    "gate": ["学園正門",-160,-420,39],
+    "slopeTop": ["坂の上の並木",-160,-496,34],
+    "slopeBend": ["擁壁の折れ角",-174,-549,30],
+    "slopeMid": ["学園坂",-232,-625,24],
+    "slopeTurn": ["坂の見晴らし",-240,-680,20],
+    "cross": ["工房通りとの辻",-210,-745,15],
+    "approach": ["坂下",-203,-798,11],
+    "fountain": ["噴水広場の待ち合わせ",-230,-856,8],
+    "bridgeN": ["石橋北詰",-240,-898,5],
+    "bridgeS": ["石橋南詰",-249,-928,5],
+    "bakery": ["蜂蜜パンの店",-282,-980,6],
+    "shop": ["商店街",-375,-1013,7],
+    "lane": ["花屋の角",-449,-1044,8],
+    "stairFoot": ["石段下",-540,-1083,12],
+    "stairTop": ["石段上・欄干",-558,-1089,17],
+    "ignis": ["イグニス寮",-615,-1062,20],
+    "azurite": ["アズライト寮",192,-784,15],
+    "books": ["製本工房",161,-831,12],
+    "park": ["小庭園",101,-857,10],
+    "riverside": ["北岸の遊歩道",56,-875,7],
+    "radial": ["時計塔通り",0,-887,6],
+    "bank": ["水辺の並木",-94,-887,6],
+    "azCorner": ["広場東の角",-169,-876,7],
+    "chronos": ["クロノス寮",435,-779,9],
+    "pier": ["工房の荷揚げ場",362,-835,4],
+    "workshop": ["魔法器工房",332,-802,8],
+    "store": ["共同研究の作業場",216,-746,13],
+    "artisan": ["職人街の辻",129,-729,14],
+    "atelier": ["工房通り",50,-741,15],
+    "radialMid": ["大通りと工房通りの辻",0,-750,15],
+    "west": ["工房通り西",-98,-752,16],
+    "north": ["北門",0,1680,5],
+    "east": ["東門",1680,0,5],
+    "westgate": ["西門",-1680,0,5],
+    "south": ["南門",0,-1680,5],
+    "market": ["河岸の朝市",128,-1430,4],
+    "station": ["長距離馬車の発着場",38,-1570,5],
+    "fair": ["門外の即席市",-58,-1930,3],
+    "annex": ["市外の実技・研究校舎",-2090,-1830,97],
+    "approach1": ["市街馬車乗り場",60,-1400,4],
+    "approach2": ["南大通り",0,-1295,6],
+    "carriageS": ["馬車橋・南詰",0,-965,5],
+    "carriageN": ["馬車橋・北詰",0,-925,5],
+    "carriage3": ["東の上り道",0,-560,26],
+    "carriage4": ["本校への分岐",0,-502,30],
+    "carriage5": ["正門東の車寄せ",-115,-435,37],
+    "basin": ["噴水の水盤",-242,-853,8],
+    "outBridge": ["南の外橋端",0,-1860,5],
+    "office": ["市民と学園の相談窓口",-42,-385,41]
+  },
+  "paths": {
+    "ignis": ["ignis","stairTop","stairFoot","lane","shop","bakery","bridgeS","bridgeN","fountain","approach","cross","slopeTurn","slopeMid","slopeBend","slopeTop","gate"],
+    "azurite": ["azurite","books","park","riverside","radial","bank","azCorner","fountain","approach","cross","slopeTurn","slopeMid","slopeBend","slopeTop","gate"],
+    "chronos": ["chronos","workshop","store","artisan","atelier","radialMid","west","cross","slopeTurn","slopeMid","slopeBend","slopeTop","gate"],
+    "arrival": ["south","station","market","approach1","approach2","carriageS","carriageN","radial","radialMid","carriage3","carriage4","carriage5","gate"],
+    "toFair": ["south","outBridge","fair"]
+  }
+}

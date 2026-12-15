@@ -1,0 +1,11 @@
+{
+  "version": "v001",
+  "title": "内環運河の朝と夕方",
+  "renderer": "Scarlet Renderer v001",
+  "coordinates": "v001",
+  "sha256": {
+    "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
+    "Astrafora.exe": "6f11e8142da4ec098d81bff5e05e6d73165b69ce936d9fce492e5c3a67f5b920",
+    "Astrafora.glb": "6c6bff3ed5f21963dad7f6fbaaa0be1389af05e28169738a7b2acd879440e705"
+  }
+}
