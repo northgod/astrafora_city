@@ -1,0 +1,48 @@
+{
+  "collection": "shopfront_v002",
+  "service": "ElevenLabs Sound Effects",
+  "status": "candidates",
+  "in_renderer": false,
+  "clips": [
+    {
+      "name": "蜂蜜パンの看板・木がたわむ音",
+      "file": "oak.mp3",
+      "role": "environment",
+      "format": "mp3_44100_128",
+      "parameters": {
+        "text": "A single short dry creak from an old oak floorboard gently flexing under slow pressure. A tight little cluster of uneven granular clicks from the grain rubbing at a wooden joint, like tiny crackles, all in half a second. Very close foley, isolated, soft and weighty. The pressure eases into silence. No impact, footsteps or high squeaking.",
+        "duration_seconds": 1.5,
+        "loop": false,
+        "prompt_influence": 0.55,
+        "model_id": "eleven_text_to_sound_v3"
+      },
+      "audio": {
+        "codec_name": "mp3",
+        "sample_rate": "44100",
+        "channels": 2,
+        "duration": "1.515102"
+      },
+      "sha256": "e1a154b7dd94b54cd849c526bb8e348f620ff5f25ad1d5725b911f6255084df0"
+    },
+    {
+      "name": "白猫喫茶の看板・吊り輪の接触",
+      "file": "iron.mp3",
+      "role": "environment",
+      "format": "mp3_44100_128",
+      "parameters": {
+        "text": "One close foley take of two links of a heavy wrought-iron chain tapping together once. A short weighty metallic clack with a tiny second tick immediately after, like loose hardware taking up slack. Solid, muffled, dark metal. Stops dead in a fraction of a second, then silence. No scraping, no chimes, no ambience.",
+        "duration_seconds": 1.25,
+        "loop": false,
+        "prompt_influence": 0.52,
+        "model_id": "eleven_text_to_sound_v3"
+      },
+      "audio": {
+        "codec_name": "mp3",
+        "sample_rate": "44100",
+        "channels": 2,
+        "duration": "1.280000"
+      },
+      "sha256": "08d2d6b355b7dcb1691b0321d8e152eeaa0b23f943ffd5d82ce41caa43f37d7f"
+    }
+  ]
+}

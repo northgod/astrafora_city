@@ -94,7 +94,7 @@ inline void check(const std::filesystem::path& dir){
         rain::setWind(m);
         auto a=lane::listener(t.camera,t.observation,false,t.time);
         auto b=lane::listener(shot(4,m).camera,t.observation,false,t.time);
-        require(a.sign==b.sign&&a.waves==b.waves&&a.perchRain==b.perchRain&&a.rain>0,
+        require(a.sign==b.sign&&a.cafeWind==b.cafeWind&&a.waves==b.waves&&a.perchRain==b.perchRain&&a.rain>0,
                 "Camera changed wind sources or rain was silent");
         if(m==squall::Gale)require(a.wind>1&&a.waves>.60f,"Missing gale sound");
         for(int i=0;i<96;i++){

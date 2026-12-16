@@ -1,26 +1,45 @@
 #pragma once
 #include "sound.hpp"
 namespace lane {
-inline void wave(const std::filesystem::path& path,bool walk,const Sounds& bank){
+// A short passage for direct A/B listening. Both takes have identical weather,
+// footsteps (none), camera motion, street reflections and background RNG.
+enum class Take { Walk, Oven, Base, Shop };
+inline void wave(const std::filesystem::path& path,Take kind,const Sounds& bank){
+    bool walk=kind==Take::Walk,comparison=kind==Take::Base||kind==Take::Shop;
     static_assert(sizeof(short)==2&&sizeof(unsigned)==4);
-    int seconds=walk?footway::seconds:bakery::filmFrames/24;
+    int seconds=comparison?12:walk?footway::seconds:bakery::filmFrames/24;
     std::ofstream out(path,std::ios::binary);
     out.exceptions(std::ios::badbit|std::ios::failbit);
     auto word=[&](unsigned n,int bytes=4){out.write(reinterpret_cast<const char*>(&n),bytes);};
     out<<"RIFF";word(36+seconds*rate*4);out<<"WAVEfmt ";word(16);word(1,2);word(2,2);
     word(rate);word(rate*4);word(4,2);word(16,2);out<<"data";word(seconds*rate*4);
     Mixer engine(bank);
+    if(comparison){
+        engine.nextWood=152;engine.nextIron=627;engine.nextBell=903;
+        // Keep the one birdsong between subjects in the listening test.
+        engine.nextBird=344;
+    }
     bakery::cutAt(0).start();
     PCM pcm{};
     std::vector<double> times;
     int peak=0;
     for(int k=0;k<seconds*100;k++){
         float t=k*.01f;
-        auto take=walk?footway::walk(t):bakery::cutAt(k*24/100);
+        auto take=comparison?footway::walk(12):walk?footway::walk(t):bakery::cutAt(k*24/100);
         auto& model=rain::model;
         rain::forecast::sky.seek(take.observation,
             {model.seed,model.vapour,take.minute,rain::painted,model.solar,take.minute*model.wind/.267f});
         auto q=listener(take.camera,take.observation,true,take.time);
+        if(comparison){
+            const auto& baker=city::heroFront[city::Bakery];
+            const auto& cafe=city::heroFront[city::MilkCafe];
+            V a=baker.pt(-.332f*baker.width,1.61f,3.56f),b=cafe.pt(-.328f*cafe.width,1.61f,3.56f);
+            q.camera.eye=a+(b-a)*smooth(1.3f,7.9f,t);
+            q.camera.look=q.camera.eye+unit(b-a)*.77f-baker.f;
+            q.wind=.72f;q.sign=.84f;q.cafeWind=.81f;q.rain=q.perchRain=0;
+            q.shopAudition=kind==Take::Shop;
+            if(engine.songCount)engine.nextBird=seconds*100;
+        }
         auto before=steady_clock::now();
         engine.render(q,pcm);
         times.push_back(millis(before));
@@ -39,13 +58,15 @@ inline void wave(const std::filesystem::path& path,bool walk,const Sounds& bank)
         throw std::runtime_error("Invalid sound mix");
     std::sort(times.begin(),times.end());
     printf("SOUND %s %d s, %d first rolls, peak %.3f, mixer ms/10ms p50 %.4f p95 %.4f\n",
-           walk?"walk":"oven",seconds,engine.rolls,peak/32768.f,times[times.size()/2],times[times.size()*95/100]);
+           comparison?(kind==Take::Shop?"street":"base"):walk?"walk":"oven",seconds,engine.rolls,peak/32768.f,times[times.size()/2],times[times.size()*95/100]);
 }
 inline void record(const std::filesystem::path& dir){
     if(!std::filesystem::create_directory(dir))throw std::runtime_error("Choose a fresh sound directory");
     Sounds bank;
-    wave(dir/L"walk.wav",true,bank);
-    wave(dir/L"oven.wav",false,bank);
+    wave(dir/L"walk.wav",Take::Walk,bank);
+    wave(dir/L"oven.wav",Take::Oven,bank);
+    wave(dir/L"street_base.wav",Take::Base,bank);
+    wave(dir/L"street.wav",Take::Shop,bank);
 }
 inline void check(){
     auto require=[](bool pass,const char* what){if(!pass)throw std::runtime_error(what);};
@@ -67,6 +88,7 @@ inline void check(){
         auto take=footway::walk(t);
         auto& sky=take.observation;
         Listener q{take.camera,sky.day,sky.hour,1,0,true};
+        q.shopAudition=true;
         first.render(q,x);replay.render(q,y);
         require(x==y,"Sound repeat");
         q.camera=footway::walk(0).camera;
@@ -76,6 +98,8 @@ inline void check(){
         // start samples, and their positions must match for both cameras.
         for(size_t j=0;j<std::size(first.voices);j++){
             auto& m=first.voices[j];auto& s=stationary.voices[j];
+            for(auto& cup:bank.cups)require(m.clip!=&cup,"Outdoor cup");
+            require(m.clip!=&bank.sign,"Old sign");
             require(m.clip==s.clip&&m.cursor==s.cursor&&len(m.pos-s.pos)==0,
                     "Moving camera triggered a sound");
         }
@@ -94,6 +118,37 @@ inline void check(){
     require(!compare(),"Oven not heard");
     q.hour=6.2;dark.render(q,x);
     require(!dark.rolls,"Spurious seek");
+    // Ten minutes without rendering samples: check both wind probes, opening
+    // hours, rare single visits and the opt-in switch, including source positions.
+    auto count=[&](bool enabled,double hour,float wood,float metal){
+        Mixer test(bank);
+        Listener pose{};pose.shopAudition=enabled;pose.hour=hour;
+        pose.sign=wood;pose.cafeWind=metal;
+        int last=-1,bells=0,boards=0,rings=0;
+        for(int k=0;k<60000;k++){
+            test.shopEvents(pose);
+            for(auto& v:test.voices)if(v.clip){
+                if(v.clip==&test.shopSounds.bell){
+                    require(len(v.pos-doorway())<.001f,"Bell source");
+                    require(last<0?k==1930:(k-last>=7000&&k-last<16000),"Visit spacing");
+                    ++bells;last=k;
+                }else if(v.clip==&test.shopSounds.oak){
+                    require(len(v.pos-shop.board())<.001f,"Wood source");++boards;
+                }else if(v.clip==&test.shopSounds.iron){
+                    require(len(v.pos-city::heroFront[city::MilkCafe].board())<.001f,"Iron source");++rings;
+                }else require(false,"Unexpected shop sound");
+                v.clip=nullptr;
+            }
+            ++test.tick;
+        }
+        require(enabled&&hour==8?(bells>=4&&bells<=9):bells==0,"Opening hours");
+        require((boards>0)==(enabled&&wood>.51f)&&(rings>0)==(enabled&&metal>.64f),"Sign wind");
+        return bells;
+    };
+    int visits=count(true,8,0,0);
+    require(visits==count(true,8,1,1),"Wind triggered a visit");
+    count(true,2,1,0);count(true,23,0,1);count(false,8,1,1);
+    printf("SHOPCHECK PASS %d visits / 10 min, independent signs, no outdoor cups, closed and bypass\n",visits);
     printf("SOUNDCHECK PASS stereo, distance, 2400 blocks, camera-independent sources, one board, seek, fire and night\n");
 }
 } // namespace lane

@@ -1,0 +1,68 @@
+{
+  "collection": "shopfront_v001",
+  "service": "ElevenLabs Sound Effects",
+  "status": "candidates",
+  "in_renderer": false,
+  "clips": [
+    {
+      "name": "白猫喫茶の入口の小鈴",
+      "file": "doorbell.mp3",
+      "role": "environment",
+      "format": "mp3_44100_128",
+      "parameters": {
+        "text": "Close isolated foley. One small old brass shopkeeper's bell on a spring above a cafe door. As the door nudges the spring, the clapper gives two lively, uneven strikes on the same cup, the second a little softer. A short warm silvery shimmer settles into silence. Gentle and unhurried. Dry quiet recording, just the bell, no door slam, voices or music.",
+        "duration_seconds": 2.6,
+        "loop": false,
+        "prompt_influence": 0.5,
+        "model_id": "eleven_text_to_sound_v3"
+      },
+      "audio": {
+        "codec_name": "mp3",
+        "sample_rate": "44100",
+        "channels": 2,
+        "duration": "2.586122"
+      },
+      "sha256": "d07bc917a516b1485a74acc388a6a110f490493827fa10840b9ec1fe58cfe024"
+    },
+    {
+      "name": "蜂蜜パンの看板・木の継ぎ目",
+      "file": "oak.mp3",
+      "role": "environment",
+      "format": "mp3_44100_128",
+      "parameters": {
+        "text": "Dry close foley of a small weathered oak joint taking a brief sideways load. Two very short, low, irregular crunchy wood-on-wood friction ticks. Fine splintery grain catches, slips, and stops. A soft dull woody knock at release, tiny scale. Unpitched, crisp, tactile and quiet. No long squeal, resonant groan, wind, voices, or background.",
+        "duration_seconds": 1.8,
+        "loop": false,
+        "prompt_influence": 0.52,
+        "model_id": "eleven_text_to_sound_v3"
+      },
+      "audio": {
+        "codec_name": "mp3",
+        "sample_rate": "44100",
+        "channels": 2,
+        "duration": "1.802449"
+      },
+      "sha256": "397b20a67eda53e231c598d5ec343e1f2d6a47bd67dff5bd6827a3671751acca"
+    },
+    {
+      "name": "白猫喫茶の看板・鉄の吊り輪",
+      "file": "iron.mp3",
+      "role": "environment",
+      "format": "mp3_44100_128",
+      "parameters": {
+        "text": "Isolated real foley, very close microphone. A single heavy forged iron suspension ring shifts a few millimeters against a thick iron hook under tension. A tiny gritty scrape, then one compact, blunt metal-on-metal clack and a faint rebound. The weight damps vibration immediately. Low, slightly rough and dry, no sustained ringing, jingling, wind, voices or music.",
+        "duration_seconds": 1.5,
+        "loop": false,
+        "prompt_influence": 0.51,
+        "model_id": "eleven_text_to_sound_v3"
+      },
+      "audio": {
+        "codec_name": "mp3",
+        "sample_rate": "44100",
+        "channels": 2,
+        "duration": "1.515102"
+      },
+      "sha256": "fce89cb148a9f28945c062b2ef6c52e1d68062455c006c8f55886af62a521c3e"
+    }
+  ]
+}

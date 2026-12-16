@@ -1,5 +1,6 @@
 #pragma once
 #include "foley.hpp"
+#include "shop_pcm.hpp"
 namespace lane {
 // Only the render thread reads the city clock and weather. The device thread
 // receives value snapshots. It never touches the GPU, rain model or camera.
@@ -8,16 +9,18 @@ struct Listener {
     double day=0,hour=0;
     float wind=1,rain=0;
     bool bakery=false;
-    float sign=1,waves=1,perchRain=0;
+    float sign=1,waves=1,perchRain=0,cafeWind=1;
+    bool shopAudition=false;
 };
 inline Listener listener(Camera c,const astro::Epoch& sky,bool calendar,float sec){
     Listener q{c,sky.day,sky.hour,1,0,calendar&&sky.bakery};
     auto flow=rain::windField();
     V board=city::heroFront[city::Bakery].board();
-    if(flow.mode==squall::Repeat)q.wind=q.sign=calendar?rain::model.wind/14:1;
+    if(flow.mode==squall::Repeat)q.wind=q.sign=q.cafeWind=calendar?rain::model.wind/14:1;
     else{
         q.wind=.09f+2.25f*flow.power(c.eye,sec,.08f);
         q.sign=flow.power(board,sec,.48f);
+        q.cafeWind=flow.power(city::heroFront[city::MilkCafe].board(),sec,.48f);
         q.waves=flow.wave(city::S::bridgeS,sec);
     }
     if(rain::active){
@@ -106,6 +109,21 @@ struct Air {
     }
 };
 using PCM=std::array<short,2*block>;
+// The PCM lives in the viewer, so playback never opens a file on the audio thread.
+struct ShopSounds {
+    template<size_t N> static Clip mono(const short (&samples)[N]){
+        Clip out;out.wave.reserve(N);
+        for(short x:samples)out.wave.push_back(x/32768.f);
+        return out;
+    }
+    Clip bell=mono(shop_pcm::doorbell),oak=mono(shop_pcm::oak),iron=mono(shop_pcm::iron);
+    static const ShopSounds& get(){static const ShopSounds clips;return clips;}
+    bool contains(const Clip* src)const{return src==&bell||src==&oak||src==&iron;}
+};
+inline V doorway(){
+    const auto& cafe=city::heroFront[city::MilkCafe];
+    return cafe.pt(-.328f*cafe.width,2.28f,.34f);
+}
 struct Mixer {
     const Sounds& bank;
     Dice d{1615803u},air{4913u};
@@ -114,12 +132,14 @@ struct Mixer {
     Street street;
     Ears water,hearth;
     Voice voices[24];
-    int nextCreak=304,nextCool=242;
+    const ShopSounds& shopSounds=ShopSounds::get();
+    Dice visits{731963u},hardware{253204u};
+    int nextBell=1930,nextWood=691,nextIron=1570,nextCool=242;
     int tick=0,rolls=0,songCount=0;
     float wind=0,rain=0;
     double previous=-1;
     bool wasOpen=false;
-    int nextBird=75,nextCup=535,nextLap=16,nextSpark=7;
+    int nextBird=75,nextLap=16,nextSpark=7;
     explicit Mixer(const Sounds& library):bank(library){}
     void play(const Clip& clip,V p,float reach,float gain,int delay=0){
         for(auto& v:voices)if(!v.clip){
@@ -129,11 +149,33 @@ struct Mixer {
     template<size_t N> const Clip& one(const Clip (&clips)[N]){
         return clips[unsigned(d.unit01()*N)%N];
     }
+    // One visit, two strikes in the same clip. The timer is independent of the
+    // camera, of the sign gusts, and of the RNG driving birds and canal water.
+    void shopEvents(const Listener& q){
+        if(tick>=nextBell){
+            if(q.shopAudition&&q.hour>5.1&&q.hour<18.4)
+                play(shopSounds.bell,doorway(),3.3f,.137f);
+            nextBell=tick+int(visits.range(7000,16000));
+        }
+        if(tick>=nextWood&&q.sign>.51f){
+            if(q.shopAudition)
+                play(shopSounds.oak,city::heroFront[city::Bakery].board(),2.8f,.217f*sat(q.sign));
+            nextWood=tick+int(hardware.range(1180,2380));
+            nextIron=std::max(nextIron,tick+157);
+        }
+        if(tick>=nextIron&&q.cafeWind>.64f){
+            if(q.shopAudition)
+                play(shopSounds.iron,city::heroFront[city::MilkCafe].board(),2.65f,.182f*sat(q.cafeWind));
+            nextIron=tick+int(hardware.range(1330,2560));
+            nextWood=std::max(nextWood,tick+157);
+        }
+    }
     // The scene emits sounds independently of where a camera moves.
-    void events(double day,double hour,float windLevel,float rainLevel,bool bakery,const bake::Frame& batch,float waves){
-        float flame=batch.flame;
+    void events(const Listener& q,const bake::Frame& batch){
+        double day=q.day,hour=q.hour;
+        bool bakery=q.bakery;
+        float flame=batch.flame,rainLevel=q.perchRain,waves=q.waves;
         auto& shop=city::heroFront[city::Bakery];
-        auto& cafe=city::heroFront[city::MilkCafe];
         // Use actual changes of the bread inventory. Limit the rate when
         // the solar clock runs fast and skip seeks, cuts and rewinds.
         double minute=hour*60;
@@ -146,7 +188,6 @@ struct Mixer {
                 if(crosses(first-.016))play(bank.cloth,p,2,.54f);
                 if(crosses(first)){
                     play(bank.bread[board],p,2.6f,.83f);
-                    play(bank.cups[0],shop.pt(1.27f,1.35f,.52f),2,.18f,rate/14);
                     rolls++;
                 }
                 if(crosses(first+.18)&&minute-previous<.01)
@@ -154,23 +195,12 @@ struct Mixer {
             }
         }
         previous=minute;wasOpen=bakery;
-        if(tick>=nextCreak&&windLevel>.61f){
-            play(bank.sign,shop.board(),4.8f,.23f*windLevel);
-            nextCreak=tick+int(d.range(690,1420));
-        }
+        shopEvents(q);
         if(tick>=nextCool){
             int board=int(d.range(0,4));
             if(batch.steam[board]>.1f)
                 play(one(bank.crust),shop.pt(.062f+board*.85f,1.18f,1.48f),.92f,batch.steam[board]*.41f);
             nextCool=tick+int(d.range(131,299));
-        }
-        if(tick>=nextCup){
-            if(hour>5.1&&hour<18.4){
-                play(one(bank.cups),cafe.pt(-.38f,1.2f,.7f),4,d.range(.35f,.48f));
-                if(bakery&&d.unit01()<.58f)
-                    play(one(bank.cups),shop.pt(.86f,1.62f,-.26f),1.9f,.19f,rate/3);
-            }
-            nextCup=tick+int(d.range(1280,1550));
         }
         if(tick>=nextBird){
             if(hour>4.93&&hour<18.6&&rainLevel<3.2f){
@@ -201,11 +231,16 @@ struct Mixer {
         float t=tick*.01f;
         auto batch=q.bakery?bake::Shift(q.day).at(float(q.hour*60),q.wind):bake::Frame{};
         float flame=batch.flame;
-        events(q.day,q.hour,q.sign,q.perchRain,q.bakery,batch,q.waves);
+        events(q,batch);
         auto firePath=Path::from(q.camera,shop.pt(-1.21f,1.4f,-3.86f),6,flame*(.96f+.18f*sinf(5.22f*t)+.12f*sinf(12.1f*t)));
         auto quay=Path::from(q.camera,city::S::bridgeS-up(3),30,q.waves*(.79f+.16f*sinf(1.7f*t)+.11f*cosf(3.32f*t)));
         float breeze=q.wind;
-        for(auto& v:voices)if(v.clip)v.goal=Path::from(q.camera,v.pos,v.reach,v.level);
+        for(auto& v:voices)if(v.clip){
+            float gain=v.level;
+            if(shopSounds.contains(v.clip))
+                gain*=q.shopAudition?1-smooth(5,14,len(q.camera.eye-v.pos)):0;
+            v.goal=Path::from(q.camera,v.pos,v.reach,gain);
+        }
         for(int i=0;i<block;i++){
             Stereo s;
             for(auto& v:voices)if(v.clip)v.sample(s);

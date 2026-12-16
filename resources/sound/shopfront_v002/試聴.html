@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>店先の音を聴き比べる　｜　学園都市アストラフォラ</title>
+<style>
+:root{color-scheme:dark;--paper:#fff1d8;--muted:#d8c1ad;--teal:#a4e2d2;--brass:#fac47c;--line:#63453d;--ink:#22181c}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 14% 0,#4b2828,transparent 670px),#191417;color:var(--paper);font:16px/1.7 "Yu Gothic UI",Meiryo,sans-serif}
+main{width:min(970px,92%);margin:auto;padding:28px 0 55px}
+header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{margin-bottom:15px}
+h1,h2{font-family:"Yu Mincho",serif;letter-spacing:.07em;margin:0;line-height:1.45}
+h1{font-size:clamp(25px,4.1vw,40px);margin-top:8px}
+h2{font-size:22px}
+p{margin:7px 0;color:var(--muted)}
+small,.tag{font:14px Georgia,serif;color:var(--brass);letter-spacing:.16em}
+.tag{font-size:17px;margin-right:10px}
+a{color:var(--teal);text-underline-offset:4px}
+section{border-top:1px solid var(--line);padding:23px 0}
+button,input{font:inherit;border-radius:8px}
+button{padding:8px 16px;color:var(--paper);background:#3a2829;cursor:pointer;border:1px solid #89654c}
+button:hover{border-color:var(--brass);color:var(--brass)}
+button.active,button.reveal{background:var(--brass);color:#25181c}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}
+article{padding:15px;border:1px solid var(--line);background:#291e21;border-radius:12px}
+article button{display:flex;align-items:center;gap:15px;width:100%;text-align:left}
+article b{font:26px Georgia,serif}
+input{color:var(--paper);margin-top:12px;background:var(--ink);border:1px solid #805d50;min-width:0;padding:9px;width:100%;font-size:15px}
+input::placeholder{color:#c8ad9e}
+article p{margin-top:13px;font-size:15px}
+article strong{display:block;color:var(--teal);font-size:16px}
+.tracks{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:17px}
+.tracks label{color:var(--brass)}
+audio{display:block;margin-top:8px;width:100%;height:45px}
+footer{border-top:1px solid var(--line);padding-top:17px;color:var(--muted);font-size:14px}
+details{margin-top:18px}
+summary{cursor:pointer;color:var(--brass)}
+ul{padding-left:22px}
+#notice{color:var(--teal);overflow-wrap:anywhere}
+#notice:empty{margin:0}
+@media(max-width:700px){#cards,.tracks{grid-template-columns:1fr}header svg{display:none}article{padding:10px}article button{padding:5px 13px}section{padding:18px 0}.row{gap:9px}button{padding:8px 11px}}
+</style>
+<main>
+<header>
+ <div><small>ASTRAFORA　 /　 SOUND STUDY　 034</small>
+ <h1>店先の音を聴き比べる</h1><p>秋の朝、運河へ続く通学路で。</p></div>
+ <svg width="181" height="96" viewBox="0 0 181 96" aria-hidden="true" fill="none" stroke="#eabb80" stroke-width="1.5" stroke-linejoin="round">
+  <path d="M5 82h170M13 82V45l22-26 22 26v37M57 43l17-19 17 19v39m0-46 21-29 21 29v46m0-37 17-22 18 22v37M10 42l25-30 26 30m26-8 25-32 25 32M19 54h32l4 10H15zM21 64v18m22 0V64M98 82V55h28v27m-14 0V55"/>
+  <path stroke-width="4" d="M30 39v9m10-9v9m29-4v9m10-9v9m27-21v12m12-12v12m27 0v11m11-11v11M69 70v8m10-8v8m66-9v9m11-9v9"/>
+  <path stroke="#9fd2c6" d="M15 87h74m31 0h49M38 92h29m29 0h44M4 29h9M8.5 24.5v9M150 9h8m-4-4v8"/>
+ </svg>
+</header>
+<section>
+ <div class="row"><h2><span class="tag">01</span>耳だけで聴く</h2><button id="shuffle">順番を変える</button></div>
+ <p>もう一度押すと頭から再生します。何に聞こえたか、ひと言だけ書き留めておけます。</p>
+ <div id="cards"></div>
+ <div class="row"><button id="reveal" class="reveal" aria-expanded="false">音の正体をみる</button><button id="copy" hidden>メモをコピー</button></div>
+ <p role="status" id="notice"></p>
+</section>
+<section>
+ <h2><span class="tag">02</span>通りの中で聴く</h2>
+ <p>同じ12秒を、同じ風と同じ道順で。聴き比べのため、三つの音が一度ずつ入るよう間隔を詰めました。</p>
+ <div class="tracks">
+  <label>いつもの通り<audio controls preload="metadata" src="street_base.wav"></audio></label>
+  <label>店先の音を重ねた通り<audio controls preload="metadata" src="street.wav"></audio></label>
+ </div>
+ <p id="timeline" hidden>1.52秒にパン屋の木枠、6.27秒に喫茶店の鉄輪、9.03秒に入口の鈴。ビューアーでは風と時間に応じて別々に鳴ります。</p>
+ <details><summary>旧版と今回の原音を聴く</summary>
+ <ul>
+  <li>従来の合成音　<a href="../renderer_v032/sign_01.wav">看板</a>　<a href="../renderer_v032/cups_01.wav">カップ</a></li>
+  <li>初回　<a href="../shopfront_v001/doorbell.mp3">入口の鈴</a>　<a href="../shopfront_v001/oak.mp3">木</a>　<a href="../shopfront_v001/iron.mp3">鉄</a></li>
+  <li>2回目　<a href="oak.mp3">木</a>　<a href="iron.mp3">鉄</a>　<a href="edits/index.json">編集記録</a></li>
+ </ul></details>
+</section>
+<footer><a href="../index.html">← 通学路の音素材</a><span>メモの送信・保存はしません。ページを閉じると消えます。</span></footer>
+</main>
+<script>
+"use strict";
+const byId=id=>document.getElementById(id);
+const samples=[
+ {id:"oak",title:"蜂蜜パンの店の木枠",detail:"風で看板が傾き、木の継ぎ目が短くたわむ音。"},
+ {id:"iron",title:"白猫喫茶の吊り輪",detail:"看板を吊る鉄輪が金具に当たって止まる音。"},
+ {id:"doorbell",title:"白猫喫茶の入口の鈴",detail:"扉についた小さな真鍮の鈴が二度鳴る音。"}
+];
+const test=new Audio(),players=[test,...document.querySelectorAll("audio")];
+function stopOthers(current){
+ for(const p of players)if(p!==current)p.pause();
+}
+function mark(btn){
+ for(const b of document.querySelectorAll("#cards button"))b.classList.toggle("active",b===btn);
+}
+for(const p of players){
+ p.addEventListener("play",()=>stopOthers(p));
+ p.addEventListener("error",()=>{byId("notice").textContent="素材が開けません。音素材のフォルダと一緒にご利用ください。";mark(null)});
+}
+test.onended=test.onpause=()=>mark(null);
+let order=[],shown=false;
+function reveal(show){
+ shown=show;
+ byId("reveal").textContent=show?"名前を隠す":"音の正体をみる";
+ byId("reveal").setAttribute("aria-expanded",String(show));
+ byId("timeline").hidden=byId("copy").hidden=!show;
+ for(const answer of document.querySelectorAll("article p"))answer.hidden=!show;
+ byId("notice").textContent="";
+}
+function deal(){
+ stopOthers(null);
+ const prev=order.map(s=>s.id).join();
+ do{
+  order=samples.slice();
+  for(let i=order.length-1;i>0;--i){
+   const j=Math.floor(Math.random()*(i+1));
+   [order[i],order[j]]=[order[j],order[i]];
+  }
+ }while(order.map(s=>s.id).join()===prev);
+ byId("cards").replaceChildren();
+ order.forEach((s,i)=>{
+  const letter="ABC"[i],card=document.createElement("article");
+  const btn=document.createElement("button"),tag=document.createElement("b");
+  tag.textContent=letter;btn.append(tag,"▶　再生");
+  btn.setAttribute("aria-label",letter+" を再生");
+  const url="edits/"+s.id+".wav";
+  btn.onclick=()=>{
+   stopOthers(test);
+   if(test.getAttribute("src")!==url)test.src=url;
+   test.currentTime=0;
+   test.play().then(()=>mark(btn)).catch(e=>{
+    if(e.name!=="AbortError")byId("notice").textContent="音を再生できません。";
+   });
+  };
+  const memo=document.createElement("input");
+  memo.autocomplete="off";memo.maxLength=140;memo.placeholder="何に聞こえた？";
+  memo.setAttribute("aria-label",letter+" の第一印象");
+  memo.value=s.memo||"";memo.oninput=()=>{s.memo=memo.value};
+  const answer=document.createElement("p"),link=document.createElement("a");
+  link.href=url;link.textContent=s.title+" ↗";
+  const heading=document.createElement("strong");heading.append(link);
+  answer.append(heading,s.detail);
+  card.append(btn,memo,answer);byId("cards").append(card);
+ });
+ reveal(false);
+}
+byId("shuffle").onclick=deal;
+byId("reveal").onclick=()=>reveal(!shown);
+byId("copy").onclick=async()=>{
+ const note=["アストラフォラ v034　店先の試聴",...order.map((s,i)=>"ABC"[i]+"　"+s.title+"　"+(s.memo||"未記入"))].join("\n");
+ try{
+  await navigator.clipboard.writeText(note);byId("notice").textContent="メモをコピーしました。";
+ }catch{
+  byId("notice").textContent=note;byId("notice").style.whiteSpace="pre-line";
+ }
+};
+deal();
+</script>
+</html>

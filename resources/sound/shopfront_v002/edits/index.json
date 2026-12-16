@@ -1,0 +1,176 @@
+{
+  "format": "WAV PCM24 stereo",
+  "sample_rate": 48000,
+  "stage": "試聴候補。原音のフェード後に速度を変えて加算、帯域調整、ピーク合わせ、末尾2msをフェード。",
+  "clips": [
+    {
+      "file": "doorbell.wav",
+      "scene": "白猫喫茶の入口。小さな真鍮の鈴を二度、二度目は弱く。",
+      "sources": [
+        {
+          "parent": "../../shopfront_v001/doorbell.mp3",
+          "sha256": "d07bc917a516b1485a74acc388a6a110f490493827fa10840b9ec1fe58cfe024",
+          "start_s": 0.063,
+          "end_s": 0.206,
+          "attack_ms": 6,
+          "release_ms": 35,
+          "speed_percent": 66,
+          "offset_s": 0,
+          "gain_db": 0
+        },
+        {
+          "parent": "../../shopfront_v001/doorbell.mp3",
+          "sha256": "d07bc917a516b1485a74acc388a6a110f490493827fa10840b9ec1fe58cfe024",
+          "start_s": 0.753,
+          "end_s": 1.32,
+          "attack_ms": 30,
+          "release_ms": 250,
+          "speed_percent": 66,
+          "offset_s": 0.108,
+          "gain_db": 7
+        },
+        {
+          "parent": "../../shopfront_v001/doorbell.mp3",
+          "sha256": "d07bc917a516b1485a74acc388a6a110f490493827fa10840b9ec1fe58cfe024",
+          "start_s": 0.062,
+          "end_s": 0.193,
+          "attack_ms": 10,
+          "release_ms": 36,
+          "speed_percent": 66,
+          "offset_s": 0.421,
+          "gain_db": -3.3
+        },
+        {
+          "parent": "../../shopfront_v001/doorbell.mp3",
+          "sha256": "d07bc917a516b1485a74acc388a6a110f490493827fa10840b9ec1fe58cfe024",
+          "start_s": 0.696,
+          "end_s": 1.8,
+          "attack_ms": 29,
+          "release_ms": 230,
+          "speed_percent": 66,
+          "offset_s": 0.523,
+          "gain_db": 4.1
+        }
+      ],
+      "butterworth_order_3_band_hz": [
+        220,
+        4520
+      ],
+      "output_gain_db": 8.3238,
+      "samples": 105395,
+      "peak_db": -7,
+      "sha256": "eaa585a16e7d2c9096b49862c666cb919336abd64a31c278873cd9efa8434924",
+      "in_renderer": false,
+      "preview": "v034 Ctrl+B / --sound street.wav の試聴専用"
+    },
+    {
+      "file": "oak.wav",
+      "scene": "蜂蜜パンの店。板と木枠がたわみ、負荷が抜ける。",
+      "sources": [
+        {
+          "parent": "../../shopfront_v001/oak.mp3",
+          "sha256": "397b20a67eda53e231c598d5ec343e1f2d6a47bd67dff5bd6827a3671751acca",
+          "start_s": 0.17,
+          "end_s": 0.68,
+          "attack_ms": 22,
+          "release_ms": 110,
+          "speed_percent": 120,
+          "offset_s": 0,
+          "gain_db": 30
+        },
+        {
+          "parent": "../../shopfront_v002/oak.mp3",
+          "sha256": "e1a154b7dd94b54cd849c526bb8e348f620ff5f25ad1d5725b911f6255084df0",
+          "start_s": 0.392,
+          "end_s": 0.594,
+          "attack_ms": 32,
+          "release_ms": 60,
+          "speed_percent": 102,
+          "offset_s": 0.131,
+          "gain_db": -5.7
+        },
+        {
+          "parent": "../../shopfront_v002/oak.mp3",
+          "sha256": "e1a154b7dd94b54cd849c526bb8e348f620ff5f25ad1d5725b911f6255084df0",
+          "start_s": 0.635,
+          "end_s": 0.906,
+          "attack_ms": 10,
+          "release_ms": 70,
+          "speed_percent": 98,
+          "offset_s": 0.286,
+          "gain_db": -7
+        }
+      ],
+      "butterworth_order_3_band_hz": [
+        90,
+        5200
+      ],
+      "output_gain_db": -1.7664,
+      "samples": 27002,
+      "peak_db": -6,
+      "sha256": "63d58094507af9798d35a06b93d65f549cdd095db1f977601fe69b8a6f6446b2",
+      "in_renderer": false,
+      "preview": "v034 Ctrl+B / --sound street.wav の試聴専用"
+    },
+    {
+      "file": "iron.wav",
+      "scene": "白猫喫茶の吊り看板。鉄輪が遊びを取り、短く当たって止まる。",
+      "sources": [
+        {
+          "parent": "../../shopfront_v002/iron.mp3",
+          "sha256": "08d2d6b355b7dcb1691b0321d8e152eeaa0b23f943ffd5d82ce41caa43f37d7f",
+          "start_s": 0.383,
+          "end_s": 0.54,
+          "attack_ms": 8,
+          "release_ms": 42,
+          "speed_percent": 84,
+          "offset_s": 0,
+          "gain_db": 3
+        },
+        {
+          "parent": "../../shopfront_v002/iron.mp3",
+          "sha256": "08d2d6b355b7dcb1691b0321d8e152eeaa0b23f943ffd5d82ce41caa43f37d7f",
+          "start_s": 0.704,
+          "end_s": 0.893,
+          "attack_ms": 10,
+          "release_ms": 68,
+          "speed_percent": 85,
+          "offset_s": 0.066,
+          "gain_db": -6
+        },
+        {
+          "parent": "../../shopfront_v001/iron.mp3",
+          "sha256": "fce89cb148a9f28945c062b2ef6c52e1d68062455c006c8f55886af62a521c3e",
+          "start_s": 0.09,
+          "end_s": 0.334,
+          "attack_ms": 8,
+          "release_ms": 94,
+          "speed_percent": 94,
+          "offset_s": 0.125,
+          "gain_db": 9.8
+        },
+        {
+          "parent": "../../shopfront_v001/iron.mp3",
+          "sha256": "fce89cb148a9f28945c062b2ef6c52e1d68062455c006c8f55886af62a521c3e",
+          "start_s": 0.818,
+          "end_s": 1.045,
+          "attack_ms": 13,
+          "release_ms": 108,
+          "speed_percent": 106,
+          "offset_s": 0.115,
+          "gain_db": -4
+        }
+      ],
+      "butterworth_order_3_band_hz": [
+        170,
+        8200
+      ],
+      "output_gain_db": 0.5805,
+      "samples": 18460,
+      "peak_db": -6,
+      "sha256": "0d5a3a0ec762ecac5c22af22ac7e1ad62b57e5e2ad9d7d9dabc23fecea6afdc9",
+      "in_renderer": false,
+      "preview": "v034 Ctrl+B / --sound street.wav の試聴専用"
+    }
+  ]
+}

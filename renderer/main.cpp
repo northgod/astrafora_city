@@ -208,7 +208,11 @@ struct Editor{
         dirty=true;samples=preview.phase=0;
     }
     std::unique_ptr<lane::Device> sound;
-    bool listen=false;
+    bool listen=false,shopAudition=false;
+    void toggleShopSounds(){
+        shopAudition=!shopAudition;listen=refresh=true;
+        status=shopAudition?L"店先の試聴　入":L"店先の試聴　切";
+    }
     float stroll=-1;
     void startWalk(){
         sound.reset();
@@ -225,6 +229,7 @@ struct Editor{
     void hear(){
         if(!listen){sound.reset();return;}
         auto q=lane::listener(cam,rain::skyClock,cycling(),clock);
+        q.shopAudition=shopAudition;
         if(!cycling())q.hour=dusk>.8f?22:dusk>.48f?17:8;
         if(sound){
             if(sound->post(q))return;
@@ -232,7 +237,7 @@ struct Editor{
             sound=std::make_unique<lane::Device>();
             if(sound->start(window,q))return;
         }
-        sound.reset();listen=false;refresh=true;status=L"音声出力を開けません";
+        sound.reset();listen=shopAudition=false;refresh=true;status=L"音声出力を開けません";
     }
     static constexpr double dayRates[]={.2,.5,1./12,1./3600};
     bool cycling()const{return rain::active&&rain::skyClock.cycle&&rain::night>0;}
@@ -557,7 +562,7 @@ struct Editor{
                 wchar_t wind[96];
                 swprintf_s(wind,L"  Ctrl+G %s %d   Ctrl+R 雨の街   ",gust::names[rain::windMode],
                     int(100*rain::windField().power(cam.eye,clock)+.5f));
-                title=std::wstring(wind)+(listen?L"Ctrl+M 音あり":L"Ctrl+M 消音")+L"   Ctrl+T 音の散歩   "+title;
+                title=std::wstring(wind)+(listen?L"Ctrl+M 音あり":L"Ctrl+M 消音")+(shopAudition?L"   Ctrl+B 店先試聴中":L"   Ctrl+B 店先試聴")+L"   Ctrl+T 音の散歩   "+title;
             }
             if(!previousTown)title+=windowLife?L"  窓辺・室内":L"  窓辺・従来";
             if(!previousTown)title+=flexibleWind?L"  風・しなり":L"  風・一体";
@@ -649,7 +654,8 @@ struct Editor{
         if(msg==WM_KEYDOWN&&!(lp&0x40000000)){
             if(wp==VK_ESCAPE)quit=true;
             if(!previousTown&&(GetKeyState(VK_CONTROL)&0x8000)){
-                if(wp=='M'){listen=!listen;refresh=true;return 0;}
+                if(wp=='B'){toggleShopSounds();return 0;}
+                if(wp=='M'){listen=!listen;if(!listen)shopAudition=false;refresh=true;return 0;}
                 if(wp=='T'){startWalk();return 0;}
                 if(wp=='G'){cycleWind();return 0;}
                 if(wp=='R'){windLens();return 0;}
@@ -1098,12 +1104,16 @@ struct Editor{
                         if(take().observation.bakery||bakeView!=1||rain::skyClock.hour!=bakery::cues[1])
                             throw std::runtime_error("Bakery comparison");
                         rainKey(VK_DELETE);if(!take().observation.bakery)throw std::runtime_error("Bakery restore");
-                        if(listen||sound)throw std::runtime_error("Expected muted viewer");
+                        if(listen||sound||shopAudition)throw std::runtime_error("Expected muted viewer");
+                        toggleShopSounds();
+                        if(!listen||!shopAudition)throw std::runtime_error("Shop audition off");
                         startWalk();walkTo(12);
                         if(!listen||sound||!breeze||!cycling()||daySpeed!=3||
                            len(cam.eye-footway::walk(12).camera.eye)>.001f)throw std::runtime_error("Walk controls");
                         walkTo(24);
-                        if(stroll>=0||breeze)throw std::runtime_error("Walk end");
+                        if(stroll>=0||breeze||!shopAudition)throw std::runtime_error("Walk end");
+                        toggleShopSounds();
+                        if(!listen||shopAudition)throw std::runtime_error("Shop audition on");
                         listen=false;daySpeed=0;printf("Listener controls PASS\n");
                         for(int i=0;i<gust::views;++i){
                             windLens();

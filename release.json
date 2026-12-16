@@ -1,11 +1,11 @@
 {
-  "version": "v033",
-  "title": "雨を運ぶ風",
-  "renderer": "Scarlet Renderer v033",
+  "version": "v034",
+  "title": "白猫喫茶の小鈴",
+  "renderer": "Scarlet Renderer v034",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "de760035168086522ec4bdaedf67d4cb8497b8d783fb17bfa3d6a763e95499e7",
+    "Astrafora.exe": "f5edd5b9f3d68aaef5802f6cab24b52291667083538a1a263d03ce0df494aaf8",
     "Astrafora.glb": "7c0670886e9a9b1fa69ce3fb0b98b12685199932bc265435b352975ad9984df2"
   }
 }
