@@ -1,11 +1,11 @@
 {
-  "version": "v028",
-  "title": "二度目の夜明け",
-  "renderer": "Scarlet Renderer v028",
+  "version": "v029",
+  "title": "街が眠るころ",
+  "renderer": "Scarlet Renderer v029",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "1927f19e096f653321c4663e16a43ccafefa50de86c4c9b65cb35a590741b28b",
+    "Astrafora.exe": "6d1b1601e96102fd69b847360626a91e07f221eb504d0ae1f0a9549dc63c689e",
     "Astrafora.glb": "7c0670886e9a9b1fa69ce3fb0b98b12685199932bc265435b352975ad9984df2"
   }
 }

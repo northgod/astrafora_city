@@ -413,7 +413,12 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
             }
         }
     }
-    if(k==Bulb)return color*(.31f+11.4f*lantern);
+    if(k==Bulb){
+        // Forge coals are not a public street lantern.
+        if(nocturne::clockFace.sky.enabled==2&&mat.albedo.y<.42f)
+            return color*(.016f+(11.4f*lantern+.31f)*awake(.52f,2));
+        return color*(.31f+11.4f*lantern);
+    }
     if(k==Foam)return V(.83f,1.25f,1.57f)*(.78f+.4f*rnd(seed));
     if(k==Glass){
         V env=skyAt(reflected(d,n),f,pos);
@@ -427,9 +432,20 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         float warmth=smooth(.22f,.94f,noise(u*.317f,fl(pos.y*.3012f)));
         float shade=.62f+.38f*smooth(.2f,.72f,noise(u*.46f,pos.y*.35f));
         float roomLamp=1;
-        if(nocturne::clockFace.sky.enabled)roomLamp=address>=0?awake(houseData[address].lot,houseData[address].trade)
+        bool watch=nocturne::clockFace.sky.enabled==2;
+        if(watch)roomLamp=fromWindow(address,pos);
+        else if(nocturne::clockFace.sky.enabled)roomLamp=address>=0?awake(houseData[address].lot,houseData[address].trade)
             :awake(hash(int(fl(pos.x*.17f))+int(fl(pos.y*.31f))*31,int(fl(pos.z*.17f))),-1);
         V behind=mix(V(1.53f,.39f,.067f),V(2.22f,1.04f,.374f),warmth)*(.045f+1.17f*lantern*roomLamp)*variation*shade;
+        if(watch){
+            // At night unlit glass retains the reflected sky, not a floor of amber.
+            behind=mix(behind,V(.005f,.012f,.027f),night*(1-roomLamp));
+            if(address<0&&storm.onWatch(pos)){
+                float dy=pos.y-storm.postY+.54f;
+                float dx=u-dot(V(storm.postX,0,storm.postZ),V(n.z,0,-n.x))-.33f;
+                behind+=V(2.25f,1.08f,.29f)*(lantern*(.28f+1.58f*expf(-2.35f*(dx*dx+dy*dy))));
+            }
+        }
         V flatPane=glass+mix(color*(.23f-.173f*night),behind,light);
         if(f.windows&&address>=0&&t<64&&fabsf(n.y)<.05f)
             return windowPane(g,f,flatPane,mat.albedo,address,pos,n,d,t,secondary);
@@ -560,6 +576,12 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     }
     if(response>0)
         result+=surfaceReflection(f,k,n,d,color,gloss,vis,direct,geometric)*response;
+    if(cycle.enabled==2&&lantern>0&&fabsf(pos.z-storm.postZ)<4){
+        V offset=pos-V(storm.postX,storm.postY-.32f,storm.postZ);
+        offset.y*=.76f;
+        float r2=dot(offset,offset);
+        if(r2<12)result+=V(.081f,.032f,.006f)*(lantern*expf(-.59f*r2));
+    }
     if(f.windows&&lantern>0&&!secondary&&t<24&&geometric.y>.82f&&(k==Street||k==Stone||k==Marble))
         result+=windowSpill(g,f,color,pos,t);
     if(!secondary&&(k==Stone||k==Wood||k==Marble))result=wetEdge(result,pos,n,t,f);
@@ -697,7 +719,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
     V hearth=origin-g.hearth;
     float r2=dot(hearth,hearth),ahead=-dot(hearth,d);
     if(r2<2500&&ahead>-.98f&&ahead<t+1.29f&&r2-ahead*ahead<1.65f&&dot(g.hearthFacing,g.hearthFacing)>.5f)
-        result+=hotAir(hearth,d,t,g,f);
+        result+=hotAir(hearth,d,t,g,f)*(nocturne::clockFace.sky.enabled==2?awake(.52f,2):1.f);
     if(storm.air&&origin.y<10.f&&fabsf(rain::across(origin))>1.f)
         result=runoff(origin,d,t,f.time,result,eaves::frame.enabled);
     if(eaves::frame.count)result=eaves::glass(origin,d,t,f,result,movingHit);

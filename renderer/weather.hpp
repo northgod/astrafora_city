@@ -305,6 +305,10 @@ struct Solver {
     }
 };
 inline Solver model;
+} // namespace rain
+#include "forecast.hpp"
+namespace rain {
+
 inline bool active=false,bound=false;
 inline float fixedMinute=-1;
 inline bool detailed=false;
@@ -313,6 +317,7 @@ inline bool clearing=false,painted=false;
 inline int night=0;
 inline int cloudLight=2;
 inline astro::Epoch skyClock{};
+inline bool seasonal(){return skyClock.living&&!skyClock.hold;}
 inline void enable(unsigned seed=1450,int moisture=100,bool fallen=false,bool spray=false,bool light=false,
                    bool art=false,bool dry=false,float dusk=0,int stars=0,int clouds=2,astro::Epoch observation={}){
     if(stars<0||stars>3||(stars&&!light))throw std::runtime_error("Invalid stellar mode");
@@ -328,7 +333,7 @@ inline void upload(float clock,float dusk=0){
     static Field scene{};
     if(active){
         astro::setDial(night&&skyClock.era?astro::dial(skyClock):astro::Dial{});
-        if(skyClock.cycle)dusk=1; // Keep the local shower history independent of the long clock.
+        if(skyClock.cycle)dusk=1; // v028 cue for the optional short exposure and leaf positions.
         // A cue is held for the whole take. Lighting changes invalidate the
         // stored history, while camera changes and repeated samples do not.
         if(model.solar&&model.cue!=dusk){
@@ -336,29 +341,39 @@ inline void upload(float clock,float dusk=0){
             uploadedMinute=-1;
         }
         float t=std::clamp(fixedMinute>=0?fixedMinute:clock,0.f,duration);
-        bool update=!bound||uploadedMinute!=t||model.sampled!=t;
+        const bool days=seasonal();
+        static bool lastDays=false;
+        bool update=!bound||uploadedMinute!=t||model.sampled!=t||days!=lastDays||
+            (days&&forecast::sky.sample!=forecast::time(skyClock));
         if(!update&&(!detailed||lastExposure==clock))return;
         if(update){
             model.seek(t);
-            scene={model.view.air.data(),model.view.road.data(),model.relief.data(),t*model.wind/.267f,t,model.seed};
+            const auto* series=days?&forecast::sky.seek(skyClock,
+                {model.seed,model.vapour,t,painted,model.solar,t*model.wind/.267f}):nullptr;
+            const auto& water=series?series->water:model.view;
+            scene={water.air.data(),water.road.data(),model.relief.data(),t*model.wind/.267f,t,model.seed};
+            V post=city::infirmaryLamp;
+            scene.postX=post.x;scene.postY=post.y;scene.postZ=post.z;scene.mist=series?series->mist:.78f;
+            scene.calendar=days;
+            lastDays=days;
             for(const auto& mark:city::streetContacts)if(mark.kind==Drain){
                 V p=mark.p;
                 float u=across(p),v=alongStreet(p);
                 if(v<start||v>start+cell*H||fabsf(u)>7.25f)continue;
                 int shop=std::clamp(int(floorf(v/10.4f+.5f)),0,3)*2+(u>0);
                 if(scene.count>=int(std::size(scene.pipe)))throw std::runtime_error("More outlets than the hero block");
-                scene.pipe[scene.count++]={p.x,p.y,p.z,mark.out.x,mark.out.z,float(model.view.roof[shop])*.0041f};
+                scene.pipe[scene.count++]={p.x,p.y,p.z,mark.out.x,mark.out.z,float(water.roof[shop])*.0041f};
             }
-            scene.clearing=clearing;scene.painted=painted;scene.humidity=model.vapour*.01f;
+            scene.clearing=clearing;scene.painted=painted;scene.humidity=series?series->humidity:model.vapour*.01f;
             scene.night=night;scene.cloudLight=cloudLight;
             if(night)nocturne::prepare(city::properties.data(),int(city::properties.size()),
                                        street->lamps.data(),int(street->lamps.size()));
             setStorm(scene);
-            if(model.leaves)drift::lane.draw(model.low.litter,model.high.litter,t/dt-model.low.tick,t,model.view.road.data());
+            if(model.leaves)drift::lane.draw(model.low.litter,model.high.litter,t/dt-model.low.tick,t,water.road.data(),days);
             else setDrift(nullptr,0,nullptr,0);
             uploadedMinute=t;
         }
-        if(detailed)eaves::shower.expose(scene,model.view.roof,clock);
+        if(detailed)eaves::shower.expose(scene,days?forecast::sky.exposed.water.roof:model.view.roof,clock);
         else setDrops({},0,0);
         lastExposure=clock;
     }else if(bound){astro::setDial({});setStorm({});setDrift(nullptr,0,nullptr,0);setDrops({},0,0);}
@@ -383,7 +398,7 @@ struct Take {
     void write(const std::filesystem::path& path)const{
         if(std::filesystem::exists(path))throw std::runtime_error("Choose a new weather file");
         std::ofstream out(path);
-        out<<std::setprecision(9)<<(stars&&observation.era?observation.cycle?"ASTRAFORA_RAIN_028 ":(observation.fine?"ASTRAFORA_RAIN_027 ":"ASTRAFORA_RAIN_026 "):stars&&clouds?"ASTRAFORA_RAIN_025 ":stars?"ASTRAFORA_RAIN_024 ":art||dry?"ASTRAFORA_RAIN_023 ":light?"ASTRAFORA_RAIN_022 ":spray?"ASTRAFORA_RAIN_021 ":leaves?"ASTRAFORA_RAIN_020 ":"ASTRAFORA_RAIN_019 ")<<seed<<" "<<moisture<<" "<<minute<<" "<<time<<" "<<dusk;
+        out<<std::setprecision(9)<<(stars&&observation.era?observation.living?"ASTRAFORA_RAIN_029 ":observation.cycle?"ASTRAFORA_RAIN_028 ":(observation.fine?"ASTRAFORA_RAIN_027 ":"ASTRAFORA_RAIN_026 "):stars&&clouds?"ASTRAFORA_RAIN_025 ":stars?"ASTRAFORA_RAIN_024 ":art||dry?"ASTRAFORA_RAIN_023 ":light?"ASTRAFORA_RAIN_022 ":spray?"ASTRAFORA_RAIN_021 ":leaves?"ASTRAFORA_RAIN_020 ":"ASTRAFORA_RAIN_019 ")<<seed<<" "<<moisture<<" "<<minute<<" "<<time<<" "<<dusk;
         for(V p:{camera.eye,camera.look})out<<" "<<p.x<<" "<<p.y<<" "<<p.z;
         out<<" "<<camera.fov;
         if(light)out<<" "<<int(leaves)<<" "<<int(spray);
@@ -392,6 +407,7 @@ struct Take {
         if(stars)out<<" "<<stars;
         if(stars&&(clouds||observation.era))out<<" "<<clouds;
         if(stars&&observation.era)out<<std::setprecision(17)<<" "<<observation.day<<" "<<observation.hour<<" "<<observation.era<<" "<<observation.guide;
+        if(observation.living)out<<" "<<int(observation.hold);
         out<<"\n";out.close();
         if(!out)throw std::runtime_error("Could not save weather");
     }
@@ -402,7 +418,8 @@ struct Take {
         in>>c.eye.x>>c.eye.y>>c.eye.z>>c.look.x>>c.look.y>>c.look.z>>c.fov;
         t.leaves=version=="ASTRAFORA_RAIN_020";
         t.spray=version=="ASTRAFORA_RAIN_021";
-        t.observation.cycle=version=="ASTRAFORA_RAIN_028";
+        t.observation.living=version=="ASTRAFORA_RAIN_029";
+        t.observation.cycle=t.observation.living||version=="ASTRAFORA_RAIN_028";
         bool fine=t.observation.cycle||version=="ASTRAFORA_RAIN_027";
         bool dated=fine||version=="ASTRAFORA_RAIN_026";
         bool nightCloud=dated||version=="ASTRAFORA_RAIN_025";
@@ -418,10 +435,11 @@ struct Take {
         auto& a=t.observation;
         if(dated)a.fine=fine;
         if(dated&&(!(in>>a.day>>a.hour>>a.era>>a.guide)||!a.valid()))throw std::runtime_error("Invalid sky date");
+        if(a.living&&(!(in>>a.hold)||!a.valid()))throw std::runtime_error("Invalid weather calendar");
         if(!in||(!t.light&&!t.spray&&!t.leaves&&version!="ASTRAFORA_RAIN_019")||!t.seed||t.seed>999999||t.moisture<0||t.moisture>160||
            !(t.minute>=0&&t.minute<=duration&&t.time>=0&&t.time<1.e6f&&t.dusk>=0&&t.dusk<=1&&
              c.fov>=10&&c.fov<=100&&len(c.eye)<1.e5f&&len(c.look)<1.e5f&&len(c.eye-c.look)>.001f)||(in>>extra))
-            throw std::runtime_error("Invalid v019/v020/v021/v022/v023/v024/v025/v026/v027/v028 weather file");
+            throw std::runtime_error("Invalid v019/v020/v021/v022/v023/v024/v025/v026/v027/v028/v029 weather file");
         return t;
     }
 };

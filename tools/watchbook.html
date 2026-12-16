@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>街が眠るころ　｜　アストラフォラ夜景帖</title>
+<style>
+:root{color-scheme:dark;--ink:#0a1020;--light:#eeeae3;--mute:#a4b4ca;--amber:#efca8b;--edge:#95846550;--aqua:#81c1d0}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(147deg,#142039,transparent 33em),var(--ink);color:var(--light);font:14px/1.65 "Yu Gothic UI","Meiryo",sans-serif;min-height:100vh}
+main{width:min(1312px,94%);margin:auto;padding:22px 0}
+header,nav,.line,.tabs,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,.line{justify-content:space-between}
+header{border-bottom:1px solid var(--edge);padding-bottom:17px}
+.title{display:flex;gap:18px;align-items:center}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{font-family:"Yu Mincho","YuMincho",serif;font-weight:500;letter-spacing:.12em}
+h1{font-size:clamp(24px,2.3vw,35px);line-height:1.32}
+h2{font-size:23px;letter-spacing:.055em}
+small{font:12px/2 Georgia,serif;letter-spacing:.225em;color:var(--amber)}
+svg{color:var(--amber)}
+button,a,input{font:inherit;cursor:pointer}
+a{color:var(--amber);text-decoration:none}
+button{color:var(--mute);background:none;border:1px solid transparent;border-radius:4px;padding:5px 14px}
+button:hover,a:hover{color:white}
+[aria-pressed=true]{background:#f9ce8112;border-color:#e9c18275;color:var(--amber)}
+:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+nav{gap:4px}
+nav button{padding:8px 16px}
+article{display:grid;grid-template-columns:minmax(0,1fr) 246px;gap:24px;margin-top:22px}
+#picture{position:relative;aspect-ratio:16/9;background:#060b13;overflow:hidden}
+img,video{width:100%;height:100%;display:block;object-fit:cover}
+#picture>*{position:absolute;inset:0}
+[hidden]{display:none!important}
+#before{clip-path:inset(0 50% 0 0)}
+#rule{left:50%;width:1px;background:#ffe6b3;pointer-events:none}
+#rule:after{content:'‹  ›';position:absolute;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;background:#152033de;color:var(--amber);border:1px solid;width:37px;height:37px;border-radius:100%;font:22px Georgia}
+#split{margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+#labels{display:flex;justify-content:space-between;align-items:start;padding:14px;pointer-events:none}
+#labels span{background:#061120d9;color:white;padding:4px 12px;border-radius:3px}
+input{width:100%;margin:6px 0;accent-color:var(--amber)}
+.line{margin-top:12px;gap:6px}
+time{font:27px Georgia;color:var(--amber);font-variant-numeric:tabular-nums}
+#sites{display:grid;gap:9px;margin-top:10px}
+#sites button{text-align:left;display:flex;gap:12px;width:100%;align-items:center;padding:6px}
+#sites img{width:41%;aspect-ratio:16/9;height:auto}
+#sites span{white-space:nowrap}
+aside{min-width:0}
+.mini{color:var(--mute);font-size:12px;letter-spacing:.08em}
+#note{border-top:1px solid var(--edge);color:#ccd4e4;padding-top:15px;margin-top:18px;line-height:1.95}
+#dates{justify-content:center;gap:4px;margin:10px 0}
+#dates button{padding:3px 8px;font-variant-numeric:tabular-nums}
+#chart{display:block;width:100%;height:92px;cursor:pointer}
+footer{font-size:12px;color:var(--mute);margin-top:12px;padding-top:11px;border-top:1px solid var(--edge)}
+.swatch{display:inline-block;width:9px;height:9px;margin:0 6px;border-radius:50%}
+#plate{width:1560px;margin:0;padding:28px 42px 24px}
+#plate header{border:0}
+#plate header div:last-child{text-align:right;color:#dbdaca}
+#plate h1{font-size:36px}
+#plate h1+span{display:none}
+#plateGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:16px 18px;margin-top:2px}
+#plate figure{grid-column:span 2}
+#plate figure:nth-child(-n+2){grid-column:span 3}
+#plate img{aspect-ratio:16/9;height:auto}
+#plate figcaption{display:flex;justify-content:space-between;font:18px/1.25 "Yu Mincho",serif;padding-top:9px;letter-spacing:.06em}
+#plate b{font:18px Georgia;color:var(--amber);letter-spacing:.15em}
+#plate footer{font-size:14px}
+@media(max-width:900px){article{grid-template-columns:100%;gap:10px}#sites{display:flex;flex-wrap:wrap;gap:8px}#sites button{width:auto;padding:4px 11px}#sites img{display:none}#note{margin-top:10px;padding-top:9px}nav button{padding:5px 9px}#dates{gap:1px}#dates button{font-size:12px}main{padding:14px 0}h2{font-size:19px}time{font-size:22px}}
+@media(max-width:520px){article{margin-top:12px}header{padding-bottom:7px}.title{gap:9px}svg{width:41px}small{font-size:10px}nav{gap:0}nav button{font-size:13px;padding:5px 8px}#labels{padding:7px}#labels span{font-size:11px;padding:2px 5px}.line a{font-size:12px}}
+</style>
+<main id="app">
+<header>
+<div class="title" id="brand">
+<svg width="55" height="61" viewBox="0 0 60 64" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="30" cy="31" r="24" opacity=".48"/><path d="M32 13a16 16 0 1 0 12 25A17 17 0 0 1 32 13Z" fill="#e9c27a" fill-opacity=".24"/><path d="m43 11 1.5 8L52 21l-7.5 2-1.5 8-2-8-7-2 7-2Z" fill="#e9c27a"/><path d="M4 50h52M13 54h34M23 58h14M22 6l1 3-1 3-1-3z"/></svg>
+<div><small>ASTRAFORA　 /　 NOCTURNE　 029</small><h1>街が眠るころ</h1></div>
+</div>
+<nav id="modes"></nav></header>
+<article>
+<section>
+<div id="picture">
+<img id="still" alt=""><img id="before" alt="v028 の夜景" hidden>
+<div id="rule" hidden></div>
+<div id="labels" hidden><span>v028　従来の灯り</span><span>v029　夜番の一灯</span></div>
+<input type="range" id="split" min="0" max="100" value="50" aria-label="左に旧版、右に新版" hidden>
+<video id="movie" controls muted playsinline loop hidden></video>
+</div>
+<div class="line"><h2 id="title"></h2><time id="read"></time><a id="file" href="#" target="_blank" rel="noopener">原寸で開く ↗</a></div>
+<div id="dates" class="tabs"></div>
+<div id="meteo"><div class="line mini"><span><i class="swatch" style="background:var(--aqua)"></i>雨量 <span id="rain"></span>　 <i class="swatch" style="background:var(--amber)"></i>湿った路面 <span id="damp"></span></span><span>パン屋前の通り　／　6分ごと</span></div>
+<canvas id="chart" aria-label="パン屋前の降雨と路面の湿りの推移"></canvas></div>
+</section>
+<aside><small>VIEWPOINT</small><div id="sites"></div><p id="note"></p></aside>
+</article>
+<footer><span id="hint">← →　時刻を選ぶ</span><span>緋色の魔法遣い　／　学園都市アストラフォラ　・　秋</span><span>SCARLET RENDERER　v029</span></footer>
+</main>
+<script src="week.js"></script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const scenes={0:'西を望む運河',7:'医務室の夜番',3:'パン屋の仕込み',8:'喫茶店の石畳',9:'時計塔と屋根の海',1:'石橋の朝霧'}
+const frames=[1050,1110,1230,1350,1410,1440,1500,1605,1650,1695,1755,1815,1890,1980,2160]
+const movies={0:'water.mp4',7:'tower.mp4',8:'stone.mp4'}
+const places=[[0,7,3,8,9],[0,7,3,8,9],[1,0,8],[0,7,8]]
+const menu=['宵から朝へ','消灯の比較','七つの朝','定点映像']
+const now=()=>mode===2?375+(day+1)*1440:mode===3?1050+40*movie.currentTime:mode===1?1605:frames[frame]
+const fmt=t=>[Math.floor(t/60)%24,Math.floor(t)%60].map(x=>('0'+x).slice(-2)).join(':')
+const labels={
+ 0:'西の空が沈むころ、水面に色壁と窓が映ります。夜更けまで残る金色の筋は、岸に並んだ街灯の光です。',
+ 3:'ほかの店がまだ眠っている朝の4時過ぎ。赤い庇の内側で、パン屋が仕込みを始めます。軒先のランタンは夜通し道を照らしています。',
+ 7:'正門からほど近い医務室。西を向く二階の窓に、一室だけ当直の明かりを残しました。夜勤の配置は今回の演出案です。',
+ 8:'雨の最中には石の窪みに水がたまり、雨がやんだ後にも濡れ色が残ります。手前の目地と、庇の下の石を見比べてください。',
+ 9:'街の窓が眠りにつくと、低い雲を照らしていた街の光も弱まります。晴れた夜は、その奥の星が見えます。'}
+const movie=$('movie'),picture=$('still'),split=$('split'),chart=$('chart')
+let mode=0,site=0,frame=7,day=0,serial=0
+function pictureURL(id){
+ if(mode===1)return 'match_'+id+'_1.png'
+ if(mode===2)return 'dawn_'+(day+1)+'_'+id+'.png'
+ return id+'_'+(mode===3?1050:frames[frame])+'.png'
+}
+function buttons(id,list,current,select,build){
+ const wrap=$(id)
+ wrap.replaceChildren()
+ for(const item of list){
+   let b=document.createElement('button')
+   b.type='button'
+   b.setAttribute('aria-pressed',item===current)
+   build(b,item)
+   b.onclick=()=>{select(item);wrap.children[list.indexOf(item)]?.focus({preventScroll:true})}
+   wrap.append(b)
+ }
+}
+function selected(){
+ $('before').style.clipPath='inset(0 '+(100-split.value)+'% 0 0)'
+ $('rule').style.left=split.value+'%'
+}
+function update(){
+ let t=now()
+ $('read').textContent=(mode===2?(day+1)+'日目  ·  ':t>=1440?'翌日  ·  ':'')+fmt(t)
+ if(mode===1||!window.week)return
+ const weekly=mode===2, total=weekly?1680:mode===3?180:185
+ const sample=(t-1050)/6,point=Math.max(0,Math.min(week.length-2,Math.floor(sample)))
+ const value=i=>week[point][i]+(week[point+1][i]-week[point][i])*(sample-point)
+ $('rain').textContent=value(0).toFixed(1)+' mm/h'
+ $('damp').textContent=(100*value(1)).toFixed(1)+'%'
+ const w=chart.clientWidth,h=92,scale=window.devicePixelRatio||1
+ chart.width=w*scale;chart.height=h*scale
+ const c=chart.getContext('2d')
+ c.scale(scale,scale)
+ let x=i=>8+(w-16)*i/total
+ c.font='11px Georgia';c.lineWidth=1
+ for(let j=0;j<=(weekly?6:5);j++){
+   let i=weekly?127.5+j*240:5+j*30,a=x(i)
+   c.fillStyle='#91a7c0';c.textAlign=weekly||j?'center':'left'
+   c.fillText(weekly?'DAY '+(j+1):fmt(1050+i*6),a,h-4)
+   c.strokeStyle='#74859c40';c.beginPath();c.moveTo(a,7);c.lineTo(a,h-21);c.stroke()
+ }
+ c.lineJoin='round'
+ for(let q of [0,1]){
+   let col=q?'#efca8b':'#81c1d0'
+   c.beginPath();c.moveTo(x(0),h-22)
+   for(let i=0;i<=total;i++)c.lineTo(x(i),h-22-Math.min(1,week[i][q]/(q?1:weekly?12:5))*(h-30))
+   c.strokeStyle=col;c.lineWidth=1.45;c.stroke()
+   c.lineTo(x(total),h-22);c.closePath();c.fillStyle=col+'20';c.fill()
+ }
+ c.strokeStyle='#eee9d7';c.beginPath();c.moveTo(x(sample),1);c.lineTo(x(sample),h-18);c.stroke()
+}
+function show(reset=false){
+ const video=mode===3,match=mode===1,morn=mode===2,stamp=++serial
+ if(!places[mode].includes(site))site=places[mode][0]
+ let paused=movie.paused,elapsed=reset?0:movie.currentTime
+ if(!video)movie.pause()
+ movie.hidden=!video;picture.hidden=video
+ for(let id of ['before','rule','split','labels'])$(id).hidden=!match
+ $('meteo').hidden=match||!window.week
+ $('title').textContent=scenes[site]
+ $('dates').hidden=video||match
+ $('file').href=video?movies[site]:pictureURL(site)
+ $('file').textContent=video?'映像を開く ↗':'原寸で開く ↗'
+ if(!video){
+   picture.src=pictureURL(site);picture.alt=scenes[site]+' '+fmt(now())
+   if(match){$('before').src='match_'+site+'_0.png';selected()}
+ }else{
+   movie.onloadedmetadata=()=>{if(stamp===serial){movie.currentTime=Math.min(elapsed,movie.duration);if(!paused)movie.play().catch(()=>{})}}
+   movie.src=movies[site];movie.poster=pictureURL(site)
+ }
+ buttons('modes',[0,1,2,3],mode,i=>{mode=i;show(true)},(b,i)=>b.textContent=menu[i])
+ buttons('sites',places[mode],site,i=>{site=i;show()},(b,i)=>{
+   let im=new Image();im.src=pictureURL(i);im.alt=''
+   let span=document.createElement('span');span.textContent=scenes[i]
+   b.append(im,span)
+ })
+ if(!video&&!match)buttons('dates',Array.from({length:morn?7:frames.length},(_,i)=>i),morn?day:frame,
+ i=>{if(morn)day=i;else frame=i;show()},(b,i)=>b.textContent=morn?(i+1)+'日目':fmt(frames[i]))
+ $('note').textContent=match?'午前2時45分。撮影条件をそろえ、空と路面は固定しました。仕切りを動かすと、窓の光がどこから消えたかを見比べられます。':morn?'毎朝6時15分、同じ場所で一週間。雨が上がったばかりの朝と、路面が乾いた朝を見比べてください。':labels[site]
+ $('hint').textContent=match?'左右にドラッグして消灯を比較':video?'18時間を27秒で再生　／　場所を変えても同じ時刻':'← →　'+(morn?'日付':'時刻')+'を選ぶ　／　グラフを押して移動'
+ update()
+}
+split.oninput=selected
+movie.ontimeupdate=()=>{if(mode===3)update()}
+chart.onclick=e=>{
+ let p=Math.max(0,Math.min(1,(e.offsetX-8)/(chart.clientWidth-16)))
+ if(mode===3){if(movie.readyState)movie.currentTime=p*movie.duration;return}
+ if(mode===2)day=Math.min(6,Math.floor(p*7))
+ else frame=frames.reduce((a,_,i)=>Math.abs(frames[i]-1050-p*1110)<Math.abs(frames[a]-1050-p*1110)?i:a,0)
+ show()
+}
+if(location.hash==='#plate'){
+ let plate=document.createElement('div');plate.id='plate'
+ plate.innerHTML='<header><div></div><div><small>THE NIGHT WATCH</small><br>学園都市アストラフォラ　／　秋の一夜</div></header><div id="plateGrid"></div><footer><span>エルネ川流域　　通学運河から魔法学園へ</span><small>SCARLET RENDERER　 /　 029</small></footer>'
+ plate.querySelector('header').replaceChild($('brand'),plate.querySelector('header>div'))
+ $('app').replaceWith(plate)
+ for(let [id,t,desc] of [[0,1110,'窓がともる運河'],[0,1440,'街灯だけが残る水面'],[7,1605,'医務室　二階の当直室'],[3,1695,'パン屋の仕込み'],[1,1815,'雨上がりの石橋']]){
+   let im=new Image();im.src=id===1?'dawn_1_1.png':id+'_'+t+'.png';im.alt=desc
+   let f=document.createElement('figure'),c=document.createElement('figcaption')
+   c.innerHTML='<span>'+desc+'</span><b>'+fmt(t)+'</b>';f.append(im,c);$('plateGrid').append(f)
+ }
+}else{
+ window.addEventListener('resize',update)
+ window.onkeydown=e=>{
+   if(mode===3||mode===1||!['ArrowLeft','ArrowRight'].includes(e.key))return
+   e.preventDefault()
+   let d=e.key==='ArrowLeft'?-1:1
+   if(mode===2)day=(day+d+7)%7;else frame=(frame+d+frames.length)%frames.length
+   show()
+ }
+ show()
+}
+</script>
+</html>

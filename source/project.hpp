@@ -21,6 +21,7 @@ float bank(float x,float sign){
 #include "owners.hpp"
 inline V heroFlag;
 inline V moored[2],quayLamp[2],bowLine[2],cafePane,cafeFace,treeTop,treeBase;
+inline V infirmaryLamp; // centre of the single duty room lancet in the existing west facade
 inline float treeDistance=1e8f;
 static_assert(int(SignBase)==FirstBlade&&int(Trades)==BladeCount);
 inline std::vector<Contact> streetContacts;

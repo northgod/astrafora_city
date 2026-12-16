@@ -4,11 +4,11 @@
 // floor sample the same furniture. No secondary glass ray can recurse.
 __constant__ const int *spillBins;
 D float squarePane(float a){return a*a;}
-// Local house hours. The bakery lights up first, the refectory stays
-// late and a few households keep a lamp through the night.
+// Preserve the historical house-wide night light for v028 stills.
 D float awake(float lot,int trade){
     const auto& a=nocturne::clockFace.sky;
     if(!a.enabled)return 1;
+    if(a.enabled==2)return astro::occupied(a.hour,a.house,lot,trade,lot);
     float rise=trade==0?3.72f:trade==4?5.38f:5.25f+2.17f*lot;
     float rest=trade==0?19.82f:trade==4?23.49f:20.03f+3.35f*lot;
     float shift=.21f*(a.house-.5f);
@@ -16,9 +16,26 @@ D float awake(float lot,int trade){
     float vigil=lot>.935f?.78f:.047f;
     return vigil+(1-vigil)*on;
 }
-D float innerLight(const Film& f,const Upkeep& h){
+D float shiftLight(const Upkeep& h,float slot,float floor){
+    const auto& a=nocturne::clockFace.sky;
+    if(a.enabled!=2)return awake(h.lot,h.trade);
+    float offset=hash(int(h.lot*32768)+int(slot),int(floor));
+    return astro::occupied(a.hour,a.house,h.lot,floor>=1?-1:h.trade,offset);
+}
+D float fromWindow(int address,V p){
+    if(address>=0){
+        const auto& h=houseData[address];
+        V q=localHouse(h,p);
+        float slot=fl((q.x/h.width+.5f)*(h.width>7.7f?4.f:3.f));
+        return shiftLight(h,slot,fl(q.y/3.32f));
+    }
+    if(storm.onWatch(p))return 1.f;
+    float room=hash(int(fl(p.x*.17f))+int(fl(p.y*.31f))*31,int(fl(p.z*.17f)));
+    return awake(room,-1);
+}
+D float innerLight(const Film& f,const Upkeep& h,float slot,float floor){
     float hour=smooth(.42f+.107f*h.lot,.76f+.058f*h.lot,f.dusk);
-    return hour*(.76f+.22f*h.care)*awake(h.lot,h.trade);
+    return hour*(.76f+.22f*h.care)*shiftLight(h,slot,floor);
 }
 D float paneGrid(float u,float v,float aa){
     float vertical=inkLine(u,.024f,aa);
@@ -47,7 +64,7 @@ __device__ __noinline__ V windowSpill(const Geo& g,const Film& f,V pigment,V p,f
         float open=(1-smooth(.5f-aa,.5f+aa,fabsf(x)))*(1-smooth(.5f-aa,.5f+aa,fabsf(y)));
         if(open<=0)continue;
         float shape=paneGrid(x,y,aa);
-        float weight=innerLight(f,h)*open*(.23f+.77f*shape)*(1-smooth(1.15f,4.56f,reach));
+        float weight=innerLight(f,h,slot,0)*open*(.23f+.77f*shape)*(1-smooth(1.15f,4.56f,reach));
         if(weight<.001f)continue;
         // Stop just outside the sash. A stall, a sill or a pot can mask
         // the projection without tracing a ray through a solid house wall.
@@ -79,7 +96,15 @@ __device__ __noinline__ V streetImage(const Geo& g,const Film& f,V p,V n,V ray){
     }else if(mode>=Card){
         c=V(.36f,.53f,.19f)*c;
     }else if(mode==Bulb)return c*V(3.2f,1.84f,.59f)*(.19f+lampsOn(f.dusk));
-    else if(mode==Glass)return mix(V(.12f,.20f,.29f),c*V(1.35f,.67f,.296f),lampsOn(f.dusk));
+    else if(mode==Glass){
+        float lit=lampsOn(f.dusk);
+        if(nocturne::clockFace.sky.enabled==2){
+            int tag=t.mat.mode;
+            lit*=fromWindow(readHouse(tag),origin+ray*m);
+            return mix(V(.028f,.047f,.091f),c*V(1.35f,.67f,.296f),lit);
+        }
+        return mix(V(.12f,.20f,.29f),c*V(1.35f,.67f,.296f),lit);
+    }
     else if(mode==Stream)return V(.18f,.31f,.37f);
     V daylight=V(.48f,.61f,.78f)+V(1.22f,.98f,.66f)*sat(dot(normal,f.sun))*(storm.clearing?breaks::sunAt(origin+ray*m,f):1.f);
     V result=c*c*mix(daylight,V(.15f,.17f,.30f),evening(f.dusk));
@@ -203,12 +228,13 @@ __device__ __noinline__ V windowPane(const Geo& g,const Film& f,V original,V tin
     V u=V(-h.f.z,0,h.f.x);
     int room=lower&&h.trade>=0?h.trade:RoomForms-1;
     float open=room==RoomForms-1?.12f+.86f*smooth(.22f,.92f,tint.x):1;
-    float glow=innerLight(f,h)*open;
+    float glow=innerLight(f,h,slot,floor)*open;
     float seed=fract(h.lot+floor*.43f);
     float blend=1-smooth(29,64,t);
     float near=1-smooth(9,24,t);
     V glassSky=skyAt(reflected(d,n),f,p);
-    V cheap=mix(V(.068f,.082f,.123f),V(.82f,.335f,.088f),glow);
+    float asleep=nocturne::clockFace.sky.enabled==2?evening(f.dusk)*(1-smooth(.001f,.38f,glow)):0;
+    V cheap=mix(mix(V(.068f,.082f,.123f),V(.008f,.015f,.034f),asleep),V(.82f,.335f,.088f),glow);
     cheap=cheap*(.62f+.38f*noise(a.x*1.79f,y*2.11f))+.06f*glassSky;
     if(secondary||near<=0)return mix(original,cheap,blend);
     float mist=seaMist(f.dusk);
@@ -242,6 +268,7 @@ __device__ __noinline__ V windowPane(const Geo& g,const Film& f,V original,V tin
     V origin(a.x*scale,y,0);
     V ray=V(dot(u,d)*scale,d.y,-dot(n,d));
     V inside=inRoom(g,f,origin,ray,room,glow,seed);
+    if(asleep>0)inside=mix(inside,inside*V(.014f,.031f,.078f)+V(.002f,.005f,.012f),asleep);
     float chamois=1-smooth(.018f,.066f,fabsf(sqrtf(x*x+squarePane(v+.24f))-.58f));
     float wipe=chamois*grain*(.021f+.018f*noise(x*33,v*33));
     float veil=sat((.02f+.082f*mist)+frost*(.055f+.42f*mist)+wipe+.086f*water);

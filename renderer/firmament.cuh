@@ -53,12 +53,13 @@ HD float mapZ(float z){return (z-944)/pitch+sideN*.5f;}
 // height at each occupied sample, including where rays cross the town edge.
 D float streetLight(V p,float level){
     float2 glow=tex2D<float2>(library.uplift,.5f*mapX(p.x),.5f*mapZ(p.z));
-    return (glow.x+(glow.y-glow.x)*level)*(1-.27f*level);
+    return (clockFace.sky.enabled==2?clockFace.sky.urban:1.f)*(glow.x+(glow.y-glow.x)*level)*(1-.27f*level);
 }
 D float amount(float dusk){return storm.night?smooth(.838f,.994f,dusk):0;}
 D float ground(V p){
     float2 e=tex2D<float2>(library.haze,mapX(p.x),mapZ(p.z));
-    return 1-expf(-e.x*expf(-.012f*fmaxf(0,p.y-12))-e.y*expf(-.0024f*fmaxf(0,p.y-40)));
+    float power=clockFace.sky.enabled==2?clockFace.sky.urban:1.f;
+    return power*(1-expf(-e.x*expf(-.012f*fmaxf(0,p.y-12))-e.y*expf(-.0024f*fmaxf(0,p.y-40))));
 }
 // The lower the angle, the farther away the column of illuminated air.
 // A town in front of an observer outside the walls still colours the horizon.
@@ -66,7 +67,7 @@ D float glow(V o,V d){
     float t=1/(.155f+fmaxf(0,d.y));
     float nearby=ground(o),middle=ground(o+d*(55*t));
     float2 farfield=tex2D<float2>(library.haze,mapX(o.x+d.x*283*t),mapZ(o.z+d.z*283*t));
-    return sat(nearby*.64f+middle*.26f+(1-expf(-farfield.y*1.8f))*(.10f+.51f*expf(-5.3f*fmaxf(0,d.y))));
+    return sat(nearby*.64f+middle*.26f+(1-expf(-farfield.y*1.8f*(clockFace.sky.enabled==2?clockFace.sky.urban:1.f)))*(.10f+.51f*expf(-5.3f*fmaxf(0,d.y))));
 }
 D float square(float x){return x*x;}
 D float gauss(float x){return expf(-x*x);}

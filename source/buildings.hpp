@@ -195,6 +195,8 @@ void pennant(V p,V f,float w,float h,Paint m){
         portal(S::gate,-N,17,17,azure,true);
         hall(S::registry+E*9,E,48,18,3,slate,crimson);
         hall(S::infirmary-E*8,-E,37,16,3,slate,jade);
+        // hall() places seven lancets per floor. One bay from the centre on floor two.
+        infirmaryLamp=S::infirmary-E*8.21f+rightOf(-E)*(37.f/7.f)+up(5.17f+.69f+3.91f*.39f);
         hall(S::office-N*9,-N,35,15,2,slate,azure);
         hall(S::lab-E*13,-E,67,26,5,slate,jade);
         hall(S::lesson+E*12,E,72,24,5,slate,azure);

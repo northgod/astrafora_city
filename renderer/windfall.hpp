@@ -222,7 +222,7 @@ struct Street {
         }
         return index;
     }
-    void draw(const Litter& a,const Litter& b,float u,float minute,const rain::Tile* view){
+    void draw(const Litter& a,const Litter& b,float u,float minute,const rain::Tile* view,bool calendar=false){
         blades.clear();nodes.clear();
         for(int i=0;i<number;i++){
             auto& cut=cuts[i];if(minute<cut.release)continue;
@@ -232,10 +232,15 @@ struct Street {
             float wet=x.wet+(y.wet-x.wet)*u,angle=x.angle+(y.angle-x.angle)*u;
             float roll=x.roll+(y.roll-x.roll)*u;
             float lift=x.afloat+(y.afloat-x.afloat)*u;
+            V mid=city::on(world(p.x,p.z));
+            auto ground=at(view,W,H,gx(p.x),gz(p.z));
+            float depth=ground.water*.001f;
+            if(calendar){
+                wet=sat(ground.pores*.73f+ground.water);
+                lift=smooth(.08f,.71f,ground.water);
+            }
             float fly=smooth(.005f,.19f,p.y);
             float spin=1.49f*sinf(.77f*roll)*fly+.18f*sinf(roll)*(1-wet)*(1-fly);
-            V mid=city::on(world(p.x,p.z));
-            float depth=at(view,W,H,gx(p.x),gz(p.z)).water*.001f;
             mid+=up(p.y+.0021f+.0028f*cut.rust+fminf(depth,.054f)*lift+
                     (1-fly)*cut.length*fabsf(sinf(spin))*.63f);
             V tip=disk(angle);float slope=(city::on(mid+tip*.1f).y-city::on(mid-tip*.1f).y)*5.f;

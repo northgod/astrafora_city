@@ -46,8 +46,8 @@ __global__ void billows(uchar2 *out){
 }
 // Historical samples pass their own immutable parameters. No frame or camera
 // state travels back into the water solver.
-struct Front {float drift,minute,humidity;unsigned seed;bool painted;};
-HD Front shape(const rain::Field& w){return {w.drift,w.minute,w.humidity,w.seed,w.painted};}
+struct Front {float drift,minute,humidity;unsigned seed;bool painted,calendar;};
+HD Front shape(const rain::Field& w){return {w.drift,w.minute,w.humidity,w.seed,w.painted,w.calendar};}
 D float mass(V p,Front w){
     float height=(p.y-floorY)/thickness;
     if(height<=0||height>=1||w.humidity<=0)return 0;
@@ -75,8 +75,10 @@ D float mass(V p,Front w){
     float structure=.67f*b.x+.255f*b.y+.075f*c.x+.123f*(c.y-.48f);
     float base=1-smooth(.035f,.27f,height+.10f*front);
     float cap=smooth(.36f,.985f,height);
-    float density=structure-.548f+.265f*front+.115f*(storm.humidity-1)-.23f*base-.25f*cap;
-    return smooth(-.014f,.088f,density)*smooth(0,.088f,height)*(1-smooth(.80f,1,height))*sat(storm.humidity*1.5f);
+    // Backdated knots must not borrow humidity from the shot on screen.
+    float humidity=w.calendar?w.humidity:storm.humidity;
+    float density=structure-.548f+.265f*front+.115f*(humidity-1)-.23f*base-.25f*cap;
+    return smooth(-.014f,.088f,density)*smooth(0,.088f,height)*(1-smooth(.80f,1,height))*sat(humidity*1.5f);
 }
 D Front skyFront(){
     Front w=shape(storm);

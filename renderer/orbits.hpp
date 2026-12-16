@@ -12,7 +12,8 @@ inline Direction xyz(V v){return {v.x,v.y,v.z};}
 struct Orbit {
     Direction sun,moon,lunarUp;
     float cue,beam,silver,lit,age,dawn,hour,drift,cirrus,weather,house;
-    int enabled;
+    int enabled; // 0 studio, 1 v028, 2 neighbourhood hours
+    float urban;
     // A finite minimum slope bounds the cloud projection near the horizon.
     // Use the true, unclamped directions for disks and the terminator.
     HD V source()const{
@@ -56,6 +57,15 @@ inline Orbit orbit(const Epoch& t){
     float weather=float(.07*std::sin(2.84*elapsed)+.057*std::sin(.93*elapsed));
     float house=float(.5+.5*std::sin(elapsed*2.11));
     return {xyz(sun),xyz(moon),xyz(localRay(pole)),cue,beam,silver,lit,
-            float(age*lunation),dawn,float(t.hour),drift,cirrus,weather,house,1};
+            float(age*lunation),dawn,float(t.hour),drift,cirrus,weather,house,t.living?2:1,
+            t.living?.23f+.77f*smooth(3.8f,7.16f,float(t.hour))*(1-smooth(19.9f,23.7f,float(t.hour))):1.f};
+}
+// One shift per room, shared by the pane, transmitted light and reflections.
+// The shop closes before the flat above it. No all-night random exceptions.
+HD float occupied(float hour,float season,float home,int trade,float room){
+    float jitter=.22f*(season-.5f)+.41f*(room-.5f);
+    float rise=trade==0?3.83f:trade==4?5.28f:trade<0?5.53f+1.82f*home:6.28f+1.56f*home;
+    float rest=trade==0?19.39f:trade==4?23.11f:trade<0?20.46f+2.76f*home:18.12f+2.68f*home;
+    return smooth(rise+jitter,rise+jitter+.21f,hour)*(1-smooth(rest+jitter,rest+jitter+.23f,hour));
 }
 } // namespace astro
