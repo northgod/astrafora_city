@@ -109,11 +109,13 @@ void pennant(V p,V f,float w,float h,Paint m){
     }
     void residence(V door,V towards,Paint dye,Paint roof,int style){
         V f=unit(flat(towards-door)),x=rightOf(f),base=door-f*14;
-        hall(base,f,53,14,3,roof,dye);
-        hall(base+f*2,f,12,8,4,roof,dye,false);
+        if(style||previousTown){
+            hall(base,f,53,14,3,roof,dye);
+            hall(base+f*2,f,12,8,4,roof,dye,false);
+        }
         for(int sign:{-1,1}){
             V n=x*float(sign),a=door+n*24+f*4;
-            hall(a,-n,35,11,2,roof,dye);
+            if(style||previousTown)hall(a,-n,35,11,2,roof,dye);
             for(int i=-1;i<=2;i++){
                 V c=on(door+n*8+f*(i*6.f));
                 if(i==-1||i==2)lantern(c,3.9f);else{rod(c,c+up(3.66f),.078f,iron);pennant(c+up(3.63f),f,1.29f,2.32f,dye);}

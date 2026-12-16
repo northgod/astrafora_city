@@ -232,7 +232,10 @@ void avenue(){
         }
         printf("Terrain and canal: %zu triangles\n",triangleCount());
         seed=16471;surroundings();town();highTown();steps();avenue();townsfolk();extensions();
-        if(!previousTown)waterfront();
+        if(!previousTown){
+            waterfront();
+            ignis::Lodge{*this}.build();
+        }
         hashPlain();
         for(int j=0;j<Trades;j++)if(!heroFront[j].width)printf("MISSING SHOP %d\n",j);
         printf("Outer houses %d, street frontages %d, geometry %zu triangles\n",lots,alongRoad,triangleCount());

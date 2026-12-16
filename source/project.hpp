@@ -15,6 +15,7 @@ float bank(float x,float sign){
     return S::clock.z-sqrtf(fmaxf(0,r*r-dx*dx));
 }
 #include "field.hpp"
+#include "ignis.hpp"
 #include "flora.hpp"
 #include "carving.hpp"
 #include "signs.hpp"

@@ -16,7 +16,7 @@ struct Listener {
     // Historical WAV exports keep the v035 source layout and signal path.
     bool citySound=false,bypass=false;
     int study=-1;
-    float manualDoor=-1;
+    float manualDoor=-1,dormDoor=0;
     unsigned entry=0;
 };
 inline Listener listener(Camera c,const astro::Epoch& sky,bool calendar,float sec){
@@ -170,8 +170,13 @@ struct Returns {
     Wall<2843> west;
     float a=0,b=0,c=0,d=0,delay=680,stone=0,room=0,windL=0,windR=0;
     float stoneGoal=0,roomGoal=0,delayGoal=680;
-    void set(V ear,bool on,bool fresh){
+    void set(V ear,bool on,bool fresh,float open=0){
         acoustic::Space space(ear);
+        if(open>0){
+            V p=city::ignis::local(ear);
+            if(p.x>=56.4f&&p.x<62&&p.z>=41.2f&&p.z<48.4f)
+                space.indoors-=.294f*open*(1-smooth(56.4f,60.44f,p.x));
+        }
         stoneGoal=on?space.vault:0;roomGoal=on?space.indoors:0;
         if(!stoneGoal&&stone<1.e-7f)stone=0;
         if(!roomGoal&&room<1.e-7f)room=0;
@@ -347,6 +352,19 @@ struct Mixer {
             bool bar=tick%2181==868;
             play(bank.cups[bar?1:0],::rooms::cafe().world(bar?V(-1.925f,1.14f,3.73f):V(-1.663f,1.03f,1.803f)),2.38f,.072f);
         }
+        // Use the existing small crockery and embers, only during service.
+        // Place sounds at the tables and fire, never attach them to the lens.
+        V room=city::ignis::local(q.camera.eye);
+        if(q.citySound&&!previousTown&&room.x>21&&room.x<41&&room.z<12&&room.z> -22&&
+           room.y>20.8f&&room.y<32){
+            bool meal=(hour>=6&&hour<9)||(hour>=11.5&&hour<14)||(hour>=17.5&&hour<20.5);
+            if(meal&&(tick%951==104||tick%951==696)){
+                int n=(tick/951+(tick%951==104?0:1))%3;
+                play(bank.cups[n%2],city::ignis::world({city::ignis::columns[n],21.72f,n?4.2f:-11.39f}),5,.129f);
+            }
+            if(hour>=16&&hour<23&&tick%247==64)
+                play(bank.sparks[(tick/247)%2],city::ignis::world({38.85f,21.36f,5.68f}),4.65f,.328f);
+        }
         shopEvents(q);
         if(q.manualDoor<0&&q.citySound&&q.shopAudition&&acoustic::openForService(q.hour)&&tick-visitor==116)
             play(bank.cups[0],acoustic::innerTable(),3.5f,.072f);
@@ -394,7 +412,7 @@ struct Mixer {
         const V furnace=shop.pt(-1.21f,1.4f,-3.86f);
         const V canal=q.citySound?acoustic::ripple():city::S::bridgeS-up(3);
         if(q.citySound){
-            rooms->set(q.camera.eye,propagation,tick==1);
+            rooms->set(q.camera.eye,propagation,tick==1,q.dormDoor);
             rooms->boundaries(q.camera,propagation,aperture,tick==1);
         }
         ovenShade.aim(q.camera.eye,furnace,aperture,propagation,tick==1);

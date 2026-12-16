@@ -16,6 +16,8 @@ using namespace std::chrono;
 #include "playback.hpp"
 #include "twilight.hpp"
 extern "C" void bindHearth(V,V);
+extern "C" void bindLodge(V,V);
+extern "C" void refreshDoors();
 extern "C" void upload(const Tri*,int,const Node*,int,const Lamp*,int,const unsigned*,const MovingPart*,int);
 extern "C" void sendForm(int,const Tri*,int,const Node*,int,const unsigned*,const unsigned*,int,int);
 extern "C" void bindCloth(const Thread *,int,const Stitch *,int,const unsigned short *,const WindSample *);
@@ -25,7 +27,10 @@ static const Mesh *street=nullptr;
 static std::vector<Pose> streetPoses;
 extern "C" const Pose *evaluateStreet(float t,float hour){
     street->poseAt(t,streetPoses.data(),flexibleWind,squall::current);
-    for(size_t j=0;j<street->hands.size();j++)streetPoses[street->rigs.size()+j]=street->hands[j].at(hour);
+    for(size_t j=0;j<street->hands.size();j++){
+        const auto& h=street->hands[j];
+        streetPoses[street->rigs.size()+j]=h.at(hour,h.door<0?0:city::ignis::open[h.door]);
+    }
     return streetPoses.data();
 }
 #include "bouquet.hpp"
@@ -35,6 +40,7 @@ void startup(const Mesh& mesh){
     upload(mesh.tris.data(),int(mesh.tris.size()),mesh.tree.data(),int(mesh.tree.size()),mesh.lamps.data(),int(mesh.lamps.size()),mesh.atlas.data(),mesh.parts.data(),int(mesh.parts.size()));
     garden::upload(mesh);
     if(!previousTown)rooms::prepare(false);
+    if(!previousTown)bindLodge(city::ignis::datum,city::ignis::across);
     if(!previousTown){
         city::honeyShop.address=city::shopLots[city::Bakery];
         bake::bind(city::honeyShop,mesh.shopFaces.data(),int(mesh.shopFaces.size()));
@@ -181,6 +187,7 @@ void materialPlates(int width,int spp,const std::filesystem::path& folder){
 #include "echo_study.hpp"
 #include "audio_device.hpp"
 #include "gust_study.hpp"
+#include "ignis_study.hpp"
 struct Editor{
     Preview preview;
     Replay replay;
@@ -229,6 +236,48 @@ struct Editor{
     bool roomWalk=false,wantsDoor=false;
     float leafPhase=0;
     unsigned arrival=0;
+    bool dorm=false,startDorm=false;
+    bool requested[2]{};
+    void enterDorm(bool manual,bool leticia=false){
+        sound.reset();
+        auto a=city::ignis::take(0,manual?7.35:18.48);
+        if(manual){
+            auto v=city::ignis::views[leticia?1:0];
+            a.camera={city::ignis::world(v.eye),city::ignis::world(v.look),v.lens};
+        }
+        restore(a);
+        dorm=true;listeningPost=-1;stroll=manual?-1.f:0.f;
+        if(!listen)headphones=true;
+        listen=breeze=true;daySpeed=3;
+        status=manual?(leticia?L"イグニス寮　レティシアの部屋":L"イグニス寮　アルヴィナの部屋"):L"第5話　歓迎会へ";
+        refresh=true;
+    }
+    void dormDoor(){
+        using namespace city::ignis;
+        V p=local(cam.eye);
+        for(int j=0;j<2;j++){
+            float gap=len(city::flat(p-V(56.4f,0,bedroom(j)-.2f)));
+            if(gap>2.35f)continue;
+            requested[j]=!requested[j];
+            status=requested[j]?L"扉を開く":L"扉を閉じる";refresh=true;
+            return;
+        }
+        status=L"二人の扉の近くで Space";refresh=true;
+    }
+    void advanceDorm(float dt){
+        using namespace city::ignis;
+        for(int j=0;j<2;j++){
+            float &a=city::ignis::open[j];
+            float target=stroll>=0?(j?0:opening(stroll)):(requested[j]?1.f:0.f);
+            if(a==target)continue;
+            float step=std::clamp(target-a,-dt*1.36f,dt*1.36f);
+            float next=a+step;
+            if(stroll<0&&!clearOfLeaf(local(cam.eye),j,next)){
+                status=L"扉から一歩離れてください";refresh=true;continue;
+            }
+            a=next;dirty=true;preview.phase=0;refreshDoors();
+        }
+    }
     void handOver(){
         if(listeningPost!=rooms::visitID||roomWalk)return;
         roomWalk=true;
@@ -300,6 +349,7 @@ struct Editor{
         if(roomWalk){
             q.manualDoor=lastOpening;q.entry=arrival;q.shopAudition=true;
         }
+        if(dorm)q.dormDoor=city::ignis::open[city::ignis::local(cam.eye).z<44.8f?0:1];
         q.headphones=headphones;q.citySound=true;q.bypass=directOnly;
         if(!cycling())q.hour=dusk>.8f?22:dusk>.48f?17:8;
         if(sound){
@@ -573,6 +623,10 @@ struct Editor{
         return std::wstring(rain::painted?L"  積雲の空":rain::clearing?L"  雲と陽射し":L"  従来の空")+std::wstring(rain::model.solar?L"  日照乾燥":L"  雲量乾燥")+std::wstring(rain::detailed?L"  雫あり":L"  雫なし")+(rain::model.leaves?std::wstring(L"  落ち葉あり"):std::wstring(L"  落ち葉なし"))+label;
     }
     void leaveRoom(){
+        if(dorm){
+            for(int j=0;j<2;j++){requested[j]=false;city::ignis::open[j]=0;}
+            refreshDoors();dorm=false;stroll=-1;
+        }
         if(listeningPost==rooms::visitID){stroll=-1;listeningPost=-1;}
         roomWalk=wantsDoor=false;leafPhase=0;
     }
@@ -647,7 +701,8 @@ struct Editor{
                     int(100*rain::windField().power(cam.eye,clock)+.5f));
                 title=std::wstring(headphones?L"  Ctrl+H 立体音響   ":L"  Ctrl+H ステレオ   ")+wind+(listen?L"Ctrl+M 音あり":L"Ctrl+M 消音")+(shopAudition?L"   Ctrl+B 店先試聴中":L"   Ctrl+B 店先試聴")+L"   Ctrl+T 音の散歩   "+title;
                 title=std::wstring(directOnly?L"Ctrl+O 遮蔽なし   ":L"Ctrl+O 街の響き   ")+L"Ctrl+J 試聴   "+title;
-                if(roomWalk)title=std::wstring(L"白猫喫茶   WASD 移動   左ドラッグ 視線   Space 扉   Home 屋外   ")+title;
+                if(dorm)title=std::wstring(stroll>=0?L"イグニス寮　歓迎会へ　WASD で自由移動　":L"イグニス寮　WASD 移動　左ドラッグ 視線　Space 扉　Ctrl+F 再生　Home 屋外　")+title;
+                else if(roomWalk)title=std::wstring(L"白猫喫茶   WASD 移動   左ドラッグ 視線   Space 扉   Home 屋外   ")+title;
                 else if(listeningPost>=0&&stroll>=0)title=std::wstring(lane::echo::names[listeningPost])+L"   Ctrl+L 再試聴   "+title;
             }
             if(!previousTown)title+=windowLife?L"  窓辺・室内":L"  窓辺・従来";
@@ -740,6 +795,7 @@ struct Editor{
         if(msg==WM_KEYDOWN&&!(lp&0x40000000)){
             if(wp==VK_ESCAPE)quit=true;
             if(!previousTown&&(GetKeyState(VK_CONTROL)&0x8000)){
+                if(wp=='F'||wp=='U'||wp=='N'){enterDorm(wp!='F',wp=='N');return 0;}
                 if(wp=='I'||wp=='K'){beginParlour(wp=='K');return 0;}
                 if(wp=='H'){toggleHeadphones();return 0;}
                 if(wp=='O'){switchAcoustics();return 0;}
@@ -750,6 +806,7 @@ struct Editor{
                 if(wp=='G'){cycleWind();return 0;}
                 if(wp=='R'){windLens();return 0;}
             }
+            if(dorm&&wp==VK_SPACE){if(!(lp&(1L<<30))){stroll=-1;dormDoor();}return 0;}
             if(roomWalk&&wp==VK_SPACE){useDoor();return 0;}
             if(wp!='H'&&wp!='Y'&&wp!='P'&&wp!='Z'&&wp!=VK_CONTROL&&wp!=VK_SHIFT)stroll=-1;
             if((GetKeyState(VK_SHIFT)&0x8000)&&(rainKey(wp)||plantKey(wp)))return 0;
@@ -830,7 +887,8 @@ struct Editor{
         breeze=!test||measuring;
         preset(test?0:45);
         if(!test){
-            if(recalled)restore(initial);
+            if(startDorm)enterDorm(false);
+            else if(recalled)restore(initial);
             else if(!previousTown){
                 restore(bakery::town(0,astro::autumn,17.5));pointDay(0);breeze=true;
             }
@@ -852,6 +910,8 @@ struct Editor{
             auto key=[&](int code){return GetForegroundWindow()==window&&(GetAsyncKeyState(code)&0x8000)?1.f:0.f;};
             V f(sinf(yaw)*cosf(pitch),sinf(pitch),cosf(yaw)*cosf(pitch));
             V v=f*(key('W')-key('S'))+unit(cross(up(),f))*(key('D')-key('A'))+up(key('E')-key('Q'));
+            if(dorm)v.y=0;
+            if(dorm&&stroll>=0&&len(v)>.01f)requested[0]=city::ignis::open[0]>.2f;
             if(len(v)>.01f||dragging){stroll=-1;following=false;locked=false;status.clear();}
             if(listeningPost==rooms::visitID&&stroll<0&&!roomWalk)handOver();
             if(roomWalk){
@@ -870,7 +930,8 @@ struct Editor{
             }
             if(len(v)>.01f){
                 float speed=(key(VK_SHIFT)?58.f:5.f)*(1+sat((cam.eye.y-80.f)/800.f)*14);
-                if(roomWalk){
+                if(dorm)cam.eye=city::ignis::glide(cam.eye,unit(v)*dt*(key(VK_SHIFT)?3.5f:1.57f));
+                else if(roomWalk){
                     float rate=key(VK_SHIFT)?.57f:1.408f;
                     cam.eye=rooms::glide(cam.eye,unit(v)*(dt*rate),smooth(0,1,leafPhase));
                 }else cam.eye+=unit(v)*(dt*speed);
@@ -888,9 +949,16 @@ struct Editor{
                 rain::fixedMinute=minute;
             }
             if(stroll>=0&&animate&&!measuring){
-                if(listeningPost<0)walkTo(stroll+dt);
+                if(dorm){
+                    stroll+=dt;setLens(city::ignis::tour(stroll));dirty=true;last=now;
+                    requested[0]=city::ignis::open[0]>.2f;
+                    if(stroll>=city::ignis::duration()){
+                        stroll=-1;status=L"バルコニー　自由に移動できます";refresh=true;
+                    }
+                }else if(listeningPost<0)walkTo(stroll+dt);
                 else if(sound)walkTo(sound->seconds());
             }
+            if(dorm)advanceDorm(dt);
             bool moving=duration<float>(now-last).count()<.14f;
             if(measuring){
                 if(!replay.frame){
@@ -1247,6 +1315,17 @@ struct Editor{
                         preset(45);listen=headphones=false;
                         if(roomWalk||listeningPost>=0)throw std::runtime_error("Exit");
                         printf("Listener, headphone, echo and interior controls PASS\n");
+                        enterDorm(false);
+                        if(!dorm||roomWalk||stroll!=0||!listen||!headphones)throw std::runtime_error("Dorm walk");
+                        enterDorm(true,true);
+                        if(!dorm||stroll>=0||fabsf(city::ignis::local(cam.eye).z-46.4f)>.001f)throw std::runtime_error("Leticia");
+                        enterDorm(true);
+                        cam.eye=city::ignis::world({57.48f,26,42.8f});
+                        dormDoor();for(int k=0;k<50;k++)advanceDorm(.02f);
+                        if(city::ignis::open[0]<.999f)throw std::runtime_error("Manual bedroom door");
+                        preset(45);listen=headphones=false;
+                        if(dorm||city::ignis::open[0]!=0)throw std::runtime_error("Dorm exit");
+                        printf("IGNIS viewer controls PASS\n");
                         for(int i=0;i<gust::views;++i){
                             windLens();
                             if(index!=gust::cameras[i]||!breeze||tempo!=3||!rain::active)throw std::runtime_error("Gust lens");
@@ -1311,6 +1390,7 @@ int wmain(int argc,wchar_t** argv){
         city::reportHomes();
         if(!previousTown)lane::acoustic::town.build();
         if(mode==L"--housebook"){listHousebook();return 0;}
+        if(mode==L"--ignischeck"&&argc==2&&!previousTown){cityMesh.build(true);city::ignis::checkWalk(cityMesh);return 0;}
         if(mode==L"--visitcheck"&&argc==2&&!previousTown){lane::echo::checkVisit();return 0;}
         if(mode==L"--visitwav"&&argc==3&&!previousTown){lane::echo::record(argv[2],true);return 0;}
         if(mode==L"--echocheck"&&argc==2&&!previousTown){lane::echo::check();lane::Device::silentProbe(true,true);return 0;}
@@ -1350,7 +1430,11 @@ int wmain(int argc,wchar_t** argv){
         if(mode==L"--glb"&&argc==3){exportGLB(cityMesh,argv[2]);return 0;}
         if(mode==L"--doorways"&&argc==3){cityMesh.build();autumn::doorways(cityMesh,argv[2]);return 0;}
         cityMesh.build(true);startup(cityMesh);
-        if((mode==L"--visitfilm"||mode==L"--visitquick")&&argc==5&&!previousTown)
+        if((mode==L"--ignisfilm"||mode==L"--ignisquick"||mode==L"--ignispreview")&&argc==5&&!previousTown)
+            city::ignis::film(_wtoi(argv[2]),_wtoi(argv[3]),argv[4],mode==L"--ignisquick",mode==L"--ignispreview"?12:24);
+        else if(mode==L"--igniswav"&&argc==3&&!previousTown)city::ignis::soundTrack(argv[2]);
+        else if(mode==L"--ignis"&&argc==2&&!previousTown){Editor viewer;viewer.startDorm=true;viewer.run(false);}
+        else if((mode==L"--visitfilm"||mode==L"--visitquick")&&argc==5&&!previousTown)
             lane::echo::tourFilm(_wtoi(argv[2]),_wtoi(argv[3]),argv[4],mode==L"--visitquick");
         else if((mode==L"--echofilm"||mode==L"--echoquick")&&argc==5&&!previousTown)
             lane::echo::film(_wtoi(argv[2]),_wtoi(argv[3]),argv[4],mode==L"--echoquick");
@@ -1735,7 +1819,7 @@ int wmain(int argc,wchar_t** argv){
             for(int j=0;j<city::shotCount;j++){
                 shoot(city::shots[j].camera,w,w*9/16,spp,(float)_wtof(argv[4]),0,(std::filesystem::path(argv[5])/(std::to_wstring(j+1)+L".png")).wstring());
             }
-        }else throw std::runtime_error("Usage: --visitcheck | --visitwav new-folder | --visitfilm/--visitquick width spp new-folder | --echocheck | --echoes new-folder | --echofilm/--echoquick width spp new-folder | --gustcheck new-folder | --gustfilm mode frames-per-shot width spp new-folder | --headcheck | --headphones new-folder | --soundcheck | --sound new-folder | --walkfilm/--walkquick width spp new-folder | --bakebook/--bakequick/--bakefilm width spp new-folder | --bakecheck new-folder | --bakebench | --bakeplay frames | --watchbench | --watchcheck new-folder | --watchplay frames | --watchbook/--watchquick width spp new-folder | --watchfilm view frames width spp new-folder | --day day hour camera | --dayplay frames | --daybook/--dayquick width spp new-folder | --daycheck new-folder | --dayfilm view frames width spp new-folder | --almanac/--astroquick width spp new-folder | --astrocheck new-folder | --astrobench | --astroplay frames | --astrofilm/--skywatch frames width spp new-folder | --observe day hour [star-id] | --nightclouds/--cloudquick width spp new-folder | --cloudfilm/--hillwatch frames width spp new-folder | --cloudplay frames | --cloudbench | --stars/--starquick width spp new-folder | --starfilm/--starwatch frames width spp new-folder | --starreport | --starcheck new-folder | --starplay frames | --starbench | --night seed moisture minute | --sunbreaks/--sunquick width spp new-folder | --sunfilm/--drywatch frames width spp new-folder | --sunreport | --suncheck new-folder | --sunbench | --sunplay frames | --skies/--skyquick width spp new-folder | --skyplay frames | --skybench | --skyreport | --skycheck new-folder | --skyfilm/--cloudwatch frames width spp new-folder | --eaves/--eavequick width spp new-folder | --eavefilm/--dripwatch frames width spp new-folder | --eavecheck new-folder | --eaveplay frames | --eavebench | --eavereport | --fallen/--fallquick width spp new-folder | --leafwind/--leafwatch frames width spp new-folder | --fallcheck new-folder | --fallplay frames | --fallbench | --doorways new.csv | --sky seed moisture minute | --recall file.rain | --rainshot file.rain width spp new.png | --rain/--rainquick width spp new-folder | --shower frames width spp new-folder | --rainplay frames | --raincheck new-folder | --rainbench | [--solid|--v004|--legacy|--flat] --view | --housebook | --homes/--fronts width spp folder | --housebench | --keepers frames-per-shot width spp folder | --patina/--detail width spp folder | --traces frames-per-shot width spp folder | --wearbench | --finishbench | --surfaces/--finish/--airtest width spp folder | --stones frames-per-shot width spp folder | --weather width spp folder | --lowlands frames-per-shot width spp folder | --windows/--panes width spp new-folder | --lamplight frames width spp new-folder | --windowplay frames | --windowbench | --sway frames width spp new-folder | --swayplay frames | --trees width spp new-folder | --treewalk frames-per-short-shot width spp new-folder | --treebench | --treeplay frames | --plantlight width spp new-folder | --plantwalk frames width spp new-folder | --plantbench | --materials width spp new-folder | --materialbench | --stability new-folder | --session preset oldWater frames | --waterbench | --proof folder | --river frames-per-shot width spp folder | --study water width spp folder | --ink output.png | --cycle/--lockoff width spp folder | --tideviews width spp folder | --tide/--breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
+        }else throw std::runtime_error("Usage: --ignis | --ignischeck | --ignisquick/--ignisfilm/--ignispreview width spp folder | --igniswav output.wav | --visitcheck | --visitwav new-folder | --visitfilm/--visitquick width spp new-folder | --echocheck | --echoes new-folder | --echofilm/--echoquick width spp new-folder | --gustcheck new-folder | --gustfilm mode frames-per-shot width spp new-folder | --headcheck | --headphones new-folder | --soundcheck | --sound new-folder | --walkfilm/--walkquick width spp new-folder | --bakebook/--bakequick/--bakefilm width spp new-folder | --bakecheck new-folder | --bakebench | --bakeplay frames | --watchbench | --watchcheck new-folder | --watchplay frames | --watchbook/--watchquick width spp new-folder | --watchfilm view frames width spp new-folder | --day day hour camera | --dayplay frames | --daybook/--dayquick width spp new-folder | --daycheck new-folder | --dayfilm view frames width spp new-folder | --almanac/--astroquick width spp new-folder | --astrocheck new-folder | --astrobench | --astroplay frames | --astrofilm/--skywatch frames width spp new-folder | --observe day hour [star-id] | --nightclouds/--cloudquick width spp new-folder | --cloudfilm/--hillwatch frames width spp new-folder | --cloudplay frames | --cloudbench | --stars/--starquick width spp new-folder | --starfilm/--starwatch frames width spp new-folder | --starreport | --starcheck new-folder | --starplay frames | --starbench | --night seed moisture minute | --sunbreaks/--sunquick width spp new-folder | --sunfilm/--drywatch frames width spp new-folder | --sunreport | --suncheck new-folder | --sunbench | --sunplay frames | --skies/--skyquick width spp new-folder | --skyplay frames | --skybench | --skyreport | --skycheck new-folder | --skyfilm/--cloudwatch frames width spp new-folder | --eaves/--eavequick width spp new-folder | --eavefilm/--dripwatch frames width spp new-folder | --eavecheck new-folder | --eaveplay frames | --eavebench | --eavereport | --fallen/--fallquick width spp new-folder | --leafwind/--leafwatch frames width spp new-folder | --fallcheck new-folder | --fallplay frames | --fallbench | --doorways new.csv | --sky seed moisture minute | --recall file.rain | --rainshot file.rain width spp new.png | --rain/--rainquick width spp new-folder | --shower frames width spp new-folder | --rainplay frames | --raincheck new-folder | --rainbench | [--solid|--v004|--legacy|--flat] --view | --housebook | --homes/--fronts width spp folder | --housebench | --keepers frames-per-shot width spp folder | --patina/--detail width spp folder | --traces frames-per-shot width spp folder | --wearbench | --finishbench | --surfaces/--finish/--airtest width spp folder | --stones frames-per-shot width spp folder | --weather width spp folder | --lowlands frames-per-shot width spp folder | --windows/--panes width spp new-folder | --lamplight frames width spp new-folder | --windowplay frames | --windowbench | --sway frames width spp new-folder | --swayplay frames | --trees width spp new-folder | --treewalk frames-per-short-shot width spp new-folder | --treebench | --treeplay frames | --plantlight width spp new-folder | --plantwalk frames width spp new-folder | --plantbench | --materials width spp new-folder | --materialbench | --stability new-folder | --session preset oldWater frames | --waterbench | --proof folder | --river frames-per-shot width spp folder | --study water width spp folder | --ink output.png | --cycle/--lockoff width spp folder | --tideviews width spp folder | --tide/--breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
     }catch(const std::exception& ex){
         if(argc==1)MessageBoxA(nullptr,ex.what(),"Scarlet Renderer",MB_ICONERROR);
         fprintf(stderr,"Scarlet: %s\n",ex.what());ret=1;

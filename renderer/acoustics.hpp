@@ -132,6 +132,22 @@ inline float pier(V p,V q){
 struct Space {
     float indoors=0,vault=0,clearance=0;
     explicit Space(V eye){
+        V p=city::ignis::local(eye);
+        if(!previousTown&&p.y>=20.8f&&p.y<28.1f){
+            if(p.x>=22&&p.x<=41.5f&&p.z>=-22&&p.z<12){
+                float air=1-smooth(38.9f,40.85f,p.x);
+                vault=.79f*air;indoors=.18f*air;clearance=3.72f;return;
+            }
+            if(fabsf(p.x)<6&&p.z>=12&&p.z<24){
+                vault=.57f;indoors=.39f;clearance=3.1f;return;
+            }
+            if(p.x>=53.6f&&p.x<62&&p.z>=17.5f&&p.z<53.6f){
+                indoors=p.x>56.4f?1.f:.81f;return;
+            }
+            if(p.x>=6&&((p.z>=18&&p.z<21&&p.x<53.6f)||(p.z>=12&&p.z<15.5f&&p.x<40))){
+                indoors=p.z>18?.42f:.71f;vault=.15f;clearance=1.64f;return;
+            }
+        }
         indoors=town.query(eye,eye).room>=0?1.f:0.f;
         clearance=ceiling(eye.z)-eye.y;
         float edge=city::S::bridgeWidth*.5f-fabsf(eye.x);

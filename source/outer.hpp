@@ -55,6 +55,7 @@ int lots=0, alongRoad=0;
         Paint wall(colors[pick(6)],Town),roof(roofs[pick(7)],Shingle);
         if(noble){wall=Paint(0xe0d3c0,Town);roof=slate*R(.74f,1.21f);}
         V top=a+up(w*R(.38f,.64f)),y=up(h+6);
+        if(!previousTown&&ignis::reserved(base,x,z)){--lots;return;}
         for(float g:{-1.f,1.f}){
             V m=a+z*g;
             quad(m-x,m+x,m+x-y,m-x-y,wall);

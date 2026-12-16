@@ -249,7 +249,12 @@ struct Mesh {
         size_t first,end;
         V hub,normal;
         float initial,period,depth;
-        Pose at(float hour)const{
+        int door=-1;
+        Pose at(float hour,float aperture=0)const{
+            if(door>=0){
+                float a=aperture*pi*.5f;
+                return {hub,V(),turn(side(),normal,a),turn(up(),normal,a),turn(along(),normal,a)};
+            }
             if(hour<0)return {V(),V(),side(),up(),along()};
             float angle=tau*fmodf(hour,period)/period-initial;
             return {hub,normal*depth,turn(side(),normal,angle),turn(up(),normal,angle),turn(along(),normal,angle)};

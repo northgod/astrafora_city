@@ -380,6 +380,63 @@ __device__ __noinline__ V poolImage(const Geo& g,const Film& f,V pos,V d,V resul
     V reflection=image*V(.89f,.936f,1);
     return mix(result,result*.42f+reflection*fresnel,pool);
 }
+// Ignis has many pendant lamps. Evaluate just the local pool of light and
+// reflected skylight, not a city-wide list of lights per pixel.
+__constant__ float4 lodgeFrame; // world origin XZ, transverse unit vector XZ
+__device__ V lodgePoint(V w){
+    float x=w.x-lodgeFrame.x,z=w.z-lodgeFrame.y;
+    return {x*lodgeFrame.z+z*lodgeFrame.w,w.y,z*lodgeFrame.z-x*lodgeFrame.w};
+}
+__device__ int lodgeZone(V p){
+    if(p.y<20.73f||p.y>32.12f||lodgeFrame.w==0)return 0;
+    if(p.x>=21.97f&&p.x<=40.12f&&p.z>=-22&&p.z<12)return 1;
+    if(p.y>=28.1f)return 0;
+    if(p.x>=53.54f&&p.x<=62&&p.z>=17.52f&&p.z<=53.65f){
+        if(p.x>56.44f&&p.y>24.29f&&p.z>=41.15f&&p.z<=48.44f)return 2;
+        return p.x<=56.55f?3:0;
+    }
+    if(p.x>=-6.04f&&p.x<=6.13f&&p.z>11.96f&&p.z<=24)return 4;
+    if(p.x>6&&p.y<24.5f&&((p.x<53.72f&&p.z>17.88f&&p.z<21.16f)||
+        (p.x<40&&p.z>11.98f&&p.z<15.65f)))return 5;
+    return 0;
+}
+__device__ V lodgeLight(V pos,V normal,float night,float vis,V base,V direct){
+    if(pos.y<20.73f||pos.y>32.12f||fabsf(pos.x-lodgeFrame.x)>87||fabsf(pos.z-lodgeFrame.y)>89)return base;
+    V p=lodgePoint(pos);
+    int zone=lodgeZone(p);
+    if(!zone)return base;
+    V n=lodgePoint(normal+V(lodgeFrame.x,0,lodgeFrame.y)),q;
+    float k=2.72f,sky=0;
+    if(zone==1){
+        q={31,25.52f,-17.75f+8.5f*roundf((p.z+17.75f)/8.5f)};
+        k=14.f;sky=smooth(23,40,p.x)*(.37f+.63f*sat(n.x+.3f));
+        float u=31+5.4f*roundf((p.x-31)/5.4f),v=p.z< -4.1f?-10.5f:2.3f;
+        V c=V(u,22.14f,v+3.24f*roundf((p.z-v)/3.24f))-p;
+        if(fabsf(c.x)<1.52f&&fabsf(v-p.z)<5.3f)
+            base+=V(.346f,.159f,.057f)*(sat(.22f+dot(n,unit(c)))/(1+dot(c,c)*3));
+        V hearth=V(38.54f,21.48f,5.68f)-p;
+        base+=V(1,.304f,.068f)*(2.42f*sat(.31f+dot(n,unit(hearth)))/(1+dot(hearth,hearth)));
+    }else if(zone==2){
+        q={59.12f,27.04f,p.z<44.8f?43.f:46.6f};
+        sky=smooth(56,62,p.x)*(.26f+.74f*sat(.3f+n.x));
+    }else if(zone==3){
+        q={55,27.12f,28.6f+7.2f*roundf((p.z-28.6f)/7.2f)};
+        if(p.z<25)q=V(55,25.62f,22.57f);
+        sky=.85f*smooth(44,53,p.z);
+    }else if(zone==4){
+        q={p.x<0?-2.72f:2.72f,24.77f,p.z<17?14.f:20.f};k=6.2f;
+        sky=.67f*smooth(20,12,p.z);
+    }else{
+        bool back=p.z>17;float d=back?47.6f/13:34.f/9;
+        q={6+d*(.5f+2*roundf(((p.x-6)/d-.5f)*.5f)),23.477f,back?19.5f:13.75f};
+        sky=back?.65f*sat(n.z+.46f):.06f;
+    }
+    V d=q-p;
+    float l=k*(.18f+.82f*sat(dot(n,unit(d))))/(1.25f+dot(d,d));
+    return (base-direct)*.49f+direct+(.3f+.7f*vis)*
+        (V(1,.49f,.203f)*(l+.142f)+V(.43f,.661f,1)*(.033f+sky*(.461f-.35f*night)));
+}
+
 D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint32_t& seed,bool secondary,int lot,bool cachedAO=false){
     Paint mat=tri.mat;
     V geometric=n;float gloss=0;
@@ -538,6 +595,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     }
     if(storm.night)ambient=ambient*mix(V(1),V(.41f,.52f,.68f),nocturne::amount(dusk));
     V light=ambient*vis+bounce*(1-.78f*night)+direct;
+    light=lodgeLight(pos,n,night,vis,light,direct);
     bool shadow=g.lampShadows&&!secondary&&t<12.f&&lantern>.01f;
     float best=0;
     V key=0,delta=0;
@@ -756,7 +814,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
     if(storm.air&&origin.y<10.f&&fabsf(rain::across(origin))>1.f)
         result=runoff(origin,d,t,f.time,result,eaves::frame.enabled);
     if(eaves::frame.count)result=eaves::glass(origin,d,t,f,result,movingHit);
-    if(storm.air)drops=rainfall(origin,d,t,f);
+    if(storm.air&&!lodgeZone(lodgePoint(origin)))drops=rainfall(origin,d,t,f);
     if(glass>0)result=mix(result,V(.31f,.217f,.161f),glass);
     return result;
 }
@@ -1181,6 +1239,11 @@ extern "C" void bindCloth(const Thread *v,int nv,const Stitch *f,int nf,const un
     gpu.ink=device(inkCount(),tex);numThreads=nv;numStitches=nf;
     drapeXYZ=device<V>(nv);drapeN=device<V>(nv);gpu.normals=drapeN;windTime=-1e20f;
 }
+extern "C" void bindLodge(V origin,V axis){
+    float4 basis=make_float4(origin.x,origin.z,axis.x,axis.z);
+    check(cudaMemcpyToSymbol(lodgeFrame,&basis,sizeof(basis)));
+}
+extern "C" void refreshDoors(){windTime=-1e20f;}
 extern "C" void bindHearth(V c,V n){gpu.hearth=c;gpu.hearthFacing=n;}
 extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int n,const unsigned *grid,const unsigned *pixels,int amount,int size){
     if(id>=MaxForms&&id<RoomFirst){
