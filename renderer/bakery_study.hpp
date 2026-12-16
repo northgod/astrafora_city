@@ -57,14 +57,14 @@ inline void book(int w,int spp,const std::filesystem::path& dir,bool quick){
 }
 // Six shots on one autumn day, 24 fps. A short slide along the counter
 // uses the same scene clock as the stationary cuts. Record one take per second.
-inline void film(int w,int spp,const std::filesystem::path& dir){
-    avenue::output(w,spp,dir);
+constexpr int filmFrames=28*24;
+inline rain::Take cutAt(int frame){
     struct Cut {int id,seconds;double a,b;};
     const Cut cuts[]={{0,4,3.62,4.33},{1,4,4.72,4.89},{2,6,5.09,5.55},
                       {3,5,6.20,6.32},{5,5,6.35,10.27},{6,4,18.32,20.19}};
-    int frame=0;
-    daybook::prepare(shot(0,cuts[0].a));
-    for(auto cut:cuts)for(int j=0;j<cut.seconds*24;j++,frame++){
+    int j=frame;
+    for(auto cut:cuts){
+        if(j>=cut.seconds*24){j-=cut.seconds*24;continue;}
         double u=j/double(cut.seconds*24-1);
         auto t=shot(cut.id,cut.a+(cut.b-cut.a)*u);
         t.time+=frame/24.f;
@@ -77,6 +77,16 @@ inline void film(int w,int spp,const std::filesystem::path& dir){
             V slide=city::rightOf(city::heroFront[city::Bakery].f)*(.81f*(smooth(0,1,float(u))-.18f));
             t.camera.eye+=slide;t.camera.look+=slide*.73f;
         }
+        return t;
+    }
+    throw std::runtime_error("Outside bakery film");
+}
+inline void film(int w,int spp,const std::filesystem::path& dir){
+    avenue::output(w,spp,dir);
+    daybook::prepare(cutAt(0));
+    int frame=0;
+    for(;frame<filmFrames;frame++){
+        auto t=cutAt(frame);
         rain::skyClock=t.observation;
         auto path=dir/std::to_wstring(frame);
         shoot(t.camera,w,w*9/16,spp,t.dusk,t.time,path.replace_extension(L".png").wstring());

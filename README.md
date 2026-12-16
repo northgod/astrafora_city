@@ -1,6 +1,51 @@
-# 学園都市アストラフォラ　v030「蜂蜜パンの朝」
+# 学園都市アストラフォラ　v031「朝の音をたどる」
 
 『緋色の魔法遣い』の街を、石橋を渡る通学路から城外まで撮影できる3D制作プロジェクトです。建物の手入れ、運河の反射、朝霧や布の動きは専用ビューアーで確認できます。
+
+## 朝の音をたどる
+
+アルが毎日食べている蜂蜜パン。秋の朝、寮から石橋へ出る途中でほんの少し立ち止まります。売り台の三枚目の板に、ひとつめのパンが載るところです。
+
+| 操作 | 聞きどころ |
+|---|---|
+| Ctrl + T | 音を入れて「蜂蜜パンの通学路」を最初から再生。約24秒で白猫喫茶の先に着きます |
+| Ctrl + M | 音の入／切。起動時は消音。カメラを手で動かしても、店や水辺に音が残ります |
+| Y | カメラと街の時計を停止／再開。立ち止まっている間もその場の環境音は続きます |
+| Shift + T | 一日の八つの構図を順に呼び出します。音を入れたまま二つ目の窯、三つ目の煙突、八つ目の深夜を聴き比べられます |
+| H | 案内の表示／非表示 |
+
+**二つの朝**　通学路は朝6時6分15秒ごろからの等速の一続きの撮影です。看板の下を通り、布が擦れたあとに、木に触れる柔らかな音と少し遅れて鳴る瓶。遠ざかると左手の喫茶店からカップの音がします。「煙突の向こう」は前作「朝の窯」の6カットに音を付けた28秒です。窯に火を入れる前から夕方まで時間を縮めています。薪がはぜるのは火のある間だけ。朝の売り台の近くで聞こえるかすかな音は焼きたての皮が冷める音です。
+
+**音の設計**　アルが毎日食べることは作者の説明によります。訪れる時刻、足取り、音色、手元の芝居は試案です。[効果音](renderer/foley.hpp)は手元の計算で作り、[音の位置と響き](renderer/sound.hpp)はステレオの左右の音量差と時間差、距離による減衰、高音の吸収、通りの短い反響で表現しました。窯の火と板の品出しは[店の時刻表](renderer/baking.hpp)、風雨は日周再生中の気象を参照します。鳥やカップは時刻に応じて鳴らす演出です。家ごとの音の遮蔽や実際の壁面での反射経路は計算していません。
+
+[散歩のカメラ](renderer/footway.hpp)で歩いた距離から靴音を作ります。手動飛行、別の自動経路、舟では靴音を鳴らしません。移動操作で散歩を外れたら Ctrl + T で最初から再生できます。背面に回ると音を絞り、散歩中の自動移動を止めます。音声デバイスが使えないときも画面は動きます。自由視点での効果音の進み方は実時間で、撮影記録には音の位相は入りません。作品として同じ音を繰り返すときは、下の手順でWAVを使ってください。静止GLBは従来どおりです。
+
+### 音付きで撮影する
+
+ビルド手順で `$exe` を用意し、出力先は毎回別の空き名を選びます。下の例では二つのWAV、映像と[鑑賞ページ](tools/listen.html)を同じフォルダにまとめます。元の動画がある場合は `--bakefilm` による再撮影を省き、その動画の映像トラックをそのまま使えます。
+
+```powershell
+$d = './tmp/sound_r01'
+$walk = './tmp/walk_film_r01'
+$oven = './tmp/oven_film_r01'
+& $exe --soundcheck | Out-String
+if ($LASTEXITCODE) { throw 'Sound check failed' }
+& $exe --sound $d | Out-String
+if ($LASTEXITCODE) { throw 'WAV failed' }
+& $exe --walkfilm 1280 12 $walk | Out-String
+if ($LASTEXITCODE) { throw 'Walk failed' }
+& $exe --bakefilm 1152 8 $oven | Out-String
+if ($LASTEXITCODE) { throw 'Oven failed' }
+ffmpeg -n -nostdin -v error -framerate 24 -i "$walk/%d.png" -i "$d/walk.wav" -c:v libx264 -threads 4 -preset medium -crf 15 -pix_fmt yuv420p -c:a aac -b:a 256k -movflags +faststart "$d/蜂蜜パンの通学路.mp4"
+if ($LASTEXITCODE) { throw 'Walk mix failed' }
+ffmpeg -n -nostdin -v error -framerate 24 -i "$oven/%d.png" -i "$d/oven.wav" -c:v libx264 -threads 4 -preset medium -crf 16 -pix_fmt yuv420p -c:a aac -b:a 256k -movflags +faststart "$d/煙突の向こう.mp4"
+if ($LASTEXITCODE) { throw 'Oven mix failed' }
+Copy-Item -LiteralPath "$walk/96.png" -Destination "$d/lane.png"
+Copy-Item -LiteralPath "$oven/252.png" -Destination "$d/flue.png"
+Copy-Item -LiteralPath ./tools/listen.html -Destination "$d/朝の音をたどる.html"
+```
+
+`--walkquick 640 4 ./tmp/walk_test_r01` なら、散歩の各秒を1枚ずつ試写できます。`--sound` は映像を描かずにその日の天気と店の時刻表から音を再構成します。WAVは48 kHz、16ビット、2チャンネルです。声、音楽、外部の録音素材は使っていません。
 
 ## 蜂蜜パンの朝
 
@@ -827,7 +872,7 @@ New-Item -ItemType Directory -Path $test -ErrorAction Stop | Out-Null
 python -B renderer/verify_glb.py "$test/Astrafora.glb" "$test/atlas.png" "$test/ink.png"
 ```
 
-最後の検査には NumPy と Pillow を使います。v009〜v030 の静止GLBは同じです。街路樹の葉、近くの花や軒灯の影、窓辺の擦れ、敷石の濡れ方など、版ごとの違いは各版のレンダラーで再現します。
+最後の検査には NumPy と Pillow を使います。v009〜v031 の静止GLBは同じです。街路樹の葉、近くの花や軒灯の影、窓辺の擦れ、敷石の濡れ方など、版ごとの違いは各版のレンダラーで再現します。
 
 ### ちらつきの再検査
 
@@ -838,6 +883,13 @@ python -B renderer/verify_glb.py "$test/Astrafora.glb" "$test/atlas.png" "$test/
 ```
 
 `--stability` には未使用の出力先を指定します。自動画質を1280 × 720に固定し、同じ構図の33・34コマ目の画像を保存します。`fixed8` は時刻を固定した33〜49コマ目の隣接16組で、RGBのどれかが8階調を超えて変わった画素の平均割合です。`live8` は時刻を1/60秒ずつ進めたときの割合で、水や布の動きも数えます。`MAEvs16` は16サンプルで描いた基準画像とのRGB平均絶対誤差です。
+
+#### v031 実測
+
+- 散歩は1280 × 720、12サンプル、24 fps、全576コマ。全32歩で、10〜14秒間の靴音は0回。12秒の画像を撮影記録から再現し、PNGのSHA-256が一致しました。前作の映像は1152 × 648、全672コマで、音声を加えた前後の復号映像が一致しました。
+- [音の検査](renderer/sound_study.hpp)で左右、距離、同じ散歩2回の全2,400区間、品出しと時刻送り、窯と深夜を確認。別プロセスで2本ともWAVのバイト列が一致しました。各WAVのラウドネスは約−26.3 LUFS。通学路の真のピークは−5.7 dBTP、窯は−3.8 dBTP。AACを復号した各チャンネルとWAVの相関は0.994以上です。
+- 初回の書き出しで測った10ミリ秒分の合成時間は、散歩で中央値0.057ミリ秒、95パーセンタイル0.078ミリ秒。窯で0.071／0.092ミリ秒。天候計算、初回の音源作成、録音書き込み、GPU描画、再生機器の遅延は含みません。フレームレートは未測定です。
+- [Windows音声出力](renderer/audio_device.hpp)で既定の機器へ無音の6区間を送り、完了を確認しました。視聴には書き出し音声を使用し、端末のスピーカーからの実音は未確認です。`--smoke`、`--check`、`--bakecheck`、静止GLBの照合も通過しました。
 
 #### v030 実測
 
@@ -1417,7 +1469,7 @@ python -B tools/house_scout.py resources/Housebook.csv --plan resources/coordina
 
 ```powershell
 # $viewer と $mesh は release.json のハッシュに一致する配布元ファイル
-python -B tools/archive.py v030 $viewer $mesh --rotate archive_r18
+python -B tools/archive.py v031 $viewer $mesh --rotate archive_r19
 ```
 
-`--rotate` には未使用の試行番号を指定します。`tmp/archive_r18/` で作った候補を照合し、既に3版あれば版番号が最も古い市街版ZIPだけを新版に入れ替えます。既存ZIPの収録ファイルがタグと異なる場合、想定外のZIPがある場合、最新タグ・HEAD・ローカルに記録した origin/main が異なる場合は更新を止めます。検査だけなら `--stage archive_r18` を指定します。どちらの指定もない場合は既存の3本を入れ替えません。
+`--rotate` には未使用の試行番号を指定します。`tmp/archive_r19/` で作った候補を照合し、既に3版あれば版番号が最も古い市街版ZIPだけを新版に入れ替えます。既存ZIPの収録ファイルがタグと異なる場合、想定外のZIPがある場合、最新タグ・HEAD・ローカルに記録した origin/main が異なる場合は更新を止めます。検査だけなら `--stage archive_r19` を指定します。どちらの指定もない場合は既存の3本を入れ替えません。

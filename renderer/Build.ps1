@@ -43,7 +43,7 @@ foreach ($name in @('light.cu','bakehouse.hpp','oven.cuh','rain.hpp','rain.cuh',
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Physics/Wind.h') -Destination $build
 if (!$KernelOnly) {
-  foreach ($name in @('main.cpp','baking.hpp','bakery_study.hpp','weather.hpp','forecast.hpp','watch_study.hpp','windfall.hpp','drift_study.hpp','showers.hpp','eaves_study.hpp','clearing_study.hpp','sunbreak_study.hpp','night_study.hpp','observatory.hpp','day_study.hpp','rain_study.hpp','export.hpp','avenue.hpp','window_study.hpp','flex.hpp','breeze.hpp','ink.hpp','playback.hpp','twilight.hpp','study.hpp','aging.hpp','house_study.hpp','preview_check.hpp')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build }
+  foreach ($name in @('main.cpp','footway.hpp','foley.hpp','sound.hpp','sound_study.hpp','audio_device.hpp','baking.hpp','bakery_study.hpp','weather.hpp','forecast.hpp','watch_study.hpp','windfall.hpp','drift_study.hpp','showers.hpp','eaves_study.hpp','clearing_study.hpp','sunbreak_study.hpp','night_study.hpp','observatory.hpp','day_study.hpp','rain_study.hpp','export.hpp','avenue.hpp','window_study.hpp','flex.hpp','breeze.hpp','ink.hpp','playback.hpp','twilight.hpp','study.hpp','aging.hpp','house_study.hpp','preview_check.hpp')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build }
   Get-ChildItem -LiteralPath (Join-Path $Project 'source') -Filter '*.hpp' -File | Copy-Item -Destination $build
   & python (Join-Path $Project 'source\survey.py') $Coordinates (Join-Path $build 'survey.hpp')
   if ($LASTEXITCODE) { throw 'Survey failed.' }
@@ -68,7 +68,7 @@ try {
     Set-Content -LiteralPath 'kernel.hash' -Value $hash -Encoding ASCII
   }
   if (!$KernelOnly) {
-    & cl.exe /nologo /O2 /EHsc /MT /std:c++17 /utf-8 /DNOMINMAX /W3 main.cpp tree.cpp light.obj /Fe:Astrafora.exe /link "$physics/AstraWind.lib" "$physics/library/Jolt.lib" "/LIBPATH:$cudaLib" cudart_static.lib user32.lib gdi32.lib windowscodecs.lib ole32.lib /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup
+    & cl.exe /nologo /O2 /EHsc /MT /std:c++17 /utf-8 /DNOMINMAX /W3 main.cpp tree.cpp light.obj /Fe:Astrafora.exe /link "$physics/AstraWind.lib" "$physics/library/Jolt.lib" "/LIBPATH:$cudaLib" cudart_static.lib user32.lib gdi32.lib windowscodecs.lib ole32.lib winmm.lib /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup
     if ($LASTEXITCODE) { throw 'Host compile failed.' }
   }
   Write-Output "Build $build"

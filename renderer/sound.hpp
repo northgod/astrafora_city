@@ -1,0 +1,227 @@
+#pragma once
+#include "foley.hpp"
+namespace lane {
+// Only the render thread reads the city clock and weather. The device thread
+// receives value snapshots. It never touches the GPU, rain model or camera.
+struct Listener {
+    Camera camera{};
+    double day=0,hour=0;
+    float wind=1,rain=0,metres=-1;
+    bool bakery=false;
+};
+inline Listener listener(Camera c,const astro::Epoch& sky,bool calendar,float metres=-1){
+    Listener q{c,sky.day,sky.hour,1,0,metres,calendar&&sky.bakery};
+    if(calendar){
+        q.wind=rain::model.wind/14;
+        q.rain=rain::seasonal()?watch::here(c.eye).b:rain::skyCell(rain::model.view.air.data(),c.eye).b;
+    }
+    return q;
+}
+struct Stereo {
+    float l=0,r=0;
+    void add(float left,float right){l+=left;r+=right;}
+};
+struct Path {
+    float l,r,pan,damping;
+    static Path from(Camera c,V source,float reach,float level){
+        V d=source-c.eye,f=unit(c.look-c.eye);
+        float range=len(d),pan=dot(unit(cross(up(),f)),unit(d));
+        float behind=sat(-dot(unit(d),f));
+        float gain=level*(1-.23f*behind)/sqrtf(1+dot(d,d)/(reach*reach));
+        float air=1-expf(-1.64f/(1+.027f*range+1.6f*behind));
+        return {gain*sqrtf(.5f-.42f*pan),gain*sqrtf(.5f+.42f*pan),pan,air};
+    }
+};
+struct Ears {
+    // Fractional delay between ears (up to 25 samples). Glide between
+    // successive poses to avoid clicks on a pan, a cut or a change in heat.
+    float ring[32]{},filtered=0;
+    unsigned index=0;
+    Path p{0,0,0,.5f};
+    void apply(float dry,Path goal,Stereo& mix){
+        if(index==0)p=goal;
+        p.l+=.006f*(goal.l-p.l);p.r+=.006f*(goal.r-p.r);
+        p.pan+=.006f*(goal.pan-p.pan);p.damping+=.006f*(goal.damping-p.damping);
+        filtered+=p.damping*(dry-filtered);
+        ring[index&31]=filtered;
+        float lag=25*fabsf(p.pan);
+        unsigned i=index-unsigned(lag);
+        float a=ring[i&31],delayed=a+(ring[(i-1)&31]-a)*(lag-int(lag));
+        mix.add(p.l*(p.pan>0?delayed:filtered),p.r*(p.pan>0?filtered:delayed));
+        index++;
+    }
+};
+struct Voice {
+    const Clip* clip=nullptr;
+    V pos{};
+    float reach=0,level=0;
+    int cursor=0;
+    Ears ears;
+    Path goal{};
+    void sample(Stereo& out){
+        int n=int(clip->wave.size());
+        if(cursor>=0)ears.apply(cursor<n?clip->wave[cursor]:0,goal,out);
+        if(++cursor>n+48)clip=nullptr;
+    }
+};
+// Different return times for the hard shopfronts and the open ends of
+// the street. A lossy orthogonal feedback network diffuses the late sound.
+template<int N> struct Wall {
+    float wave[N]{},last=0;
+    int cursor=0;
+    float next(float x){
+        last+=.46f*(wave[cursor]-last);
+        wave[cursor]=x;
+        if(++cursor==N)cursor=0;
+        return last;
+    }
+};
+struct Street {
+    Wall<1123> left;Wall<1493> right;Wall<2143> opposite;Wall<3011> roof;
+    float a=0,b=0,c=0,d=0;
+    void bounce(Stereo& s){
+        float mid=.235f*(a+b+c+d);
+        a=left.next(.7f*s.r+.3f*s.l+mid-.47f*a);
+        b=right.next(.7f*s.l+.3f*s.r+mid-.47f*b);
+        c=opposite.next(.5f*(s.l+s.r)+mid-.47f*c);
+        d=roof.next(.5f*(s.l-s.r)+mid-.47f*d);
+        s.add(.24f*a+.14f*c+.11f*d,.23f*b+.15f*c-.11f*d);
+    }
+};
+struct Air {
+    Band deep{47,202},leaves{520,2600},cloth{148,680},drizzle{970,5400};
+    float sample(Dice& d,float wind,float rain){
+        return .0043f*deep(d.noise())+wind*(.00145f*leaves(d.noise())+.00285f*cloth(d.noise()))
+              +rain*.012f*drizzle(d.noise());
+    }
+};
+using PCM=std::array<short,2*block>;
+struct Mixer {
+    const Sounds& bank;
+    Dice d{1615803u},air{4913u};
+    Air west,east;
+    Band low{53,326},hiss{750,4700},foam{460,2200},lap{145,700};
+    Street street;
+    Ears water,hearth;
+    Voice voices[24];
+    int nextCreak=304,nextCool=242;
+    int tick=0,steps=0,rolls=0,songCount=0;
+    float lastStride=-1,foot=.31f,wind=0,rain=0;
+    double previous=-1;
+    bool wasOpen=false;
+    int nextBird=75,nextCup=535,nextLap=16,nextSpark=7;
+    explicit Mixer(const Sounds& library):bank(library){}
+    void play(const Clip& clip,V p,float reach,float gain,int delay=0){
+        for(auto& v:voices)if(!v.clip){
+            v={&clip,p,reach,gain,-delay};return;
+        }
+    }
+    template<size_t N> const Clip& one(const Clip (&clips)[N]){
+        return clips[unsigned(d.unit01()*N)%N];
+    }
+    void events(const Listener& q,const bake::Frame& batch){
+        float flame=batch.flame;
+        auto& shop=city::heroFront[city::Bakery];
+        auto& cafe=city::heroFront[city::MilkCafe];
+        auto eye=q.camera.eye;
+        // Metres are provided only by a ground-level take. No footsteps
+        // for a camera orbit, a free flight, a route jump or the canal boat.
+        if(q.metres>=0&&lastStride>=0){
+            float ds=q.metres-lastStride;
+            if(ds>=0&&ds<.75f){
+                foot-=ds;
+                if(foot<=0){
+                    V right=unit(cross(up(),q.camera.look-eye));
+                    V sole=eye-up(1.49f)+right*((steps%2?.22f:-.22f));
+                    play(one(bank.soles),sole,3,d.range(.30f,.50f)*(.72f+.28f*sat(ds/.009f)));
+                    foot+=d.range(.65f,.733f);steps++;
+                }
+            }else foot=.31f;
+        }else foot=.31f;
+        lastStride=q.metres;
+
+        // Use actual changes of the bread inventory. Limit the rate when
+        // the solar clock runs fast and skip seeks, cuts and rewinds.
+        double minute=q.hour*60;
+        if(q.bakery&&wasOpen&&minute>previous&&minute-previous<1.8){
+            bake::Shift shift(q.day);
+            for(auto& bake:shift.run)for(int board=0;board<4;board++){
+                double first=bake.done+2.+board*2.25;
+                auto crosses=[&](double t){return previous<t&&minute>=t;};
+                V p=shop.pt(.062f+board*.85f,1.12f,1.48f);
+                if(crosses(first-.016))play(bank.cloth,p,2,.54f);
+                if(crosses(first)){
+                    play(bank.bread[board],p,2.6f,.83f);
+                    play(bank.cups[0],shop.pt(1.27f,1.35f,.52f),2,.18f,rate/14);
+                    rolls++;
+                }
+                if(crosses(first+.18)&&minute-previous<.01)
+                    play(bank.bread[(board+2)%4],p,2.1f,.57f);
+            }
+        }
+        previous=minute;wasOpen=q.bakery;
+        if(tick>=nextCreak){
+            if(q.wind>.72f)play(bank.sign,shop.board(),3.5f,.182f*q.wind);
+            nextCreak=tick+int(d.range(1470,2380));
+        }
+        if(tick>=nextCool){
+            int board=int(d.range(0,4));
+            if(batch.steam[board]>.1f)
+                play(one(bank.crust),shop.pt(.062f+board*.85f,1.18f,1.48f),.92f,batch.steam[board]*.41f);
+            nextCool=tick+int(d.range(131,299));
+        }
+        if(tick>=nextCup){
+            if(q.hour>5.1&&q.hour<18.4){
+                play(one(bank.cups),cafe.pt(-.38f,1.2f,.7f),4,d.range(.35f,.48f));
+                if(q.bakery&&d.unit01()<.58f)
+                    play(one(bank.cups),shop.pt(.86f,1.62f,-.26f),1.9f,.19f,rate/3);
+            }
+            nextCup=tick+int(d.range(1280,1550));
+        }
+        if(tick>=nextBird){
+            if(q.hour>4.93&&q.hour<18.6&&!(q.metres>10&&q.metres<11.4f)&&q.rain<3.2f){
+                bool closeSong=songCount%2!=0;
+                V perch=closeSong?shop.pt(d.range(-8,11),6,1):shop.pt(d.range(-9,26),8,14);
+                float gain=(q.hour<8.5?.19f:.102f)*d.range(.6f,1.f);
+                play(one(bank.birds),perch,10,gain);
+                songCount++;
+            }
+            nextBird=tick+int(d.range(320,654));
+        }
+        if(tick>=nextLap){
+            play(one(bank.laps),city::S::bridgeS+side(d.range(-11,11))-up(3),26,d.range(.19f,.34f));
+            nextLap=tick+int(d.range(41,207));
+        }
+        if(tick>=nextSpark){
+            if(flame>.02f)play(one(bank.sparks),shop.pt(-1.21f,1.4f,-3.86f),5,d.range(.26f,1.18f)*flame);
+            nextSpark=tick+int(d.range(7,43));
+        }
+        tick++;
+    }
+    static short pcm(float v){
+        float x=3.2f*v;
+        return short(std::lround(32767*x/sqrtf(1+x*x)));
+    }
+    void render(const Listener& q,PCM& out){
+        auto& shop=city::heroFront[city::Bakery];
+        float t=tick*.01f;
+        auto batch=q.bakery?bake::Shift(q.day).at(float(q.hour*60),q.wind):bake::Frame{};
+        float flame=batch.flame;
+        events(q,batch);
+        auto firePath=Path::from(q.camera,shop.pt(-1.21f,1.4f,-3.86f),6,flame*(.96f+.18f*sinf(5.22f*t)+.12f*sinf(12.1f*t)));
+        auto quay=Path::from(q.camera,city::S::bridgeS-up(3),30,.79f+.27f*sinf(1.7f*t)+.23f*cosf(3.32f*t));
+        float breeze=q.wind*(.81f+.38f*sinf(.89f*t)+.29f*cosf(1.23f*t));
+        for(auto& v:voices)if(v.clip)v.goal=Path::from(q.camera,v.pos,v.reach,v.level);
+        for(int i=0;i<block;i++){
+            Stereo s;
+            for(auto& v:voices)if(v.clip)v.sample(s);
+            hearth.apply(.030f*low(air.noise())+.0095f*hiss(air.noise()),firePath,s);
+            water.apply(.0068f*foam(air.noise())+.0128f*lap(air.noise()),quay,s);
+            street.bounce(s);
+            wind+=.0004f*(breeze-wind);rain+=.0004f*(sat(q.rain/6)-rain);
+            s.add(.83f*west.sample(air,wind,rain),.83f*east.sample(air,wind,rain));
+            out[2*i]=pcm(s.l);out[2*i+1]=pcm(s.r);
+        }
+    }
+};
+} // namespace lane

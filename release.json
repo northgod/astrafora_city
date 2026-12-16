@@ -1,11 +1,11 @@
 {
-  "version": "v030",
-  "title": "蜂蜜パンの朝",
-  "renderer": "Scarlet Renderer v030",
+  "version": "v031",
+  "title": "朝の音をたどる",
+  "renderer": "Scarlet Renderer v031",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "7a442fe17414a3e5942dec1a8a0a4b8f933bf3fa8d4248fc66dd66f033e14060",
+    "Astrafora.exe": "a7a21d7e03522b7a35bf15b89d99aec9aa4f98dba019049f9c1911935c82fff7",
     "Astrafora.glb": "7c0670886e9a9b1fa69ce3fb0b98b12685199932bc265435b352975ad9984df2"
   }
 }
