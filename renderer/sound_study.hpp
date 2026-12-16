@@ -13,19 +13,17 @@ inline void wave(const std::filesystem::path& path,bool walk,const Sounds& bank)
     bakery::cutAt(0).start();
     PCM pcm{};
     std::vector<double> times;
-    int peak=0,paused=0;
+    int peak=0;
     for(int k=0;k<seconds*100;k++){
         float t=k*.01f;
         auto take=walk?footway::walk(t):bakery::cutAt(k*24/100);
         auto& model=rain::model;
         rain::forecast::sky.seek(take.observation,
             {model.seed,model.vapour,take.minute,rain::painted,model.solar,take.minute*model.wind/.267f});
-        auto q=listener(take.camera,take.observation,true,walk?footway::distance(t):-1);
+        auto q=listener(take.camera,take.observation,true);
         auto before=steady_clock::now();
         engine.render(q,pcm);
         times.push_back(millis(before));
-        if(k==1000)paused=engine.steps;
-        if(walk&&k>1000&&k<=1400&&engine.steps!=paused)throw std::runtime_error("Footsteps during stop");
         for(int i=0;i<block;i++){
             float clock=t+i/float(rate);
             float fade=smooth(0,.21f,clock)*(1-smooth(seconds-1.15f,float(seconds),clock));
@@ -37,11 +35,11 @@ inline void wave(const std::filesystem::path& path,bool walk,const Sounds& bank)
         out.write(reinterpret_cast<const char*>(pcm.data()),block*4);
     }
     out.close();
-    if(!peak||peak>=32700||engine.steps< (walk?28:0)||engine.rolls!=(walk?1:0))
+    if(!peak||peak>=32700||engine.rolls!=(walk?1:0))
         throw std::runtime_error("Invalid sound mix");
     std::sort(times.begin(),times.end());
-    printf("SOUND %s %d s, %d steps, %d first rolls, peak %.3f, mixer ms/10ms p50 %.4f p95 %.4f\n",
-           walk?"walk":"oven",seconds,engine.steps,engine.rolls,peak/32768.f,times[times.size()/2],times[times.size()*95/100]);
+    printf("SOUND %s %d s, %d first rolls, peak %.3f, mixer ms/10ms p50 %.4f p95 %.4f\n",
+           walk?"walk":"oven",seconds,engine.rolls,peak/32768.f,times[times.size()/2],times[times.size()*95/100]);
 }
 inline void record(const std::filesystem::path& dir){
     if(!std::filesystem::create_directory(dir))throw std::runtime_error("Choose a fresh sound directory");
@@ -61,20 +59,31 @@ inline void check(){
     auto a=Path::from(c,c.eye+right,6,1),b=Path::from(c,c.eye-right,6,1);
     require(a.r>2*a.l&&b.l>2*b.r&&fabsf(a.l-b.r)<.0001f,"Pan and orientation");
     Sounds bank;
-    Mixer first(bank),replay(bank);
+    Mixer first(bank),replay(bank),stationary(bank);
+    bool perspectiveChanged=false;
     PCM x{},y{};
     for(int i=0;i<footway::seconds*100;i++){
         float t=i*.01f;
         auto take=footway::walk(t);
         auto& sky=take.observation;
-        Listener q{take.camera,sky.day,sky.hour,1,0,footway::distance(t),true};
+        Listener q{take.camera,sky.day,sky.hour,1,0,true};
         first.render(q,x);replay.render(q,y);
         require(x==y,"Sound repeat");
+        q.camera=footway::walk(0).camera;
+        stationary.render(q,y);
+        perspectiveChanged|=x!=y;
+        // Only panning and distance may change. The world events, their
+        // start samples, and their positions must match for both cameras.
+        for(size_t j=0;j<std::size(first.voices);j++){
+            auto& m=first.voices[j];auto& s=stationary.voices[j];
+            require(m.clip==s.clip&&m.cursor==s.cursor&&len(m.pos-s.pos)==0,
+                    "Moving camera triggered a sound");
+        }
         if(i==1199)require(first.rolls==0,"Early board");
         if(i==1201)require(first.rolls==1,"Late board");
     }
-    require(first.steps>28&&first.steps<37&&first.rolls==1,"Lane events");
-    Listener q{bakery::lens(7),astro::fullDate,23.5,1,0,-1,true};
+    require(perspectiveChanged&&first.rolls==1&&stationary.rolls==1,"Lane events");
+    Listener q{bakery::lens(7),astro::fullDate,23.5,1,0,true};
     Mixer dark(bank),off(bank);
     auto compare=[&](){
         dark.render(q,x);q.bakery=false;off.render(q,y);q.bakery=true;
@@ -84,7 +93,7 @@ inline void check(){
     q.hour=4.8;
     require(!compare(),"Oven not heard");
     q.hour=6.2;dark.render(q,x);
-    require(!dark.rolls&&!dark.steps,"Spurious seek");
-    printf("SOUNDCHECK PASS stereo, distance, 2400 blocks, %d steps, one board, seek, fire and night\n",first.steps);
+    require(!dark.rolls,"Spurious seek");
+    printf("SOUNDCHECK PASS stereo, distance, 2400 blocks, camera-independent sources, one board, seek, fire and night\n");
 }
 } // namespace lane

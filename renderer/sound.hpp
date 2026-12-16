@@ -6,11 +6,11 @@ namespace lane {
 struct Listener {
     Camera camera{};
     double day=0,hour=0;
-    float wind=1,rain=0,metres=-1;
+    float wind=1,rain=0;
     bool bakery=false;
 };
-inline Listener listener(Camera c,const astro::Epoch& sky,bool calendar,float metres=-1){
-    Listener q{c,sky.day,sky.hour,1,0,metres,calendar&&sky.bakery};
+inline Listener listener(Camera c,const astro::Epoch& sky,bool calendar){
+    Listener q{c,sky.day,sky.hour,1,0,calendar&&sky.bakery};
     if(calendar){
         q.wind=rain::model.wind/14;
         q.rain=rain::seasonal()?watch::here(c.eye).b:rain::skyCell(rain::model.view.air.data(),c.eye).b;
@@ -105,8 +105,8 @@ struct Mixer {
     Ears water,hearth;
     Voice voices[24];
     int nextCreak=304,nextCool=242;
-    int tick=0,steps=0,rolls=0,songCount=0;
-    float lastStride=-1,foot=.31f,wind=0,rain=0;
+    int tick=0,rolls=0,songCount=0;
+    float wind=0,rain=0;
     double previous=-1;
     bool wasOpen=false;
     int nextBird=75,nextCup=535,nextLap=16,nextSpark=7;
@@ -119,32 +119,16 @@ struct Mixer {
     template<size_t N> const Clip& one(const Clip (&clips)[N]){
         return clips[unsigned(d.unit01()*N)%N];
     }
-    void events(const Listener& q,const bake::Frame& batch){
+    // The scene emits sounds independently of where a camera moves.
+    void events(double day,double hour,float windLevel,float rainLevel,bool bakery,const bake::Frame& batch){
         float flame=batch.flame;
         auto& shop=city::heroFront[city::Bakery];
         auto& cafe=city::heroFront[city::MilkCafe];
-        auto eye=q.camera.eye;
-        // Metres are provided only by a ground-level take. No footsteps
-        // for a camera orbit, a free flight, a route jump or the canal boat.
-        if(q.metres>=0&&lastStride>=0){
-            float ds=q.metres-lastStride;
-            if(ds>=0&&ds<.75f){
-                foot-=ds;
-                if(foot<=0){
-                    V right=unit(cross(up(),q.camera.look-eye));
-                    V sole=eye-up(1.49f)+right*((steps%2?.22f:-.22f));
-                    play(one(bank.soles),sole,3,d.range(.30f,.50f)*(.72f+.28f*sat(ds/.009f)));
-                    foot+=d.range(.65f,.733f);steps++;
-                }
-            }else foot=.31f;
-        }else foot=.31f;
-        lastStride=q.metres;
-
         // Use actual changes of the bread inventory. Limit the rate when
         // the solar clock runs fast and skip seeks, cuts and rewinds.
-        double minute=q.hour*60;
-        if(q.bakery&&wasOpen&&minute>previous&&minute-previous<1.8){
-            bake::Shift shift(q.day);
+        double minute=hour*60;
+        if(bakery&&wasOpen&&minute>previous&&minute-previous<1.8){
+            bake::Shift shift(day);
             for(auto& bake:shift.run)for(int board=0;board<4;board++){
                 double first=bake.done+2.+board*2.25;
                 auto crosses=[&](double t){return previous<t&&minute>=t;};
@@ -159,9 +143,9 @@ struct Mixer {
                     play(bank.bread[(board+2)%4],p,2.1f,.57f);
             }
         }
-        previous=minute;wasOpen=q.bakery;
+        previous=minute;wasOpen=bakery;
         if(tick>=nextCreak){
-            if(q.wind>.72f)play(bank.sign,shop.board(),3.5f,.182f*q.wind);
+            if(windLevel>.72f)play(bank.sign,shop.board(),3.5f,.182f*windLevel);
             nextCreak=tick+int(d.range(1470,2380));
         }
         if(tick>=nextCool){
@@ -171,18 +155,18 @@ struct Mixer {
             nextCool=tick+int(d.range(131,299));
         }
         if(tick>=nextCup){
-            if(q.hour>5.1&&q.hour<18.4){
+            if(hour>5.1&&hour<18.4){
                 play(one(bank.cups),cafe.pt(-.38f,1.2f,.7f),4,d.range(.35f,.48f));
-                if(q.bakery&&d.unit01()<.58f)
+                if(bakery&&d.unit01()<.58f)
                     play(one(bank.cups),shop.pt(.86f,1.62f,-.26f),1.9f,.19f,rate/3);
             }
             nextCup=tick+int(d.range(1280,1550));
         }
         if(tick>=nextBird){
-            if(q.hour>4.93&&q.hour<18.6&&!(q.metres>10&&q.metres<11.4f)&&q.rain<3.2f){
+            if(hour>4.93&&hour<18.6&&rainLevel<3.2f){
                 bool closeSong=songCount%2!=0;
                 V perch=closeSong?shop.pt(d.range(-8,11),6,1):shop.pt(d.range(-9,26),8,14);
-                float gain=(q.hour<8.5?.19f:.102f)*d.range(.6f,1.f);
+                float gain=(hour<8.5?.19f:.102f)*d.range(.6f,1.f);
                 play(one(bank.birds),perch,10,gain);
                 songCount++;
             }
@@ -207,7 +191,7 @@ struct Mixer {
         float t=tick*.01f;
         auto batch=q.bakery?bake::Shift(q.day).at(float(q.hour*60),q.wind):bake::Frame{};
         float flame=batch.flame;
-        events(q,batch);
+        events(q.day,q.hour,q.wind,q.rain,q.bakery,batch);
         auto firePath=Path::from(q.camera,shop.pt(-1.21f,1.4f,-3.86f),6,flame*(.96f+.18f*sinf(5.22f*t)+.12f*sinf(12.1f*t)));
         auto quay=Path::from(q.camera,city::S::bridgeS-up(3),30,.79f+.27f*sinf(1.7f*t)+.23f*cosf(3.32f*t));
         float breeze=q.wind*(.81f+.38f*sinf(.89f*t)+.29f*cosf(1.23f*t));

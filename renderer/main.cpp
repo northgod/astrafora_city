@@ -210,7 +210,7 @@ struct Editor{
     }
     void hear(){
         if(!listen){sound.reset();return;}
-        auto q=lane::listener(cam,rain::skyClock,cycling(),stroll<0?-1:footway::distance(stroll));
+        auto q=lane::listener(cam,rain::skyClock,cycling());
         if(!cycling())q.hour=dusk>.8f?22:dusk>.48f?17:8;
         if(sound){
             if(sound->post(q))return;

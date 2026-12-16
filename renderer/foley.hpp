@@ -45,26 +45,6 @@ struct Clip {
             return band(d.noise())*level*smooth(0,attack,t)*expf(-fmaxf(t-attack,0)/decay);
         });
     }
-    void shoe(Dice& d,int i){
-        // Stitch, heel, transfer of weight, grit carried by the sole.
-        float k=d.range(.91f,1.1f),toe=d.range(.048f,.103f);
-        rub(d,0,.019f,800,5500,.013f,.016f);
-        rub(d,.015f,.105f,360,3000,.0011f,.0069f);
-        rub(d,.016f,.072f,78,430,.003f,.024f);
-        tone(.016f,.17f,107*k,.024f,.45f);
-        tone(.016f,.11f,222*k,.017f,.18f);
-        tone(.015f,.067f,587*k,.013f);
-        tone(.016f,.095f,1363*k,.011f);
-        rub(d,toe,.10f,95,620,.005f,.018f);
-        rub(d,toe,.057f,590,3650,.006f,.025f);
-        tone(toe,.12f,k*131,.023f,.16f);
-        for(int n=0;n<15;n++)rub(d,toe+d.range(0,.083f),d.range(.004f,.029f),1300,6700,.0006f,.002f);
-        if(i%3!=0)rub(d,toe+.095f,d.range(.013f,.044f),650,6500,.025f,.044f);
-        tone(.015f,.07f*k,2274*k,.007f);
-        tone(.018f,.045f,3071*k,.008f);
-        rub(d,.027f,.026f,950,5350,.002f,.024f);
-        rub(d,.19f,.017f,340,3900,.09f,.055f);
-    }
     void roll(Dice& d,float k){
         // Roll touches wood; the hand brushes the floured board.
         rub(d,0,.082f,58,370,.004f,.028f);
@@ -157,10 +137,11 @@ struct Clip {
     }
 };
 struct Sounds {
-    Clip soles[12],bread[4],cups[4],sparks[10],laps[6],birds[6],cloth,crust[3],sign;
+    Clip bread[4],cups[4],sparks[10],laps[6],birds[6],cloth,crust[3],sign;
     Sounds(){
-        Dice d{182787u};int i=0;
-        for(auto& c:soles)c.shoe(d,i++);
+        // Keep the v031 environment timbres. Start at the random state of
+        // the first roll, without building the old twelve shoe clips.
+        Dice d{1477998885u};int i=0;
         for(auto& c:bread)c.roll(d,d.range(.92f,1.04f));
         for(auto& c:cups)c.china(d,d.range(.84f,1.18f));
         for(auto& c:sparks)c.ember(d);

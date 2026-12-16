@@ -1,0 +1,210 @@
+{
+  "source": "../manifest.json",
+  "format": "WAV PCM24 stereo",
+  "sample_rate": 48000,
+  "clips": [
+    {
+      "file": "embers.wav",
+      "parent": "oven.mp3",
+      "start_s": 0,
+      "end_s": 8,
+      "gain_db": 11,
+      "attack_ms": 3,
+      "release_ms": 3,
+      "gain_envelope_s_db": [
+        [
+          0,
+          0
+        ],
+        [
+          2.82,
+          0
+        ],
+        [
+          2.861,
+          -11
+        ],
+        [
+          2.879,
+          -24
+        ],
+        [
+          2.9,
+          -24
+        ],
+        [
+          2.935,
+          -12
+        ],
+        [
+          2.973,
+          -8
+        ],
+        [
+          3.08,
+          -3
+        ],
+        [
+          3.18,
+          0
+        ],
+        [
+          4.49,
+          0
+        ],
+        [
+          4.52,
+          -10
+        ],
+        [
+          4.546,
+          -10
+        ],
+        [
+          4.63,
+          0
+        ],
+        [
+          6.13,
+          0
+        ],
+        [
+          6.166,
+          -10
+        ],
+        [
+          6.198,
+          -10
+        ],
+        [
+          6.28,
+          0
+        ],
+        [
+          8,
+          0
+        ]
+      ],
+      "frames": 384000,
+      "peak_dbfs": -10.73,
+      "sha256": "57b04bdd52106256a4d24ac4cd224da141750ee440efe104de3a94c07de1620c"
+    },
+    {
+      "file": "song.wav",
+      "parent": "blackbird.mp3",
+      "start_s": 0.21,
+      "end_s": 3.5,
+      "gain_db": 6,
+      "attack_ms": 30,
+      "release_ms": 230,
+      "gain_envelope_s_db": null,
+      "frames": 157920,
+      "peak_dbfs": -8.77,
+      "sha256": "327d7c6fc722727c8bc15f91388983cdc8d118c5072e1a75856b6f3d435e82a7"
+    },
+    {
+      "file": "step_01.wav",
+      "parent": "shoes.mp3",
+      "start_s": 0.09,
+      "end_s": 0.55,
+      "gain_db": 0,
+      "attack_ms": 9,
+      "release_ms": 73,
+      "gain_envelope_s_db": null,
+      "frames": 22080,
+      "peak_dbfs": -17.0,
+      "sha256": "13eca4f0ebccc092c805c1dd9bda48e575eeaffa651a9f1e4399608d0f855742"
+    },
+    {
+      "file": "step_02.wav",
+      "parent": "shoes.mp3",
+      "start_s": 0.65,
+      "end_s": 1.11,
+      "gain_db": 0,
+      "attack_ms": 9,
+      "release_ms": 73,
+      "gain_envelope_s_db": null,
+      "frames": 22080,
+      "peak_dbfs": -12.52,
+      "sha256": "5cf792b6689b78deb4169de828ac25715f58a10d6f9a01aa138d0b23527e4246"
+    },
+    {
+      "file": "step_03.wav",
+      "parent": "shoes.mp3",
+      "start_s": 1.18,
+      "end_s": 1.64,
+      "gain_db": 0,
+      "attack_ms": 9,
+      "release_ms": 73,
+      "gain_envelope_s_db": null,
+      "frames": 22080,
+      "peak_dbfs": -13.11,
+      "sha256": "186bf2cb06302913abe3873ba5fe2c362e58cdd0d47b2ccbeb25c173e7da3c95"
+    },
+    {
+      "file": "step_04.wav",
+      "parent": "shoes.mp3",
+      "start_s": 1.69,
+      "end_s": 2.15,
+      "gain_db": 0,
+      "attack_ms": 9,
+      "release_ms": 73,
+      "gain_envelope_s_db": null,
+      "frames": 22080,
+      "peak_dbfs": -8.13,
+      "sha256": "88a23cc6c4ab19ad126c45c7439172abc5384322b4048cbf70803c5193bdd0b3"
+    },
+    {
+      "file": "step_05.wav",
+      "parent": "shoes.mp3",
+      "start_s": 2.19,
+      "end_s": 2.65,
+      "gain_db": 0,
+      "attack_ms": 9,
+      "release_ms": 73,
+      "gain_envelope_s_db": null,
+      "frames": 22080,
+      "peak_dbfs": -14.03,
+      "sha256": "0190caece9ebb5871f49aa662169092e081596c680590b7845d9480eb98b50d1"
+    },
+    {
+      "file": "step_06.wav",
+      "parent": "shoes.mp3",
+      "start_s": 2.69,
+      "end_s": 3.15,
+      "gain_db": 0,
+      "attack_ms": 9,
+      "release_ms": 73,
+      "gain_envelope_s_db": null,
+      "frames": 22080,
+      "peak_dbfs": -13.37,
+      "sha256": "a05a76039a4d2a2e73465f2f7b8b7bd27a658124bcec667ffef923a8eb56bd8a"
+    },
+    {
+      "file": "step_07.wav",
+      "parent": "shoes.mp3",
+      "start_s": 3.18,
+      "end_s": 3.64,
+      "gain_db": 0,
+      "attack_ms": 9,
+      "release_ms": 73,
+      "gain_envelope_s_db": null,
+      "frames": 22080,
+      "peak_dbfs": -11.27,
+      "sha256": "680b8cc2f3c3e4dc3476f3a31d96b873014d0e61771ff21c2f66650e2f3dc04f"
+    },
+    {
+      "file": "step_08.wav",
+      "parent": "shoes.mp3",
+      "start_s": 3.68,
+      "end_s": 4.14,
+      "gain_db": 0,
+      "attack_ms": 9,
+      "release_ms": 73,
+      "gain_envelope_s_db": null,
+      "frames": 22080,
+      "peak_dbfs": -9.49,
+      "sha256": "a6697411a251ee4e7f929c42cd88b39cf373a13484cd672bfc7dab9dcabf3cee"
+    }
+  ]
+}

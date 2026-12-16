@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>通学路の音素材　｜　学園都市アストラフォラ</title>
+<style>
+:root{color-scheme:dark;--gold:#f2bc79;--paper:#fff0db;--muted:#ddc2b1;--line:#624439}
+*{box-sizing:border-box}
+body{background:radial-gradient(ellipse at 12% -10%,#452a25,transparent 65%),#191216;color:var(--paper);font:15px/1.7 "Yu Gothic UI","Hiragino Sans",sans-serif;margin:0}
+main{max-width:1080px;width:92%;margin:clamp(20px,5vh,54px) auto}
+h1,h2{font:600 clamp(25px,3.3vw,35px)/1.45 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.1em;margin:5px 0}
+h2{font-size:22px}
+small,b{font:14px Georgia,serif;color:var(--gold);letter-spacing:.16em}
+header{padding-bottom:16px}
+header p,footer{color:var(--muted)}
+p{margin:.38em 0}
+section{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:26px;border-top:1px solid var(--line);align-items:center;padding:20px 0}
+aside{grid-column:2/-1;display:grid;grid-template-columns:repeat(8,1fr);gap:7px}
+a{color:var(--gold);text-underline-offset:4px}
+.edit{color:var(--muted);margin:0 0 .45em;display:flex;align-items:center;justify-content:space-between;gap:8px}
+audio{display:block;width:100%;height:42px}
+section>div{min-width:0}
+button{border:1px solid var(--line);padding:.55em .2em;background:#302125;color:var(--paper);border-radius:5px;cursor:pointer;font:16px Georgia,serif}
+button:hover,button[aria-pressed=true]{background:var(--gold);color:#271919}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+footer{border-top:1px solid var(--line);padding-top:16px;font-size:13px}
+@media(max-width:850px){section{grid-template-columns:1fr 1fr;gap:14px}section>div:first-child,aside{grid-column:1/-1}}
+@media(max-width:540px){section{grid-template-columns:1fr}aside{grid-template-columns:repeat(4,1fr)}}
+</style>
+<main>
+<header><small>ASTRAFORA　 /　 FIELD NOTES　 01</small>
+<h1>通学路の音素材</h1>
+<p>煉瓦の奥から軒の上、足元まで。三つの音を個別に試聴できます。いずれも本編への採用は未定です。</p>
+</header>
+<section>
+<div><b>01　/　HEARTH</b><h2>煉瓦窯の薪</h2><p>息をするような火の音。原音は約2.9秒で強くはぜます。小さめの音量からどうぞ。</p></div>
+<div><div class="edit">強い音を調整 <a href="edits/embers.wav">WAV</a></div>
+<audio controls preload="metadata" src="edits/embers.wav" aria-label="煉瓦窯の薪、調整版"></audio></div>
+<div><div class="edit">原音　8.00秒 <a href="oven.mp3">MP3</a></div>
+<audio controls preload="metadata" src="oven.mp3" aria-label="煉瓦窯の薪、原音"></audio></div>
+</section>
+<section>
+<div><b>02　/　BLACKBIRD</b><h2>朝のクロウタドリ</h2><p>ひと羽のさえずり。余韻を残して、前後の静かな部分を短くしました。</p></div>
+<div><div class="edit">ひと節 <a href="edits/song.wav">WAV</a></div>
+<audio controls preload="metadata" src="edits/song.wav" aria-label="朝の鳥、ひと節"></audio></div>
+<div><div class="edit">原音　5.00秒 <a href="blackbird.mp3">MP3</a></div>
+<audio controls preload="metadata" src="blackbird.mp3" aria-label="朝の鳥、原音"></audio></div>
+</section>
+<section>
+<div><b>03　/　FOOTSTEPS</b><h2>湿った石畳と革靴</h2><p>下の番号で一歩ずつ再生。原音の最後の不完全な一歩を除き、音量の差を残しました。</p></div>
+<div><div class="edit"><span id="label" aria-live="polite">一歩ずつ　01</span> <a id="link" href="edits/step_01.wav">WAV</a></div>
+<audio controls preload="metadata" id="step" src="edits/step_01.wav" aria-label="革靴の一歩"></audio></div>
+<div><div class="edit">原音　4.48秒 <a href="shoes.mp3">MP3</a></div>
+<audio controls preload="metadata" src="shoes.mp3" aria-label="革靴の連続歩行、原音"></audio></div>
+<aside aria-label="革靴を一歩ずつ再生"><button aria-pressed="true">01</button><button aria-pressed="false">02</button><button aria-pressed="false">03</button><button aria-pressed="false">04</button><button aria-pressed="false">05</button><button aria-pressed="false">06</button><button aria-pressed="false">07</button><button aria-pressed="false">08</button></aside>
+</section>
+<footer>ElevenLabs Sound Effects 生成素材　／　原音 MP3 44.1 kHz　／　編集用 WAV 48 kHz・24 bit（原音を変換）</footer>
+</main>
+<script>
+const players=document.querySelectorAll("audio"),keys=document.querySelectorAll("aside button");
+const step=document.querySelector("#step"),label=document.querySelector("#label");
+for(const p of players)p.addEventListener("play",()=>{for(const q of players)if(q!==p)q.pause()});
+for(const key of keys)key.onclick=()=>{
+ const n=key.textContent;
+ for(const k of keys)k.setAttribute("aria-pressed",String(k===key));
+ step.src=document.querySelector("#link").href="edits/step_"+n+".wav";
+ label.textContent="一歩ずつ　"+n;
+ step.play().catch(e=>{if(e.name!=="AbortError")label.textContent=n+" の再生ボタンを押してください"});
+};
+</script>
+</html>
