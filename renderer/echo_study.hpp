@@ -2,9 +2,10 @@
 extern "C" void setCafeDoor(int lot,float aperture);
 namespace lane::echo {
 constexpr int seconds=12, frames=seconds*24;
-constexpr const wchar_t* names[]={L"白猫喫茶の入口",L"天球儀工房の角",L"石橋の下"};
-constexpr const wchar_t* ids[]={L"cafe",L"corner",L"arch"};
+constexpr const wchar_t* names[]={L"白猫喫茶の入口",L"天球儀工房の角",L"石橋の下",L"白猫喫茶の朝"};
+constexpr const wchar_t* ids[]={L"cafe",L"corner",L"arch",L"visit"};
 inline Camera view(int id,float t){
+    if(id==rooms::visitID)return rooms::tour(t);
     if(id==0){
         const auto& shop=city::heroFront[city::MilkCafe];
         float door=-.328f*shop.width;
@@ -21,7 +22,33 @@ inline Camera view(int id,float t){
     float x=(t-6)*1.71f;
     return {V(x,1.51f,-5.52f),V(x+10,1.61f,-5.47f),66};
 }
+inline rain::Take visit(float t,double hour=6.28){
+    auto shot=bakery::shot(0,hour+t/3600.);
+    shot.camera=rooms::tour(t);
+    shot.time+=t;return shot;
+}
+inline void tourFilm(int w,int spp,const std::filesystem::path& dir,bool quick){
+    avenue::output(w,spp,dir);
+    daybook::prepare(visit(0));
+    for(int i=0;i<rooms::visitSeconds*24;i+=quick?24:1){
+        float t=i/24.f;
+        auto a=visit(t);
+        rain::skyClock=a.observation;
+        setCafeDoor(city::shopLots[city::MilkCafe],rooms::doorAt(t));
+        shoot(a.camera,w,w*9/16,spp,a.dusk,a.time,(dir/(std::to_wstring(i)+L".png")).wstring());
+    }
+    if(!quick)return;
+    for(int j=0;j<5;j++){
+        auto a=visit(j==0?9.f:17.f,j==0?12.5:j==1?17.45:j==2?23.34:6.28);
+        auto c=rooms::cafe();
+        if(j==3)a.camera={c.world(V(-3.44f,1.538f,2.95f)),c.world(V(.28f,1.44f,1.99f)),66};
+        if(j==4)a.camera={c.world(V(2.78f,1.49f,2.946f)),c.world(V(-1.36f,1.432f,3.873f)),56};
+        rain::skyClock=a.observation;
+        shoot(a.camera,w,w*9/16,spp,a.dusk,a.time,(dir/(L"light"+std::to_wstring(j)+L".png")).wstring());
+    }
+}
 inline rain::Take shot(int id,float t){
+    if(id==rooms::visitID)return visit(t);
     auto take=footway::walk(t);
     take.camera=view(id,t);return take;
 }
@@ -29,6 +56,7 @@ inline Listener pose(int id,float t,bool bypass){
     Listener q{};
     q.camera=view(id,t);q.hour=6.11;q.wind=.37f;
     q.shopAudition=q.headphones=q.citySound=true;
+    if(id==rooms::visitID)q.hour=6.28+t/3600.;
     q.study=id;q.bypass=bypass;q.waves=id==2?.74f:.38f;
     return q;
 }
@@ -46,25 +74,40 @@ inline void film(int w,int spp,const std::filesystem::path& dir,bool quick){
         }
     }
 }
-inline void record(const std::filesystem::path& dir){
+inline void record(const std::filesystem::path& dir,bool entering=false){
     if(!std::filesystem::create_directory(dir))throw std::runtime_error("Choose a new echo folder");
     Sounds bank;
-    for(int id=0;id<3;id++)for(bool bypass:{true,false}){
+    int duration=entering?rooms::visitSeconds:seconds;
+    if(entering){
+        // The listening page uses the actual eye and lens at every video frame.
+        std::ofstream path(dir/"tour.json");
+        path.exceptions(std::ios::badbit|std::ios::failbit);
+        auto box=rooms::cafe();
+        path<<"{\"width\":"<<box.width<<",\"frames\":[";
+        for(int i=0;i<duration*24;i++){
+            float t=i/24.f;auto shot=view(rooms::visitID,t);
+            auto p=box.local(shot.eye),u=box.local(shot.look)-p;
+            if(i)path<<',';
+            path<<'['<<p.x<<','<<p.z<<','<<atan2f(u.x,u.z)<<','<<shot.fov<<','<<rooms::doorAt(t)<<']';
+        }
+        path<<"]}\n";path.close();
+    }
+    for(int id=entering?rooms::visitID:0;id<(entering?rooms::visitID+1:3);id++)for(bool bypass:{true,false}){
         Mixer m(bank);
         if(!m.prepareHeadphones())throw std::runtime_error("HRTF unavailable");
         auto name=std::wstring(ids[id])+(bypass?L"_direct.wav":L"_city.wav");
         std::ofstream out(dir/name,std::ios::binary);
         out.exceptions(std::ios::badbit|std::ios::failbit);
         auto u=[&](unsigned n,int bytes=4){out.write(reinterpret_cast<const char*>(&n),bytes);};
-        out<<"RIFF";u(36+seconds*rate*4);out<<"WAVEfmt ";u(16);u(1,2);u(2,2);
-        u(rate);u(rate*4);u(4,2);u(16,2);out<<"data";u(seconds*rate*4);
+        out<<"RIFF";u(36+duration*rate*4);out<<"WAVEfmt ";u(16);u(1,2);u(2,2);
+        u(rate);u(rate*4);u(4,2);u(16,2);out<<"data";u(duration*rate*4);
         int peak=0;
-        for(int i=0;i<seconds*100;i++){
+        for(int i=0;i<duration*100;i++){
             PCM samples;
             m.render(pose(id,i*.01f,bypass),samples);
             for(int j=0;j<block;j++){
                 float t=(i*block+j)/float(rate);
-                float fade=smooth(0,.16f,t)*(1-smooth(seconds-.64f,float(seconds),t));
+                float fade=smooth(0,.16f,t)*(1-smooth(duration-.64f,float(duration),t));
                 for(int c:{2*j,2*j+1}){
                     samples[c]=short(std::lround(samples[c]*fade));
                     peak=std::max(peak,abs(int(samples[c])));
@@ -76,6 +119,59 @@ inline void record(const std::filesystem::path& dir){
         if(peak<320||peak>=32700)throw std::runtime_error("Check echo recording level");
         printf("ECHO %d %s peak %.5f\n",id,bypass?"direct":"city",peak/32768.f);
     }
+}
+inline void checkVisit(){
+    using namespace rooms;
+    auto require=[](bool ok,const char* text){if(!ok)throw std::runtime_error(text);};
+    auto site=cafe();
+    int changes=0;
+    bool wasInside=false;
+    for(int i=0;i<=visitSeconds*100;i++){
+        float t=i*.01f;Camera c=tour(t);
+        V p=site.local(c.eye);
+        require(len(c.eye-site.world(p))<.0001f,"Parlour transform");
+        require(navigable(p,doorAt(t)),"Walk intersects furniture or door");
+        bool inside=site.contains(c.eye);
+        changes+=inside!=wasInside;wasInside=inside;
+        if(fabsf(p.z)<.36f)require(doorAt(t)>.99f,"Closed crossing");
+    }
+    require(changes==1&&wasInside,"Need one threshold crossing");
+    V start=site.world({-3.1f,1.57f,-2});
+    V stopped=glide(start,site.inward*7,0),in=glide(start,site.inward*7,1);
+    require(!site.contains(stopped),"Closed entry");
+    require(site.contains(in),"Open entry");
+    require(canSwing(site.local(stopped)),"Cannot operate after stopping at closed door");
+    V aisle=glide(in,site.right*3,0);
+    require(site.local(glide(aisle,-site.inward*4,1)).z>2.6f,"Crossed tea table");
+    require(!site.contains(glide(in,-site.inward*7,1)),"No exit");
+    require(!canSwing({-3.1f,1.6f,.4f}),"Cannot swing through the lens");
+    require(canSwing(site.local(in))==false,"Can operate from too far away");
+    Sounds bank;Mixer wet(bank),dry(bank),repeat(bank);
+    require(wet.prepareHeadphones()&&dry.prepareHeadphones()&&repeat.prepareHeadphones(),"HRTF");
+    PCM a{},b{},c{};
+    int different=0,peak=0;
+    std::vector<double> latency;
+    for(int i=0;i<visitSeconds*100;i++){
+        auto q=pose(visitID,.01f*i,false);
+        auto then=steady_clock::now();wet.render(q,a);latency.push_back(millis(then));
+        repeat.render(q,c);
+        require(c==a,"Visit replay");
+        q.bypass=true;dry.render(q,b);
+        require(fabsf(wet.aperture-doorAt(i*.01f))<.0001f,"Hinge clock");
+        if(i>718)different+=a!=b;
+        for(short x:a)peak=std::max(peak,abs(int(x)));
+    }
+    require(different>960&&peak>450&&peak<32700,"Insufficient contrast or clipping");
+    Mixer late(bank);
+    for(int i=0;i<visitSeconds*100;i++){
+        auto p=pose(visitID,.01f*i,false);
+        p.hour=23.4;late.render(p,a);
+        require(!late.aperture&&late.visitor<0,"After hours door");
+        for(auto& v:late.voices)require(!v.clip,"After hours event");
+    }
+    std::sort(latency.begin(),latency.end());
+    printf("VISIT PASS one entry, blocked door, counter, table, exit, after hours, replay, %d inside pairs differ, peak %.4f, ms p50 %.4f p95 %.4f max %.4f\n",
+           different,peak/32768.,latency[latency.size()/2],latency[latency.size()*95/100],latency.back());
 }
 inline void check(){
     using namespace acoustic;

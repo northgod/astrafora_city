@@ -69,8 +69,9 @@ constexpr int Panel=Card+16, MaxForms=24, BakeSize=512, Cell=8, Grid=BakeSize/Ce
 // The five original sprays remain untouched for the static model and distance.
 enum TreeKind {Linden, Maple, Oak, Willow, TreeForms};
 constexpr int PlantCode=256, FlowerForms=4, PlantForms=FlowerForms+TreeForms;
-constexpr int RoomFirst=MaxForms+PlantForms, RoomForms=10, BakeRoom=RoomForms, CatalogCount=RoomFirst+RoomForms+1;
-constexpr int SupperRoom=4;
+constexpr int RoomFirst=MaxForms+PlantForms, RoomForms=10, BakeRoom=RoomForms;
+constexpr int ParlourRoom=BakeRoom+1, HingeRoom=ParlourRoom+1, CatalogCount=RoomFirst+HingeRoom+1;
+constexpr int SupperRoom=4, Tea=31, Wick=32;
 extern bool windowLife;
 struct Plant {
     Tri frame;

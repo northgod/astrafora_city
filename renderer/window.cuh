@@ -213,6 +213,8 @@ __device__ __noinline__ V inRoom(const Geo& g,const Film& f,V o,V r,int room,flo
     return col*(.93f+.14f*seed);
 }
 
+#include "parlour.cuh"
+
 // Droplets are attached to each pane in metric coordinates. Keep the central
 // wipe clear. Condensation grows on the cold perimeter, especially at dawn.
 __device__ __noinline__ V windowPane(const Geo& g,const Film& f,V original,V tint,int lot,
@@ -274,7 +276,10 @@ __device__ __noinline__ V windowPane(const Geo& g,const Film& f,V original,V tin
     float scale=10/h.width;
     V origin(a.x*scale,y,0);
     V ray=V(dot(u,d)*scale,d.y,-dot(n,d));
-    V inside=inRoom(g,f,origin,ray,room,glow,seed);
+    V inside;
+    if(lower&&cafeDoor.fitted&&lot==cafeDoor.lot){
+        if(!parlour::shade(g,f,parlour::point(h,p),ray,inside))inside=cheap;
+    }else inside=inRoom(g,f,origin,ray,room,glow,seed);
     if(asleep>0)inside=mix(inside,inside*V(.014f,.031f,.078f)+V(.002f,.005f,.012f),asleep);
     float chamois=1-smooth(.018f,.066f,fabsf(sqrtf(x*x+squarePane(v+.24f))-.58f));
     float wipe=chamois*grain*(.021f+.018f*noise(x*33,v*33));

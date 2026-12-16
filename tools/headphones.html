@@ -52,6 +52,12 @@ footer{border-top:1px solid var(--edge);font-size:14px;padding-top:16px}
 #err{color:#ffc1ab}
 @media(max-width:860px){section{grid-template-columns:1fr}#cues{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}main{max-width:710px}nav{gap:13px;font-size:15px}#cues button{gap:8px}#dial text{font-size:22px}}
 @media(max-width:510px){.bar,.row{gap:8px}.sub,#play{padding:8px 12px}.modes{width:100%}.modes button{flex:auto;padding-inline:5px}nav{font-size:14px}.summary{font-size:13px}section{gap:14px}#cues{grid-template-columns:1fr 1fr}#cues button{font-size:14px;padding:8px 5px}main{padding:17px 0}}
+#floor svg{width:100%;display:block;border:1px solid var(--edge);border-radius:10px}
+body.visit main{max-width:1300px}
+body.visit section{border-top:1px solid var(--edge);margin-top:17px}
+body.visit #cues button{padding:5px 10px}
+@media(min-width:861px){body.visit section{grid-template-columns:minmax(0,1fr) min(26vw,314px)}}
+@media(max-width:860px){#floor{margin:auto;width:min(100%,360px)}}
 </style>
 <main>
 <header><div><small>ASTRAFORA　/　SOUND WALK　035</small><h1>通学路の音をたどる</h1></div>
@@ -94,7 +100,34 @@ footer{border-top:1px solid var(--edge);font-size:14px;padding-top:16px}
  <div class="bar"><div class="row"><button id="play">▶　再生</button><button class="sub" id="again">同じ音をもう一度</button></div><label><input type="checkbox" id="repeat"> この場面を繰り返す</label></div>
  <p id="err" role="alert"></p>
 </div>
-<aside><h2 id="sceneTitle"></h2><label id="hideLabel" hidden><input type="checkbox" id="hide"> 音の名前と位置を隠す</label><p id="description"></p><div id="cues"></div></aside>
+<aside><h2 id="sceneTitle"></h2><label id="hideLabel" hidden><input type="checkbox" id="hide"> 音の名前と位置を隠す</label><p id="description"></p><div id="cues"></div><div id="floor" hidden>
+<svg viewBox="0 0 320 257" role="img" aria-label="白猫喫茶の見取り図。撮影位置と向き、扉の開きが映像と一緒に動きます。">
+  <defs>
+    <pattern id="boards" width="12" height="28" patternUnits="userSpaceOnUse"><path d="M0 28V0h6m6 14H6" stroke="#ac8d61" stroke-opacity=".14" fill="none"/></pattern>
+    <linearGradient id="cone" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#83ffdd" stop-opacity=".56"/><stop offset="1" stop-color="#83ffdd" stop-opacity=".04"/></linearGradient>
+    <g id="table" stroke="#ae9670" stroke-width="1.3">
+       <rect x="-31" y="-8" rx="2" width="62" height="16" fill="#654039"/>
+       <rect x="-22" y="-14" width="44" height="28" rx="2" fill="#635645"/>
+       <path d="M0 -14V14" stroke="#39716b" stroke-width="8"/>
+       <g fill="#d9bf91" stroke="none"><circle cx="-12" cy="0" r="3.5"/><circle cx="12" cy="0" r="3.5"/></g>
+    </g>
+  </defs>
+  <rect width="320" height="257" fill="#101d21" rx="10"/>
+  <path d="M0 177H320M0 231H320" fill="none" stroke="#324146"/>
+  <rect x="30" y="16" width="260" height="141" fill="#2e322f"/>
+  <rect x="30" y="16" width="260" height="141" fill="url(#boards)"/>
+  <path d="M57 157H30V16H290V157H93" fill="none" stroke="#debd88" stroke-width="3"/>
+  <g stroke="#71b9bb" stroke-width="4"><path d="M101 157H154m12 0h53m12 0h53"/></g>
+  <path d="M57 121A36 36 0 0 1 93 157" fill="none" stroke="#958674" stroke-dasharray="3 3"/>
+  <g fill="#715744" stroke="#c39d71"><rect x="90" y="46" width="165" height="24" rx="3"/><rect x="35" y="19" width="60" height="11"/><rect x="163" y="19" width="120" height="11"/></g>
+  <g fill="#ffe1ad" font-size="12" text-anchor="middle"><text x="174" y="62">カウンター</text><text x="129" y="34">✧ 天球図</text></g>
+  <use href="#table" x="129" y="109"/><use href="#table" x="192" y="113"/><use href="#table" x="256" y="109"/>
+  <g fill="#b8ccc7" font-size="13"><text x="134" y="185">窓 辺</text><text x="30" y="183">入口</text><text x="205" y="210" letter-spacing="3">通学路</text></g>
+  <path d="M230 240h52m0-4v8m-52-8v8" stroke="#899f99"/><text x="199" y="245" font-size="12" fill="#acc4be">2 m</text>
+  <line id="hinge" x1="0" x2="36" stroke="#ffd089" stroke-width="4" stroke-linecap="round"/>
+  <polyline id="footpath" stroke="#97d6c5" stroke-width="1.55" stroke-dasharray="2.5 4" fill="none"/>
+  <g id="camera"><path id="angle" fill="url(#cone)"/><circle r="6" fill="#92edd5" stroke="#133b35" stroke-width="2"/><circle r="10" stroke="#95e5cd" fill="none" opacity=".75"/></g>
+</svg></div></aside>
 </section>
 <footer><span>ヘッドホン推奨　／　再生中でも聴き方を切り替えられます。</span><div class="row"><a id="wav" download>音を保存　WAV</a><a id="mp4" href="walk.mp4" hidden>映像を開く</a></div></footer>
 </main>
@@ -122,7 +155,8 @@ const scenes = {
   }
 };
 const clips=/*WAV_PAIRS*/null;
-const cityEdition=Boolean(clips?.cafe);
+const visit=Boolean(clips?.visit);
+const cityEdition=Boolean(clips?.cafe)||visit;
 if(cityEdition){
   document.title='街の響き　｜　アストラフォラ v036';
   document.querySelector('small').textContent='ASTRAFORA　/　SOUND WALK　036';
@@ -142,6 +176,17 @@ if(cityEdition){
       note:'水面すれすれを進み、南側のアーチをくぐります。天井が近づくと水音のあとに短い響きが重なり、橋の向こうの空が開くと風の音が戻ります。',
       points:[[0,'運河のひらけた場所'],[3.2,'石橋の影へ'],[5.1,'アーチの真下'],[8.8,'橋を抜けて']]}
   };
+  if(visit){
+    document.body.classList.add('visit');
+    document.querySelector('nav').hidden=true;
+    document.title='白猫喫茶の朝　｜　アストラフォラ v037';
+    document.querySelector('small').textContent='ASTRAFORA　/　SOUND WALK　037';
+    document.querySelector('h1').textContent='白猫喫茶の朝';
+    scenes.visit={title:'通りから窓辺へ',duration:18,
+      note:'小鈴をくぐり、天球図の下でポットのそばを通ります。扉が閉じたあと、外の小鳥と室内の食器の音を聴き比べてください。',
+      points:[[0,'扉の前の小鳥'],[1.2,'入店の小鈴'],[5.1,'遠ざかる通り'],[8.5,'カウンターの食器'],[13.2,'窓辺の一杯']]};
+    $('footpath').setAttribute('points',clips.plan.frames.filter((_,i)=>i%4===0).map(([x,z])=>[160+26*x,157-26*z].join(',')).join(' '));
+  }
   Object.assign(scenes,chapters);
   document.querySelectorAll('[data-scene]').forEach((button,i)=>{
     const id=Object.keys(chapters)[i];
@@ -209,6 +254,14 @@ function compass(point){
   $('elevation').textContent=altitude?(altitude>0?'耳より上　':'耳より下　')+Math.abs(altitude).toFixed(1)+'°':'耳と同じ高さ';
 }
 function show(t){
+  if(visit){
+    $('floor').hidden=blind();
+    const [x,z,yaw,fov,opening]=clips.plan.frames[Math.min(431,Math.max(0,Math.floor(t*24)))];
+    $('camera').setAttribute('transform','translate('+(160+26*x)+' '+(157-26*z)+') rotate('+(yaw*180/Math.PI)+')');
+    const w=Math.tan(fov*Math.PI/360)*16/9*45;
+    $('angle').setAttribute('d','M0 0 L'+(-w)+' -45 H'+w+' Z');
+    $('hinge').setAttribute('transform','translate(56.78 157) rotate('+(-opening*1.29*180/Math.PI)+')');
+  }
   const i=data.points.findLastIndex(p=>p[0]<=t);
   if(i!==cueIndex){
     cueIndex=i;
@@ -338,7 +391,7 @@ picture.onloadedmetadata=()=>{
   if(active)playPicture();else if(!picture.hidden)picture.currentTime=offset;
 };
 picture.onerror=()=>{movie=false;visibility();};
-select(cityEdition?'cafe':'walk');
+select(visit?'visit':cityEdition?'cafe':'walk');
 tick();
 </script>
 </html>

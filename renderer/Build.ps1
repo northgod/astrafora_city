@@ -38,7 +38,7 @@ $nvcc = (Get-Command nvcc.exe).Source
 $cudaLib = Join-Path (Split-Path (Split-Path $nvcc)) 'lib\x64'
 if (Test-Path -LiteralPath $build) { throw 'Choose a new run number.' }
 New-Item -ItemType Directory -Path $build | Out-Null
-foreach ($name in @('light.cu','squall.hpp','bakehouse.hpp','oven.cuh','rain.hpp','rain.cuh','drift.hpp','drift.cuh','eaves.hpp','eaves.cuh','plant_light.cuh','window.cuh','water.cuh','atmosphere.cuh','breaks.cuh','firmament.cuh','sidereal.hpp','orbits.hpp','materials.cuh','reflections.cuh','patina.cuh','wear.hpp','upkeep.hpp','upkeep.cuh','core.hpp','tree.cpp')) {
+foreach ($name in @('light.cu','squall.hpp','bakehouse.hpp','oven.cuh','rain.hpp','rain.cuh','drift.hpp','drift.cuh','eaves.hpp','eaves.cuh','plant_light.cuh','window.cuh','parlour.cuh','water.cuh','atmosphere.cuh','breaks.cuh','firmament.cuh','sidereal.hpp','orbits.hpp','materials.cuh','reflections.cuh','patina.cuh','wear.hpp','upkeep.hpp','upkeep.cuh','core.hpp','tree.cpp')) {
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Physics/Wind.h') -Destination $build
@@ -56,7 +56,7 @@ Push-Location -LiteralPath $build
 try {
   $hash = ((Get-FileHash 'Wind.h').Hash + (Get-FileHash 'core.hpp').Hash + (Get-FileHash 'light.cu').Hash + ((& $nvcc --version) -join '') + $vs)
   $hash += (Get-FileHash 'water.cuh').Hash + (Get-FileHash 'atmosphere.cuh').Hash + (Get-FileHash 'materials.cuh').Hash + (Get-FileHash 'patina.cuh').Hash + (Get-FileHash 'wear.hpp').Hash + (Get-FileHash 'upkeep.hpp').Hash + (Get-FileHash 'upkeep.cuh').Hash
-  $hash += (Get-FileHash 'reflections.cuh').Hash + (Get-FileHash 'plant_light.cuh').Hash + (Get-FileHash 'window.cuh').Hash
+  $hash += (Get-FileHash 'reflections.cuh').Hash + (Get-FileHash 'plant_light.cuh').Hash + (Get-FileHash 'window.cuh').Hash + (Get-FileHash 'parlour.cuh').Hash
   $hash += (Get-FileHash 'squall.hpp').Hash + (Get-FileHash 'rain.hpp').Hash + (Get-FileHash 'rain.cuh').Hash
   $hash += (Get-FileHash 'drift.hpp').Hash + (Get-FileHash 'drift.cuh').Hash
   $hash += (Get-FileHash 'eaves.hpp').Hash + (Get-FileHash 'eaves.cuh').Hash + (Get-FileHash 'breaks.cuh').Hash + (Get-FileHash 'firmament.cuh').Hash + (Get-FileHash 'sidereal.hpp').Hash + (Get-FileHash 'orbits.hpp').Hash

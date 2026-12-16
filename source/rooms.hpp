@@ -281,6 +281,7 @@ struct Room : Mesh {
         for(int i=0;i<3;i++)if(tree[0].low[i]<-.505f||tree[0].high[i]>.505f)throw std::runtime_error("Room bounds");
     }
 };
+#include "parlour.hpp"
 inline void prepare(bool check){
     size_t count=0;
     for(int i=0;i<RoomForms;i++){
@@ -295,5 +296,12 @@ inline void prepare(bool check){
     printf("BAKE ROOM %zu triangles %zu bytes\n",oven.tris.size(),
         oven.tris.size()*sizeof(Tri)+oven.tree.size()*sizeof(Node));
     if(!check)sendForm(RoomFirst+BakeRoom,oven.tris.data(),int(oven.tris.size()),oven.tree.data(),int(oven.tree.size()),nullptr,nullptr,0,0);
+    for(int slot:{ParlourRoom,HingeRoom}){
+        Parlour model;
+        if(slot==ParlourRoom)model.lounge();else model.leaf();
+        printf("PARLOUR %d %zu triangles %zu bytes\n",slot,model.tris.size(),
+            model.tris.size()*sizeof(Tri)+model.tree.size()*sizeof(Node));
+        if(!check)sendForm(RoomFirst+slot,model.tris.data(),int(model.tris.size()),model.tree.data(),int(model.tree.size()),nullptr,nullptr,0,0);
+    }
 }
 } // namespace rooms

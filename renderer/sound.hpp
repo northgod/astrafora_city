@@ -16,6 +16,8 @@ struct Listener {
     // Historical WAV exports keep the v035 source layout and signal path.
     bool citySound=false,bypass=false;
     int study=-1;
+    float manualDoor=-1;
+    unsigned entry=0;
 };
 inline Listener listener(Camera c,const astro::Epoch& sky,bool calendar,float sec){
     Listener q{c,sky.day,sky.hour,1,0,calendar&&sky.bakery};
@@ -121,6 +123,46 @@ struct Returns {
         }
         void put(float v){ring[cursor++&4095]=v;}
     };
+    // A first reflection from each face, then a common diffuse tail.
+    // Round-trip distances use a source at the listener. Each tap carries
+    // a one-pole loss and a bearing. Values are art controls, not lab data.
+    struct SurfaceReturn {
+        float lag=0,target=0,pan=0,bearing=0,volume=0,level=0,low=0,cut=0;
+        void aim(float distance,float balance,float weight,float treble,bool reset){
+            target=std::clamp(2.f*distance*rate/343.f,57.f,3950.f);
+            bearing=balance;level=weight/(1+.28f*distance);cut=treble;
+            if(reset){lag=target;pan=bearing;volume=level;low=0;}
+        }
+        void add(const Line& line,Stereo& out,float wet){
+            lag+=.002f*(target-lag);pan+=.003f*(bearing-pan);volume+=.002f*(level-volume);
+            low+=cut*(line.read(lag)-low);
+            float x=wet*volume*low;
+            out.add(x*(1-.66f*pan),x*(1+.66f*pan));
+        }
+    };
+    SurfaceReturn faces[6];
+    float timber=0,targetTimber=0,feedback=.39f;
+    void boundaries(Camera view,bool on,float opened,bool fresh){
+        auto box=::rooms::cafe();V p=box.local(view.eye);
+        targetTimber=on&&box.contains(view.eye)?smooth(0,.66f,p.z):0;
+        bool wake=!timber&&targetTimber>0;
+        if(fresh)timber=targetTimber;
+        if(targetTimber<=0)return;
+        V right=unit(cross(up(),view.look-view.eye));
+        float side=dot(right,box.right),forward=dot(right,box.inward);
+        bool init=wake||fresh;
+        // Soft rug at the entrance, boards, beams, plaster, curtains
+        // in front of the glass and a full wall of stocked shelves.
+        float rug=(1-smooth(.66f,.91f,fabsf(p.x+3.24f)))*(1-smooth(2.21f,2.69f,p.z));
+        float seal=1-opened*(1-smooth(.58f,2.26f,fabsf(p.x+3.28f)));
+        faces[0].aim(p.y-.14f,0,.24f-.16f*rug,.59f-.43f*rug,init);
+        faces[1].aim(box.height-p.y,0,.192f,.47f,init);
+        faces[2].aim((5+p.x)*box.width*.1f,-side,.22f,.52f,init);
+        faces[3].aim((5-p.x)*box.width*.1f,side,.22f,.52f,init);
+        faces[4].aim(p.z,-forward,.247f*seal,.71f,init);
+        faces[5].aim(box.depth-p.z,forward,.115f,.21f,init);
+        feedback=.355f-.061f*rug-.084f*(1-seal);
+    }
     Line early;
     Wall<1361> north;
     Wall<1889> south;
@@ -137,7 +179,9 @@ struct Returns {
         if(fresh){stone=stoneGoal;room=roomGoal;delay=delayGoal;}
     }
     void apply(Stereo& sound,Stereo& weather){
-        if(stone==0&&room==0&&stoneGoal==0&&roomGoal==0)return;
+        if(stone==0&&room==0&&stoneGoal==0&&roomGoal==0&&!timber&&!targetTimber)return;
+        timber+=.00057f*(targetTimber-timber);
+        if(!targetTimber&&timber<1.e-6f)timber=0;
         stone+=.00045f*(stoneGoal-stone);
         room+=.00045f*(roomGoal-room);
         delay+=.00014f*(delayGoal-delay);
@@ -150,14 +194,15 @@ struct Returns {
         early.put(dry*strength);
         float first=early.read(delay),second=early.read(1250+delay*.44f);
         // Orthogonal feedback, with absorption increasing in the high band.
-        float k=.67f*stone+.40f*room;
+        float k=.67f*stone+.40f*room+(feedback-.40f)*timber;
         float mid=.5f*(a+b+c+d),input=strength*dry;
         float x=north.next(input+k*(mid-a));
         float y=south.next(.80f*input+k*(mid-b));
         float z=east.next(.69f*first+k*(mid-c));
         float w=west.next(.64f*second+k*(mid-d));
         a=x;b=y;c=z;d=w;
-        float wet=stone+.5f*room;
+        float wet=stone+.5f*room-.22f*timber;
+        if(timber>0)for(auto& face:faces)face.add(early,sound,timber*1.31f);
         sound.add(wet*(.43f*first+.24f*second+.34f*a+.31f*c-.16f*d),
                   wet*(.33f*first+.34f*early.read(1609+delay*.41f)+.31f*b+.35f*d-.19f*c));
     }
@@ -222,6 +267,7 @@ struct Mixer {
     // viewpoint, occlusion switch or head movement can trigger a visit.
     int visitor=-100000;
     float aperture=0;
+    unsigned lastEntry=0;
     void arrive(){
         visitor=tick;
         play(shopSounds.bell,doorway(),3.3f,.137f);
@@ -232,6 +278,13 @@ struct Mixer {
         if(q.study==0&&hours){
             if(tick==424)arrive();
             if(at(120,558,935))play(bank.cups[0],acoustic::innerTable(),3.5f,.158f);
+        }
+        if(q.study==::rooms::visitID&&hours){
+            auto site=::rooms::cafe();
+            if(tick==143)arrive();
+            if(at(49,527,1350))play(bank.birds[2],site.world({-.08f,3.38f,-5.1f}),9,.123f);
+            if(tick==893)play(bank.cups[1],site.world({-1.925f,1.14f,3.73f}),2.14f,.074f);
+            if(tick==1525)play(bank.cups[0],site.world({-1.663f,1.03f,1.803f}),2.53f,.093f);
         }
         if(q.study==1&&at(105,506,944)){
             auto& corner=city::heroFront[city::Orrery];
@@ -245,7 +298,7 @@ struct Mixer {
     // camera, of the sign gusts, and of the RNG driving birds and canal water.
     void shopEvents(const Listener& q){
         if(tick>=nextBell){
-            if(q.shopAudition&&acoustic::openForService(q.hour))arrive();
+            if(q.shopAudition&&q.manualDoor<0&&acoustic::openForService(q.hour))arrive();
             nextBell=tick+int(visits.range(7000,16000));
         }
         if(tick>=nextWood&&q.sign>.51f){
@@ -286,8 +339,16 @@ struct Mixer {
             }
         }
         previous=minute;wasOpen=bakery;
+        if(q.manualDoor>=0&&q.entry!=lastEntry){
+            if(q.entry&&acoustic::openForService(q.hour))arrive();
+            lastEntry=q.entry;
+        }
+        if(q.manualDoor>=0&&acoustic::openForService(q.hour)&&(tick%2181==868||tick%2181==1644)){
+            bool bar=tick%2181==868;
+            play(bank.cups[bar?1:0],::rooms::cafe().world(bar?V(-1.925f,1.14f,3.73f):V(-1.663f,1.03f,1.803f)),2.38f,.072f);
+        }
         shopEvents(q);
-        if(q.citySound&&q.shopAudition&&acoustic::openForService(q.hour)&&tick-visitor==116)
+        if(q.manualDoor<0&&q.citySound&&q.shopAudition&&acoustic::openForService(q.hour)&&tick-visitor==116)
             play(bank.cups[0],acoustic::innerTable(),3.5f,.072f);
         if(tick>=nextCool){
             int board=int(d.range(0,4));
@@ -328,9 +389,14 @@ struct Mixer {
         const bool propagation=q.citySound&&!q.bypass;
         aperture=q.shopAudition&&acoustic::openForService(q.hour)?
             acoustic::visitOpening((tick-1-visitor)*.01f):0;
+        if(q.study==::rooms::visitID)aperture=acoustic::openForService(q.hour)?::rooms::doorAt(t):0;
+        if(q.manualDoor>=0)aperture=q.manualDoor;
         const V furnace=shop.pt(-1.21f,1.4f,-3.86f);
         const V canal=q.citySound?acoustic::ripple():city::S::bridgeS-up(3);
-        if(q.citySound)rooms->set(q.camera.eye,propagation,tick==1);
+        if(q.citySound){
+            rooms->set(q.camera.eye,propagation,tick==1);
+            rooms->boundaries(q.camera,propagation,aperture,tick==1);
+        }
         ovenShade.aim(q.camera.eye,furnace,aperture,propagation,tick==1);
         quayShade.aim(q.camera.eye,canal,aperture,propagation,tick==1);
         V oven=ovenShade.path.point,bankPoint=quayShade.path.point;
