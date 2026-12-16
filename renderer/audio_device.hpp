@@ -18,9 +18,12 @@ class Device {
     Listener latest;
     HWND owner=nullptr;
     std::atomic<bool> stop{false},failed{false};
+    std::atomic<bool> noSpatial{false};
     void stream(){
         Sounds sounds;
         Mixer engine(sounds);
+        // All 26 convolution states are ready before the first device buffer.
+        noSpatial=!engine.prepareHeadphones();
         float gain=0;
         int slot=0;
         while(!stop){
@@ -78,11 +81,12 @@ public:
         catch(const std::system_error&){return false;}
         return true;
     }
+    bool missingSpatial()const{return noSpatial.load();}
     bool post(const Listener& q){
         std::lock_guard<std::mutex> guard(lock);latest=q;
         return !failed;
     }
-    static void silentProbe(){
+    static void silentProbe(bool exerciseSpatial=false){
         Device d;
         if(!d.open()){printf("OUTPUT unavailable, use WAV\n");return;}
         // Only zeroes. Exercise the API without any audible test tone.
@@ -93,6 +97,30 @@ public:
             WaitForSingleObject(d.ready,25);
         if(!(d.pool.back().header.dwFlags&WHDR_DONE))throw std::runtime_error("Audio buffer completion");
         printf("OUTPUT PASS 6 x 10 ms silence, default device\n");
+        if(!exerciseSpatial)return;
+        Sounds bank;
+        Mixer engine(bank);
+        if(!engine.prepareHeadphones())throw std::runtime_error("No HRTF device test");
+        PCM result{};
+        auto began=steady_clock::now();
+        int empty=0,submitted=0;
+        // Mix the walk at the hardware clock, but submit only the original
+        // zero-filled buffers. No sound leaves this diagnostic.
+        for(int i=0;i<240;i++){
+            auto& slot=d.pool[i%d.pool.size()];
+            while(slot.header.dwFlags&WHDR_INQUEUE){
+                if(millis(began)>7500)throw std::runtime_error("Audio test timeout");
+                WaitForSingleObject(d.ready,25);
+            }
+            auto walk=footway::walk(i*.1f);
+            Listener q{walk.camera,walk.observation.day,walk.observation.hour,1,0,true};
+            q.headphones=i<100||i>=130;q.shopAudition=true;
+            engine.render(q,result);
+            if(i>=int(d.pool.size())&&!(d.pool[(i-1)%d.pool.size()].header.dwFlags&WHDR_INQUEUE))++empty;
+            if(!d.queue(slot))throw std::runtime_error("Audio requeue");
+            submitted++;
+        }
+        printf("SPATIAL OUTPUT %d blocks, %d empty queues before refill, silent test\n",submitted,empty);
     }
 };
 } // namespace lane

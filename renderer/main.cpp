@@ -174,6 +174,7 @@ void materialPlates(int width,int spp,const std::filesystem::path& folder){
 #include "bakery_study.hpp"
 #include "footway.hpp"
 #include "sound_study.hpp"
+#include "spatial_study.hpp"
 #include "audio_device.hpp"
 #include "gust_study.hpp"
 struct Editor{
@@ -208,7 +209,11 @@ struct Editor{
         dirty=true;samples=preview.phase=0;
     }
     std::unique_ptr<lane::Device> sound;
-    bool listen=false,shopAudition=false;
+    bool listen=false,shopAudition=false,headphones=false;
+    void toggleHeadphones(){
+        headphones=!headphones;listen=refresh=true;
+        status=headphones?L"ヘッドホン　立体音響":L"通常ステレオ";
+    }
     void toggleShopSounds(){
         shopAudition=!shopAudition;listen=refresh=true;
         status=shopAudition?L"店先の試聴　入":L"店先の試聴　切";
@@ -229,10 +234,16 @@ struct Editor{
     void hear(){
         if(!listen){sound.reset();return;}
         auto q=lane::listener(cam,rain::skyClock,cycling(),clock);
-        q.shopAudition=shopAudition;
+        q.shopAudition=shopAudition;q.headphones=headphones;
         if(!cycling())q.hour=dusk>.8f?22:dusk>.48f?17:8;
         if(sound){
-            if(sound->post(q))return;
+            if(sound->post(q)){
+                if(headphones&&sound->missingSpatial()){
+                    headphones=false;refresh=true;
+                    status=L"Steam Audio 未接続　通常ステレオで再生";
+                }
+                return;
+            }
         }else{
             sound=std::make_unique<lane::Device>();
             if(sound->start(window,q))return;
@@ -562,7 +573,7 @@ struct Editor{
                 wchar_t wind[96];
                 swprintf_s(wind,L"  Ctrl+G %s %d   Ctrl+R 雨の街   ",gust::names[rain::windMode],
                     int(100*rain::windField().power(cam.eye,clock)+.5f));
-                title=std::wstring(wind)+(listen?L"Ctrl+M 音あり":L"Ctrl+M 消音")+(shopAudition?L"   Ctrl+B 店先試聴中":L"   Ctrl+B 店先試聴")+L"   Ctrl+T 音の散歩   "+title;
+                title=std::wstring(headphones?L"  Ctrl+H 立体音響   ":L"  Ctrl+H ステレオ   ")+wind+(listen?L"Ctrl+M 音あり":L"Ctrl+M 消音")+(shopAudition?L"   Ctrl+B 店先試聴中":L"   Ctrl+B 店先試聴")+L"   Ctrl+T 音の散歩   "+title;
             }
             if(!previousTown)title+=windowLife?L"  窓辺・室内":L"  窓辺・従来";
             if(!previousTown)title+=flexibleWind?L"  風・しなり":L"  風・一体";
@@ -654,6 +665,7 @@ struct Editor{
         if(msg==WM_KEYDOWN&&!(lp&0x40000000)){
             if(wp==VK_ESCAPE)quit=true;
             if(!previousTown&&(GetKeyState(VK_CONTROL)&0x8000)){
+                if(wp=='H'){toggleHeadphones();return 0;}
                 if(wp=='B'){toggleShopSounds();return 0;}
                 if(wp=='M'){listen=!listen;if(!listen)shopAudition=false;refresh=true;return 0;}
                 if(wp=='T'){startWalk();return 0;}
@@ -1104,7 +1116,9 @@ struct Editor{
                         if(take().observation.bakery||bakeView!=1||rain::skyClock.hour!=bakery::cues[1])
                             throw std::runtime_error("Bakery comparison");
                         rainKey(VK_DELETE);if(!take().observation.bakery)throw std::runtime_error("Bakery restore");
-                        if(listen||sound||shopAudition)throw std::runtime_error("Expected muted viewer");
+                        if(listen||sound||shopAudition||headphones)throw std::runtime_error("Expected muted viewer");
+                        toggleHeadphones();
+                        if(!listen||!headphones||shopAudition)throw std::runtime_error("Spatial controls");
                         toggleShopSounds();
                         if(!listen||!shopAudition)throw std::runtime_error("Shop audition off");
                         startWalk();walkTo(12);
@@ -1114,7 +1128,10 @@ struct Editor{
                         if(stroll>=0||breeze||!shopAudition)throw std::runtime_error("Walk end");
                         toggleShopSounds();
                         if(!listen||shopAudition)throw std::runtime_error("Shop audition on");
-                        listen=false;daySpeed=0;printf("Listener controls PASS\n");
+                        if(!headphones)throw std::runtime_error("Lost headphone selection");
+                        toggleHeadphones();
+                        if(headphones||!listen)throw std::runtime_error("Stereo controls");
+                        listen=false;daySpeed=0;printf("Listener and headphone controls PASS\n");
                         for(int i=0;i<gust::views;++i){
                             windLens();
                             if(index!=gust::cameras[i]||!breeze||tempo!=3||!rain::active)throw std::runtime_error("Gust lens");
@@ -1178,6 +1195,11 @@ int wmain(int argc,wchar_t** argv){
         city::Block cityMesh;cityMesh.staticExport=mode==L"--glb";cityMesh.construct();city::shopShots();city::details();
         city::reportHomes();
         if(mode==L"--housebook"){listHousebook();return 0;}
+        if(mode==L"--headcheck"&&argc==2&&!previousTown){lane::checkSpatial();lane::Device::silentProbe(true);return 0;}
+        if(mode==L"--headphones"&&argc==3&&!previousTown){
+            cityMesh.build(true);street=&cityMesh;
+            lane::headphoneStudy(argv[2]);return 0;
+        }
         if(mode==L"--soundcheck"&&argc==2&&!previousTown){lane::check();lane::Device::silentProbe();return 0;}
         if(mode==L"--sound"&&argc==3&&!previousTown){
             cityMesh.build(true);street=&cityMesh;
@@ -1589,7 +1611,7 @@ int wmain(int argc,wchar_t** argv){
             for(int j=0;j<city::shotCount;j++){
                 shoot(city::shots[j].camera,w,w*9/16,spp,(float)_wtof(argv[4]),0,(std::filesystem::path(argv[5])/(std::to_wstring(j+1)+L".png")).wstring());
             }
-        }else throw std::runtime_error("Usage: --gustcheck new-folder | --gustfilm mode frames-per-shot width spp new-folder | --soundcheck | --sound new-folder | --walkfilm/--walkquick width spp new-folder | --bakebook/--bakequick/--bakefilm width spp new-folder | --bakecheck new-folder | --bakebench | --bakeplay frames | --watchbench | --watchcheck new-folder | --watchplay frames | --watchbook/--watchquick width spp new-folder | --watchfilm view frames width spp new-folder | --day day hour camera | --dayplay frames | --daybook/--dayquick width spp new-folder | --daycheck new-folder | --dayfilm view frames width spp new-folder | --almanac/--astroquick width spp new-folder | --astrocheck new-folder | --astrobench | --astroplay frames | --astrofilm/--skywatch frames width spp new-folder | --observe day hour [star-id] | --nightclouds/--cloudquick width spp new-folder | --cloudfilm/--hillwatch frames width spp new-folder | --cloudplay frames | --cloudbench | --stars/--starquick width spp new-folder | --starfilm/--starwatch frames width spp new-folder | --starreport | --starcheck new-folder | --starplay frames | --starbench | --night seed moisture minute | --sunbreaks/--sunquick width spp new-folder | --sunfilm/--drywatch frames width spp new-folder | --sunreport | --suncheck new-folder | --sunbench | --sunplay frames | --skies/--skyquick width spp new-folder | --skyplay frames | --skybench | --skyreport | --skycheck new-folder | --skyfilm/--cloudwatch frames width spp new-folder | --eaves/--eavequick width spp new-folder | --eavefilm/--dripwatch frames width spp new-folder | --eavecheck new-folder | --eaveplay frames | --eavebench | --eavereport | --fallen/--fallquick width spp new-folder | --leafwind/--leafwatch frames width spp new-folder | --fallcheck new-folder | --fallplay frames | --fallbench | --doorways new.csv | --sky seed moisture minute | --recall file.rain | --rainshot file.rain width spp new.png | --rain/--rainquick width spp new-folder | --shower frames width spp new-folder | --rainplay frames | --raincheck new-folder | --rainbench | [--solid|--v004|--legacy|--flat] --view | --housebook | --homes/--fronts width spp folder | --housebench | --keepers frames-per-shot width spp folder | --patina/--detail width spp folder | --traces frames-per-shot width spp folder | --wearbench | --finishbench | --surfaces/--finish/--airtest width spp folder | --stones frames-per-shot width spp folder | --weather width spp folder | --lowlands frames-per-shot width spp folder | --windows/--panes width spp new-folder | --lamplight frames width spp new-folder | --windowplay frames | --windowbench | --sway frames width spp new-folder | --swayplay frames | --trees width spp new-folder | --treewalk frames-per-short-shot width spp new-folder | --treebench | --treeplay frames | --plantlight width spp new-folder | --plantwalk frames width spp new-folder | --plantbench | --materials width spp new-folder | --materialbench | --stability new-folder | --session preset oldWater frames | --waterbench | --proof folder | --river frames-per-shot width spp folder | --study water width spp folder | --ink output.png | --cycle/--lockoff width spp folder | --tideviews width spp folder | --tide/--breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
+        }else throw std::runtime_error("Usage: --gustcheck new-folder | --gustfilm mode frames-per-shot width spp new-folder | --headcheck | --headphones new-folder | --soundcheck | --sound new-folder | --walkfilm/--walkquick width spp new-folder | --bakebook/--bakequick/--bakefilm width spp new-folder | --bakecheck new-folder | --bakebench | --bakeplay frames | --watchbench | --watchcheck new-folder | --watchplay frames | --watchbook/--watchquick width spp new-folder | --watchfilm view frames width spp new-folder | --day day hour camera | --dayplay frames | --daybook/--dayquick width spp new-folder | --daycheck new-folder | --dayfilm view frames width spp new-folder | --almanac/--astroquick width spp new-folder | --astrocheck new-folder | --astrobench | --astroplay frames | --astrofilm/--skywatch frames width spp new-folder | --observe day hour [star-id] | --nightclouds/--cloudquick width spp new-folder | --cloudfilm/--hillwatch frames width spp new-folder | --cloudplay frames | --cloudbench | --stars/--starquick width spp new-folder | --starfilm/--starwatch frames width spp new-folder | --starreport | --starcheck new-folder | --starplay frames | --starbench | --night seed moisture minute | --sunbreaks/--sunquick width spp new-folder | --sunfilm/--drywatch frames width spp new-folder | --sunreport | --suncheck new-folder | --sunbench | --sunplay frames | --skies/--skyquick width spp new-folder | --skyplay frames | --skybench | --skyreport | --skycheck new-folder | --skyfilm/--cloudwatch frames width spp new-folder | --eaves/--eavequick width spp new-folder | --eavefilm/--dripwatch frames width spp new-folder | --eavecheck new-folder | --eaveplay frames | --eavebench | --eavereport | --fallen/--fallquick width spp new-folder | --leafwind/--leafwatch frames width spp new-folder | --fallcheck new-folder | --fallplay frames | --fallbench | --doorways new.csv | --sky seed moisture minute | --recall file.rain | --rainshot file.rain width spp new.png | --rain/--rainquick width spp new-folder | --shower frames width spp new-folder | --rainplay frames | --raincheck new-folder | --rainbench | [--solid|--v004|--legacy|--flat] --view | --housebook | --homes/--fronts width spp folder | --housebench | --keepers frames-per-shot width spp folder | --patina/--detail width spp folder | --traces frames-per-shot width spp folder | --wearbench | --finishbench | --surfaces/--finish/--airtest width spp folder | --stones frames-per-shot width spp folder | --weather width spp folder | --lowlands frames-per-shot width spp folder | --windows/--panes width spp new-folder | --lamplight frames width spp new-folder | --windowplay frames | --windowbench | --sway frames width spp new-folder | --swayplay frames | --trees width spp new-folder | --treewalk frames-per-short-shot width spp new-folder | --treebench | --treeplay frames | --plantlight width spp new-folder | --plantwalk frames width spp new-folder | --plantbench | --materials width spp new-folder | --materialbench | --stability new-folder | --session preset oldWater frames | --waterbench | --proof folder | --river frames-per-shot width spp folder | --study water width spp folder | --ink output.png | --cycle/--lockoff width spp folder | --tideviews width spp folder | --tide/--breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
     }catch(const std::exception& ex){
         if(argc==1)MessageBoxA(nullptr,ex.what(),"Scarlet Renderer",MB_ICONERROR);
         fprintf(stderr,"Scarlet: %s\n",ex.what());ret=1;

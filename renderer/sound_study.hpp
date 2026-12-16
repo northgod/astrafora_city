@@ -4,7 +4,7 @@ namespace lane {
 // A short passage for direct A/B listening. Both takes have identical weather,
 // footsteps (none), camera motion, street reflections and background RNG.
 enum class Take { Walk, Oven, Base, Shop };
-inline void wave(const std::filesystem::path& path,Take kind,const Sounds& bank){
+inline void wave(const std::filesystem::path& path,Take kind,const Sounds& bank,bool headphones=false,bool shops=false){
     bool walk=kind==Take::Walk,comparison=kind==Take::Base||kind==Take::Shop;
     static_assert(sizeof(short)==2&&sizeof(unsigned)==4);
     int seconds=comparison?12:walk?footway::seconds:bakery::filmFrames/24;
@@ -14,6 +14,7 @@ inline void wave(const std::filesystem::path& path,Take kind,const Sounds& bank)
     out<<"RIFF";word(36+seconds*rate*4);out<<"WAVEfmt ";word(16);word(1,2);word(2,2);
     word(rate);word(rate*4);word(4,2);word(16,2);out<<"data";word(seconds*rate*4);
     Mixer engine(bank);
+    if(headphones&&!engine.prepareHeadphones())throw std::runtime_error("Steam Audio unavailable");
     if(comparison){
         engine.nextWood=152;engine.nextIron=627;engine.nextBell=903;
         // Keep the one birdsong between subjects in the listening test.
@@ -30,6 +31,8 @@ inline void wave(const std::filesystem::path& path,Take kind,const Sounds& bank)
         rain::forecast::sky.seek(take.observation,
             {model.seed,model.vapour,take.minute,rain::painted,model.solar,take.minute*model.wind/.267f});
         auto q=listener(take.camera,take.observation,true,take.time);
+        q.headphones=headphones;
+        q.shopAudition=shops;
         if(comparison){
             const auto& baker=city::heroFront[city::Bakery];
             const auto& cafe=city::heroFront[city::MilkCafe];
@@ -57,8 +60,8 @@ inline void wave(const std::filesystem::path& path,Take kind,const Sounds& bank)
     if(!peak||peak>=32700||engine.rolls!=(walk?1:0))
         throw std::runtime_error("Invalid sound mix");
     std::sort(times.begin(),times.end());
-    printf("SOUND %s %d s, %d first rolls, peak %.3f, mixer ms/10ms p50 %.4f p95 %.4f\n",
-           comparison?(kind==Take::Shop?"street":"base"):walk?"walk":"oven",seconds,engine.rolls,peak/32768.f,times[times.size()/2],times[times.size()*95/100]);
+    printf("SOUND %s %s %d s, %d first rolls, peak %.3f, mixer ms/10ms p50 %.4f p95 %.4f\n",
+           headphones?"HRTF":"stereo",comparison?(kind==Take::Shop?"street":"base"):walk?"walk":"oven",seconds,engine.rolls,peak/32768.f,times[times.size()/2],times[times.size()*95/100]);
 }
 inline void record(const std::filesystem::path& dir){
     if(!std::filesystem::create_directory(dir))throw std::runtime_error("Choose a fresh sound directory");

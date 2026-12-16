@@ -1,6 +1,7 @@
 #pragma once
 #include "foley.hpp"
 #include "shop_pcm.hpp"
+#include "spatial.hpp"
 namespace lane {
 // Only the render thread reads the city clock and weather. The device thread
 // receives value snapshots. It never touches the GPU, rain model or camera.
@@ -10,7 +11,7 @@ struct Listener {
     float wind=1,rain=0;
     bool bakery=false;
     float sign=1,waves=1,perchRain=0,cafeWind=1;
-    bool shopAudition=false;
+    bool shopAudition=false,headphones=false;
 };
 inline Listener listener(Camera c,const astro::Epoch& sky,bool calendar,float sec){
     Listener q{c,sky.day,sky.hour,1,0,calendar&&sky.bakery};
@@ -30,10 +31,6 @@ inline Listener listener(Camera c,const astro::Epoch& sky,bool calendar,float se
     }
     return q;
 }
-struct Stereo {
-    float l=0,r=0;
-    void add(float left,float right){l+=left;r+=right;}
-};
 struct Path {
     float l,r,pan,damping;
     static Path from(Camera c,V source,float reach,float level){
@@ -71,10 +68,13 @@ struct Voice {
     int cursor=0;
     Ears ears;
     Path goal{};
-    void sample(Stereo& out){
+    bool fresh=true;
+    float sample(Stereo& out){
         int n=int(clip->wave.size());
-        if(cursor>=0)ears.apply(cursor<n?clip->wave[cursor]:0,goal,out);
+        float x=cursor>=0&&cursor<n?clip->wave[cursor]:0;
+        if(cursor>=0)ears.apply(x,goal,out);
         if(++cursor>n+48)clip=nullptr;
+        return x;
     }
 };
 // Different return times for the hard shopfronts and the open ends of
@@ -131,7 +131,13 @@ struct Mixer {
     Band low{53,326},hiss{750,4700},foam{460,2200},lap{145,700};
     Street street;
     Ears water,hearth;
-    Voice voices[24];
+    Voice voices[Spatial::voices];
+    std::unique_ptr<Spatial> spatial;
+    float blend=0;
+    bool prepareHeadphones(){
+        if(!spatial)spatial=Spatial::create();
+        return spatial!=nullptr;
+    }
     const ShopSounds& shopSounds=ShopSounds::get();
     Dice visits{731963u},hardware{253204u};
     int nextBell=1930,nextWood=691,nextIron=1570,nextCool=242;
@@ -232,23 +238,57 @@ struct Mixer {
         auto batch=q.bakery?bake::Shift(q.day).at(float(q.hour*60),q.wind):bake::Frame{};
         float flame=batch.flame;
         events(q,batch);
-        auto firePath=Path::from(q.camera,shop.pt(-1.21f,1.4f,-3.86f),6,flame*(.96f+.18f*sinf(5.22f*t)+.12f*sinf(12.1f*t)));
-        auto quay=Path::from(q.camera,city::S::bridgeS-up(3),30,q.waves*(.79f+.16f*sinf(1.7f*t)+.11f*cosf(3.32f*t)));
-        float breeze=q.wind;
-        for(auto& v:voices)if(v.clip){
+        const V oven=shop.pt(-1.21f,1.4f,-3.86f),bankPoint=city::S::bridgeS-up(3);
+        float heat=flame*(.96f+.18f*sinf(5.22f*t)+.12f*sinf(12.1f*t));
+        float waves=q.waves*(.79f+.16f*sinf(1.7f*t)+.11f*cosf(3.32f*t));
+        auto firePath=Path::from(q.camera,oven,6,heat);
+        auto quay=Path::from(q.camera,bankPoint,30,waves);
+        const bool target=q.headphones&&spatial;
+        auto* head=(target||blend>0)?spatial.get():nullptr;
+        float* input[Spatial::count]{};
+        if(head){
+            head->start(blend==0);
+            if(tick==1&&target)blend=1;
+            input[Spatial::oven]=head->feed(Spatial::oven,q.camera,oven,6,heat);
+            input[Spatial::quay]=head->feed(Spatial::quay,q.camera,bankPoint,30,waves);
+        }
+        for(int k=0;k<Spatial::voices;k++){
+            auto& v=voices[k];
+            if(!v.clip)continue;
             float gain=v.level;
             if(shopSounds.contains(v.clip))
                 gain*=q.shopAudition?1-smooth(5,14,len(q.camera.eye-v.pos)):0;
             v.goal=Path::from(q.camera,v.pos,v.reach,gain);
+            if(head)input[k]=head->feed(k,q.camera,v.pos,v.reach,gain,v.fresh);
+            v.fresh=false;
         }
+        // Generate each signal once, in the original random order. Keep the
+        // stereo path warm for live A/B switches, including mid-note changes.
+        std::array<Stereo,block> direct{},weather{};
         for(int i=0;i<block;i++){
-            Stereo s;
-            for(auto& v:voices)if(v.clip)v.sample(s);
-            hearth.apply(.030f*low(air.noise())+.0095f*hiss(air.noise()),firePath,s);
-            water.apply(.0068f*foam(air.noise())+.0128f*lap(air.noise()),quay,s);
+            Stereo& sample=direct[i];
+            for(int k=0;k<Spatial::voices;k++)if(voices[k].clip){
+                float x=voices[k].sample(sample);
+                if(head)input[k][i]=x;
+            }
+            float fire=.030f*low(air.noise())+.0095f*hiss(air.noise());
+            float wave=.0068f*foam(air.noise())+.0128f*lap(air.noise());
+            if(head){input[Spatial::oven][i]=fire;input[Spatial::quay][i]=wave;}
+            hearth.apply(fire,firePath,sample);
+            water.apply(wave,quay,sample);
+            wind+=.0004f*(q.wind-wind);rain+=.0004f*(sat(sqrtf(q.rain/18.f))-rain);
+            weather[i].add(.83f*west.sample(air,wind,rain),.83f*east.sample(air,wind,rain));
+        }
+        if(head)head->finish();
+        for(int i=0;i<block;i++){
+            Stereo s=direct[i];
+            if(head){
+                blend=sat(blend+(target?1.f:-1.f)/(6*block));
+                const auto& h=head->mix[i];
+                s.l+=(h.l-s.l)*blend;s.r+=(h.r-s.r)*blend;
+            }
             street.bounce(s);
-            wind+=.0004f*(breeze-wind);rain+=.0004f*(sat(sqrtf(q.rain/18.f))-rain);
-            s.add(.83f*west.sample(air,wind,rain),.83f*east.sample(air,wind,rain));
+            s.add(weather[i].l,weather[i].r);
             out[2*i]=pcm(s.l);out[2*i+1]=pcm(s.r);
         }
     }

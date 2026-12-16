@@ -34,6 +34,13 @@ def tagged_files(tag):
     return commit, files, stamp
 
 
+def runtime_files(expected):
+    files = ["Astrafora.exe", "Astrafora.glb"]
+    if "phonon.dll" in expected:
+        files += ["phonon.dll", "SteamAudio-LICENSE.txt", "SteamAudio-THIRDPARTY.md"]
+    return files
+
+
 def pack(tag, viewer, mesh, stage=None):
     if not re.fullmatch(r"v\d{3,}", tag, re.ASCII):
         raise ValueError("Expected a release tag such as v012")
@@ -65,7 +72,8 @@ def pack(tag, viewer, mesh, stage=None):
 
     commit, files, stamp = tagged_files(tag)
     release = json.loads(files["release.json"])
-    for name, path in [("Astrafora.exe", viewer), ("Astrafora.glb", mesh)]:
+    for name in runtime_files(release["sha256"]):
+        path = {"Astrafora.exe": viewer, "Astrafora.glb": mesh}.get(name, viewer.parent / name)
         data = path.read_bytes()
         if name in files or digest(data) != release["sha256"][name]:
             raise ValueError(f"{path} does not match the original {tag} release")
@@ -110,7 +118,7 @@ def check_archive(path, tag):
     rev, source, _ = tagged_files(tag)
     expected = json.loads(source["release.json"])["sha256"]
     values = {n: digest(data) for n, data in source.items()}
-    for name in ("Astrafora.exe", "Astrafora.glb"):
+    for name in runtime_files(expected):
         values[name] = expected[name]
     license_path = "renderer/Physics/Jolt-LICENSE.txt"
     if license_path in values:

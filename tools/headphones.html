@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>通学路の音をたどる　｜　アストラフォラ v035</title>
+<style>
+:root{color-scheme:dark;--paper:#fff1d9;--honey:#f7c780;--dim:#c3cec9;--sea:#9bdacb;--edge:#405452;--ink:#101f22;--serif:"Yu Mincho","Hiragino Mincho ProN",serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:var(--paper);font:16px/1.6 "Yu Gothic UI","Meiryo",sans-serif;background:radial-gradient(ellipse at 3% 0,#263c40,transparent 67%),#101a1e}
+main{width:min(1210px,93%);margin:auto;padding:28px 0}
+header,nav,.bar,.modes,.summary,footer,.row{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+header,footer,.summary,.bar{justify-content:space-between}
+small{font:14px Georgia,serif;color:var(--honey);letter-spacing:.17em}
+h1,h2,p{margin:0}
+h1,h2{letter-spacing:.07em;font:600 clamp(24px,2.5vw,35px)/1.55 var(--serif)}
+h2{font-size:23px}
+p,footer{color:var(--dim);font-size:15px}
+a{color:var(--sea);text-underline-offset:4px}
+button{font:inherit;color:var(--paper);cursor:pointer;background:transparent;border:none;padding:10px 0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--honey);outline-offset:4px}
+button:hover,button[aria-pressed=true]{color:var(--honey)}
+nav{border-bottom:1px solid var(--edge);gap:22px;margin-top:13px}
+nav [aria-pressed=true]{box-shadow:inset 0 -2px var(--honey)}
+.modes{gap:4px;padding:4px;background:#09171a;border-radius:9px}
+.modes button{font-size:15px;padding:8px 13px;border-radius:6px}
+.modes button[aria-pressed=true]{background:#a6e4d6;color:#102522;font-weight:600}
+section{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:26px;padding:22px 0}
+main section>div{min-width:0}
+figure{margin:0;aspect-ratio:16/9;overflow:hidden;position:relative;background:radial-gradient(ellipse at center,#243d41,#0a151b);border:1px solid var(--edge);border-radius:12px}
+video{width:100%;height:100%;display:block;object-fit:contain}
+#route,#dial{width:100%;height:100%;display:block}
+#dial text{font:18px "Yu Gothic UI",sans-serif;fill:var(--dim)}
+#dial .large{font:26px var(--serif);fill:var(--paper)}
+#dial .meta{font:18px Georgia,serif;fill:var(--honey);letter-spacing:.06em}
+.summary{padding:11px 0;gap:8px;font-size:14px}
+.summary strong{color:var(--honey);font-weight:500}
+#clock{font-variant-numeric:tabular-nums}
+#progress{width:100%;margin:0;cursor:pointer;accent-color:var(--honey)}
+.bar{margin-top:10px}
+#play,.sub{padding:9px 18px;border-radius:8px}
+#play{color:#1d2727;background:var(--honey);font-weight:bold;min-width:116px}
+.sub{border:1px solid #67807d}
+label{font-size:14px;color:var(--dim);cursor:pointer}
+input{accent-color:var(--sea)}
+aside{display:flex;flex-direction:column;gap:10px}
+#cues{display:grid;gap:4px}
+#cues button{padding:8px 10px;text-align:left;border:1px solid transparent;border-radius:7px;display:flex;align-items:center;gap:16px;line-height:1.45}
+#cues [aria-current=true]{border-color:#6b7561;background:#f8ca8210;color:var(--honey)}
+#cues time{font:14px ui-monospace,monospace;color:var(--sea)}
+footer{border-top:1px solid var(--edge);font-size:14px;padding-top:16px}
+#err{color:#ffc1ab}
+@media(max-width:860px){section{grid-template-columns:1fr}#cues{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}main{max-width:710px}nav{gap:13px;font-size:15px}#cues button{gap:8px}#dial text{font-size:22px}}
+@media(max-width:510px){.bar,.row{gap:8px}.sub,#play{padding:8px 12px}.modes{width:100%}.modes button{flex:auto;padding-inline:5px}nav{font-size:14px}.summary{font-size:13px}section{gap:14px}#cues{grid-template-columns:1fr 1fr}#cues button{font-size:14px;padding:8px 5px}main{padding:17px 0}}
+</style>
+<main>
+<header><div><small>ASTRAFORA　/　SOUND WALK　035</small><h1>通学路の音をたどる</h1></div>
+<div class="modes" role="group" aria-label="聴き方">
+ <button id="normal" aria-pressed="false">通常ステレオ</button><button id="head" aria-pressed="true">立体音響　HRTF</button>
+</div></header>
+<nav aria-label="試聴する場面"><button data-scene="walk">蜂蜜パンの通学路</button><button data-scene="compass">音の方角と距離</button><button data-scene="street">店先の三つの音</button></nav>
+<section>
+<div>
+ <figure>
+  <video id="picture" muted playsinline preload="auto" hidden></video>
+  <svg id="dial" viewBox="0 0 640 360" role="img" aria-label="音源の位置">
+   <g transform="translate(189 180)" fill="none" stroke="#638582">
+    <circle r="122"/><circle r="84" opacity=".6"/><circle r="45" opacity=".45"/>
+    <path d="M-122 0h244M0-122v244M-86-86 86 86M86-86-86 86" opacity=".55"/>
+     <path fill="#a6e4d6" stroke="none" d="M0-19 13 12 0 6-13 12Z"/>
+    <path d="M-19 3v-6a19 19 0 0 1 38 0v6M-17-3v9M17-3v9" stroke-width="3" stroke="#a6e4d6" stroke-linecap="round"/>
+    <g id="needle" stroke="#ffce85"><path id="ray" d="M0-25V-90" stroke-dasharray="4 5" stroke-width="2"/><circle id="halo" r="14" fill="#f7c78024"/><circle id="dot" r="6" fill="#f7c780"/></g>
+   </g>
+   <g text-anchor="middle"><text x="189" y="34">正面</text><text x="189" y="342">背後</text><text x="33" y="186">左</text><text x="344" y="186">右</text></g>
+   <text id="dialTitle" x="388" y="122" class="large"></text>
+   <text id="dialValue" x="388" y="146" class="meta"></text>
+   <path d="M390 242h210M405 191v91" stroke="#638582" stroke-width="1.4"/>
+   <circle cx="405" cy="242" r="6" fill="#a6e4d6"/>
+   <path id="tilt" stroke="#f7c780" stroke-width="2" fill="none"/>
+   <circle id="higher" r="7" fill="#f7c780"/>
+   <text id="elevation" x="388" y="332"></text>
+  </svg>
+  <svg id="route" viewBox="0 0 640 360" aria-hidden="true" hidden>
+    <g text-anchor="middle">
+      <text id="trackCount" x="320" y="94" font-family="Georgia" fill="#9bdacb" letter-spacing="5" font-size="20"></text>
+      <text id="trackTitle" x="320" y="168" fill="#fff1d9" font-family="Yu Mincho,serif" font-size="32"></text>
+    </g>
+    <path d="M72 240H568M72 230V250M568 230V250" stroke="#638582" stroke-width="2"/>
+    <circle id="marker" cy="240" r="9" fill="#f7c780"/>
+  </svg>
+ </figure>
+ <div class="summary"><strong id="cue"></strong><span id="clock">0:00 / 0:24</span></div>
+ <input id="progress" type="range" min="0" max="24" step="0.01" value="0" aria-label="再生位置">
+ <div class="bar"><div class="row"><button id="play">▶　再生</button><button class="sub" id="again">同じ音をもう一度</button></div><label><input type="checkbox" id="repeat"> この場面を繰り返す</label></div>
+ <p id="err" role="alert"></p>
+</div>
+<aside><h2 id="sceneTitle"></h2><label id="hideLabel" hidden><input type="checkbox" id="hide"> 音の名前と位置を隠す</label><p id="description"></p><div id="cues"></div></aside>
+</section>
+<footer><span>ヘッドホン推奨　／　再生中でも聴き方を切り替えられます。</span><div class="row"><a id="wav" download>音を保存　WAV</a><a id="mp4" href="walk.mp4" hidden>映像を開く</a></div></footer>
+</main>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const scenes = {
+  walk: {
+    title:'寮から橋へ', duration:24,
+    note:'焼きたてのパンが台に置かれます。歩き出した先、鳥の声のすぐあとに、白猫喫茶の鈴が二度鳴ります。',
+    points:[[0,'朝の通り'],[6,'パン屋へ近づく'],[11,'蜂蜜パンと木の台'],[14.5,'橋へ歩き出す'],[18.4,'小鳥と入口の鈴']]
+  },
+  compass: {
+    title:'九つの音源位置', duration:18,
+    note:'同じ木の音と小鳥の声が、2秒ごとに場所を変えます。最初の6か所は耳から3 m。最後の3か所では距離だけが変わります。',
+    points:[[0,'正面',0,0,3],[2,'右',90,0,3],[4,'背後',180,0,3],[6,'左',-90,0,3],
+            [8,'斜め上',0,63.435,3],[10,'斜め下',0,-63.435,3],
+            [12,'正面　1 m',0,0,1],[14,'正面　4 m',0,0,4],[16,'正面　12 m',0,0,12]]
+  },
+  street: {
+    title:'看板のそばを歩く', duration:12,
+    note:'蜂蜜パンの店から白猫喫茶へ。聴き分けやすいように、二つの看板が鳴る合間に小鳥がさえずります。店内の食器音は入れていません。',
+    points:[[0,'蜂蜜パンの木枠'],[3,'小鳥の声'],[5.5,'白猫喫茶の鉄輪'],[8.4,'入口の小鈴']]
+  }
+};
+const clips=/*WAV_PAIRS*/null;
+const picture=$('picture'), range=$('progress');
+const fmt=t=>'0:'+String(Math.floor(t)).padStart(2,'0');
+const label=(el,v)=>el.setAttribute('aria-pressed',String(v));
+let scene, data, cueIndex, mode=1, movie=false, active=false;
+let context, sources=[], gains=[], buffers, offset=0, began=0, url;
+const blind=()=>scene!=='walk'&&$('hide').checked;
+function position(){
+  const elapsed=active?Math.max(0,context.currentTime-began):0;
+  return Math.min(data.duration,offset+elapsed);
+}
+function unpack(str){
+  const raw=atob(str),bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  return bytes;
+}
+// Only the unmodified C++ WAV layout accepted by headphones.py reaches here.
+function decode(str){
+  const pcm=new DataView(unpack(str).buffer,44);
+  const b=context.createBuffer(2,pcm.byteLength/4,48000);
+  for(let c=0;c<2;c++){
+    const channel=b.getChannelData(c);
+    for(let i=0;i<b.length;i++)channel[i]=pcm.getInt16(i*4+c*2,true)/32768;
+  }
+  return b;
+}
+function choose(which){
+  label($('normal'),which===0);
+  label($('head'),which===1);
+  mode=which;
+  if(!clips)return;
+  if(url)URL.revokeObjectURL(url);
+  url=URL.createObjectURL(new Blob([unpack(clips[scene][mode])],{type:'audio/wav'}));
+  $('wav').href=url;
+  $('wav').download=scene+(mode?'_hrtf.wav':'_stereo.wav');
+  if(!active)return;
+  const now=context.currentTime;
+  gains.forEach((gain,i)=>{
+    const v=gain.gain;
+    if(v.cancelAndHoldAtTime)v.cancelAndHoldAtTime(now);
+    else{const last=v.value;v.cancelScheduledValues(now);v.setValueAtTime(last,now);}
+    v.linearRampToValueAtTime(i===mode?1:0,now+.06);
+  });
+}
+function compass(point){
+  const [time,name,bearing,altitude,distance]=point;
+  const angle=altitude*Math.PI/180;
+  const radius=38+7*distance*Math.cos(angle);
+  $('needle').setAttribute('transform','rotate('+bearing+')');
+  $('ray').setAttribute('d','M0-22V-'+radius);
+  for(const id of ['halo','dot'])$(id).setAttribute('cy',-radius);
+  const x=405+86*Math.cos(angle),y=242-86*Math.sin(angle);
+  $('tilt').setAttribute('d','M405 242L'+x+' '+y);
+  $('higher').setAttribute('cx',x);
+  $('higher').setAttribute('cy',y);
+  $('dialTitle').textContent=name.split('　')[0];
+  $('dialValue').textContent=distance+' m';
+  $('elevation').textContent=altitude?(altitude>0?'耳より上　':'耳より下　')+Math.abs(altitude).toFixed(1)+'°':'耳と同じ高さ';
+}
+function show(t){
+  const i=data.points.findLastIndex(p=>p[0]<=t);
+  if(i!==cueIndex){
+    cueIndex=i;
+    const point=data.points[i];
+    $('cue').textContent=cueName(i);
+    Array.from($('cues').children).forEach((b,n)=>b.setAttribute('aria-current',String(n===i)));
+    if(scene==='compass'&&!blind())compass(point);
+    else{
+      $('trackTitle').textContent=cueName(i);
+      $('trackCount').textContent=String(i+1).padStart(2,'0')+'   /   0'+data.points.length;
+    }
+  }
+  $('marker').setAttribute('cx',72+496*t/data.duration);
+  $('clock').textContent=fmt(t)+' / '+fmt(data.duration);
+  range.value=t;
+}
+function visibility(){
+  const video=movie&&scene==='walk';
+  const compassVisible=scene==='compass'&&!blind();
+  picture.hidden=$('mp4').hidden=!video;
+  $('dial').toggleAttribute('hidden',!compassVisible);
+  $('route').toggleAttribute('hidden',video||compassVisible);
+  $('hideLabel').hidden=scene==='walk';
+}
+function stop(){
+  offset=position();active=false;
+  for(const source of sources){source.onended=null;source.stop();source.disconnect();}
+  for(const gain of gains)gain.disconnect();
+  sources=[];gains=[];
+  picture.pause();
+  $('play').textContent='▶　再生';
+}
+function playPicture(){
+  if(picture.hidden)return;
+  picture.currentTime=position();
+  picture.play().catch(e=>{if(e.name!=='AbortError'){movie=false;visibility();}});
+}
+function seek(t){
+  if(active){start(t);return;}
+  offset=t;
+  if(!picture.hidden)picture.currentTime=t;
+  show(t);
+}
+function start(t){
+  stop();
+  if(t!==undefined)offset=t;
+  if(offset>=data.duration)offset=0;
+  if(!clips)return;
+  try{
+    context??=new AudioContext({sampleRate:48000});
+    context.resume().catch(()=>{stop();$('err').textContent='音声出力を開始できません。';});
+    buffers??=clips[scene].map(decode);
+    sources=buffers.map((buffer,i)=>{
+      const src=context.createBufferSource(),gain=context.createGain();
+      src.buffer=buffer;gain.gain.value=i===mode?1:0;
+      src.connect(gain).connect(context.destination);
+      gains.push(gain);
+      return src;
+    });
+    const first=sources[0];
+    first.onended=()=>{
+      if(sources[0]!==first)return;
+      stop();seek(data.duration);
+      if($('repeat').checked)start(0);
+    };
+    // Both PCM streams share one clock and the same frame, even after a seek.
+    began=context.currentTime+.012;
+    for(const source of sources)source.start(began,offset);
+    active=true;
+    $('err').textContent='';
+    $('play').textContent='Ⅱ　一時停止';
+    show(offset);playPicture();
+  }catch(e){
+    stop();$('err').textContent='試聴を開始できません。デスクトップ版のChromeまたはEdgeでお試しください。';
+  }
+}
+function cueName(i){return blind()?'音 '+(i+1):data.points[i][1];}
+function list(){
+  visibility();
+  $('description').textContent=blind()?'音の位置や、何が鳴ったかを耳だけで確かめます。再生中も表示を戻せます。':data.note;
+  $('cues').replaceChildren(...data.points.map(([t],i)=>{
+    const b=document.createElement('button'),time=document.createElement('time');
+    time.textContent=(t%1)?fmt(t)+'.'+Math.round((t%1)*10):fmt(t);
+    b.append(time,cueName(i));b.onclick=()=>start(t);
+    return b;
+  }));
+  cueIndex=-1;show(position());
+}
+function select(id){
+  if(scene)stop();
+  scene=id;data=scenes[id];offset=0;buffers=null;
+  $('err').textContent=clips?'':'試聴ページは tools/headphones.py で書き出してください。';
+  document.querySelectorAll('[data-scene]').forEach(b=>label(b,b.dataset.scene===id));
+  $('sceneTitle').textContent=data.title;
+  range.max=data.duration;
+  if(movie)picture.currentTime=0;
+  list();choose(mode);
+}
+function tick(){
+  if(active){
+    const t=position();
+    if(!picture.hidden&&!picture.seeking&&Math.abs(picture.currentTime-t)>.105)picture.currentTime=t;
+    show(t);
+  }
+  requestAnimationFrame(tick);
+}
+$('hide').onchange=list;
+$('normal').onclick=()=>choose(0);
+$('head').onclick=()=>choose(1);
+$('again').onclick=()=>start(data.points[cueIndex][0]);
+$('play').onclick=()=>active?stop():start();
+range.oninput=()=>seek(+range.value);
+document.querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>select(b.dataset.scene));
+picture.onloadedmetadata=()=>{
+  movie=Math.abs(picture.duration-scenes.walk.duration)<.2;
+  visibility();
+  if(active)playPicture();else if(movie&&scene==='walk')picture.currentTime=offset;
+};
+picture.onerror=()=>{movie=false;visibility();};
+select('walk');
+picture.src='walk.mp4';
+tick();
+</script>
+</html>

@@ -1,11 +1,14 @@
 {
-  "version": "v034",
-  "title": "白猫喫茶の小鈴",
-  "renderer": "Scarlet Renderer v034",
+  "version": "v035",
+  "title": "耳を澄ます通学路",
+  "renderer": "Scarlet Renderer v035",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "f5edd5b9f3d68aaef5802f6cab24b52291667083538a1a263d03ce0df494aaf8",
+    "Astrafora.exe": "3fe7d99967bdec0805b5390a8c9e6e822ddb5d48595136b7fd026b72eace7664",
+    "phonon.dll": "ca3dbc01dbc24492717011e80f6a51404ca143ae344ca660971d2c983f1e058d",
+    "SteamAudio-LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "SteamAudio-THIRDPARTY.md": "a95e143e7d2466e82a28d6680c7287d9fc7d772136c323ab538a6d24472e70f0",
     "Astrafora.glb": "7c0670886e9a9b1fa69ce3fb0b98b12685199932bc265435b352975ad9984df2"
   }
 }
