@@ -122,6 +122,33 @@ const scenes = {
   }
 };
 const clips=/*WAV_PAIRS*/null;
+const cityEdition=Boolean(clips?.cafe);
+if(cityEdition){
+  document.title='街の響き　｜　アストラフォラ v036';
+  document.querySelector('small').textContent='ASTRAFORA　/　SOUND WALK　036';
+  document.querySelector('h1').textContent='扉の向こう、石橋の下';
+  $('normal').textContent='遮蔽・反射なし';
+  $('head').textContent='遮蔽・反射あり';
+  $('hideLabel').lastChild.textContent=' 映像と手がかりを隠す';
+  document.querySelector('footer span').textContent='どちらもヘッドホン用の立体音響です。再生中に切り替えられます。';
+  const chapters={
+    cafe:{title:'白猫喫茶の入口',duration:12,
+      note:'耳の位置を固定しました。店内で鳴るカップの音は三度とも同じです。鈴のあと、入口から届く二度目の音に耳を澄ませてください。',
+      points:[[0,'閉じた扉'],[3.8,'来客の小鈴'],[5.2,'入口が開いている間'],[8.7,'再び閉じた扉']]},
+    corner:{title:'天球儀工房の角',duration:12,
+      note:'店の正面で鳴く小鳥を残して、建物の横へ回ります。耳を澄ますと、正面から聞こえていた声が角を回り込んでかすかに届きます。',
+      points:[[0,'通りに面して'],[2.8,'角を曲がる'],[4.7,'壁の向こうの声'],[8.7,'通りに戻る']]},
+    arch:{title:'石橋の下',duration:12,
+      note:'水面すれすれを進み、南側のアーチをくぐります。天井が近づくと水音のあとに短い響きが重なり、橋の向こうの空が開くと風の音が戻ります。',
+      points:[[0,'運河のひらけた場所'],[3.2,'石橋の影へ'],[5.1,'アーチの真下'],[8.8,'橋を抜けて']]}
+  };
+  Object.assign(scenes,chapters);
+  document.querySelectorAll('[data-scene]').forEach((button,i)=>{
+    const id=Object.keys(chapters)[i];
+    button.dataset.scene=id;
+    button.textContent=chapters[id].title;
+  });
+}
 const picture=$('picture'), range=$('progress');
 const fmt=t=>'0:'+String(Math.floor(t)).padStart(2,'0');
 const label=(el,v)=>el.setAttribute('aria-pressed',String(v));
@@ -155,7 +182,8 @@ function choose(which){
   if(url)URL.revokeObjectURL(url);
   url=URL.createObjectURL(new Blob([unpack(clips[scene][mode])],{type:'audio/wav'}));
   $('wav').href=url;
-  $('wav').download=scene+(mode?'_hrtf.wav':'_stereo.wav');
+  const suffix=cityEdition?(mode?'_city':'_direct'):(mode?'_hrtf':'_stereo');
+  $('wav').download=scene+suffix+'.wav';
   if(!active)return;
   const now=context.currentTime;
   gains.forEach((gain,i)=>{
@@ -198,7 +226,7 @@ function show(t){
   range.value=t;
 }
 function visibility(){
-  const video=movie&&scene==='walk';
+  const video=movie&&(cityEdition?!blind():scene==='walk');
   const compassVisible=scene==='compass'&&!blind();
   picture.hidden=$('mp4').hidden=!video;
   $('dial').toggleAttribute('hidden',!compassVisible);
@@ -260,7 +288,7 @@ function start(t){
 function cueName(i){return blind()?'音 '+(i+1):data.points[i][1];}
 function list(){
   visibility();
-  $('description').textContent=blind()?'音の位置や、何が鳴ったかを耳だけで確かめます。再生中も表示を戻せます。':data.note;
+  $('description').textContent=blind()?'映像とヒントを隠しました。再生中も表示を戻せます。':data.note;
   $('cues').replaceChildren(...data.points.map(([t],i)=>{
     const b=document.createElement('button'),time=document.createElement('time');
     time.textContent=(t%1)?fmt(t)+'.'+Math.round((t%1)*10):fmt(t);
@@ -276,7 +304,12 @@ function select(id){
   document.querySelectorAll('[data-scene]').forEach(b=>label(b,b.dataset.scene===id));
   $('sceneTitle').textContent=data.title;
   range.max=data.duration;
-  if(movie)picture.currentTime=0;
+  if(cityEdition||id==='walk'){
+    movie=false;
+    const file=cityEdition?id+'.mp4':'walk.mp4';
+    $('mp4').href=file;
+    picture.src=file;
+  }
   list();choose(mode);
 }
 function tick(){
@@ -287,7 +320,12 @@ function tick(){
   }
   requestAnimationFrame(tick);
 }
-$('hide').onchange=list;
+$('hide').onchange=()=>{
+  list();
+  if(picture.hidden)picture.pause();
+  else if(active)playPicture();
+  else picture.currentTime=offset;
+};
 $('normal').onclick=()=>choose(0);
 $('head').onclick=()=>choose(1);
 $('again').onclick=()=>start(data.points[cueIndex][0]);
@@ -295,13 +333,12 @@ $('play').onclick=()=>active?stop():start();
 range.oninput=()=>seek(+range.value);
 document.querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>select(b.dataset.scene));
 picture.onloadedmetadata=()=>{
-  movie=Math.abs(picture.duration-scenes.walk.duration)<.2;
+  movie=Math.abs(picture.duration-data.duration)<.2;
   visibility();
-  if(active)playPicture();else if(movie&&scene==='walk')picture.currentTime=offset;
+  if(active)playPicture();else if(!picture.hidden)picture.currentTime=offset;
 };
 picture.onerror=()=>{movie=false;visibility();};
-select('walk');
-picture.src='walk.mp4';
+select(cityEdition?'cafe':'walk');
 tick();
 </script>
 </html>

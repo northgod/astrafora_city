@@ -19,13 +19,16 @@ def read_take(path, seconds):
     return base64.b64encode(wav).decode("ascii")
 
 
-def make_page(folder, output):
+def make_page(folder, output, echoes=False):
     template = Path(__file__).with_name("headphones.html").read_text(encoding="utf-8")
     if template.count(MARKER) != 1:
         raise ValueError("Could not locate audio in template")
+    scenes = (("cafe", 12), ("corner", 12), ("arch", 12)) if echoes else (
+        ("walk", 24), ("compass", 18), ("street", 12))
+    modes = ("direct", "city") if echoes else ("stereo", "hrtf")
     pairs = {
-        name: [read_take(folder / f"{name}_{mode}.wav", duration) for mode in ("stereo", "hrtf")]
-        for name, duration in (("walk", 24), ("compass", 18), ("street", 12))
+        name: [read_take(folder / f"{name}_{mode}.wav", duration) for mode in modes]
+        for name, duration in scenes
     }
     with output.open("x", encoding="utf-8", newline="\n") as stream:
         stream.write(template.replace(MARKER, json.dumps(pairs)))
@@ -34,7 +37,8 @@ def make_page(folder, output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("folder", type=Path, help="WAV directory created by --headphones")
+    parser.add_argument("folder", type=Path, help="WAV directory created by --headphones or --echoes")
     parser.add_argument("output", type=Path, help="New .html file, optionally beside walk.mp4")
+    parser.add_argument("--echoes", action="store_true", help="Compare direct and propagated audio")
     args = parser.parse_args()
-    make_page(args.folder, args.output)
+    make_page(args.folder, args.output, args.echoes)

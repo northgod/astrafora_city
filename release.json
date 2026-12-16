@@ -1,11 +1,11 @@
 {
-  "version": "v035",
-  "title": "耳を澄ます通学路",
-  "renderer": "Scarlet Renderer v035",
+  "version": "v036",
+  "title": "扉の向こう、石橋の下",
+  "renderer": "Scarlet Renderer v036",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "3fe7d99967bdec0805b5390a8c9e6e822ddb5d48595136b7fd026b72eace7664",
+    "Astrafora.exe": "0408033781186098640719dac984e74d7797bab743450d5285ad00409b899711",
     "phonon.dll": "ca3dbc01dbc24492717011e80f6a51404ca143ae344ca660971d2c983f1e058d",
     "SteamAudio-LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "SteamAudio-THIRDPARTY.md": "a95e143e7d2466e82a28d6680c7287d9fc7d772136c323ab538a6d24472e70f0",

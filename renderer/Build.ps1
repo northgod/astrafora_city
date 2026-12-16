@@ -43,7 +43,7 @@ foreach ($name in @('light.cu','squall.hpp','bakehouse.hpp','oven.cuh','rain.hpp
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Physics/Wind.h') -Destination $build
 if (!$KernelOnly) {
-  foreach ($name in @('main.cpp','gust_study.hpp','footway.hpp','foley.hpp','spatial.hpp','spatial_study.hpp','sound.hpp','sound_study.hpp','audio_device.hpp','baking.hpp','bakery_study.hpp','weather.hpp','forecast.hpp','watch_study.hpp','windfall.hpp','drift_study.hpp','showers.hpp','eaves_study.hpp','clearing_study.hpp','sunbreak_study.hpp','night_study.hpp','observatory.hpp','day_study.hpp','rain_study.hpp','export.hpp','avenue.hpp','window_study.hpp','flex.hpp','breeze.hpp','ink.hpp','playback.hpp','twilight.hpp','study.hpp','aging.hpp','house_study.hpp','preview_check.hpp')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build }
+  foreach ($name in @('main.cpp','gust_study.hpp','footway.hpp','foley.hpp','spatial.hpp','spatial_study.hpp','acoustics.hpp','echo_study.hpp','sound.hpp','sound_study.hpp','audio_device.hpp','baking.hpp','bakery_study.hpp','weather.hpp','forecast.hpp','watch_study.hpp','windfall.hpp','drift_study.hpp','showers.hpp','eaves_study.hpp','clearing_study.hpp','sunbreak_study.hpp','night_study.hpp','observatory.hpp','day_study.hpp','rain_study.hpp','export.hpp','avenue.hpp','window_study.hpp','flex.hpp','breeze.hpp','ink.hpp','playback.hpp','twilight.hpp','study.hpp','aging.hpp','house_study.hpp','preview_check.hpp')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build }
   Get-ChildItem -LiteralPath (Join-Path $Project 'source') -Filter '*.hpp' -File | Copy-Item -Destination $build
   & python -B -X utf8 (Join-Path $Project 'tools\steam_audio.py') $build
   if ($LASTEXITCODE) { throw 'Steam Audio staging failed.' }
@@ -72,7 +72,7 @@ try {
     Set-Content -LiteralPath 'kernel.hash' -Value $hash -Encoding ASCII
   }
   if (!$KernelOnly) {
-    & cl.exe /nologo /O2 /EHsc /MT /std:c++17 /utf-8 /DNOMINMAX /W3 main.cpp tree.cpp light.obj /Fe:Astrafora.exe /link "$physics/AstraWind.lib" "$physics/library/Jolt.lib" "/LIBPATH:$cudaLib" cudart_static.lib user32.lib gdi32.lib windowscodecs.lib ole32.lib winmm.lib /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup
+    & cl.exe /nologo /O2 /EHsc /MT /std:c++17 /utf-8 /DNOMINMAX /W3 main.cpp tree.cpp light.obj /Fe:Astrafora.exe /link "$physics/AstraWind.lib" "$physics/library/Jolt.lib" "/LIBPATH:$cudaLib" cudart_static.lib user32.lib gdi32.lib windowscodecs.lib ole32.lib avrt.lib /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup
     if ($LASTEXITCODE) { throw 'Host compile failed.' }
   }
   Write-Output "Build $build"

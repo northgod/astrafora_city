@@ -348,6 +348,57 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
 #include "reflections.cuh"
 #include "oven.cuh"
 #include "window.cuh"
+// Inverse-rotate the ray into the existing detailed wooden leaf and brass
+// hardware. An unobstructed ray continues into the shop window's shared room.
+struct DoorMotion {int lot;float sine,cosine;};
+__constant__ DoorMotion cafeDoor;
+__device__ __noinline__ bool swingDoor(const Geo& g,const Film& film,V ray,V& p,V& n,
+                                      Tri& tri,V& room,bool& motion,float& light){
+    const auto& h=houseData[cafeDoor.lot];
+    V q=localHouse(h,p);
+    float jamb=-.328f*h.width-.69f;
+    if(q.z<.162f||q.z>.49f||q.x<jamb-.001f||q.x>jamb+1.381f||q.y<.14f||q.y>2.529f)return false;
+    V across(-h.f.z,0,h.f.x);
+    V d(dot(across,ray),ray.y,dot(h.f,ray));
+    if(d.z>-.12f)return false;
+    float s=cafeDoor.sine,c=cafeDoor.cosine;
+    // The left hinge pivots inward around the front face.
+    const float z=.265f;
+    V a=q+d*((z-q.z)/d.z);
+    float u=a.x-jamb;
+    motion=true;
+    V o(u*c,a.y,z+u*s),r(d.x*c-d.z*s,d.y,d.x*s+d.z*c);
+    float first=-.28f,last=6;
+    V low(0,.139f,.185f),high(1.38f,2.529f,.471f);
+    for(int j=0;j<3;j++){
+        float inv=1.f/(fabsf(r[j])<1.e-7f?1.e-7f:r[j]);
+        float a0=(low[j]-o[j])*inv,b0=(high[j]-o[j])*inv;
+        first=fmaxf(first,fminf(a0,b0));last=fminf(last,fmaxf(a0,b0));
+    }
+    if(first<last){
+        V base=h.p+across*jamb;
+        V ro=base+across*o.x+up(o.y)+h.f*o.z,rd=across*r.x+up(r.y)+h.f*r.z;
+        float start=first-.0006f,reach=last-start+.0003f;
+        int k=trace(g,ro+rd*start,rd,reach);
+        if(k>=0){
+            Tri original=g.tris[k];
+            int lot=readHouse(original.mat.mode);
+            if(lot==cafeDoor.lot){
+                tri=original;p=ro+rd*(start+reach);
+                n=unit(cross(tri.e,tri.f));if(dot(n,rd)>0)n=-n;
+                light=1-.54f*s;
+                return false;
+            }
+        }
+    }
+    float scale=10/h.width;
+    V inside(a.x*scale,a.y,0),dir(d.x*scale,d.y,-d.z);
+    room=inRoom(g,film,inside,dir,h.trade,innerLight(film,h,0,0),fract(h.lot));
+    float edge=fminf(fminf(u,1.38f-u),fminf(a.y-.14f,2.529f-a.y));
+    room=room*(.63f+.37f*smooth(0,.11f,edge));
+    return true;
+}
+
 #include "drift.cuh"
 #include "eaves.cuh"
 __device__ __noinline__ V poolImage(const Geo& g,const Film& f,V pos,V d,V result,V ground,float t,float pool){
@@ -711,7 +762,12 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
                 float stroke=expf(-7580*ax*ax-147*ay*ay)*gate*(1-smooth(78.f,97.f,sqrtf(d2)));
                 result+=V(1.77f,.627f,.116f)*(shine*stroke*g.lights[j].power/(1+.0015f*d2));
             }
-        }else result=surface(g,f,d,pos,n,tri,t,seed,false,lot,cachedAO&&!movingHit);
+        }else{
+            float doorLight=1;
+            bool interior=cafeDoor.sine>0&&lot==cafeDoor.lot&&t<30&&
+                swingDoor(g,f,d,pos,n,tri,result,movingHit,doorLight);
+            if(!interior)result=surface(g,f,d,pos,n,tri,t,seed,false,lot,cachedAO&&!movingHit)*doorLight;
+        }
         result=fog(result,t,d,f,origin);
         if(storm.air){
             float rain=sat(weather(origin).b/25);
@@ -953,6 +1009,14 @@ template<class T> T* device(int n,const T* src=nullptr){
     T* p=nullptr;if(n>0){check(cudaMalloc((void**)&p,sizeof(T)*n));gpuAllocations+=sizeof(T)*n;if(src)check(cudaMemcpy(p,src,n*sizeof(T),cudaMemcpyHostToDevice));}return p;
 }
 void freeFilm(){cudaFree(acc);cudaFree(tmp);cudaFree(glow);cudaFree(out);cudaFree(history);capacity=historyPixels=0;history=nullptr;acc=tmp=glow=nullptr;out=nullptr;}
+}
+extern "C" void setCafeDoor(int lot,float aperture){
+    static float previous=0;
+    if(aperture==previous)return;
+    float radians=aperture*1.29f;
+    DoorMotion state{lot,sinf(radians),cosf(radians)};
+    check(cudaMemcpyToSymbol(cafeDoor,&state,sizeof(state)));
+    previous=aperture;
 }
 namespace { ContactMap contacts{}; Upkeep* housesGPU=nullptr; }
 namespace bake {

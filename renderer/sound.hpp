@@ -2,6 +2,7 @@
 #include "foley.hpp"
 #include "shop_pcm.hpp"
 #include "spatial.hpp"
+#include "acoustics.hpp"
 namespace lane {
 // Only the render thread reads the city clock and weather. The device thread
 // receives value snapshots. It never touches the GPU, rain model or camera.
@@ -12,6 +13,9 @@ struct Listener {
     bool bakery=false;
     float sign=1,waves=1,perchRain=0,cafeWind=1;
     bool shopAudition=false,headphones=false;
+    // Historical WAV exports keep the v035 source layout and signal path.
+    bool citySound=false,bypass=false;
+    int study=-1;
 };
 inline Listener listener(Camera c,const astro::Epoch& sky,bool calendar,float sec){
     Listener q{c,sky.day,sky.hour,1,0,calendar&&sky.bakery};
@@ -69,9 +73,11 @@ struct Voice {
     Ears ears;
     Path goal{};
     bool fresh=true;
+    acoustic::Shade shade;
     float sample(Stereo& out){
         int n=int(clip->wave.size());
         float x=cursor>=0&&cursor<n?clip->wave[cursor]:0;
+        x=shade.process(x);
         if(cursor>=0)ears.apply(x,goal,out);
         if(++cursor>n+48)clip=nullptr;
         return x;
@@ -99,6 +105,61 @@ struct Street {
         c=opposite.next(.5f*(s.l+s.r)+mid-.47f*c);
         d=roof.next(.5f*(s.l-s.r)+mid-.47f*d);
         s.add(.24f*a+.14f*c+.11f*d,.23f*b+.15f*c-.11f*d);
+    }
+};
+// Short early returns from the curved soffit, followed by diffuse stone
+// reflections. Delay reads glide with clearance under an arch. Only the wet
+// send and return are changed at the mouth, never the source clock.
+struct Returns {
+    struct Line {
+        std::array<float,4096> ring{};
+        unsigned cursor=0;
+        float read(float lag)const{
+            unsigned n=unsigned(lag);
+            float a=ring[(cursor-n)&4095],b=ring[(cursor-n-1)&4095];
+            return a+(lag-n)*(b-a);
+        }
+        void put(float v){ring[cursor++&4095]=v;}
+    };
+    Line early;
+    Wall<1361> north;
+    Wall<1889> south;
+    Wall<2333> east;
+    Wall<2843> west;
+    float a=0,b=0,c=0,d=0,delay=680,stone=0,room=0,windL=0,windR=0;
+    float stoneGoal=0,roomGoal=0,delayGoal=680;
+    void set(V ear,bool on,bool fresh){
+        acoustic::Space space(ear);
+        stoneGoal=on?space.vault:0;roomGoal=on?space.indoors:0;
+        if(!stoneGoal&&stone<1.e-7f)stone=0;
+        if(!roomGoal&&room<1.e-7f)room=0;
+        delayGoal=stoneGoal>0?std::clamp(2*space.clearance*rate/343.f,100.f,1075.f):delay;
+        if(fresh){stone=stoneGoal;room=roomGoal;delay=delayGoal;}
+    }
+    void apply(Stereo& sound,Stereo& weather){
+        if(stone==0&&room==0&&stoneGoal==0&&roomGoal==0)return;
+        stone+=.00045f*(stoneGoal-stone);
+        room+=.00045f*(roomGoal-room);
+        delay+=.00014f*(delayGoal-delay);
+        float shelter=.72f*stone+.92f*room;
+        windL+=.137f*(weather.l-windL);windR+=.137f*(weather.r-windR);
+        weather.l+=shelter*(.37f*windL-weather.l);
+        weather.r+=shelter*(.37f*windR-weather.r);
+        float strength=stone+.45f*room;
+        float dry=.5f*(sound.l+sound.r);
+        early.put(dry*strength);
+        float first=early.read(delay),second=early.read(1250+delay*.44f);
+        // Orthogonal feedback, with absorption increasing in the high band.
+        float k=.67f*stone+.40f*room;
+        float mid=.5f*(a+b+c+d),input=strength*dry;
+        float x=north.next(input+k*(mid-a));
+        float y=south.next(.80f*input+k*(mid-b));
+        float z=east.next(.69f*first+k*(mid-c));
+        float w=west.next(.64f*second+k*(mid-d));
+        a=x;b=y;c=z;d=w;
+        float wet=stone+.5f*room;
+        sound.add(wet*(.43f*first+.24f*second+.34f*a+.31f*c-.16f*d),
+                  wet*(.33f*first+.34f*early.read(1609+delay*.41f)+.31f*b+.35f*d-.19f*c));
     }
 };
 struct Air {
@@ -130,6 +191,8 @@ struct Mixer {
     Air west,east;
     Band low{53,326},hiss{750,4700},foam{460,2200},lap{145,700};
     Street street;
+    acoustic::Shade ovenShade,quayShade;
+    std::unique_ptr<Returns> rooms=std::make_unique<Returns>();
     Ears water,hearth;
     Voice voices[Spatial::voices];
     std::unique_ptr<Spatial> spatial;
@@ -155,12 +218,34 @@ struct Mixer {
     template<size_t N> const Clip& one(const Clip (&clips)[N]){
         return clips[unsigned(d.unit01()*N)%N];
     }
+    // The audition uses a separate set of scheduled events. No change of
+    // viewpoint, occlusion switch or head movement can trigger a visit.
+    int visitor=-100000;
+    float aperture=0;
+    void arrive(){
+        visitor=tick;
+        play(shopSounds.bell,doorway(),3.3f,.137f);
+    }
+    void audition(const Listener& q){
+        const bool hours=acoustic::openForService(q.hour);
+        auto at=[&](int a,int b,int c){return tick==a||tick==b||tick==c;};
+        if(q.study==0&&hours){
+            if(tick==424)arrive();
+            if(at(120,558,935))play(bank.cups[0],acoustic::innerTable(),3.5f,.158f);
+        }
+        if(q.study==1&&at(105,506,944)){
+            auto& corner=city::heroFront[city::Orrery];
+            play(bank.birds[2],corner.pt(-1.6f,3.68f,1.63f),10,.152f);
+        }
+        if(q.study==2&&at(142,556,949))
+            play(bank.laps[1],acoustic::ripple(1.32f),13,.52f);
+        ++tick;
+    }
     // One visit, two strikes in the same clip. The timer is independent of the
     // camera, of the sign gusts, and of the RNG driving birds and canal water.
     void shopEvents(const Listener& q){
         if(tick>=nextBell){
-            if(q.shopAudition&&q.hour>5.1&&q.hour<18.4)
-                play(shopSounds.bell,doorway(),3.3f,.137f);
+            if(q.shopAudition&&acoustic::openForService(q.hour))arrive();
             nextBell=tick+int(visits.range(7000,16000));
         }
         if(tick>=nextWood&&q.sign>.51f){
@@ -202,6 +287,8 @@ struct Mixer {
         }
         previous=minute;wasOpen=bakery;
         shopEvents(q);
+        if(q.citySound&&q.shopAudition&&acoustic::openForService(q.hour)&&tick-visitor==116)
+            play(bank.cups[0],acoustic::innerTable(),3.5f,.072f);
         if(tick>=nextCool){
             int board=int(d.range(0,4));
             if(batch.steam[board]>.1f)
@@ -219,7 +306,7 @@ struct Mixer {
             nextBird=tick+int(d.range(320,654));
         }
         if(tick>=nextLap){
-            play(one(bank.laps),city::S::bridgeS+side(d.range(-11,11))-up(3),26,d.range(.19f,.34f)*waves);
+            play(one(bank.laps),(q.citySound?acoustic::ripple():city::S::bridgeS-up(3))+side(d.range(-11,11)),26,d.range(.19f,.34f)*waves);
             nextLap=tick+int(d.range(41,207));
         }
         if(tick>=nextSpark){
@@ -237,8 +324,16 @@ struct Mixer {
         float t=tick*.01f;
         auto batch=q.bakery?bake::Shift(q.day).at(float(q.hour*60),q.wind):bake::Frame{};
         float flame=batch.flame;
-        events(q,batch);
-        const V oven=shop.pt(-1.21f,1.4f,-3.86f),bankPoint=city::S::bridgeS-up(3);
+        if(q.study>=0)audition(q);else events(q,batch);
+        const bool propagation=q.citySound&&!q.bypass;
+        aperture=q.shopAudition&&acoustic::openForService(q.hour)?
+            acoustic::visitOpening((tick-1-visitor)*.01f):0;
+        const V furnace=shop.pt(-1.21f,1.4f,-3.86f);
+        const V canal=q.citySound?acoustic::ripple():city::S::bridgeS-up(3);
+        if(q.citySound)rooms->set(q.camera.eye,propagation,tick==1);
+        ovenShade.aim(q.camera.eye,furnace,aperture,propagation,tick==1);
+        quayShade.aim(q.camera.eye,canal,aperture,propagation,tick==1);
+        V oven=ovenShade.path.point,bankPoint=quayShade.path.point;
         float heat=flame*(.96f+.18f*sinf(5.22f*t)+.12f*sinf(12.1f*t));
         float waves=q.waves*(.79f+.16f*sinf(1.7f*t)+.11f*cosf(3.32f*t));
         auto firePath=Path::from(q.camera,oven,6,heat);
@@ -258,8 +353,10 @@ struct Mixer {
             float gain=v.level;
             if(shopSounds.contains(v.clip))
                 gain*=q.shopAudition?1-smooth(5,14,len(q.camera.eye-v.pos)):0;
-            v.goal=Path::from(q.camera,v.pos,v.reach,gain);
-            if(head)input[k]=head->feed(k,q.camera,v.pos,v.reach,gain,v.fresh);
+            v.shade.aim(q.camera.eye,v.pos,aperture,propagation,v.fresh);
+            V audible=v.shade.path.point;
+            v.goal=Path::from(q.camera,audible,v.reach,gain);
+            if(head)input[k]=head->feed(k,q.camera,audible,v.reach,gain,v.fresh);
             v.fresh=false;
         }
         // Generate each signal once, in the original random order. Keep the
@@ -273,6 +370,7 @@ struct Mixer {
             }
             float fire=.030f*low(air.noise())+.0095f*hiss(air.noise());
             float wave=.0068f*foam(air.noise())+.0128f*lap(air.noise());
+            fire=ovenShade.process(fire);wave=quayShade.process(wave);
             if(head){input[Spatial::oven][i]=fire;input[Spatial::quay][i]=wave;}
             hearth.apply(fire,firePath,sample);
             water.apply(wave,quay,sample);
@@ -287,6 +385,7 @@ struct Mixer {
                 const auto& h=head->mix[i];
                 s.l+=(h.l-s.l)*blend;s.r+=(h.r-s.r)*blend;
             }
+            if(q.citySound)rooms->apply(s,weather[i]);
             street.bounce(s);
             s.add(weather[i].l,weather[i].r);
             out[2*i]=pcm(s.l);out[2*i+1]=pcm(s.r);
