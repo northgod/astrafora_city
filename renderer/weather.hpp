@@ -398,7 +398,7 @@ struct Take {
     void write(const std::filesystem::path& path)const{
         if(std::filesystem::exists(path))throw std::runtime_error("Choose a new weather file");
         std::ofstream out(path);
-        out<<std::setprecision(9)<<(stars&&observation.era?observation.living?"ASTRAFORA_RAIN_029 ":observation.cycle?"ASTRAFORA_RAIN_028 ":(observation.fine?"ASTRAFORA_RAIN_027 ":"ASTRAFORA_RAIN_026 "):stars&&clouds?"ASTRAFORA_RAIN_025 ":stars?"ASTRAFORA_RAIN_024 ":art||dry?"ASTRAFORA_RAIN_023 ":light?"ASTRAFORA_RAIN_022 ":spray?"ASTRAFORA_RAIN_021 ":leaves?"ASTRAFORA_RAIN_020 ":"ASTRAFORA_RAIN_019 ")<<seed<<" "<<moisture<<" "<<minute<<" "<<time<<" "<<dusk;
+        out<<std::setprecision(9)<<(stars&&observation.era?observation.bakery?"ASTRAFORA_RAIN_030 ":observation.living?"ASTRAFORA_RAIN_029 ":observation.cycle?"ASTRAFORA_RAIN_028 ":(observation.fine?"ASTRAFORA_RAIN_027 ":"ASTRAFORA_RAIN_026 "):stars&&clouds?"ASTRAFORA_RAIN_025 ":stars?"ASTRAFORA_RAIN_024 ":art||dry?"ASTRAFORA_RAIN_023 ":light?"ASTRAFORA_RAIN_022 ":spray?"ASTRAFORA_RAIN_021 ":leaves?"ASTRAFORA_RAIN_020 ":"ASTRAFORA_RAIN_019 ")<<seed<<" "<<moisture<<" "<<minute<<" "<<time<<" "<<dusk;
         for(V p:{camera.eye,camera.look})out<<" "<<p.x<<" "<<p.y<<" "<<p.z;
         out<<" "<<camera.fov;
         if(light)out<<" "<<int(leaves)<<" "<<int(spray);
@@ -418,7 +418,8 @@ struct Take {
         in>>c.eye.x>>c.eye.y>>c.eye.z>>c.look.x>>c.look.y>>c.look.z>>c.fov;
         t.leaves=version=="ASTRAFORA_RAIN_020";
         t.spray=version=="ASTRAFORA_RAIN_021";
-        t.observation.living=version=="ASTRAFORA_RAIN_029";
+        t.observation.bakery=version=="ASTRAFORA_RAIN_030";
+        t.observation.living=t.observation.bakery||version=="ASTRAFORA_RAIN_029";
         t.observation.cycle=t.observation.living||version=="ASTRAFORA_RAIN_028";
         bool fine=t.observation.cycle||version=="ASTRAFORA_RAIN_027";
         bool dated=fine||version=="ASTRAFORA_RAIN_026";
@@ -439,9 +440,15 @@ struct Take {
         if(!in||(!t.light&&!t.spray&&!t.leaves&&version!="ASTRAFORA_RAIN_019")||!t.seed||t.seed>999999||t.moisture<0||t.moisture>160||
            !(t.minute>=0&&t.minute<=duration&&t.time>=0&&t.time<1.e6f&&t.dusk>=0&&t.dusk<=1&&
              c.fov>=10&&c.fov<=100&&len(c.eye)<1.e5f&&len(c.look)<1.e5f&&len(c.eye-c.look)>.001f)||(in>>extra))
-            throw std::runtime_error("Invalid v019/v020/v021/v022/v023/v024/v025/v026/v027/v028/v029 weather file");
+            throw std::runtime_error("Invalid v019/v020/v021/v022/v023/v024/v025/v026/v027/v028/v029/v030 weather file");
         return t;
     }
 };
 } // namespace rain
-void weatherAt(float time,float dusk){rain::upload(time,dusk);}
+#include "baking.hpp"
+void weatherAt(float time,float dusk){
+    rain::upload(time,dusk);
+    const auto& t=rain::skyClock;
+    bake::publish(rain::active&&rain::night&&t.bakery?
+        bake::sample(t.day,t.hour,rain::model.wind/14.f):bake::Frame{});
+}

@@ -153,6 +153,18 @@ struct Room : Mesh {
             V a(x-w*.5f+.15f,h,z);
             if(kind==Bindery||((kind==Trades||kind==Guild)&&k%2==0)){
                 books(a,10,.432f);books(a+side(1.19f),rear?6:3,.44f);
+            }else if(kind==Bakery&&work){
+                for(int j=0;j<4;j++){
+                    V p=a+side(.16f+.36f*j);
+                    if((j+k)%3==1){
+                        float height=.184f+jitter()*.084f;
+                        diskAt(p,.134f,height,china,.117f);
+                        diskAt(p+up(height),.128f,.041f,walnut);
+                    }else if((j+k)%3==2){
+                        for(int level=0;level<=k+1;level++)
+                            diskAt(p+up(.057f*level),.094f,.061f,level%2?teal:china,.145f);
+                    }else bottle(p,.076f+jitter()*.039f,j%2?wine:glass);
+                }
             }else if(kind==Bakery){
                 for(int i=0;i<3;i++)loaf(a+side(.155f+i*.561f),.91f+jitter()*.18f);
             }else if(kind==Orrery||kind==Guild){
@@ -184,7 +196,41 @@ struct Room : Mesh {
             }
         }
     }
-    void make(){
+    bool work=false;
+    // The shop across from the dining room has a sightline from the
+    // middle window to the oven. The other nine trades keep their rooms.
+    void oven(){
+        const float x=-1.21f,z=4.18f;
+        Paint terracotta(0xa44b31,Brick),lime(0xf2bc83,Wall);
+        block(x,1.46f,z+.69f,2.28f,2.92f,1.02f,terracotta);
+        block(x,1.41f,z+.14f,1.49f,1.01f,.04f,Paint(0x32222b,bake::mouth));
+        block(x,.46f,z,2.27f,.92f,.42f,dark);
+        // Split logs tucked below the hearth, a deep stone landing and
+        // darker voussoirs at the centre of the brick arch.
+        for(int i=-4;i<=4;i++)for(int j=0;j<3;j++){
+            V p(x+.219f*i,.18f+j*.214f,z-.26f-jitter()*.095f);
+            rod(p,p+along(.23f),.103f,Paint(j%2?0xc07644:0x97512f,Wood),6);
+        }
+        block(x,.966f,z-.13f,2.36f,.143f,.865f,lime);
+        for(int j:{-1,1})for(int i=0;i<3;i++)
+            block(x+j*.91f,1.117f+i*.17f,z-.017f,.426f,.158f,.43f,terracotta);
+        block(x,2.49f,z,2.31f,.95f,.43f,lime);
+        block(x,2.08f,z-.212f,2.32f,.105f,.22f,terracotta);
+        for(int i=0;i<13;i++){
+            auto rim=[&](float k,float r){
+                float a=k*pi/13;
+                return V(x+.699f*r*cosf(a),1.527f+.369f*r*sinf(a),z-.263f);
+            };
+            V a=rim(i+.016f,1),b=rim(i+.984f,1),c=rim(i+.984f,1.54f),d=rim(i+.016f,1.54f);
+            quad(a,b,c,d,i==6?lime:i%3?terracotta:Paint(0xd47442,Brick));
+            quad(a,b,b+along(.393f),a+along(.393f),dark);
+        }
+        // Paddle leaning against the right jamb.
+        rod(V(x+.82f,.1f,z-.83f),V(x+1.05f,2.38f,z-.41f),.036f,oak,7);
+        oval(V(x+1.04f,2.295f,z-.423f),V(.14f,.235f,.035f),oak);
+    }
+    void make(bool workshop=false){
+        work=workshop;
         unsigned wall[]={0xe0a16e,0xc99788,0x98746a,0xa5b8ae,0xd79061,0xb8a179,0xa1ae85,0xd59e79,0x677792,0xd5ac87};
         block(0,1.66f,5.47f,10,3.32f,.11f,Paint(wall[kind],Wall));
         block(0,.025f,2.8f,10,.05f,5.6f,oak);
@@ -197,11 +243,18 @@ struct Room : Mesh {
         }
         for(int j=0;j<4;j++){
             float x=(j-1.5f)*2.42f;
-            stock(x,4.991f,true);
+            if(workshop&&j==1)oven();
+            else stock(x,4.991f,true);
             pendant(x+.37f,2.14f+.12f*(j%2),1.18f+.38f*(j%2),.88f);
             if(kind==Kitchen||kind==MilkCafe||kind==Trades){
                 supper(x,1.41f+.18f*(j%2),j);
                 if(j%2==0)flowers(V(x+.257f,.053f,3.68f),1.87f);
+            }else if(workshop&&j==1){
+                block(x,.798f,1.736f,1.94f,.077f,.93f,oak);
+                for(int i:{-1,1})block(x+.868f*i,.4f,1.736f,.11f,.8f,.81f,walnut);
+                block(x-.29f,.846f,1.66f,1.17f,.021f,.82f,china);
+                diskAt(V(x+.56f,.84f,1.59f),.139f,.215f,teal,.267f,12);
+                rod(V(x+.54f,1.06f,1.57f),V(x+.40f,1.34f,1.53f),.022f,oak);
             }else stock(x,1.19f+.14f*(j%2),false);
         }
         // A band of wainscot, an inner lintel and warm side curtains.
@@ -236,5 +289,11 @@ inline void prepare(bool check){
         if(!check)sendForm(RoomFirst+i,model.tris.data(),int(model.tris.size()),model.tree.data(),int(model.tree.size()),nullptr,nullptr,0,0);
     }
     printf("ROOMS %d shared interiors, %zu triangles\n",RoomForms,count);
+    // A single extra room for this address. Fill its shelves with jars
+    // and utensils. The goods for sale live on the actual street mesh.
+    Room oven(Bakery);oven.make(true);
+    printf("BAKE ROOM %zu triangles %zu bytes\n",oven.tris.size(),
+        oven.tris.size()*sizeof(Tri)+oven.tree.size()*sizeof(Node));
+    if(!check)sendForm(RoomFirst+BakeRoom,oven.tris.data(),int(oven.tris.size()),oven.tree.data(),int(oven.tree.size()),nullptr,nullptr,0,0);
 }
 } // namespace rooms

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蜂蜜パンの朝　｜　アストラフォラ　通学路の店 01</title>
+<style>
+:root{color-scheme:dark;--gold:#efbe76;--ink:#fff2d9;--line:#57403b;--soft:#d5bca7;--serif:"Yu Mincho","Hiragino Mincho ProN",serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#1b1318;font:15px/1.7 "Yu Gothic UI",sans-serif}
+main{width:min(1460px,95%);margin:24px auto}
+header,footer,nav,.caption,.label{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:18px}
+svg{width:60px;height:auto;color:var(--gold)}
+h1,h2{margin:0;font:600 30px/1.4 var(--serif);letter-spacing:.12em}
+h2{font-size:22px}
+small,em,time{font:normal 13px Georgia,serif;letter-spacing:.23em;color:var(--gold)}
+time{font-size:22px;letter-spacing:.11em;font-variant-numeric:tabular-nums}
+button,a{color:inherit;font:inherit}
+button{cursor:pointer;padding:6px 14px;border:1px solid transparent;background:transparent;color:var(--soft)}
+button:hover{background:#39272a}
+button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+nav{justify-content:start;gap:6px}
+main>section{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:22px;margin-top:20px}
+#frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#0c090d}
+img,video{display:block;object-fit:cover;width:100%;height:100%}
+#frame>*{position:absolute;inset:0}
+#after{clip-path:inset(0 0 0 var(--pos,0%))}
+#rule{width:2px;left:var(--pos);background:#fff2db;pointer-events:none;box-shadow:0 0 6px #281718}
+#rule:after{content:"◀　▶";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:12px;white-space:nowrap;background:#21141dda;padding:5px 10px;border:1px solid #ffdeb7}
+#drag{margin:0;opacity:0;cursor:ew-resize;width:100%;height:100%}
+#frame:focus-within{outline:1px solid var(--gold)}
+.label{pointer-events:none;align-items:start;padding:12px}
+.label span{background:#1b1318df;padding:3px 11px;font-size:14px}
+[hidden]{display:none!important}
+.caption{margin:16px 0 6px;justify-content:start}
+#note{color:var(--soft);margin:0;font-size:16px}
+#sites{display:grid;align-content:start;gap:4px}
+#sites button{display:grid;grid-template-columns:41% 1fr;align-items:center;gap:11px;padding:4px;text-align:left;font:15px var(--serif)}
+#sites img{aspect-ratio:16/9;height:auto}
+#sites em{display:block;line-height:1.65;letter-spacing:.13em}
+#meter{margin-top:20px}
+#bars{height:78px;display:flex;gap:3px;overflow:hidden}
+#bars button{flex:1 1 0;min-width:0;padding:4px;display:flex;align-items:end;background:#342127}
+#bars i{display:block;width:100%;min-height:2px;background:#b57241}
+#bars [aria-pressed=true] i{background:var(--gold)}
+.ticks{display:flex;justify-content:space-between;color:var(--soft);font:14px Georgia;margin:6px 0}
+footer{border-top:1px solid var(--line);padding-top:13px;margin-top:23px;color:var(--soft);font-size:13px}
+#sheet{display:grid;grid-template-columns:repeat(6,1fr);gap:17px 18px}
+figure{grid-column:span 2;margin:0}
+figure:nth-child(-n+2){grid-column:span 3}
+figure img{height:auto;aspect-ratio:16/9}
+figcaption{display:flex;align-items:center;justify-content:space-between;font:18px/1.3 var(--serif);letter-spacing:.065em;padding-top:9px}
+figcaption time{font-size:18px}
+body.print main{width:auto;margin:0;padding:28px 40px 0}
+.print header{border:0;padding-bottom:19px}
+.print h1{font-size:34px}
+.print footer{margin-top:17px;padding-top:12px;font-size:15px}
+.print aside{text-align:right;font:16px/1.6 var(--serif)}
+@media(max-width:990px){main>section{grid-template-columns:100%;gap:10px}#sites{display:flex;flex-wrap:wrap}#sites button{display:block;padding:6px 10px;font-size:14px}#sites img{display:none}#sites em{display:inline;margin-right:6px}nav{gap:1px}button{padding:5px 10px}#bars button{padding:2px}}
+@media(max-width:520px){main{margin-top:12px}header{gap:6px}svg{width:39px}.brand{gap:12px}h1{font-size:24px}h2{font-size:18px}small{font-size:10px}nav button{font-size:14px;padding:5px 9px}#note{font-size:14px}time{font-size:19px}#sites button{font-size:13px;padding:4px}#sites em{letter-spacing:.04em}.label{padding:4px}.label span{font-size:11px;padding:3px 6px}}
+</style>
+<main>
+<header>
+<div class="brand">
+<svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.35">
+<circle cx="32" cy="32" r="30"/><circle cx="32" cy="32" r="26" stroke-dasharray="1 3.09"/>
+<g id="petal"><path d="M32 29C16 24 18 11 27 12Q30 12 32 15Q34 12 37 12C46 11 48 24 32 29Z" fill="#753532"/><path d="M32 27V19"/></g>
+<use href="#petal" transform="rotate(90 32 32)"/><use href="#petal" transform="rotate(180 32 32)"/><use href="#petal" transform="rotate(270 32 32)"/>
+<circle cx="32" cy="32" r="4" fill="currentColor"/></svg>
+<div><small>ASTRAFORA　 /　 BAKEHOUSE　 030</small><h1>蜂蜜パンの朝</h1></div>
+</div>
+<nav aria-label="鑑賞方法"><button>朝の風景</button><button>前作と比べる</button><button>売り台を追う</button><button>映像 28秒</button></nav>
+<aside hidden><small>THE FIRST BATCH</small><br>学園都市アストラフォラ　秋の通学路</aside>
+</header>
+<section id="show">
+<div>
+<div id="frame">
+<img id="before" alt="従来の店先" hidden><img id="after" alt="">
+<div id="rule" hidden></div><div class="label" hidden><span>v029</span><span>v030</span></div>
+<input id="drag" type="range" min="0" max="100" value="50" hidden aria-label="新旧の境界">
+<video hidden loop playsinline controls preload="none" src="朝の窯.mp4"></video>
+</div>
+<div class="caption"><time></time><h2></h2></div>
+<p id="note"></p>
+<div id="meter" hidden>
+<div id="bars"></div>
+<div class="ticks"><span>04:15</span><span>10:32　/　10:46</span><span>23:30</span></div>
+</div>
+</div>
+<div id="sites"></div>
+</section>
+<div id="sheet" hidden></div>
+<footer><span>通学運河の南　／　蜂蜜パンの店</span><small>SCARLET RENDERER　 ◇　 030</small></footer>
+</main>
+<script src="counter.js"></script>
+<script>
+const scenes=[
+['04:15','仕込みの灯り','前夜に払った四枚の板は、今朝もまだ空っぽ。店の一階に灯りが戻った。'],
+['04:48','窓越しの窯','窓の桟と棚の間から、煉瓦の奥で揺れる炎が見える。木べらを入れた鉢が手前にひとつ。'],
+['05:24','屋根を渡る煙','時計塔が朝の空に浮かぶ。煙が薄れはじめるころ、窯には生地を焼く熱がたまる。'],
+['06:12','四つ葉の蜂蜜パン','看板と同じ三本の切れ目に、二階の手すりから借りた四つ葉の粉印。最後に並んだ右の板には、まだ湯気が濃く残る。'],
+['06:19','通学路の朝','窓辺には瓶詰めと丸パン。ひと足先に並べた蜂蜜パンが朝の風に冷めていく。'],
+['08:30','通学のあと','丸い粉の跡を数えると、どのパンから売れたかが少しだけわかる。'],
+['18:30','最後のひとつ','一日に三度焼いたパンが、とうとう一つになった。瓶詰めを片づける時刻も近い。'],
+['23:30','店じまいのあと','売り台を払って、窓の灯りを消した。赤い扉を軒灯が照らしている。']
+];
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const after=$('#after'),before=$('#before'),video=$('video'),drag=$('#drag');
+const tabs=all('nav button');
+let mode=0,id=3,step=4;
+function label(t,h,p){
+ $('.caption time').textContent=t;$('h2').textContent=h;$('#note').textContent=p;
+}
+function clock(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+function split(){ $('#frame').style.setProperty('--pos',(mode===1?drag.value:0)+'%') }
+function view(){
+ tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===mode));
+ for(const v of [drag,$('#rule'),before,$('.label')])v.hidden=mode!==1;
+ after.hidden=mode===3;video.hidden=mode!==3;
+ $('#meter').hidden=mode!==2;$('#sites').hidden=mode>=2;
+ $('#show').style.gridTemplateColumns=mode>=2?'100%':'';
+ split();
+ if(mode===3){
+    label('00:28','夜明けから店じまいまで','秋の一日を六つのカットで。実際の街の描画を24コマ毎秒で収録。');
+    video.play().catch(()=>{});return;
+ }
+ video.pause();
+ if(mode===2){
+   let [minute,n,heat]=counter[step];
+   after.src='trays_'+step+'.png';after.alt=clock(minute)+'の売り台';
+   label(clock(minute),'蜂蜜パン　'+n+' 個','棒の高さは売り台に残った蜂蜜パンの数。棒を選ぶとその時刻に移ります。窯に残る熱の目安は '+heat+'％。');
+   all('#bars button').forEach((b,i)=>b.setAttribute('aria-pressed',step===i));return;
+ }
+ after.src=id+'_on.png';after.alt=scenes[id][1];
+ if(mode===1)before.src=id+'_off.png';
+ label(...scenes[id]);all('#sites button').forEach((b,i)=>b.setAttribute('aria-pressed',i===id));
+ if(mode===1)$('#note').textContent='仕切りを動かして、同じ時刻、天候、画角で比べられます。';
+}
+function button(host,body,action){
+ const b=document.createElement('button');b.innerHTML=body;b.onclick=action;$(host).append(b);return b;
+}
+if(location.search==='?plate'){
+ document.body.className='print';$('#show').hidden=true;$('nav').hidden=true;
+ $('aside').hidden=false;$('#sheet').hidden=false;
+ for(const i of [2,3,1,5,7])$('#sheet').insertAdjacentHTML('beforeend','<figure><img src="'+i+'_on.png" alt=""><figcaption>'+scenes[i][1]+'<time>'+scenes[i][0]+'</time></figcaption></figure>');
+}else{
+ tabs.forEach((b,i)=>b.onclick=()=>{mode=i;view()});
+ scenes.forEach(([t,h],i)=>button('#sites','<img src="'+i+'_on.png" alt=""><span><em>'+t+'</em>'+h+'</span>',()=>{id=i;view()}));
+ counter.forEach(([m,n],i)=>{
+   const b=button('#bars','<i style="height:'+100*n/36+'%"></i>',()=>{step=i;view()});
+   b.title=clock(m)+'　'+n+'個';b.setAttribute('aria-label',b.title);
+ });
+ drag.oninput=split;
+ document.addEventListener('keydown',e=>{
+   if(e.target===drag||mode===3||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+   let d=e.key==='ArrowLeft'?-1:1;
+   if(mode===2)step=(step+d+counter.length)%counter.length;
+   else id=(id+d+scenes.length)%scenes.length;
+   view();e.preventDefault();
+ });
+ view();
+}
+</script>
+</html>

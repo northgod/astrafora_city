@@ -56,6 +56,7 @@ struct Paint{
     HD Paint operator*(float t)const{return Paint(albedo*t,mode);}
 };
 struct Tri {V a,e,f;Paint mat;};
+#include "bakehouse.hpp"
 #include "upkeep.hpp"
 struct Node {V low;int start;V high;int count;};
 struct Lamp {V p;float power;};
@@ -67,7 +68,7 @@ constexpr int Panel=Card+16, MaxForms=24, BakeSize=512, Cell=8, Grid=BakeSize/Ce
 // The five original sprays remain untouched for the static model and distance.
 enum TreeKind {Linden, Maple, Oak, Willow, TreeForms};
 constexpr int PlantCode=256, FlowerForms=4, PlantForms=FlowerForms+TreeForms;
-constexpr int RoomFirst=MaxForms+PlantForms, RoomForms=10, CatalogCount=RoomFirst+RoomForms;
+constexpr int RoomFirst=MaxForms+PlantForms, RoomForms=10, BakeRoom=RoomForms, CatalogCount=RoomFirst+RoomForms+1;
 constexpr int SupperRoom=4;
 extern bool windowLife;
 struct Plant {
@@ -224,6 +225,8 @@ struct Mesh {
     struct Span {size_t first,end;int id;};
     std::vector<Span> frontage;
     std::vector<Span> trunks;
+    std::vector<Span> goods;
+    std::vector<bake::Face> shopFaces;
     void assignLot(size_t start,int id){
         if(start>=tris.size()||(!frontage.empty()&&frontage.back().end>start))
             throw std::runtime_error("House spans must be non-empty and disjoint");

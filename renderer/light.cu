@@ -345,6 +345,7 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
 #include "upkeep.cuh"
 #include "materials.cuh"
 #include "reflections.cuh"
+#include "oven.cuh"
 #include "window.cuh"
 #include "drift.cuh"
 #include "eaves.cuh"
@@ -388,6 +389,8 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     if(storm.air&&k==Street&&geometric.y>.82f&&!secondary&&t<35)
         samplePos=roadRelief(pos,d,t,wear);
     V color=(sprig||k==Textile)?mat.albedo*mat.albedo:streetFinish(tri,mat,samplePos,n,d,f,t,gloss,lot,response);
+    if(k>=bake::crust&&k<bake::crust+bake::rolls)
+        color=bake::honey(k-bake::crust,pos,n,gloss,t*len(f.vertical)/f.h);
     FilmWater film{};
     if(storm.air&&k==Street&&geometric.y>.82f&&!secondary&&t<75.f){
         film=waterOnRoad(samplePos,n,t);
@@ -399,6 +402,13 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         float fp=t*len(f.vertical)/(f.h*sqrtf(fmaxf(.086f,fabsf(dot(geometric,d)))));
         color=housePaint(lot,k,color,pos,geometric,fp,t,n,gloss,response);
     }
+    if(bake::now.enabled&&address==bake::site.address&&k==Marble&&geometric.y>.99f){
+        V offset=pos-bake::site.flue.at(),front=bake::site.front.at();
+        float edge=fmaxf(fabsf(dot(offset,front))/.236f,fabsf(dot(offset,cross(front,up())))/.284f);
+        if(fabsf(offset.y)<.01f)color=color*(.012f+.28f*smooth(.98f,1.02f,edge)+.708f*smooth(1,1.76f,edge));
+    }
+    if(bake::now.enabled&&address==bake::site.address&&t<12&&(k==Wood||k==Metal||k==Wall))
+        color=bake::counter(color,localHouse(houseData[address],pos),k,geometric,t*len(f.vertical)/f.h);
     if(k==Town&&fabsf(n.y)<.16f){
         // Timber frames and glazed bays on the simple houses outside the hero streets.
         float x=dot(pos,V(n.z,0,-n.x)), y=pos.y;
@@ -720,6 +730,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
     float r2=dot(hearth,hearth),ahead=-dot(hearth,d);
     if(r2<2500&&ahead>-.98f&&ahead<t+1.29f&&r2-ahead*ahead<1.65f&&dot(g.hearthFacing,g.hearthFacing)>.5f)
         result+=hotAir(hearth,d,t,g,f)*(nocturne::clockFace.sky.enabled==2?awake(.52f,2):1.f);
+    if(bake::now.enabled)result=bake::air(origin,d,t,f,result,movingHit);
     if(storm.air&&origin.y<10.f&&fabsf(rain::across(origin))>1.f)
         result=runoff(origin,d,t,f.time,result,eaves::frame.enabled);
     if(eaves::frame.count)result=eaves::glass(origin,d,t,f,result,movingHit);
@@ -943,6 +954,31 @@ template<class T> T* device(int n,const T* src=nullptr){
 void freeFilm(){cudaFree(acc);cudaFree(tmp);cudaFree(glow);cudaFree(out);cudaFree(history);capacity=historyPixels=0;history=nullptr;acc=tmp=glow=nullptr;out=nullptr;}
 }
 namespace { ContactMap contacts{}; Upkeep* housesGPU=nullptr; }
+namespace bake {
+Face* saved=nullptr;
+int count=0;
+Frame previous{};
+void bind(const Site& s,const Face* faces,int n){
+    if(!n||saved)throw std::runtime_error("Missing or duplicate bakery");
+    saved=device(n,faces);count=n;
+    check(cudaMemcpyToSymbol(site,&s,sizeof(s)));
+    printf("BAKERY %.3f %.3f %.3f   %d faces, %zu bytes\n",s.flue.x,s.flue.y,s.flue.z,n,n*sizeof(Face));
+}
+void publish(const Frame& state){
+    bool restock=state.enabled!=previous.enabled;
+    for(int j=0;j<4;j++)restock|=state.mask[j]!=previous.mask[j];
+    bool changed=restock||state.flame!=previous.flame||state.heat!=previous.heat||
+        state.smoke!=previous.smoke||state.breeze!=previous.breeze;
+    for(int j=0;j<trays;j++)changed|=state.steam[j]!=previous.steam[j]||state.flour[j]!=previous.flour[j];
+    if(!changed||!saved)return;
+    check(cudaMemcpyToSymbol(now,&state,sizeof(state)));
+    if(restock){
+        stock<<<(count+127)/128,128>>>(const_cast<Tri*>(gpu.tris),saved,count);
+        check(cudaGetLastError());
+    }
+    previous=state;
+}
+}
 namespace { rain::Tile *skyGPU=nullptr,*roadGPU=nullptr,*reliefGPU=nullptr; }
 namespace { drift::Blade* fallenGPU=nullptr;drift::Branch* leafTreeGPU=nullptr; }
 void setDrift(const drift::Blade* blades,int n,const drift::Branch* nodes,int count){
@@ -1128,6 +1164,7 @@ extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int 
     check(cudaMemcpyToSymbol(catalog,&books[id],sizeof(Pattern),sizeof(Pattern)*id));
 }
 void release(){
+    cudaFree(bake::saved);bake::saved=nullptr;
     nocturne::close();
     breaks::close();
     cudaFree(fallenGPU);cudaFree(leafTreeGPU);fallenGPU=nullptr;leafTreeGPU=nullptr;

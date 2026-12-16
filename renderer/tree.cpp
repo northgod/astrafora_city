@@ -335,6 +335,15 @@ void Mesh::build(bool decorate){
                 m=label;++decorated;
             }
         }
+        // Address and material codes are final. No changes to the GLB or
+        // spatial partition, even when loading a pre-shop photograph.
+        for(auto span:goods)for(size_t j=span.first;j<span.end;j++){
+            int k=owner.at(j);
+            const auto& t=tris[k];
+            if(span.id<0||span.id>bake::oldCuts||baseMode(t.mat.mode)<0||t.mat.mode>=Card)
+                throw std::runtime_error("Invalid shop item");
+            shopFaces.push_back({t.e,k,span.id,t.mat.mode});
+        }
         // Keep the original BVH partition for legacy films. Only after
         // sorting, expand the affected ancestors to enclose a full turn.
         // The regular per-frame refit then tightens the moving leaves.

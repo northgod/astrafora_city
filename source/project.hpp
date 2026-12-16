@@ -22,6 +22,7 @@ float bank(float x,float sign){
 inline V heroFlag;
 inline V moored[2],quayLamp[2],bowLine[2],cafePane,cafeFace,treeTop,treeBase;
 inline V infirmaryLamp; // centre of the single duty room lancet in the existing west facade
+inline bake::Site honeyShop{};
 inline float treeDistance=1e8f;
 static_assert(int(SignBase)==FirstBlade&&int(Trades)==BladeCount);
 inline std::vector<Contact> streetContacts;
@@ -307,8 +308,14 @@ struct Block:Mesh {
             box(a,x*.391f,up(.089f),f*.4f,Paint(0xb2763a,Wood));
             for(int i=-1;i<=1;i++)for(int k=-1;k<=1;k++){
                 V o=a+x*(i*.24f)+f*(k*.23f)+up(R(.124f,.19f));
+                const int id=9*j+3*(i+1)+k+1;
+                honeyShop.buns[id]=bake::point(o);
+                size_t start=tris.size();
                 globe(o,V(.129f,.096f,.119f),Paint(pick(2)?0xd68938:0xe9ab53),8,5);
+                goods.push_back({start,tris.size(),id});
+                start=tris.size();
                 for(float dx:{-.04f,.01f,.06f})beam(o+x*dx+up(.077f)-f*.044f,o+x*(dx-.05f)+up(.088f)+f*.05f,.017f,.014f,cream,up());
+                goods.push_back({start,tris.size(),bake::oldCuts});
             }
         }
         if(!previousTown)return;
@@ -379,6 +386,10 @@ struct Block:Mesh {
         float chimneyX=.24f*w*(pick(2)?1:-1),chimneyZ=-depth*R(.24f,.79f);
         wall(chimneyX,h+pitch*.53f,chimneyZ,.82f,pitch*.9f,.73f,Paint(0xa2694e,Brick));
         wall(chimneyX,h+pitch,chimneyZ,1.04f,.225f,.94f,trim);
+        if(shop==2){
+            honeyShop.front=bake::point(f);
+            honeyShop.flue=bake::point(pos(chimneyX,h+pitch+.1125f,chimneyZ));
+        }
         wall(0,h,.281f,w+.38f,.246f,.376f,timber);
         wall(0,h+pitch*.45f,.276f,.206f,pitch*.92f,.131f,timber);
         if(detail){
@@ -441,15 +452,21 @@ struct Block:Mesh {
                     wall(1.19f,.75f+k*.52f,.368f,5.29f,.073f,.65f,plank);
                     for(int i=0;i<21;i++){
                         V a=pos(-1.25f+i*.246f,.873f+k*.52f,.521f);
+                        size_t start=tris.size();
                         if(k!=1)globe(a,V(.138f,.091f,.094f),Paint(pick(2)?0xea9c4b:0xb85c26),7,5);
                         else{
                             rod(a-up(.076f),a+up(.14f),.092f,Paint(0xb76419,Metal),9,.08f);
                             rod(a+up(.14f),a+up(.195f),.093f,cream,8);
                             rod(a,a+up(.067f),.094f,cream,8);
                         }
+                        goods.push_back({start,tris.size(),bake::lower+21*k+i});
                     }
                 }
-                for(int i=0;i<10;i++)globe(pos(3.31f+R(-.21f,.2f),1.112f,R(1.24f,1.52f)),V(.067f,.48f,.069f),Paint(0xf0a144),7,6);
+                for(int i=0;i<10;i++){
+                    size_t start=tris.size();
+                    globe(pos(3.31f+R(-.21f,.2f),1.112f,R(1.24f,1.52f)),V(.067f,.48f,.069f),Paint(0xf0a144),7,6);
+                    goods.push_back({start,tris.size(),bake::sticks+i});
+                }
                 barrel(pos(3.33f,.035f,1.45f));seed=keep;
             }
             else if(detail&&!previousTown)advance(150); // 50 samples of the old fruit stand

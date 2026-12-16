@@ -13,8 +13,10 @@ struct Epoch {
     bool cycle=false; // Unwrapped calendar for the moon and successive days.
     bool living=false; // v029 calendar weather and the night watch.
     bool hold=false; // Still allow a fixed short weather study under the moving sky.
+    bool bakery=false; // v030. Off for all older shooting records.
     double seasonalDay()const{return day-year*std::floor(day/year);}
     bool valid()const{
+        if(bakery&&!living)return false;
         return (!hold||living)&&(!living||cycle)&&(cycle?(fine&&std::abs(day)<1.e7):(day>=0&&day<year))&&hour>=0&&hour<24&&era>=1&&era<=2&&guide>=0&&guide<=1&&(fine||guide==0||guide==1);
     }
     void advance(double hours){

@@ -121,6 +121,7 @@ __device__ __noinline__ V inRoom(const Geo& g,const Film& f,V o,V r,int room,flo
     V q=o+r*farT,n=unit(cross(t.e*dim,t.f*dim));
     if(dot(n,r)>0)n=-n;
     int k=t.mat.mode;
+    if(room==BakeRoom&&k==bake::mouth)return bake::coals(q,f.time);
     V pigment=t.mat.albedo*t.mat.albedo;
     float bay=fminf(3,fl((q.x+4.84f)/2.42f));
     bay=fmaxf(0,bay);
@@ -144,6 +145,11 @@ __device__ __noinline__ V inRoom(const Geo& g,const Film& f,V o,V r,int room,flo
     }
     float patch=.72f+.28f*noise(q.x*.55f+seed*6,q.y*.4f+q.z*.3f);
     illumination+=lamp*((.12f+glow)*(.235f+patch*fall*mask));
+    if(room==BakeRoom){
+        V flame=V(-1.21f,1.32f,3.86f)-q;
+        float heat=bake::now.flame*(.94f+.06f*sinf(f.time*6))+.26f*bake::now.heat;
+        illumination+=V(4.6f,1.3f,.25f)*(heat*(.33f+sat(dot(n,unit(flame))))/(.47f+dot(flame,flame)));
+    }
     // Leave amber pools on the table, cooler half-light between them.
     float edgeOfPool=smooth(.31f,1.31f,fabsf(q.x-x));
     float back=smooth(2.47f,5.16f,q.z);
@@ -227,6 +233,7 @@ __device__ __noinline__ V windowPane(const Geo& g,const Film& f,V original,V tin
     if(rim<-.004f||(!lower&&floor<1))return original;
     V u=V(-h.f.z,0,h.f.x);
     int room=lower&&h.trade>=0?h.trade:RoomForms-1;
+    if(lower&&bake::now.enabled&&lot==bake::site.address)room=BakeRoom;
     float open=room==RoomForms-1?.12f+.86f*smooth(.22f,.92f,tint.x):1;
     float glow=innerLight(f,h,slot,floor)*open;
     float seed=fract(h.lot+floor*.43f);
