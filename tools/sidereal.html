@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>星時計と四つの空白 ｜ アストラフォラ観測帖　v026</title>
+<title>北のひとつ星 ｜ アストラフォラ観測帖　v027</title>
 <style>
 :root{color-scheme:dark;--cream:#eee7d8;--gold:#e8c78f;--mute:#a3b6cc;--line:#354456;--ink:#080e1c;--serif:"Yu Mincho",YuMincho,"MS PMincho",serif}
 *{box-sizing:border-box}
@@ -79,7 +79,7 @@ footer{border-top:1px solid var(--line);padding-top:16px;margin-top:28px}
 #folio figcaption{padding-top:9px;font:21px var(--serif);letter-spacing:.06em;color:var(--cream)}
 #folio #loupes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
 #loupes div{position:relative;aspect-ratio:1.42;overflow:hidden;outline:1px solid #455269}
-#loupes img{position:absolute;width:430%;left:50%;top:50%}
+#loupes img{position:absolute;width:570%;left:50%;top:50%}
 #folio footer{margin-top:26px;font-size:16px}
 </style>
 </head>
@@ -88,7 +88,7 @@ footer{border-top:1px solid var(--line);padding-top:16px;margin-top:28px}
 <circle r="39"/><circle r="31" stroke-dasharray="1 4.41"/><path d="M0 -49L6 -7L45 0L6 7L0 49L-6 7L-45 0L-6 -7Z"/><path d="M0 0V-49L6 -7ZM0 0H45L6 7ZM0 0V49L-6 7ZM0 0H-45L-6 -7Z" fill="currentColor"/><ellipse rx="48" ry="16" transform="rotate(-35)"/><circle cx="32" cy="-32" r="3.5" fill="currentColor"/></svg></template>
 <main>
 <header class="flex">
-<div class="brand"><div class="seal"></div><div><p class="eyebrow">ASTRAFORA　/　SIDEREAL ATLAS　·　026</p><h1>星時計と四つの空白</h1></div></div>
+<div class="brand"><div class="seal"></div><div><p class="eyebrow">ASTRAFORA　/　SIDEREAL ATLAS　·　027</p><h1>北のひとつ星</h1></div></div>
 <nav class="switch" aria-label="観測方法"><button id="atlas" aria-pressed="true">星図を照合</button><button id="film">四季の映像</button><button id="spin">北天の八時間</button></nav>
 </header>
 <section id="still">
@@ -97,10 +97,10 @@ footer{border-top:1px solid var(--line);padding-top:16px;margin-top:28px}
 <div id="frame">
 <div class="plate"><img id="sky" alt=""><div id="field"></div></div>
 <div class="flex caption">
-<div class="switch"><button id="now">現在</button><button id="then">旧星図を復元</button><button id="blink" aria-pressed="false">交互に見る</button><button id="guide">星座線</button></div>
+<div class="switch"><button id="now">現在</button><button id="then">旧星図を復元</button><button id="blink" aria-pressed="false">交互に見る</button><button id="guide">星見</button><button id="optics">前版の光</button></div>
 <span id="where"></span>
 </div>
-<div class="flex" id="tips"><span>星を選ぶと拡大図と方位が変わります。</span><span><a id="imageFile">原寸画像</a>　<a id="take" download>撮影記録</a></span></div>
+<div class="flex" id="tips"><span>「前版の光」で同じ構図の星を比較。星を選ぶと拡大図と方位が変わります。</span><span><a id="imageFile">原寸画像</a>　<a id="take" download>撮影記録</a></span></div>
 </div>
 <aside id="station">
 <div>
@@ -142,7 +142,7 @@ const buttons=(el,labels,fn)=>el.replaceChildren(...labels.map((name,i)=>{
 const choose=(box,i)=>Array.from(box.children).forEach((el,k)=>pressed(el,i===k))
 const seal=()=>document.querySelectorAll('.seal').forEach(el=>el.replaceChildren($('compass').content.cloneNode(true)))
 const fy=i=>['I','II','III','IV','V'][i]
-let view=0,season=1,old=false,guide=true,selected,cycle=0
+let view=3,season=2,old=false,guide=false,legacy=false,selected,cycle=0
 const base=()=>view+'_'+season+'_'
 function zoom(mark){
  selected=mark
@@ -153,19 +153,24 @@ function zoom(mark){
  $('target').textContent='./Astrafora.exe --observe '+[0,91.31055,182.6211,273.93165][season]+' 22 '+id
  for(let z=0;z<2;z++){
   const img=q(z?'#pastZoom img':'#liveZoom img')
-  img.src=base()+(2*z)+'.png'
+  const compare=view>=2
+  img.src=base()+(z?(compare?4:2):0)+'.png'
+  img.alt=compare?(z?'前版の星':'今回の星'):(z?'旧星図の復元':'現在の星')
+  img.nextElementSibling.textContent=compare?(z?'前版の光':'今回の光'):(z?'旧星図':'現在')
   img.style.transform='translate('+(-100*x)+'%,'+(-100*y)+'%)'
  }
  for(const b of $('field').children)b.dataset.pick=String(Number(Number(b.dataset.id)===id&&guide))
 }
 function expose(){
- const f=base()+(2*Number(old)+Number(guide))
+ const f=base()+(legacy?4:2*Number(old)+Number(guide))
  $('sky').src=f+'.png'
- $('sky').alt=names[season]+'の夜、'+views[view]+'　'+(old?'旧星図の復元':'現在')+(guide?'　星座線付き':'')
+ const light=legacy?'前版の光':old?'旧星図の復元':'現在'
+ $('sky').alt=names[season]+'の夜、'+views[view]+'　'+light+(guide?'　星見':'')
  $('imageFile').href=f+'.png'
  $('take').href=f+'.rain'
- for(const [key,on] of [['guide',guide],['now',!old],['then',old],['liveZoom',!old],['pastZoom',old],['blink',!!cycle]])pressed($(key),on)
- $('where').textContent=names[season]+'　22:00　／　'+(old?'旧星図の復元':'現在')+'　'+(guide?'星座線':'肉眼')
+ const zoomOld=view>=2?legacy:old
+ for(const [key,on] of [['guide',guide],['optics',legacy],['now',!old&&!legacy],['then',old],['liveZoom',!zoomOld],['pastZoom',zoomOld],['blink',!!cycle]])pressed($(key),on)
+ $('where').textContent=names[season]+'　22:00　／　'+light+'　'+(guide?'星見':'肉眼')
  $('blink').textContent=cycle?'交互表示を停止':'交互に見る'
 }
 function stop(){clearInterval(cycle);cycle=0}
@@ -186,11 +191,18 @@ function plate(){
  zoom(field.find(m=>m[5]||m[0]===35444)||field[0])
  expose()
 }
-function setOld(on){stop();old=on;expose()}
-$('now').onclick=$('liveZoom').onclick=()=>setOld(false)
-$('then').onclick=$('pastZoom').onclick=()=>setOld(true)
-$('guide').onclick=()=>{guide=!guide;zoom(selected);expose()}
+function setOld(on){stop();legacy=false;old=on;expose()}
+function setOptics(on){
+ stop();legacy=on;old=guide=false;zoom(selected);expose()
+}
+$('now').onclick=()=>setOld(false)
+$('then').onclick=()=>setOld(true)
+$('liveZoom').onclick=()=>view>=2?setOptics(false):setOld(false)
+$('pastZoom').onclick=()=>view>=2?setOptics(true):setOld(true)
+$('optics').onclick=()=>setOptics(!legacy)
+$('guide').onclick=()=>{legacy=false;guide=!guide;zoom(selected);expose()}
 $('blink').onclick=()=>{
+ legacy=false
  if(cycle)stop()
  else{
    old=!old
@@ -239,7 +251,7 @@ function switchMode(i){
  const night=i===2,src=night?'north.mp4':'season.mp4'
  $('filmTitle').textContent=night?'北天の八時間':'四季をたどる'
  $('filmNote').textContent=night?
- '春の午後七時から翌朝三時まで。防壁の外から真北を見上げると、ひとつの星だけが動かない。雲は別の時計でゆっくり流れる。':
+ '秋の午後七時から翌朝三時まで。学園の庭から真北を見上げると、ひとつの星だけが動かない。雲は別の時計でゆっくり流れる。':
  '学園の屋根を越えて、季節は南の空へ。最後の二つのカットでは、冬の手提げ灯の右下を見比べてください。'
  $('reel').textContent=night?'II　/　19:00 – 03:00':'I　/　FOUR SEASONS'
  $('saveFilm').href=src
@@ -253,19 +265,19 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();vid
 function folio(){
  const block=document.createElement('article');block.id='folio'
  block.innerHTML=`<header class="flex"><div class="brand"><div class="seal"></div><div>
- <p class="eyebrow">ASTRAFORA　／　SIDEREAL ATLAS　　 NO. 026</p><h1>星時計と四つの空白</h1></div></div>
+ <p class="eyebrow">ASTRAFORA　／　SIDEREAL ATLAS　　 NO. 027</p><h1>北のひとつ星</h1></div></div>
  <div style="text-align:right"><p class="eyebrow">THE ACADEMIC CITY OF MAGIC</p>学園都市アストラフォラ　・　天文部の観測帖</div></header>
  <div class="folioGrid">
- <figure><img src="3_2_1.png" alt="秋の北天と学園の庭"><figcaption class="flex"><span>北天の星時計　　学園の庭から</span><small>秋　22:00　／　北緯 51°</small></figcaption></figure>
- <div class="desc"><div class="eyebrow">WINTER　　 /　　 № 35432</div>
- <h2>灯を支えた星</h2><p>古い星図を、冬の空に重ねる。<br>手提げ灯の底に打たれた金の鋲が、<br>ひとつ、見当たらない。</p>
- <div id="loupes">${[2,0].map((m,i)=>`<figure><div><img src="1_3_${m}.png" alt=""></div><figcaption>${i?'現在':'旧星図の復元'}</figcaption></figure>`).join('')}</div></div>
+ <figure><img src="3_2_0.png" alt="学園の庭から見上げる秋の北天"><figcaption class="flex"><span>学園の庭　　尖塔の上に光る軸星</span><small>秋　22:00　／　北緯 51°</small></figcaption></figure>
+ <div class="desc"><div class="eyebrow">NORTH　　 /　　 № 35444</div>
+ <h2>真北を指す星</h2><p>星の帯が移ろい、季節が巡っても、<br>あの星だけは同じ場所にある。<br>星見を使うと、時計の針が現れる。</p>
+ <div id="loupes">${[4,0].map((m,i)=>`<figure><div><img src="3_2_${m}.png" alt=""></div><figcaption>${i?'今回の光':'前版の光'}</figcaption></figure>`).join('')}</div></div>
  </div>
- <div class="quartet">${names.map((n,i)=>`<figure><img src="1_${i}_1.png" alt="${sign[i]}"><figcaption class="flex"><span>${n}　${sign[i]}</span><small>№ ${35405+9*i}</small></figcaption></figure>`).join('')}</div>
- <footer class="flex"><span>南天　／　四季の同じ時刻を観測。金の環は旧星図にだけ残る星の位置。</span><span>美術検討案　　SCARLET RENDERER　v026</span></footer>`
+ <div class="quartet">${[2,3,4,1].map((v,i)=>`<figure><img src="${v}_2_${+(i===1)}.png" alt=""><figcaption class="flex"><span>${['高台の北天','星見の魔法','南の石橋','南天の渡り鳥'][i]}</span></figcaption></figure>`).join('')}</div>
+ <footer class="flex"><span>アストラフォラ　　秋　／　同じ夜を四つの視点から</span><span>美術検討案　　SCARLET RENDERER　v027</span></footer>`
  document.body.append(block);q('main').hidden=true
- const winter=marks[1][3].find(m=>m[5])
- block.querySelectorAll('#loupes img').forEach(im=>im.style.transform='translate('+(-winter[1]*100)+'%,'+(-winter[2]*100)+'%)')
+ const axis=marks[3][2].find(m=>m[0]===35444)
+ block.querySelectorAll('#loupes img').forEach(im=>im.style.transform='translate('+(-axis[1]*100)+'%,'+(-axis[2]*100)+'%)')
 }
 if(location.search==='?folio')folio()
 else{plate();switchMode(0)}

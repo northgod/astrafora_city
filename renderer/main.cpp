@@ -183,6 +183,17 @@ struct Editor{
     bool fastSky=true;
     double skyRate()const{return fastSky?1./12:1./3600;}
     bool observing()const{return rain::active&&rain::night&&rain::skyClock.era&&dusk>.84f;}
+    // Fade in real seconds even when Y has paused both the sky and weather.
+    // A take stores the actual fractional exposure, not the desired endpoint.
+    int sightTarget=-1;
+    void tickSight(float dt){
+        if(sightTarget<0)return;
+        if(!observing()){sightTarget=-1;return;}
+        auto& phase=rain::skyClock.guide;
+        phase=sat(phase+dt*(sightTarget?1.f/.85f:-1.f/.60f));
+        if(phase==sightTarget)sightTarget=-1;
+        preview.phase=0;samples=0;dirty=true;
+    }
     void pointSky(int i){
         preset(45);observationView=i;setLens(observatory::lens(i));dusk=1;
     }
@@ -215,7 +226,7 @@ struct Editor{
         preset(45);sunView=i;setLens(sunbreak::lens(i));dusk=sunbreak::light(i);
     }
     void restore(const rain::Take& take){
-        preset(45);take.start();slow=false;
+        preset(45);take.start();slow=false;sightTarget=-1;
         rain::fixedMinute=minute=take.minute;clock=take.time;dusk=take.dusk;
         setLens(take.camera);breeze=false;tempo=1;
     }
@@ -247,7 +258,7 @@ struct Editor{
         if(key==VK_HOME){
             int next=(observationView+1)%observatory::views;
             if(!observing()){
-                restore(observatory::take(0,0,1));tempo=3;
+                restore(observatory::take(0,0,0));tempo=3;
             }
             pointSky(next);
         }else if(observing()&&(key==VK_NEXT||key==VK_PRIOR)){
@@ -257,7 +268,10 @@ struct Editor{
             stars.day=stars.season()*astro::year/4;stars.hour=22;breeze=false;
         }else if(observing()&&(key==VK_OEM_PERIOD||key==VK_OEM_COMMA)){
             stars.advance(key==VK_OEM_PERIOD?1:-1);breeze=false;
-        }else if(observing()&&key==VK_INSERT)stars.guide^=1;
+        }else if(observing()&&key==VK_INSERT){
+            if(!stars.fine)stars.guide=1-stars.guide;
+            else sightTarget=sightTarget<0?int(stars.guide<.5f):1-sightTarget;
+        }
         else if(observing()&&key==VK_BACK){stars.era=3-stars.era;breeze=false;}
         else if(observing()&&key==VK_SPACE)fastSky=!fastSky;
         else if(key==VK_RETURN){
@@ -338,7 +352,7 @@ struct Editor{
             wchar_t line[384];
             swprintf_s(line,L"  %s   %02d:%02d   %s   %s   %s   %s   気象 %.2f分   水蒸気 %d%%   %s%s   %d fps    %s",
                 observatory::signs[t.season()],m/60,m%60,t.era==1?L"現在":L"旧星図の復元",
-                t.guide?L"星座線":L"肉眼",fastSky?L"星 5分/秒":L"星 実時間",breeze?L"再生":L"停止",
+                t.guide?L"星見":L"肉眼",fastSky?L"星 5分/秒":L"星 実時間",breeze?L"再生":L"停止",
                 minute,rain::model.vapour,vigil::modes[rain::night],vigil::cloudNames[rain::cloudLight],int(preview.fps+.5f),status.c_str());
             return line;
         }
@@ -434,7 +448,7 @@ struct Editor{
             if(map&&width>=620&&height>=360)chart(dc,left+width-216,top+12,204);
             const bool stargazing=rain::active&&dusk>.84f&&(nightView>=0||rain::night);
             const std::wstring keys=observing()?
-                L"  Y 再生/停止   Shift ＋  Home 視点   PgUp/Dn 四季   , . 時刻   End 22時   Ins 星座線   Backspace 古今   Space 速度   P 記録   M 呼出    H 表示  ":stargazing?
+                L"  Y 再生/停止   Shift ＋  Home 視点   PgUp/Dn 四季   , . 時刻   End 22時   Ins 星見   Backspace 古今   Space 速度   P 記録   M 呼出    H 表示  ":stargazing?
                 L"  Y 再生/停止    Shift+Enter 視点    Shift+Y 星空    Shift+Tab 雲の光    Shift+0 見どころ    Shift+P 記録    Shift+M 呼出    P 撮影    H 表示  ":
                 rain::active?L"  Y 停止/再生   Shift+Enter 星空   0 先頭   Shift＋  1 軒先   2 雫   3 スロー   Z 落ち葉   H 切替   ← → 5分   ↑ ↓ 速度   C 視点   X 別の空   U 水蒸気   P 記録   M 呼出   R 雨切替     P 撮影   T 光   H 表示  ":std::wstring(breeze?L"  Y 停止  ":L"  Y 再生  , . コマ  ")+L"Shift+1 軒先   Shift+Z 落ち葉   Shift+R 雨   Shift+J 窓辺   Shift+I 室内   Shift+F しなり   Shift+N 風景   Shift+V 梢   Shift+B 街路樹   Shift+G 花   Shift+K 軒灯   Shift+O 花壇   Shift+L 灯影   PgUp 店先   PgDn 建物   / 材質光   Tab 視点   Enter 水辺   Z 画質   F11 水路   Space 進行   WASD・QE 飛行   T 時間帯   M 地図   P 撮影   H 表示   Esc 終了  ";
             TextOutW(dc,left+12,top+height-34,keys.c_str(),int(keys.size()));
@@ -584,7 +598,7 @@ struct Editor{
         if(!test){
             if(recalled)restore(initial);
             else if(!previousTown){
-                restore(observatory::take(0,0,1));pointSky(0);breeze=true;tempo=3;
+                restore(observatory::take(2,3,0));pointSky(3);breeze=true;tempo=3;
             }
             else dusk=city::sceneDusk(index);
         }
@@ -621,6 +635,7 @@ struct Editor{
             if(photo){photo=false;save();}
             bool animate=breeze&&!IsIconic(window)&&(measuring||GetForegroundWindow()==window);
             if(dirty){last=now;preview.phase=0;}
+            if(!measuring&&!IsIconic(window))tickSight(dt);
             if(animate)clock+=slow?.2f*dt:dt;
             if(rain::active&&!measuring){
                 if(animate&&observing())rain::skyClock.advance(dt*skyRate()*(slow?.2:1));
@@ -657,7 +672,7 @@ struct Editor{
                     }else{preset(replay.id()-1);dusk=city::sceneDusk(index);}
                 }
                 clock=replay.frame/float(WindHz);
-                if(replay.astronomy&&replay.fine())rain::skyClock.hour=22+clock/12.;
+                if(replay.astronomy)rain::skyClock.hour=22+clock/12.;
                 if(replay.stars){minute=rain::fixedMinute=clock=vigil::first+clock;}
                 else if(replay.sunbreaks){minute=rain::fixedMinute=clock=sunbreak::first+clock;}
                 else if(replay.clearingSky){minute=rain::fixedMinute=clock=clearing::startMinute+clock;}
@@ -892,16 +907,24 @@ struct Editor{
                         printf("Star controls PASS\n");
                         for(int j=0;j<observatory::views;j++)
                             if(!rainKey(VK_HOME)||observationView!=j||!observing())throw std::runtime_error("Sky views");
-                        rainKey(VK_NEXT);rainKey(VK_INSERT);rainKey(VK_BACK);rainKey(VK_OEM_PERIOD);
+                        if(take().observation.guide!=0)throw std::runtime_error("Stars should start unaided");
+                        rainKey(VK_NEXT);rainKey(VK_INSERT);tickSight(.32f);
+                        float reveal=take().observation.guide;
+                        if(reveal<=0||reveal>=1||breeze)throw std::runtime_error("Paused star reveal");
+                        rainKey(VK_INSERT);tickSight(.10f);
+                        if(take().observation.guide>=reveal)throw std::runtime_error("Reverse reveal");
+                        tickSight(.6f);
+                        if(take().observation.guide!=0)throw std::runtime_error("Guide did not clear");
+                        rainKey(VK_INSERT);tickSight(.9f);rainKey(VK_BACK);rainKey(VK_OEM_PERIOD);
                         auto glass=take();
                         if(glass.observation.season()!=1||glass.observation.hour!=23||glass.observation.era!=2||
-                           glass.observation.guide||breeze)throw std::runtime_error("Observation controls");
+                           glass.observation.guide!=1||breeze)throw std::runtime_error("Observation controls");
                         rainKey(VK_SPACE);rainKey(VK_TAB);rainKey('2');
                         if(fastSky||take().observation.hour!=23||take().observation.era!=2)
                             throw std::runtime_error("Sky independent clocks");
                         rainKey(VK_PRIOR);rainKey(VK_END);
                         if(rain::skyClock.season()!=0||rain::skyClock.hour!=22)throw std::runtime_error("Season controls");
-                        restore(glass);if(take().observation.hour!=23||breeze)throw std::runtime_error("Restore sky");
+                        restore(glass);if(take().observation.hour!=23||take().observation.guide!=1||breeze)throw std::runtime_error("Restore sky");
                         restore(evening);if(observing())throw std::runtime_error("Frozen sky");
                         printf("Observation controls PASS\n");
                         rainKey('R');if(rain::active)throw std::runtime_error("Weather bypass");

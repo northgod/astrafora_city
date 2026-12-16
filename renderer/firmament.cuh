@@ -100,10 +100,16 @@ D float visibility(float power,float veil){
     float cut=.008f+.85f*veil*veil;
     return (.045f+.955f*smooth(cut*.22f,cut*1.42f,power))*(1-.51f*veil);
 }
-D V pinpoint(V d,Star s,float pixel,float veil,float time){
+// Keep the old optical response intact for saved v024-v026 exposures.
+// Only the axis star retains the wide, long-rayed footprint. Faint points
+// keep more of their energy than the brightest ones at subpixel sizes.
+D V pinpoint(V d,Star s,float pixel,float veil,float time,bool fine=false,bool polar=false){
+    if(polar)s.power=7.3f;
     float q=dot(d-s.ray,d-s.ray);
     float bright=smooth(1.07f,3.77f,s.power);
     float width=.00069f+.00035f*bright;
+    bool small=fine&&!polar;
+    if(small)width*=.86f-.15f*bright;
     float var=width*width+.20f*pixel*pixel;
     float core=expf(-q/(2*var))*width*width/var;
     float rays=0;
@@ -111,10 +117,24 @@ D V pinpoint(V d,Star s,float pixel,float veil,float time){
         float x=dot(d-s.ray,tangent(s.ray));
         float y=dot(d-s.ray,cross(s.ray,tangent(s.ray)));
         float ax=fabsf(.994f*x+.11f*y),ay=fabsf(.994f*y-.11f*x);
-        float spike=expf(-fminf(ax,ay)/(.00039f+.21f*pixel)-fmaxf(ax,ay)/(.003f+.003f*bright));
-        rays=bright*(.145f*spike+.042f*expf(-q*23000));
+        if(small){
+            float spike=expf(-fminf(ax,ay)/(.00024f+.18f*pixel)-fmaxf(ax,ay)/(.002f+.00135f*bright));
+            rays=bright*(.084f*spike+.020f*expf(-q*54000));
+        }else{
+            float spike=expf(-fminf(ax,ay)/(.00039f+.21f*pixel)-fmaxf(ax,ay)/(.003f+.003f*bright));
+            rays=bright*(.145f*spike+.042f*expf(-q*23000));
+        }
     }
     float twinkle=1+.12f*sinf(s.phase+time*(1.2f+.16f*s.phase))+.058f*sinf(3.7f*time+s.phase*7);
+    if(fine){
+        // The pole is a steady reference. Compress the strongest peaks
+        // without erasing the hue of the four witnesses on the old chart.
+        twinkle=1+(twinkle-1)*(polar?.16f:.53f);
+        if(small){
+            core*=1.19f-.14f*bright;
+            s.power-=.48f*fmaxf(0.f,s.power-3.1f);
+        }
+    }
     return s.tint*(s.power*(core+rays)*twinkle*visibility(s.power,veil));
 }
 __device__ __noinline__ V sky(V o,V d,const Film& f,bool reflection,float veil){
@@ -157,13 +177,16 @@ __device__ __noinline__ V sky(V o,V d,const Film& f,bool reflection,float veil){
         if(!clockFace.era&&id>=library.original)break;
         if(clockFace.era==1&&astro::absent(id))continue;
         Star star=library.stars[id];
-        V value=pinpoint(d,star,pixel,veiling,f.time);
+        V value=pinpoint(d,star,pixel,veiling,f.time,clockFace.fine,clockFace.fine&&id==astro::poleStar);
         if(id==0&&storm.night==3&&clockFace.era!=2)stars+=value*lastLight(storm.minute);
         else stars+=value*(1-gap);
     }
     float transmission=1-.94f*veiling;
     air=air*(1-.51f*gap*transmission);
-    if(clockFace.guide&&!reflection)stars+=tracery(d,pixel);
+    if(clockFace.guide>0&&!reflection){
+        float trace=clockFace.fine?smooth(0,1,clockFace.guide)*(.50f-.36f*veiling):1;
+        stars+=tracery(d,pixel)*trace;
+    }
     return air+((band*(1-.97f*gap)+threads)*transmission*transmission+stars)*elevation;
 }
 static Star* points=nullptr;
@@ -316,7 +339,7 @@ void close(){
 namespace astro {
 void setDial(Dial d){
     auto& last=nocturne::uploaded;
-    if(last.c==d.c&&last.s==d.s&&last.era==d.era&&last.guide==d.guide)return;
+    if(last.c==d.c&&last.s==d.s&&last.era==d.era&&last.guide==d.guide&&last.fine==d.fine)return;
     check(cudaMemcpyToSymbol(nocturne::clockFace,&d,sizeof(d)));
     last=d;
 }

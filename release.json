@@ -1,11 +1,11 @@
 {
-  "version": "v026",
-  "title": "星時計と四つの空白",
-  "renderer": "Scarlet Renderer v026",
+  "version": "v027",
+  "title": "北のひとつ星",
+  "renderer": "Scarlet Renderer v027",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "37999cb044f50294ecd4dbf9042e3b07de93f3b61b44ddeb88b357c2828b2eff",
+    "Astrafora.exe": "ddb160c7236a39d3c7d5943393963dc5f538e317c946a9083dcdcf3c65ea2e50",
     "Astrafora.glb": "7c0670886e9a9b1fa69ce3fb0b98b12685199932bc265435b352975ad9984df2"
   }
 }

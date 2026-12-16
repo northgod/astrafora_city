@@ -6,17 +6,18 @@ constexpr const wchar_t* signs[]={L"春　双葉の杖",L"夏　渡し舟",L"秋
 inline Camera lens(int view){
     using city::world;
     V hill=world(0,2270,90);
-    switch(view){
-        case 0:return {hill,world(0,1270,521),65};
-        case 1:return {hill,hill-astro::north()*1000+up(790),32};
-        case 2:return {world(-656,-2290,90),world(-656,-1290,725),75};
-        case 3:return vigil::lens(3);
-        default:return vigil::lens(4);
-    }
+    // One wide lens and elevation for the walk. Only the explicit close-up
+    // magnifies the sky. Keep the old composing lenses in vigil::lens.
+    if(view==1)return {hill,hill-astro::north()*1000+up(790),32};
+    if(view==0)return {hill,world(0,1270,725),75};
+    if(view==2)return {world(-656,-2290,90),world(-656,-1290,725),75};
+    Camera c=vigil::lens(view==3?3:4);
+    V horizontal=c.look-c.eye;horizontal.y=0;
+    return {c.eye,c.eye+unit(horizontal)*1000+up(635),75};
 }
 inline rain::Take take(int season,int view,int mode){
     return {1450,45,84,84,1,lens(view),true,true,true,true,true,2,2,
-            {season*astro::year/4,22,1+mode/2,mode%2}};
+            {season*astro::year/4,22,1+mode/2,float(mode%2)}};
 }
 
 // The same immutable directions drive the renderer, the CSV and camera pointing.
@@ -69,8 +70,8 @@ inline rain::Take point(int argc,wchar_t** argv){
         if(end==src||*end||!std::isfinite(x))throw std::runtime_error("Invalid sky argument");
         return x;
     };
-    auto t=take(0,0,1);
-    t.observation={number(argv[2]),number(argv[3]),1,1};
+    auto t=take(0,0,0);
+    t.observation={number(argv[2]),number(argv[3]),1,0};
     if(!t.observation.valid())throw std::runtime_error("Use day [0,365.2422) and hour [0,24)");
     if(argc==5){
         double id=number(argv[4]);
@@ -87,9 +88,11 @@ inline rain::Take point(int argc,wchar_t** argv){
 inline void plates(int w,int spp,const std::filesystem::path& dir,bool quick){
     avenue::output(w,spp,dir);waterSettings(2,-1);
     take(0,0,0).start();
-    for(int v=0;v<views;v++)for(int s=0;s<4;s++)for(int m=0;m<4;m++){
-        if(quick&&(m!=1||((v==1||v>=3)&&s!=0)))continue;
-        auto t=take(s,v,m);
+    for(int v=0;v<views;v++)for(int s=0;s<4;s++)for(int m=0;m<5;m++){
+        if(quick&&(s!=2||m==2||m==3))continue;
+        // The last exposure isolates optics at exactly the same time and pose.
+        auto t=take(s,v,m==4?0:m);
+        if(m==4)t.observation.fine=false;
         rain::skyClock=t.observation;rain::fixedMinute=t.minute;
         auto path=dir/(std::to_wstring(v)+L"_"+std::to_wstring(s)+L"_"+std::to_wstring(m)+L".png");
         shoot(t.camera,w,w*9/16,spp,1,t.time,path.wstring());
@@ -102,17 +105,23 @@ inline void film(int frames,int w,int spp,const std::filesystem::path& dir,bool 
     avenue::output(w,spp,dir);waterSettings(2,-1);
     struct Cut {int view,season,mode;double from,to;};
     const Cut scenes[]={
-        {2,0,0,20,24},{3,1,1,21,23},{0,0,1,21,23},{0,1,1,21,23},
+        {2,2,0,21.75,22},{3,2,1,22,22.25},{0,0,1,21,23},{0,1,1,21,23},
         {0,2,1,21,23},{0,3,1,21,23},{1,3,3,21.72,22},{1,3,1,22,22.28}
     };
     take(0,0,0).start();
     for(int i=0;i<(watch?1:int(std::size(scenes)));i++){
-        auto cut=watch?Cut{2,0,0,19,27}:scenes[i];
+        auto cut=watch?Cut{3,2,0,19,27}:scenes[i];
         auto t=take(cut.season,cut.view,cut.mode);
         for(int j=0;j<frames;j++){
             double f=j/double(frames-1);
             rain::skyClock=t.observation;
             rain::skyClock.advance(cut.from-22+(cut.to-cut.from)*f);
+            // Keep the final chart comparison continuous across the cut.
+            if(!watch&&cut.mode%2){
+                float enter=i==7?1:sat(float((f-.17)/.28));
+                float leave=i==6?1:sat(float((.94-f)/.20));
+                rain::skyClock.guide=enter*leave;
+            }
             rain::fixedMinute=watch?float(78+12*f):t.minute;
             auto path=dir/(std::to_wstring(i*frames+j)+L".png");
             shoot(t.camera,w,w*9/16,spp,1,t.time+(i*frames+j)/24.f,path.wstring());
@@ -121,7 +130,7 @@ inline void film(int frames,int w,int spp,const std::filesystem::path& dir,bool 
 }
 inline void beginBench(bool current){
     auto t=take(0,0,0);
-    if(!current)t.observation={};
+    t.observation.fine=current;
     t.start();
 }
 
@@ -162,6 +171,26 @@ inline void check(const std::filesystem::path& dir){
         }
     }
     require(missing==4,"Old chart count");
+    require(len(direction(poleStar)-polar())<1e-6f,"Wrong pole star");
+    auto garden=take(2,3,0),hill=take(2,2,0);
+    auto aim=[](Camera c){return unit(c.look-c.eye);};
+    require(garden.camera.fov==hill.camera.fov&&len(aim(garden.camera)-aim(hill.camera))<1e-5f,"Sky scale");
+    auto old=garden;old.observation.fine=false;
+    auto previous=frame(old);
+    old.write(dir/L"previous.rain");
+    auto archived=rain::Take::read(dir/L"previous.rain");
+    require(!archived.observation.fine&&frame(archived)==previous,"v026 optical replay");
+    auto naked=frame(garden);
+    require(naked!=previous&&!garden.observation.guide,"Unaided view");
+    garden.observation.guide=.4125f;
+    auto partial=frame(garden);
+    garden.write(dir/L"mid.rain");
+    auto saved=rain::Take::read(dir/L"mid.rain");
+    require(saved.observation.fine&&saved.observation.guide==garden.observation.guide&&frame(saved)==partial,"Partial reveal");
+    garden.observation.guide=1;
+    auto revealed=frame(garden);
+    require(naked!=partial&&partial!=revealed&&naked!=revealed,"No gradual reveal");
+    printf("STARLIGHT PASS pole, wide lenses, unaided, partial, restored, v026\n");
     for(int s=0;s<4;s++){
         auto current=take(s,1,0),past=take(s,1,2);
         current.clouds=past.clouds=s%3;
@@ -210,7 +239,7 @@ inline void bench(){
                 draw(lens(id),16,9,1.f,vigil::first,0,true,nullptr);
                 printf("%sPREP %d %d %d %.3f\n","ASTRO",w,id,q,millis(prepare));
                 for(int j=-8;j<n;j++){
-                    if(q)rain::skyClock.hour=22+(j+8)/288.;
+                    rain::skyClock.hour=22+(j+8)/288.;
                     auto before=steady_clock::now();
                     draw(lens(id),w,h,1.f,vigil::first+(j+8)/24.f,0,w==960,image.data());
                     if(j>=0)times[q][j]=millis(before);

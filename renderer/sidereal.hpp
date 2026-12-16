@@ -4,11 +4,14 @@
 namespace astro {
 constexpr double year=365.2422,turn=6.283185307179586,rate=1.+1./year;
 constexpr int field=35401,figures=5,count=9,size=field+figures*count;
+constexpr int poleStar=field+4*count+7; // surveyed axis of the northern clock
 struct Epoch {
     double day=0,hour=22;
-    int era=0,guide=0; // 0 original frozen sky, 1 present, 2 historical reconstruction
+    int era=0; // 0 original frozen sky, 1 present, 2 historical reconstruction
+    float guide=0; // progress through the reveal, including mid-fade photographs
+    bool fine=true;
     bool valid()const{
-        return day>=0&&day<year&&hour>=0&&hour<24&&era>=1&&era<=2&&(guide==0||guide==1);
+        return day>=0&&day<year&&hour>=0&&hour<24&&era>=1&&era<=2&&guide>=0&&guide<=1&&(fine||guide==0||guide==1);
     }
     void advance(double hours){
         hour+=hours;
@@ -19,12 +22,12 @@ struct Epoch {
     }
     int season()const{return int(day*4/year+.5)%4;}
 };
-struct Dial {float c,s;int era,guide;};
+struct Dial {float c,s;int era;float guide;int fine;};
 inline Dial dial(Epoch t){
     // The integer daily turn drops out. Date may have a fractional offset
     // for phase-exact quarter years. Midnight adds a day in advance().
     double a=turn*(t.day/year+(t.hour-22)*rate/24.);
-    return {float(std::cos(a)),float(std::sin(a)),t.era,t.guide};
+    return {float(std::cos(a)),float(std::sin(a)),t.era,t.guide,int(t.fine)};
 }
 HD V north(){return V(-.28734789f,0,.95782629f);}
 HD V east(){return V(.95782629f,0,.28734789f);}
