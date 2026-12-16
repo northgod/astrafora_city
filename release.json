@@ -1,11 +1,11 @@
 {
-  "version": "v025",
-  "title": "雲に宿る灯",
-  "renderer": "Scarlet Renderer v025",
+  "version": "v026",
+  "title": "星時計と四つの空白",
+  "renderer": "Scarlet Renderer v026",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "99075e769b9144729c1808fdb387897183a314e0ad19453569e2526465990e67",
+    "Astrafora.exe": "37999cb044f50294ecd4dbf9042e3b07de93f3b61b44ddeb88b357c2828b2eff",
     "Astrafora.glb": "7c0670886e9a9b1fa69ce3fb0b98b12685199932bc265435b352975ad9984df2"
   }
 }

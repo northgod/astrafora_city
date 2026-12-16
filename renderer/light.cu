@@ -273,7 +273,7 @@ __global__ void measure(V p,float4* out,int n){
 }
 void census(V p,float* values){
     if(!tex)throw std::runtime_error("Missing star chart");
-    int n=int(catalogue.size());
+    int n=originalCount; // v024 census always uses its own reference hemisphere
     float4 *dev=nullptr;
     check(cudaMalloc(&dev,n*sizeof(float4)));
     measure<<<(n+127)/128,128>>>(p,dev,n);check(cudaGetLastError());

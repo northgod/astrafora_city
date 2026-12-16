@@ -3,12 +3,41 @@
 // seed nor time determines which stars exist. Stars, windows and the canal
 // use the same angular query. The sky is moonless for this study.
 namespace {void check(cudaError_t);}
+#include "sidereal.hpp"
 namespace nocturne {
 constexpr int bins=88,sideN=512;
 constexpr float pitch=12;
 struct Star {V ray;float power;V tint;float phase;};
-struct Atlas {const Star* stars;const int2* spans;const int* ids;cudaTextureObject_t haze,uplift;};
+struct Atlas {const Star* stars;const int2* spans;const int* ids;cudaTextureObject_t haze,uplift;int original;};
 __constant__ Atlas library;
+__constant__ astro::Dial clockFace;
+__constant__ int parents[astro::figures*astro::count];
+static int originalCount=0;
+static astro::Dial uploaded{};
+// Only when requested. Angular widths are filtered at the pixel footprint.
+// Lines and rings are occluded by the clouds and never shine in the canal.
+__device__ __noinline__ V tracery(V d,float pixel){
+    using namespace astro;
+    float line=0,ring=0;
+    float w=.00066f+pixel*.42f;
+    for(int g=0;g<figures;g++){
+        int start=field+g*count;
+        if(dot(d,library.stars[start+4].ray)<.76f)continue;
+        for(int i=0;i<count;i++){
+            V a=library.stars[start+i].ray;
+            float r=len(a-d);
+            if(absent(start+i))ring=fmaxf(ring,1-smooth(.55f*w,1.6f*w,fabsf(r-.016f)));
+            int parent=parents[g*count+i];
+            if(parent<0)continue;
+            V ab=library.stars[start+parent].ray-a;
+            float t=sat(dot(d-a,ab)/dot(ab,ab));
+            float q=len(unit(a+t*ab)-d);
+            float trim=smooth(.006f,.013f,len(ab)*fminf(t,1-t));
+            line=fmaxf(line,trim*(1-smooth(0,w*1.7f,q)));
+        }
+    }
+    return V(.43f,.287f,.135f)*line+V(.87f,.39f,.16f)*ring;
+}
 HD V pole(){return V(-.28734789f,0,.95782629f);}
 HD V east(){return V(.95782629f,0,.28734789f);}
 HD V centre(){return unit(pole()+up(.69f));}
@@ -94,6 +123,7 @@ __device__ __noinline__ V sky(V o,V d,const Film& f,bool reflection,float veil){
     air+=V(.012f,.049f,.066f)*gauss((h-.122f)*6);
     air+=V(.133f,.047f,.055f)*(veil*(.078f+.92f*expf(-5.8f*h)));
     if(h<.007f)return air;
+    if(clockFace.era)d=astro::fixed(d,clockFace);
     // Continuous directional noise gives a band with narrow dust lanes
     // and cold outer filaments. There is no longitude seam at the poles.
     float u=dot(d,lane()),v=dot(d,normal()),w=dot(d,centre());
@@ -117,20 +147,23 @@ __device__ __noinline__ V sky(V o,V d,const Film& f,bool reflection,float veil){
     if(reflection)pixel=fmaxf(pixel,.0037f);
     float gap=0;
     V threads=0;
-    if(storm.night==3&&w>.77f){
+    if(storm.night==3&&clockFace.era!=2&&w>.77f){
         gap=lost(d,storm.minute,grain,silk,fine,threads);
     }
     int2 range=library.spans[lookup(d)];
     V stars=0;
     for(int i=range.x;i<range.y;i++){
         int id=library.ids[i];
+        if(!clockFace.era&&id>=library.original)break;
+        if(clockFace.era==1&&astro::absent(id))continue;
         Star star=library.stars[id];
         V value=pinpoint(d,star,pixel,veiling,f.time);
-        if(id==0&&storm.night==3)stars+=value*lastLight(storm.minute);
+        if(id==0&&storm.night==3&&clockFace.era!=2)stars+=value*lastLight(storm.minute);
         else stars+=value*(1-gap);
     }
     float transmission=1-.94f*veiling;
     air=air*(1-.51f*gap*transmission);
+    if(clockFace.guide&&!reflection)stars+=tracery(d,pixel);
     return air+((band*(1-.97f*gap)+threads)*transmission*transmission+stars)*elevation;
 }
 static Star* points=nullptr;
@@ -191,6 +224,15 @@ void prepare(const Upkeep* lots,int n,const Lamp* lamps,int m){
     uint32_t state=0x7fa94b1u;
     auto roll=[&](){return rnd(state);};
     catalogue.push_back({unit(centre()+east()*.031f+meridian()*.014f),4.3f,V(1,.73f,.43f),1.9f});
+    std::vector<std::pair<V,int>> below;
+    auto append=[&](V ray,int i){
+        float rank=roll();
+        float power=(.076f+.47f*powf(rank,3.2f)+3.55f*powf(rank,103.f))*(i<22200?1.f:.61f);
+        float k=roll();
+        V tint=k<.56f?mix(V(.36f,.61f,1.29f),V(.94f,1,1.12f),k/.56f):
+                       mix(V(.94f,1,1.12f),V(1.23f,.53f,.30f),((k-.56f)*(k-.56f)/.1936f));
+        catalogue.push_back({ray,power,tint,roll()*tau});
+    };
     for(int i=0;i<35400;i++){
         float a=tau*roll(),t=2*roll()-1;
         V ray=up(t)+disk(a)*sqrtf(fmaxf(0,1-t*t));
@@ -198,14 +240,20 @@ void prepare(const Upkeep* lots,int n,const Lamp* lamps,int m){
             float b=(roll()+roll()+roll()-1.5f)*.25f;
             ray=unit(lane()*sinf(a)+centre()*cosf(a)+normal()*b);
         }
-        if(ray.y<-.035f)continue;
-        float rank=roll();
-        float power=(.076f+.47f*powf(rank,3.2f)+3.55f*powf(rank,103.f))*(i<22200?1.f:.61f);
-        float k=roll();
-        V tint=k<.56f?mix(V(.36f,.61f,1.29f),V(.94f,1,1.12f),k/.56f):
-                       mix(V(.94f,1,1.12f),V(1.23f,.53f,.30f),((k-.56f)*(k-.56f)/.1936f));
-        catalogue.push_back({ray,power,tint,roll()*tau});
+        // Preserve the original random sequence and every original id.
+        if(ray.y<-.035f)below.emplace_back(ray,i);
+        else append(ray,i);
     }
+    originalCount=int(catalogue.size());
+    for(auto& entry:below)append(entry.first,entry.second);
+    int from[astro::figures*astro::count];
+    for(int g=0;g<astro::figures;g++)for(int i=0;i<astro::count;i++){
+        from[g*astro::count+i]=astro::ink[g][i].parent;
+        V hue=i==4?V(1.21f,.73f,.37f):i%3==0?V(.52f,.82f,1.32f):V(.92f,1,1.14f);
+        float light=i==4?10.f:i==0?7.3f:3.1f+3.2f*roll();
+        catalogue.push_back({astro::mark(g,i),light,hue,roll()*tau});
+    }
+    check(cudaMemcpyToSymbol(parents,from,sizeof(from)));
     // Bin the full angular footprint across cell boundaries. Pixel work is
     // proportional to nearby entries, regardless of the catalogue size.
     std::vector<int2> ranges(bins*bins*bins,make_int2(0,0));
@@ -251,7 +299,7 @@ void prepare(const Upkeep* lots,int n,const Lamp* lamps,int m){
     cudaTextureDesc t{};t.addressMode[0]=t.addressMode[1]=cudaAddressModeClamp;t.filterMode=cudaFilterModeLinear;
     tex=0;check(cudaCreateTextureObject(&tex,&r,&t,nullptr));
     bakeUplight();
-    Atlas host{points,spans,indices,tex,upliftTex};check(cudaMemcpyToSymbol(library,&host,sizeof(host)));
+    Atlas host{points,spans,indices,tex,upliftTex,originalCount};check(cudaMemcpyToSymbol(library,&host,sizeof(host)));
     printf("FIRMAMENT %zu stars, %d addresses, %d lamps, %zu GPU bytes\n",catalogue.size(),n,m,
         catalogue.size()*sizeof(Star)+ids.size()*sizeof(int)+ranges.size()*sizeof(int2)+(plane.size()+halfN*halfN)*sizeof(float2));
 }
@@ -265,3 +313,12 @@ void close(){
     catalogue.clear();plane.clear();
 }
 } // namespace nocturne
+namespace astro {
+void setDial(Dial d){
+    auto& last=nocturne::uploaded;
+    if(last.c==d.c&&last.s==d.s&&last.era==d.era&&last.guide==d.guide)return;
+    check(cudaMemcpyToSymbol(nocturne::clockFace,&d,sizeof(d)));
+    last=d;
+}
+V direction(int id){return nocturne::catalogue.at(id).ray;}
+} // namespace astro

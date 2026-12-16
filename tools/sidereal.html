@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星時計と四つの空白 ｜ アストラフォラ観測帖　v026</title>
+<style>
+:root{color-scheme:dark;--cream:#eee7d8;--gold:#e8c78f;--mute:#a3b6cc;--line:#354456;--ink:#080e1c;--serif:"Yu Mincho",YuMincho,"MS PMincho",serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--cream);background:radial-gradient(ellipse at 33% -20%,#172943,transparent 65%),var(--ink);font:15px/1.75 "Yu Gothic UI",Meiryo,sans-serif;min-height:100vh}
+h1,h2,h3,p,figure{margin:0}h1,h2,h3{font:normal 32px/1.45 var(--serif);letter-spacing:.12em}
+h1{font-size:clamp(23px,3.3vw,40px)}
+h2{font-size:28px}h3{font-size:20px}
+a{color:var(--gold);text-underline-offset:5px;text-decoration-color:#796a57}
+button,input{font:inherit;cursor:pointer}
+button{color:var(--mute);background:transparent;border:1px solid transparent;line-height:1.4;padding:9px 14px;letter-spacing:.04em}
+button[aria-pressed=true]{background:#233043;border-color:#7f755f;color:var(--gold)}
+button:hover,a:hover{color:white;background:#213149}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:disabled{cursor:default;opacity:.55}output{color:var(--gold);font-variant-numeric:tabular-nums}
+small,.muted,footer{color:var(--mute);font-size:13px}
+.eyebrow{font:13px/1.65 Georgia,serif;letter-spacing:.25em;color:var(--gold)}
+main{max-width:1520px;margin:auto;padding:28px 4vw 30px}
+.flex,.switch{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.flex{justify-content:space-between}.switch{gap:2px}
+header{padding-bottom:20px;border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:20px;align-items:center}
+.rose{width:72px;height:72px;color:var(--gold);flex-shrink:0}
+nav{gap:10px}nav button{padding:11px 20px;font-size:16px}
+.controls{margin:18px 0}
+#season button{font:19px var(--serif);padding:7px 22px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(282px,26%);gap:clamp(20px,2.6vw,46px);align-items:start}
+img,video{display:block;width:100%}
+.plate{position:relative;aspect-ratio:16/9;overflow:hidden;background:#050a16;outline:1px solid #43526a;isolation:isolate}
+.plate img{position:absolute;inset:0}
+#frame .plate{cursor:crosshair}
+#field{position:absolute;inset:0}
+.point{position:absolute;background:none;border:1px solid transparent;width:26px;height:26px;border-radius:100%;padding:0;transform:translate(-50%,-50%)}
+.point:hover,.point:focus-visible{border-color:white;background:transparent}
+.point[data-pick="1"]::after{content:"";position:absolute;inset:-7px;border:1px dashed #ffdf96;border-radius:100%}
+.caption{padding:13px 0;border-bottom:1px solid var(--line);gap:8px}
+#where{padding:2px 0;color:var(--mute);font-size:13px}
+#starNote{font:16px/1.95 var(--serif);margin:10px 0 16px;min-height:3.9em;color:#dadde5}
+#station p+p{margin-top:8px}
+#detail{margin:13px 0;border-block:1px solid var(--line);padding:12px 0}
+#ident{font:22px/1.55 Georgia,serif;letter-spacing:.07em;color:var(--gold)}
+#state{font-size:14px;color:#f2ce9b}
+#coord{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+#lenses{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#lenses button{padding:0;width:100%;position:relative;border-color:#4f5664;aspect-ratio:1;overflow:hidden;background:#080e1c}
+#lenses button[aria-pressed=true]{border-color:var(--gold)}
+#lenses img{position:absolute;top:50%;left:50%;width:630%;max-width:none;pointer-events:none}
+#lenses span{position:absolute;bottom:0;left:0;right:0;padding:11px 0 6px;font-size:13px;background:linear-gradient(transparent,#030814e6)}
+#target{display:block;font:13px/1.6 Consolas,monospace;color:var(--cream);overflow-wrap:anywhere}
+#tips{padding-top:10px;font-size:14px;color:var(--mute)}
+#watch .two{margin-top:22px}
+#chapters{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:22px}
+#chapters button{text-align:left;border-bottom:1px solid var(--line)}
+#filmNote{font:17px/1.9 var(--serif);margin:14px 0}
+#timeline{display:flex;gap:12px;align-items:center;margin-top:14px}
+#scrub{accent-color:var(--gold);min-width:20px;flex:auto}
+#stamp{font:22px Georgia,serif;white-space:nowrap;color:var(--gold)}
+#watch video{aspect-ratio:16/9;background:#04070e}
+footer{border-top:1px solid var(--line);padding-top:16px;margin-top:28px}
+[hidden]{display:none!important}
+@media(max-width:1050px){.two{grid-template-columns:1fr}#lenses{max-width:365px}#starNote{min-height:0}#station{display:grid;grid-template-columns:1fr 1fr;gap:22px}.frame{min-width:0}}
+@media(max-width:640px){main{padding:19px 4vw}.brand{gap:12px}.rose{width:42px;height:42px}.eyebrow{font-size:10px;letter-spacing:.17em}h1{letter-spacing:.03em}.switch button{padding:9px 8px;font-size:14px}#season button{padding:7px 19px}#station{display:block}.point{width:16px;height:16px}#detail{margin:10px 0}.flex{gap:8px}.controls{margin:12px 0}#frame .caption .switch{gap:0}#frame .caption button{font-size:13px;padding:8px 6px}#chapters{gap:1px}#chapters button{font-size:13px;padding:10px}}
+/* Single-sheet field record, rendered from the same plates as the interactive view. */
+#folio{width:1440px;padding:40px 54px 29px;background:linear-gradient(150deg,#13213a,#080e1d 60%);font-size:17px}
+#folio .rose{width:74px;height:74px}
+#folio>header{margin-bottom:26px}
+#folio h1{font-size:43px}
+#folio .folioGrid{display:grid;grid-template-columns:2.12fr 1fr;gap:32px;align-items:center}
+#folio figure{position:relative}
+#folio img{outline:1px solid #455269}
+#folio .desc p{font:20px/1.95 var(--serif);margin:13px 0 20px}
+#folio h2{font-size:33px}
+#folio .quartet{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:28px}
+#folio figcaption{padding-top:9px;font:21px var(--serif);letter-spacing:.06em;color:var(--cream)}
+#folio #loupes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+#loupes div{position:relative;aspect-ratio:1.42;overflow:hidden;outline:1px solid #455269}
+#loupes img{position:absolute;width:430%;left:50%;top:50%}
+#folio footer{margin-top:26px;font-size:16px}
+</style>
+</head>
+<body>
+<template id="compass"><svg class="rose" viewBox="-50 -50 100 100" fill="none" stroke="currentColor" aria-hidden="true">
+<circle r="39"/><circle r="31" stroke-dasharray="1 4.41"/><path d="M0 -49L6 -7L45 0L6 7L0 49L-6 7L-45 0L-6 -7Z"/><path d="M0 0V-49L6 -7ZM0 0H45L6 7ZM0 0V49L-6 7ZM0 0H-45L-6 -7Z" fill="currentColor"/><ellipse rx="48" ry="16" transform="rotate(-35)"/><circle cx="32" cy="-32" r="3.5" fill="currentColor"/></svg></template>
+<main>
+<header class="flex">
+<div class="brand"><div class="seal"></div><div><p class="eyebrow">ASTRAFORA　/　SIDEREAL ATLAS　·　026</p><h1>星時計と四つの空白</h1></div></div>
+<nav class="switch" aria-label="観測方法"><button id="atlas" aria-pressed="true">星図を照合</button><button id="film">四季の映像</button><button id="spin">北天の八時間</button></nav>
+</header>
+<section id="still">
+<div class="flex controls"><div class="switch" id="season" role="group" aria-label="季節"></div><div class="switch" id="views" role="group" aria-label="視点"></div></div>
+<div class="two">
+<div id="frame">
+<div class="plate"><img id="sky" alt=""><div id="field"></div></div>
+<div class="flex caption">
+<div class="switch"><button id="now">現在</button><button id="then">旧星図を復元</button><button id="blink" aria-pressed="false">交互に見る</button><button id="guide">星座線</button></div>
+<span id="where"></span>
+</div>
+<div class="flex" id="tips"><span>星を選ぶと拡大図と方位が変わります。</span><span><a id="imageFile">原寸画像</a>　<a id="take" download>撮影記録</a></span></div>
+</div>
+<aside id="station">
+<div>
+<div class="flex"><span id="folioNo" class="eyebrow"></span><small>観測案</small></div><h2 id="title"></h2>
+<p id="starNote"></p>
+<div class="flex" id="detail"><strong id="ident"></strong><span id="state"></span><span id="coord"></span></div>
+</div>
+<div><div id="lenses"><button id="pastZoom"><img alt="古い星図に従った復元"><span>旧星図</span></button><button id="liveZoom"><img alt="現在の星"><span>現在</span></button></div>
+<p class="muted" style="margin-top:12px">選択した星をビューアーで中央に合わせる</p><code id="target"></code></div>
+</aside>
+</div>
+</section>
+<section hidden id="watch">
+<div class="two">
+<div class="frame"><video controls playsinline preload="metadata" aria-label="星空の観測映像"></video>
+<div id="timeline"><button id="previous" aria-label="1コマ戻る">−</button><input type="range" min="0" step="1" id="scrub" aria-label="コマ移動"><button id="next" aria-label="1コマ進む">＋</button><output id="stamp"></output></div></div>
+<div><p id="reel" class="eyebrow"></p><h2 id="filmTitle"></h2><p id="filmNote"></p><div id="chapters"></div><p class="muted" style="margin-top:16px">24コマ／秒　音声なし</p><a id="saveFilm">映像を開く</a></div>
+</div>
+</section>
+<footer class="flex"><span>オルドアルカヌムの旧星図を、学園の天文部が照合する場面の美術案です。伝承や暦は仮設定です。</span><a href="catalogue.csv" download>全天の星表　35,446 件 ↓</a></footer>
+</main>
+<script src="marks.js"></script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), q=s=>document.querySelector(s)
+const sign=['双葉の杖','渡し舟','渡り鳥','手提げ灯','北天の星時計']
+const names=['春','夏','秋','冬'],views=['北の丘','南天の拡大','北天','学園の庭','南の石橋']
+const tale=[
+ '冬を越した杖が、土に挿した晩に芽吹いたという。古い星図の左葉の先には、琥珀色の星がひとつある。',
+ 'エルネ川の渡し守は、夜霧の中で帆柱の根元の星を頼りにしたという。いま、その星の場所には空が透けている。',
+ '北の森を発つ鳥は、幼い星を一羽ずつ翼に乗せて南へ渡る。翼の間で先を行くはずの一羽が見当たらない。',
+ '冬の夜、最後に橋を渡る人のために灯を残す。古い星図には、灯の底を支える小さな金色の留め具がある。',
+ '庭の窓が暗くなっても、針は星の帯に沿って回り続ける。軸の星は真北、高度51度。四季を通じて同じ位置にある。'
+]
+const pressed=(el,on)=>el.setAttribute('aria-pressed',String(on))
+const buttons=(el,labels,fn)=>el.replaceChildren(...labels.map((name,i)=>{
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>fn(i);return b
+}))
+const choose=(box,i)=>Array.from(box.children).forEach((el,k)=>pressed(el,i===k))
+const seal=()=>document.querySelectorAll('.seal').forEach(el=>el.replaceChildren($('compass').content.cloneNode(true)))
+const fy=i=>['I','II','III','IV','V'][i]
+let view=0,season=1,old=false,guide=true,selected,cycle=0
+const base=()=>view+'_'+season+'_'
+function zoom(mark){
+ selected=mark
+ const [id,x,y,az,h,gone]=mark
+ $('ident').textContent='№ '+id
+ $('state').textContent=gone?'旧星図にのみ記載':(id===35444?'天の北極':'両方に記載')
+ $('coord').textContent='方位角 '+az.toFixed(2)+'°　 高度 '+h.toFixed(2)+'°'
+ $('target').textContent='./Astrafora.exe --observe '+[0,91.31055,182.6211,273.93165][season]+' 22 '+id
+ for(let z=0;z<2;z++){
+  const img=q(z?'#pastZoom img':'#liveZoom img')
+  img.src=base()+(2*z)+'.png'
+  img.style.transform='translate('+(-100*x)+'%,'+(-100*y)+'%)'
+ }
+ for(const b of $('field').children)b.dataset.pick=String(Number(Number(b.dataset.id)===id&&guide))
+}
+function expose(){
+ const f=base()+(2*Number(old)+Number(guide))
+ $('sky').src=f+'.png'
+ $('sky').alt=names[season]+'の夜、'+views[view]+'　'+(old?'旧星図の復元':'現在')+(guide?'　星座線付き':'')
+ $('imageFile').href=f+'.png'
+ $('take').href=f+'.rain'
+ for(const [key,on] of [['guide',guide],['now',!old],['then',old],['liveZoom',!old],['pastZoom',old],['blink',!!cycle]])pressed($(key),on)
+ $('where').textContent=names[season]+'　22:00　／　'+(old?'旧星図の復元':'現在')+'　'+(guide?'星座線':'肉眼')
+ $('blink').textContent=cycle?'交互表示を停止':'交互に見る'
+}
+function stop(){clearInterval(cycle);cycle=0}
+function plate(){
+ stop()
+ const group=view<2?season:4
+ choose($('season'),season);choose($('views'),view)
+ $('starNote').textContent=tale[group]
+ $('title').textContent=sign[group]
+ $('folioNo').textContent='PLATE　'+fy(group)+'　/　'+(group===4?'NORTH':'SOUTH')
+ const field=marks[view][season]
+ $('field').replaceChildren(...field.map(m=>{
+   const b=document.createElement('button')
+   b.className='point';b.style.left=(100*m[1])+'%';b.style.top=(100*m[2])+'%'
+   b.dataset.id=m[0];b.setAttribute('aria-label','星表番号 '+m[0])
+   b.onclick=()=>zoom(m);return b
+ }))
+ zoom(field.find(m=>m[5]||m[0]===35444)||field[0])
+ expose()
+}
+function setOld(on){stop();old=on;expose()}
+$('now').onclick=$('liveZoom').onclick=()=>setOld(false)
+$('then').onclick=$('pastZoom').onclick=()=>setOld(true)
+$('guide').onclick=()=>{guide=!guide;zoom(selected);expose()}
+$('blink').onclick=()=>{
+ if(cycle)stop()
+ else{
+   old=!old
+   cycle=setInterval(()=>{old=!old;expose()},1150)
+ }
+ expose()
+}
+buttons($('season'),names,i=>{season=i;plate()})
+buttons($('views'),views,i=>{view=i;plate()})
+$('field').onclick=e=>{
+ if(e.target!==$('field'))return
+ const r=e.target.getBoundingClientRect()
+ const dist=m=>Math.hypot(m[1]*r.width-e.clientX+r.left,m[2]*r.height-e.clientY+r.top)
+ zoom(marks[view][season].slice().sort((a,b)=>dist(a)-dist(b))[0])
+}
+const video=q('video')
+let mode=0
+const times=['北天','学園の庭','春の杖','夏の舟','秋の鳥','冬の灯','旧星図','現在']
+function display(k){
+ $('scrub').value=k
+ if(mode===2){
+  const m=Math.round(1140+k*480/287)%1440
+  $('stamp').textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
+  choose($('chapters'),Math.round(k*4/287))
+ }else{
+  $('stamp').textContent=(k/24).toFixed(2)+' s'
+  choose($('chapters'),Math.floor(k/72))
+ }
+}
+function seek(k){
+ video.pause()
+ k=Math.min(+$('scrub').max,Math.max(0,k))
+ video.currentTime=(k+.08)/24
+ display(k)
+}
+video.ontimeupdate=()=>{if(mode&&!video.seeking)display(Math.min(+$('scrub').max,Math.floor(video.currentTime*24+.001)))}
+$('scrub').oninput=e=>seek(+e.target.value)
+$('previous').onclick=()=>seek(+$('scrub').value-1)
+$('next').onclick=()=>seek(+$('scrub').value+1)
+function switchMode(i){
+ stop();video.pause()
+ mode=i
+ choose(q('nav'),i)
+ $('still').hidden=!!i;$('watch').hidden=!i
+ if(i===0){expose();return}
+ const night=i===2,src=night?'north.mp4':'season.mp4'
+ $('filmTitle').textContent=night?'北天の八時間':'四季をたどる'
+ $('filmNote').textContent=night?
+ '春の午後七時から翌朝三時まで。防壁の外から真北を見上げると、ひとつの星だけが動かない。雲は別の時計でゆっくり流れる。':
+ '学園の屋根を越えて、季節は南の空へ。最後の二つのカットでは、冬の手提げ灯の右下を見比べてください。'
+ $('reel').textContent=night?'II　/　19:00 – 03:00':'I　/　FOUR SEASONS'
+ $('saveFilm').href=src
+ $('scrub').max=night?287:575
+ buttons($('chapters'),night?['19時','21時','23時','翌1時','翌3時']:times,j=>seek(night?Math.round(j*287/4):72*j))
+ video.src=src
+ display(0)
+}
+;['atlas','film','spin'].forEach((id,i)=>$(id).onclick=()=>switchMode(i))
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();video.pause();expose()}})
+function folio(){
+ const block=document.createElement('article');block.id='folio'
+ block.innerHTML=`<header class="flex"><div class="brand"><div class="seal"></div><div>
+ <p class="eyebrow">ASTRAFORA　／　SIDEREAL ATLAS　　 NO. 026</p><h1>星時計と四つの空白</h1></div></div>
+ <div style="text-align:right"><p class="eyebrow">THE ACADEMIC CITY OF MAGIC</p>学園都市アストラフォラ　・　天文部の観測帖</div></header>
+ <div class="folioGrid">
+ <figure><img src="3_2_1.png" alt="秋の北天と学園の庭"><figcaption class="flex"><span>北天の星時計　　学園の庭から</span><small>秋　22:00　／　北緯 51°</small></figcaption></figure>
+ <div class="desc"><div class="eyebrow">WINTER　　 /　　 № 35432</div>
+ <h2>灯を支えた星</h2><p>古い星図を、冬の空に重ねる。<br>手提げ灯の底に打たれた金の鋲が、<br>ひとつ、見当たらない。</p>
+ <div id="loupes">${[2,0].map((m,i)=>`<figure><div><img src="1_3_${m}.png" alt=""></div><figcaption>${i?'現在':'旧星図の復元'}</figcaption></figure>`).join('')}</div></div>
+ </div>
+ <div class="quartet">${names.map((n,i)=>`<figure><img src="1_${i}_1.png" alt="${sign[i]}"><figcaption class="flex"><span>${n}　${sign[i]}</span><small>№ ${35405+9*i}</small></figcaption></figure>`).join('')}</div>
+ <footer class="flex"><span>南天　／　四季の同じ時刻を観測。金の環は旧星図にだけ残る星の位置。</span><span>美術検討案　　SCARLET RENDERER　v026</span></footer>`
+ document.body.append(block);q('main').hidden=true
+ const winter=marks[1][3].find(m=>m[5])
+ block.querySelectorAll('#loupes img').forEach(im=>im.style.transform='translate('+(-winter[1]*100)+'%,'+(-winter[2]*100)+'%)')
+}
+if(location.search==='?folio')folio()
+else{plate();switchMode(0)}
+seal()
+</script>
+</body>
+</html>
