@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>通学路の音素材　｜　学園都市アストラフォラ</title>
+<style>
+:root{color-scheme:dark;--fg:#fff1d8;--sub:#d2b8a5;--gold:#fac47c;--line:#553d38;--wine:#20171b;--ice:#a6d9d0}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.6 "Yu Gothic UI","Hiragino Sans",sans-serif;background:radial-gradient(ellipse at 8% 0,#492929,transparent 770px),#191316;color:var(--fg)}
+main,.desk{width:min(1140px,93%);margin:auto}
+main{padding:36px 0 128px}
+header,.bar,.filter,nav,.desk,.controls,.name{display:flex;align-items:center;gap:14px}
+header,.bar,.desk{justify-content:space-between}
+header,.bar,.filter,nav{flex-wrap:wrap}
+h1{margin:5px 0;letter-spacing:.11em;font:600 clamp(26px,3vw,36px)/1.5 "Yu Mincho","Hiragino Mincho ProN",serif}
+small{font:13px Georgia,serif;letter-spacing:.2em;color:var(--gold)}
+p{margin:0;color:var(--sub)}
+a,button{color:var(--gold);font:inherit;cursor:pointer}
+a{text-underline-offset:4px;text-decoration-color:#9d7653}
+button{color:inherit;border:none;background:none;padding:0}
+button:disabled{opacity:.45;cursor:default}
+a:hover,button:hover:not(:disabled){color:#fff}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+input[type=search],select{color:inherit;font:inherit;background:#191316bf;border:1px solid #846352;border-radius:7px;min-height:42px;padding:8px 14px;max-width:100%}
+input[type=search]{flex:1;min-width:min(240px,100%)}
+.filter{margin:22px 0 12px}
+nav{gap:8px}
+nav button{font-size:14px;border:1px solid var(--line);padding:6px 14px;border-radius:20px;color:var(--sub)}
+nav button[aria-pressed=true]{color:#2b1716;background:var(--gold);border-color:var(--gold)}
+.bar{margin:22px 0 9px;color:var(--sub);font-size:14px}
+#count{color:var(--gold);font-variant-numeric:tabular-nums}
+#rows{border-top:1px solid var(--line)}
+#empty{padding:42px 0;text-align:center}
+.row{display:grid;grid-template-columns:minmax(257px,1.4fr) minmax(88px,1fr) 72px 132px 64px 54px;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:12px 10px}
+.row.active{background:#54342b77;box-shadow:inset 3px 0 var(--gold)}
+.name{font-size:16px;text-align:left}
+.play{flex:none;display:grid;place-items:center;color:var(--gold);width:34px;height:34px;border-radius:50%;border:1px solid #987151;font:14px Arial}
+.active .play{background:var(--gold);color:#2b1716}
+.wave{width:100%;height:37px;color:#b58566}
+.active .wave{color:var(--gold)}
+.zone,.length,.source,.file{font-size:14px}
+.length,.file{justify-self:end}
+.zone,.length{color:var(--sub)}
+.length{font-variant-numeric:tabular-nums}
+.source{color:var(--ice)}
+.system{color:#e0ba87}
+#note{font-size:13px;margin-top:20px}
+footer{position:fixed;inset:auto 0 0;background:#271c20fa;border-top:1px solid #805540;box-shadow:0 -18px 60px #0d070a55}
+.desk{min-height:94px;padding:10px 0;gap:18px}
+#selected{min-width:0;flex:1;font-weight:600}
+#details{display:block;color:var(--sub);font-size:13px;font-weight:400}
+.controls{white-space:nowrap;font-size:14px;gap:18px}
+.controls button{color:var(--gold)}
+audio{width:min(39vw,430px);height:42px}
+#error{color:#ffb1a2}
+@media(max-width:880px){
+.row{grid-template-columns:1fr 110px 55px 47px;gap:3px 9px}
+.name{grid-column:1/3}.wave{display:none}.zone{grid-column:1;grid-row:2;padding-left:48px}.source{grid-column:2/5;grid-row:2;justify-self:end}
+.desk{flex-wrap:wrap;gap:9px 18px}audio{width:100%}.controls{gap:12px}main{padding-bottom:158px}
+}
+@media(max-width:560px){
+main{padding-top:19px;padding-bottom:191px}.filter{gap:9px}.filter input{flex-basis:100%}.filter select{flex:1;min-width:0}
+nav{gap:6px}nav button{padding:5px 10px;font-size:13px}
+.row{grid-template-columns:minmax(0,1fr) 53px 36px;padding:10px 4px}.name{grid-column:1;gap:8px;font-size:14px}.source{grid-column:2/4;font-size:12px}
+.zone{font-size:12px;padding-left:40px}.length,.file{font-size:13px}.play{width:30px;height:30px}.controls{font-size:13px}#selected{flex-basis:100%}
+}
+</style>
+<main>
+<header>
+ <div><small>ASTRAFORA　/　 SOUND LIBRARY</small>
+ <h1>通学路の音素材</h1>
+ <p>街の音と、人物のために残した一歩。鳴らす場所や距離を決める前の素材を聴けます。</p></div>
+ <a href="morning_v001/試聴.html">ElevenLabs の原音と編集版 ↗</a>
+</header>
+<div class="filter">
+ <input id="search" type="search" placeholder="鳥、カップ、運河、足音…" aria-label="素材名・場所・キーワードで検索">
+ <select id="source" aria-label="制作元"><option value="">すべての制作元</option><option value="renderer">Scarlet Renderer</option><option value="eleven">ElevenLabs</option></select>
+ <button id="clear">条件をクリア</button>
+</div>
+<nav id="zones" aria-label="場所と人物"></nav>
+<div class="bar"><span id="count" role="status"></span><span>48 kHz　／　24 bit WAV</span></div>
+<div id="rows"></div>
+<p id="empty" hidden>一致する素材がありません。検索語や場所を変えてみてください。</p>
+<p id="note">波形は各素材の大きさに合わせて表示しています。合成音はモノラル、ElevenLabs の編集版はステレオです。革靴は人物用の候補で、撮影カメラには付きません。</p>
+</main>
+<footer>
+ <div class="desk">
+  <div id="selected"><span id="now"></span><span id="details"></span><span id="error" role="alert"></span></div>
+  <div class="controls"><button id="prev">◀ 前</button><button id="next">次 ▶</button><label><input type="checkbox" id="loop"> 反復</label></div>
+  <audio id="player" aria-label="選んだ音" controls preload="metadata"></audio>
+ </div>
+</footer>
+<script src="catalog.js"></script>
+<script>
+"use strict";
+const get=id=>document.getElementById(id);
+const {sampleRate,clips}=window.catalog;
+const makers={renderer:"Scarlet Renderer",eleven:"ElevenLabs"};
+const player=get("player"), search=get("search"), source=get("source"), rows=get("rows");
+let zone="", current, hits=[], items=[];
+const nameOf=c=>c.title+(c.number?"　"+String(c.number).padStart(2,"0"):"");
+const norm=s=>s.normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g,x=>String.fromCharCode(x.charCodeAt(0)-96));
+const duration=c=>(c.samples/sampleRate).toFixed(2)+" 秒";
+function make(tag,cls,text){
+ const node=document.createElement(tag);node.className=cls;node.textContent=text;return node;
+}
+function waveform(c){
+ const ns="http://www.w3.org/2000/svg";
+ const svg=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");
+ svg.setAttribute("viewBox","0 0 "+c.wave.length*3+" 100");svg.setAttribute("preserveAspectRatio","none");
+ svg.setAttribute("class","wave");svg.setAttribute("aria-hidden","true");
+ path.setAttribute("d",c.wave.map((v,i)=>"M"+(i*3+1)+" "+(50-(1+.47*v))+"v"+(2+.94*v)).join(" "));
+ path.setAttribute("stroke","currentColor");path.setAttribute("stroke-width","1.7");svg.append(path);return svg;
+}
+function mark(){
+ for(const {clip,row,btn,icon} of items){
+  const active=current===clip,playing=active&&!player.paused;
+  row.classList.toggle("active",active);
+  icon.textContent=playing?"Ⅱ":"▶";
+  btn.setAttribute("aria-label",nameOf(clip)+(playing?" を停止":" を再生"));
+ }
+}
+function select(c,play){
+ player.pause();current=c;get("error").textContent="";
+ get("now").textContent=c?nameOf(c):"音素材を選んでください";
+ get("details").textContent=c?makers[c.source]+"　/　"+duration(c)+"　/　"+(c.channels===1?"モノラル":"ステレオ"):"";
+ if(c)player.src=c.file;else player.removeAttribute("src");
+ player.load();mark();
+ if(c&&play)player.play().catch(e=>{if(e.name!=="AbortError"&&current===c)get("error").textContent="下の再生ボタンか、WAVリンクをお試しください。"});
+}
+function refresh(){
+ const terms=norm(search.value.trim()).split(/\s+/).filter(Boolean);
+ hits=clips.filter(c=>{
+  const text=norm([nameOf(c),c.zone,c.tags,c.id,makers[c.source]].join(" "));
+  return (!zone||c.zone===zone)&&(!source.value||source.value===c.source)&&terms.every(word=>text.includes(word));
+ });
+ for(const b of get("zones").children)b.setAttribute("aria-pressed",String(b.value===zone));
+ get("count").textContent=hits.length+" 点　/　全 "+clips.length+" 点";
+ get("prev").disabled=get("next").disabled=hits.length<2;
+ get("empty").hidden=hits.length>0;
+ items=[];rows.replaceChildren();
+ for(const clip of hits){
+  const row=make("div","row",""),btn=make("button","name",""),icon=make("span","play","▶");
+  btn.append(icon,make("span","",nameOf(clip)));
+  btn.onclick=()=>{if(current===clip&&!player.paused){player.pause();player.currentTime=0;}else select(clip,true)};
+  const wav=make("a","file","WAV");wav.href=clip.file;wav.download=clip.file.split("/").pop();
+  wav.setAttribute("aria-label",nameOf(clip)+" を保存");
+  row.append(btn,waveform(clip),make("span","zone",clip.zone),make("span","source"+(clip.source==="renderer"?" system":""),makers[clip.source]),make("span","length",duration(clip)),wav);
+  rows.append(row);items.push({clip,row,btn,icon});
+ }
+ if(!current||!hits.includes(current))select(hits[0],false);else mark();
+}
+for(const v of ["",...new Set(clips.map(c=>c.zone))]){
+ const b=make("button","",v||"すべて");b.value=v;
+ b.onclick=()=>{zone=v;refresh()};get("zones").append(b);
+}
+function step(delta){
+ if(hits.length>1)select(hits[(hits.indexOf(current)+delta+hits.length)%hits.length],true);
+}
+get("prev").onclick=()=>step(-1);get("next").onclick=()=>step(1);
+get("clear").onclick=()=>{zone=source.value=search.value="";refresh()};
+get("loop").onchange=e=>player.loop=e.target.checked;
+search.oninput=source.onchange=refresh;
+player.onplay=player.onpause=player.onended=mark;
+player.onerror=()=>{if(current)get("error").textContent="音声を開けません。素材のフォルダをご確認ください。"};
+refresh();
+</script>
+</html>
