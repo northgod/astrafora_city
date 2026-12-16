@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>イグニス寮 ｜ 五百人が暮らす丘　設計試案 01</title>
+<style>
+:root{--ink:#332d29;--line:#cbbfaa;--red:#8e302b;--gold:#98602a;--teal:#256863;--paper:#fbf8f0;--quiet:#665e52;--serif:"Yu Mincho","Hiragino Mincho ProN",serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font:15px/1.78 "Yu Gothic UI","Meiryo",sans-serif;background:#e9e3d8}
+header{background:#392726;border-top:4px solid #b78344;color:#fffaf0}header>div,main{max-width:1510px;margin:auto;padding:0 3vw}
+header>div,nav,.bar,.actions,footer,.stat{display:flex;align-items:center;flex-wrap:wrap;gap:8px}header>div{justify-content:space-between;min-height:74px}header b{color:#fff4e1;font:600 21px var(--serif);letter-spacing:.12em}header span{font:13px Georgia;letter-spacing:.2em;color:#edc791}
+nav{gap:4px}button,a.button{font:inherit;font-size:14px;padding:6px 13px;border:1px solid var(--line);border-radius:3px;background:#fffaf1;color:var(--ink);cursor:pointer;text-decoration:none;white-space:nowrap}
+nav button{background:none;border:0;color:#fff1de}nav button[aria-pressed=true]{background:#ffefd0;color:#56211c}button:hover,a.button:hover{color:#a54120;border-color:#a54120}button:focus-visible{outline:3px solid #ce9948}
+button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:white}
+article{display:none;margin:26px auto;padding:26px 32px 16px;background:var(--paper);box-shadow:0 4px 17px #39252512;border-top:3px solid #943c33}
+article.active{display:block}.bar,footer{justify-content:space-between}.bar{padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:20px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--serif);line-height:1.45}h1{font-size:clamp(22px,2.4vw,35px);letter-spacing:.025em}h2{font-size:22px;margin:12px 0 7px}h3{font-size:18px;margin:13px 0 5px}
+.kicker,small,.tag{font-family:Georgia,"Yu Gothic UI",sans-serif;color:var(--gold);letter-spacing:.145em;font-size:12px}
+.kicker{font-weight:600;margin-bottom:6px}small,.tag{letter-spacing:.035em}.tag{padding:5px 10px;border:1px solid #c6a779;color:#764332}
+.split>*{min-width:0}.split{display:grid;gap:26px;grid-template-columns:minmax(0,2.18fr) minmax(318px,1fr);align-items:start}
+figure{margin:0}figure.main{background:#f5efe2;border:1px solid #d8ceb9;overflow:hidden}figure svg,canvas,img{display:block;width:100%;height:auto}
+canvas{cursor:grab;touch-action:none}canvas:active{cursor:grabbing}figcaption,.caption{color:var(--quiet);font-size:13px;padding:9px 0;line-height:1.64}figure.main figcaption{margin:0 13px;border-top:1px solid #d8ceb9}
+p{margin:0 0 10px}a,b{color:var(--red)}aside>p{font-size:15px}aside h2:first-child{margin-top:0}
+.actions{margin:0 0 11px;gap:5px}.actions button{padding:4px 10px;font-size:13px}.stat{justify-content:space-between;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:11px 0 16px;padding:9px 0}
+.stat div{display:grid;color:var(--quiet);font-size:12px}.stat strong{font:29px/1.28 Georgia;font-variant-numeric:lining-nums;color:var(--red)}
+.note{padding:12px 14px;background:#ede8d9;border-left:3px solid #a67232;color:#463729;font-size:14px;margin:12px 0}
+footer{margin-top:18px;border-top:1px solid var(--line);padding-top:10px;color:#70604e;font-size:12px}
+footer span:last-child{font-family:Georgia;letter-spacing:.14em}
+table{border-collapse:collapse;width:100%;line-height:1.55;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid #dcd3be;text-align:left;vertical-align:top}th{font-weight:600;color:var(--red);white-space:nowrap}th:first-child{padding-left:0}
+tr:last-child td,tr:last-child th{border-bottom:0}.legend{display:inline-block;width:.85em;height:.85em;margin:0 5px 0 9px;border:1px solid #70503a33}.quiet{color:var(--quiet);font-size:13px}
+.story{min-height:104px}.chart{margin:8px 0}input{width:100%;accent-color:var(--red);cursor:pointer}label{display:block;font-size:14px;padding-top:5px}.elastic{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.thumbs{display:flex;gap:8px;margin-top:10px}.thumbs figure{flex:1;cursor:pointer}.thumbs img{border:1px solid #ad9372}.thumbs figcaption{text-align:center;padding:3px 0}.hero{position:relative}.hero img{aspect-ratio:16/9}
+svg text{font-family:"Yu Gothic UI","Meiryo",sans-serif;fill:#433b31}svg .soft{paint-order:stroke;stroke:#f9f4e9;stroke-width:4;stroke-linejoin:round}
+@media(max-width:1020px){.split{grid-template-columns:1fr}article{padding:18px}header>div{padding-top:10px;padding-bottom:8px}header b{font-size:19px}aside>p{font-size:15px}}
+@media(max-width:640px){body{font-size:14px}main{padding:0 6px}article{margin:8px auto;padding:12px}header span{font-size:10px}nav button{padding:4px 8px;font-size:13px}.scroll{overflow-x:auto;max-width:100%}.scroll svg{min-width:630px}.split{gap:12px}footer{font-size:11px}.actions{gap:4px}.tag{display:none}}
+@page{size:420mm 297mm;margin:11mm 13mm}
+@media print{
+*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{background:var(--paper);font-size:16px}main{padding:0;max-width:none}header,.actions,button,.screen,input{display:none!important}
+article,article.active{display:block;width:100%;margin:0;padding:19px 8px 0;break-after:page;box-shadow:none}article:last-child{break-after:auto}
+.split{grid-template-columns:minmax(0,2fr) minmax(320px,1fr);gap:32px}figure.main>svg,figure.main>canvas{max-height:752px}h1{font-size:33px}footer{margin-top:13px} .caption,figcaption{font-size:14px}
+}
+</style></head><body>
+<header><div><b>イグニス寮　<span>IGNIS</span></b><nav id="tabs" aria-label="設計図の切替"></nav><button id="print">全図を印刷</button></div></header>
+<main>
+<article id="hill" class="active" data-title="丘の全景" data-en="RESIDENCE" data-h="五百人が暮らす丘">
+<div class="split"><div>
+<div class="actions"><button id="front">玄関側</button><button id="back">裏庭側</button><button id="aerial">真上</button><button id="export">模型を保存　.glb</button><small>ドラッグで回転</small></div>
+<figure class="main"><canvas id="iso" width="1664" height="1192" aria-label="三方を赤い屋根で囲んだ前庭の奥に渡り廊下と五つの住棟が続く立体模型"></canvas>
+<figcaption>石段から来ると、最初に目に入るのは獅子の玄関塔。左に稽古場、右に大食堂。食堂の高窓の外には、黒猫の歩ける欄干を渡す。模型は配置と高さの検討用。地形は段状に単純化した。</figcaption></figure>
+</div><aside>
+<h2>玄関はひとつ、帰る先は五つ</h2>
+<p>石段を上って赤い寮旗を見つける。玄関を抜けたところで、友人とそれぞれの棟へ別れる。夜に同じ窓辺で顔を合わせるのは、奥の短い廊下を使う十二、三人だ。</p>
+<div class="stat"><div><strong>500</strong>人を想定</div><div><strong>515</strong>鍵付きの個室</div><div><strong>192</strong>大食堂の席</div></div>
+<h3>石の玄関と、あとから架けた廊下</h3>
+<p>初めは獅子の玄関と食堂。その奥に赤瓦の住棟を継ぎ足し、最後に吹きさらしの通路へ屋根を架けたと仮定する。摩耗の深い石の敷居と、乾いた色の新しい木梁を描き分けたい。</p>
+<h3>三寮の人数は変わり得る</h3>
+<p>約1,500人・全寮制・単位制が前提。三等分は試算。各棟に100人ずつ住み、3室ずつを転室や修繕のために空ける。516人以上なら棟の追加か配分の見直しが必要になる。</p>
+<div class="note">イグニスの所属は共通。棟を学年や家柄で分ける設定は置かない。男女の区分、当直人数、広い部屋の割り当ては検討を残す。</div>
+<p class="quiet">規模の手掛かりにしたケンブリッジのセント・ジョンズ・カレッジには、<a href="https://www.joh.cam.ac.uk/live-and-study/accommodation/undergraduate-accommodation">学生とフェローの居室が本敷地に500室超</a>あり、<a href="https://www.joh.cam.ac.uk/about-us/venue-hire/private-dining">大広間の会食は着席250人</a>。本案の席数と時間配分は独自の試算。</p>
+</aside></div></article>
+<article id="plan" data-title="配置と動線" data-en="SITE PLAN" data-h="玄関ホールに戻る理由">
+<div class="split"><div><div class="actions" id="routes"></div><figure class="main scroll"><svg id="site" viewBox="0 0 960 744"></svg>
+<figcaption>上は西北西。図の右が学園側。前庭の原点から石段上までは約63.1 m。建物の幅と間隔は同じ縮尺で示す。A〜E は制作上の記号で、作中の呼び名は未定。</figcaption></figure></div>
+<aside><h2 id="stitle"></h2><p id="story" class="story"></p>
+<table><tr><th>第5話</th><td>私室から獅子の玄関へ。先輩に出会ってから大食堂へ折れる。</td></tr>
+<tr><th>第10・16話</th><td>草マットと鏡の稽古場。別の日には食堂で弁当を受け取り、他寮の友人も集まれる中庭へ。</td></tr>
+<tr><th>第27・30話</th><td>二人で戻る廊下と、夕日の入る談話室。外から来る人は談話室まで案内できる。</td></tr>
+<tr><th>第38話</th><td>夜番に知らせが届き、別の寮の友人も寮母の案内で私室へ行ける。</td></tr></table>
+<h3>高台の裏は一階分ずつ下げる</h3>
+<p>前庭は標高20 m、裏の敷地は約11 m。玄関床と渡り廊下は20.8 m。両端のA・Eは3階、中央のB〜Dは手前の2階が接続階。B〜Dの奥は中央階段で床を一層下げる。屋根越しの高さを抑え、斜面側から採光する。</p>
+<div class="note"><b>敷地調整が必要。</b> 背景住宅9棟と平面が重なる。別の6棟は間隔が3 m未満。図の「周辺住宅」で照合できる。3 mは見直しの目安。通り沿いの家、前庭の基準点、石段は維持する。</div>
+<p class="quiet">寮域の棟・回廊・露台の水平投影は約7,086 ㎡。擁壁、基礎、軒、外階段、採光や避難経路の詳細は未検証。現行 v037 に変更なし。</p>
+</aside></div></article>
+<article id="floor" data-title="廊下と個室" data-en="RESIDENTIAL FLOOR" data-h="二人が別れる、窓のある廊下">
+<div class="split"><div><div class="actions" id="floors"></div>
+<figure class="main scroll"><svg id="rooms" viewBox="0 0 960 710"></svg><figcaption>上段はE棟の模式図。配置図と左右を反転し、棟の奥を右、学園側を上に表示。下段は同じ縮尺で比較する二室。家具と扉の位置は芝居のための仮置き。寸法は壁芯で、仕上げ後の有効寸法とは差が出る。</figcaption></figure></div>
+<aside><h2>アルの扉を一つ手前に</h2>
+<p>夜、二人は階段を上がり、同じ青い窓に向かって歩く。先にアルが立ち止まり、もう一歩進んだレティシアが振り返る。第27話の短いやり取りを、廊下の奥行きで見せられる。</p>
+<div class="stat"><div><strong>26</strong>室 × 3層</div><div><strong>25</strong>室 × 最上層</div><div><strong>103</strong>室 × 5棟</div></div>
+<h3>広さの違いは窓二つ分</h3>
+<p>各棟の最上層だけ標準2室分を一人用の広室にまとめる。標準室510室、広室5室になる。寮母・夜番の寝所と静養室は玄関棟の上階に別置き。</p>
+<h3>水と洗濯の行き先</h3>
+<p>短い廊下ごとに洗面台3、便房2、洗い場2を仮置き。13人が洗い場を一人6分使うと最後の人まで42分。朝は洗面中心、稽古後の入浴は共用浴室にも分散させる。</p>
+<p class="quiet">給排水を階段脇に縦に集約。稽古場の更衣室下に共同浴室、洗濯・乾燥室を置く案。湿った外套は棟の入口で干す。水圧、湯量、換気は次の検討。</p>
+<div class="note">机や戸棚に加え、本文でアルを驚かせた鏡台を寝台の横に置く。扉は無記名。廊下の物音は、扉を閉じると少し遠ざかる。</div>
+</aside></div></article>
+
+<article id="hall" data-title="食堂と混雑" data-en="GREAT HALL" data-h="五百人の朝食と、二人きりの夜">
+<div class="split"><div><div class="actions" id="meals"></div><figure class="main scroll"><svg id="mealplan" viewBox="0 0 960 684"></svg>
+<figcaption>食堂は向きを変えて入口を下に表示。窓と暖炉は入って左、配膳は正面奥。三列の食卓を二つに分けた中央の横通路から外へ出る。祝宴では通路を飾り付けで塞がない。</figcaption></figure></div>
+<aside><h2>列ができる場所を試す</h2>
+<div class="screen" id="load"></div>
+<div class="stat" id="mealstat" aria-live="polite"></div><p id="result"></p>
+<p>大食堂は18 × 34 m。長さ10.4 mの卓を6台、片側16席で192席。厨房は隣接する17 × 12 mに切り分け、荷受けは坂下から。配膳口ごとに24秒で一食を渡す仮定。</p>
+<div class="note" id="feast"></div>
+<h3>配膳を待つ朝と、十一時の鐘</h3>
+<p>朝は当番が掲示を出し、階段ごとの目安時刻をずらす。歓迎会の夜は玄関の柱時計が十一時を告げる。扉の外に出ると、宴の声がこもり、欄干の向こうに夜風の音が残る。</p>
+<p class="quiet">先着順の簡易試算。到着は時間幅内に等間隔。席の空く時刻に合わせて配膳し、席待ちも列に数える。滞在は片付け込み。調理、食器洗浄、友人同士の席取り、職員食は別に検討する。</p>
+</aside></div></article>
+<article id="window" data-title="窓からの試写" data-en="WINDOW TEST" data-h="アルヴィナの窓から、時計塔を探す">
+<div class="split"><div><div class="actions" id="shots"></div>
+<figure class="hero"><img id="mainshot" alt="候補位置から現行の街を望む"><figcaption id="shotnote"></figcaption></figure>
+<div class="thumbs" id="thumbs"></div></div>
+<aside><h2>朝には霧が、夜には灯りが</h2><p>毎日見慣れた屋根の隙間に、あの日だけは友人たちのいる学園がひどく遠く見える。第27話の夜、窓の外を見つめるアルの背後で、廊下の笑い声がする。</p>
+<div class="note" id="compare"></div>
+<table><tr><th>基準点</th><td>前庭の通学路起点<br>東 −615 m　北 −1,062 m</td></tr><tr><th>窓の中心</th><td>E棟・4階・学園側<br>東 −627.3 m　北 −987.6 m</td></tr><tr><th>床と視点</th><td>床 24.4 m　視点 26.0 m<br>窓面から室内側へ 0.2 m</td></tr><tr><th>再撮影</th><td>Scarlet Renderer v037<br>1280 × 720　32 spp　種 1450</td></tr></table>
+<p class="quiet">現行の街にカメラを置いたレンダリング。窓枠、室内、新しい住棟、住宅移設は未反映。再生用の .rain に視点・時刻・天候を記録した。</p>
+<h3>照合した制作資料</h3>
+<p class="quiet">『緋色の魔法遣い』第4・5・8・10・11・16・27・28・30・38話。イグニス寮外観、食堂2点、二人の私室、夜の廊下、屋内訓練場、共用の中庭資料。都市設計 v001 §1・3、建築史 v001、街区モデル v037。</p>
+</aside></div></article>
+</main>
+<script>
+'use strict'
+const S=/*SURVEY*/null, $=id=>document.getElementById(id)
+if(!S){document.querySelector('main').textContent='図面の生成には measure.py を使ってください。';throw new Error('Run measure.py')}
+const pages=[...document.querySelectorAll('article')]
+function buttons(id,list,call,selected=0){
+ const bar=$(id)
+ const run=i=>{[...bar.children].forEach((b,n)=>b.setAttribute('aria-pressed',i===n));call(i)}
+ list.forEach((label,i)=>{let b=document.createElement('button');b.textContent=label;b.onclick=()=>run(i);bar.append(b)})
+ run(selected);return run
+}
+pages.forEach((el,i)=>{
+ const n='0'+(i+1)
+ el.insertAdjacentHTML('afterbegin','<div class="bar"><div><div class="kicker">IGNIS　 /　'+n+'　　 '+el.dataset.en+'</div><h1>'+el.dataset.h+'</h1></div><div class="tag">アストラフォラ魔法学園　｜　寮建築 試案 01</div></div>')
+ el.insertAdjacentHTML('beforeend','<footer><span>緋色の魔法遣い　 ／　イグニス寮　　　 設計検討用　・　寸法、室数、配置、時刻は仮定</span><span>ASTRAFORA　　'+n+'  /  05</span></footer>')
+})
+const tab=buttons('tabs',pages.map(p=>p.dataset.title),i=>pages.forEach((p,j)=>p.classList.toggle('active',i===j)))
+$('print').onclick=()=>window.print()
+const ink='#57483e',red='#942f2b',teal='#22645e',gold='#a66828',paper='#faf5e9',rose='#edc3a8',green='#cddbbb',oat='#e7d6b8',blue='#aaccc9'
+const rect=(x,y,w,h,fill=paper,s=ink,t=1,r=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" stroke="'+s+'" stroke-width="'+t+'" rx="'+r+'"/>'
+const line=(x,y,u,v,s=ink,t=1,d='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+s+'" stroke-width="'+t+'" stroke-dasharray="'+d+'"/>'
+const txt=(x,y,m,z=16,c=ink,anchor='middle',w=500,extra='')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" dominant-baseline="central" style="font-size:'+z+'px;fill:'+c+';font-weight:'+w+'" '+extra+'>'+m+'</text>'
+const path=(ps,c,t=2,d='',fill='none')=>'<polyline points="'+ps.map(p=>p.join(',')).join(' ')+'" fill="'+fill+'" stroke="'+c+'" stroke-width="'+t+'" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="'+d+'"/>'
+const circ=(x,y,r,c,s=ink,t=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="'+s+'" stroke-width="'+t+'"/>'
+const dim=(x,y,u,m)=>line(x,y,u,y)+line(x,y-5,x,y+5)+line(u,y-5,u,y+5)+txt((x+u)/2,y-11,m,14)
+function tag(x,y,m,c=red){return circ(x,y,12,c,paper,1.7)+txt(x,y,m,14,'white','middle',700)}
+const soft='class="soft"'
+function route(ps,c){return path(ps,'#fffcf3',7)+path(ps,c,3.6)}
+const tour=[
+ ['第5話　歓迎会','玄関に戻ると、そこに先輩がいる','E棟の4階から一つ下り、寮母室の裏の廊下を通る。食堂入口まで平面で約121 m。食堂への扉は来客側にしか開かない。ホールで折り返す間に、先輩は新入生を見つけられる。',[[59,43],[55,43],[55,19.5],[0,19.5],[0,13.8],[31,13.8],[31,8],[38.7,8],[38.7,1.5],[42,1.5]],[0,2,3,6,9],red],
+ ['朝　登校','パン屋へ続く石段','朝食後、玄関脇で外出の確認を済ませる。前庭の基準点から先は現行の通学路。石段を下り、蜂蜜パンを受け取って、石橋へ向かう。',[[31,-3],[34,-3],[34,13.8],[0,13.8],[0,0],[0,-63]],[0,3,4,5],teal],
+ ['第16話　出発','弁当と四人の集合場所','旅支度をしたアルは食堂の受け取り口から、前庭の噴水へ。別の寮の二人も、住棟に入らずここまで来られる。中庭資料の噴水と石の腰掛けを前庭に取り込む試案。',[[31,-17],[24,-17],[24,13.8],[0,13.8],[0,0],[-9,0],[-9,-4]],[0,3,6],gold],
+ ['搬入と洗濯','坂下の仕事場','朝の学生の列から離し、厨房の脇で食料を受ける。荷は下階で仕分け、小荷物用の昇降機で調理台へ。反対側の更衣室の下に洗濯・乾燥をまとめる。敷地外の搬入路は要調整。',[[24,-39],[24,-30],[32,-30],[32,-23],[32,-19]],[0,2,4],teal],
+ ['周辺住宅','通りと裏庭の境界','v037 の三角形データから周辺の切妻住宅を抽出し、通り沿いは建物台帳で補った。赤枠は住棟案と重なる家、黄枠は間隔を再確認する家。寮の敷地境界は未確定。',[],[],red]
+]
+function site(n){
+ let s='',k=4.13,X=u=>368+k*u,Y=v=>429-k*v,P=([u,v])=>[X(u),Y(v)]
+ let box=(u,v,x,y,c,g=ink,t=1.2)=>rect(X(u),Y(y),k*(x-u),k*(y-v),c,g,t)
+ let text=(u,v,m,z=14,c=ink)=>txt(X(u),Y(v),m,z,c,'middle',650,soft)
+ let [name,title,story,ps,nums,c]=tour[n]
+ $('stitle').textContent=title;$('story').textContent=story
+ s+=box(-82,-70,82,100,'#ebe8d6','#c5bda7')
+ for(let x=-80;x<=80;x+=10)s+=line(X(x),Y(-70),X(x),Y(100),'#d7d1bf')
+ for(let y=-70;y<=100;y+=10)s+=line(X(-82),Y(y),X(82),Y(y),'#d7d1bf')
+ s+=box(-7,-69,7,12,'#d8c7aa','#ccbba1')+box(-22,-24,22,12,'#e7d6b7','#c4a980')
+ for(let i=0;i<7;i++)s+=line(X(-4),Y(9+i*.45),X(4),Y(9+i*.45))
+ for(let [p,kind,hits,d] of S.houses){
+  let overlap=hits.length>0,show=n===4&&(overlap||d<3)
+  if(!overlap)s+=path([...p,p[0]].map(P),show?gold:'#bbb29d',show?2.5:1,'',show?'#ecd498':'#d8cfbd')
+ }
+ for(let i=0;i<5;i++){
+  let [x,y]=S.wings[i]
+  s+=box(x-7,y,x+7,y+64,'#dbad91')+box(x-1.4,y,x+1.4,y+64,'#f9ecd4',ink,.6)
+  for(let b of [6.4,37.2])for(let j=0;j<(b===6.4?6:7);j++)for(let a of [-7,1.4])s+=box(x+a,y+b+j*3.6,x+a+5.6,y+b+j*3.6+3.6,'#e8c3a5',ink,.6)
+  for(let [u,v] of [[0,6.4],[28,37.2]])s+=box(x-7,y+u,x+7,y+v,blue)
+  s+=tag(X(x),Y(y+59),'ABCDE'[i],ink)
+ }
+ for(let [x,y,u,v,key] of S.blocks.filter((b,i)=>i<6||i>10))s+=box(x,y,u,v,key==='balcony'?blue:key==='dining'?'#ddb27b':oat)
+ for(let x of [12,-12])for(let j=0;j<4;j++)s+=circ(X(x*1.45),Y(-18+j*8),8,green,'#7f9367')
+ s+=circ(X(-9),Y(-8),15,blue,ink,1.4)+circ(X(-9),Y(-8),6,paper)
+ s+=box(7,15.65,23,17.95,'#d4ae81',ink,.8)+box(-21,14,-7,21,'#e6ceaa',ink,1)
+ s+=line(X(7),Y(17.95),X(47.9),Y(17.95),ink,2.7)+line(X(7),Y(15.65),X(47.9),Y(15.65),ink,1.4)
+ s+=box(56.4,41.2,62,44.8,red)+box(56.4,44.8,62,52,'#c6862b')
+ s+=path([[62,43],[81,43],[81,37],[62,43]].map(P),'#b98629',1,'','#e4c16f88')
+ if(n===4){
+  for(let [p,kind,a] of S.houses)if(a.length)s+=path([...p,p[0]].map(P),red,2.8,'','#b7463e54')
+ }else{
+  s+=route(ps.map(P),c)
+  nums.forEach((j,i)=>s+=tag(...P(ps[j]),i+1,c))
+ }
+ s+=text(-31,-2,'稽古場')+text(-31,-24.5,'更衣')+text(31,-8,'食堂')+text(30.5,-28,'厨房')
+ s+=text(-15,18,'談話室',13)+text(15,16.8,'寮母室',11)+text(-10,-15,'中庭')+text(0,-34,'通学路')+text(0,-67,'石段上')
+ s+=text(71,47,'学園へ',13,teal)+text(-38,62,'裏庭',13)
+ s+=line(729,19,729,718,'#cbbda6')
+ let ax=833,ay=87,dx=.428,dy=-.904
+ s+=circ(ax,ay,36,'none','#b19e7a')+path([[ax+dx*35,ay+dy*35],[ax+dy*5,ay-dx*5],[ax-dx*35,ay-dy*35],[ax-dy*5,ay+dx*5],[ax+dx*35,ay+dy*35]],ink,1,'',ink)+txt(857,35,'北',15)
+ s+=txt(837,153,'石段側を下に表示',14)+dim(793,199,793+20*k,'20 m')
+ let key=(v,col,m)=>rect(750,v-8,16,16,col,ink,.5)+txt(777,v,m,14,ink,'start')
+ s+=key(233,'#e8c3a5','住棟 A ～ E')+key(264,blue,'階段・水回り')+key(295,red,'アルの部屋')+key(326,'#c6862b','レティシアの部屋')
+ s+=line(749,359,933,359,'#bba98d')+txt(749,389,n===4?'住宅の照合':'移動の順番',16,c,'start',700)
+ const names=[['私室','中央階段','玄関ホール','食堂','バルコニー'],['食堂','外出の確認','通学路起点','黒猫の石段'],['弁当の受取','玄関ホール','中庭の噴水'],['荷受け','仕分け・昇降','厨房から配膳へ']][n]
+ if(names)names.forEach((m,i)=>s+=tag(761,425+i*35,i+1,c)+txt(784,425+i*35,m,15,ink,'start'))
+ else s+=key(427,'#c7645a','平面が重なる 9棟')+key(466,'#ecd498','3 m 未満の 6棟')+key(505,'#d8cfbd','既存の周辺住宅')
+ s+=line(749,605,933,605,'#bba98d')+txt(750,638,'棟の端から端まで',14,ink,'start')+txt(750,676,'126 × 123 m',22,red,'start',700)
+ $('site').innerHTML=s
+}
+buttons('routes',tour.map(t=>t[0]),site)
+
+function floorPlan(n){
+ let top=n===0, k=13.6,ox=45,oy=69, X=v=>ox+k*v,Y=u=>oy+k*u
+ let s=dim(ox,45,X(64),'64 m　 ／　 E棟 '+(top?'4階　25室':'1〜3階　各26室'))
+ let box=(v,u,d,b,f=paper)=>rect(X(v),Y(u),k*d,k*b,f,ink,1.18)
+ s+=box(0,0,64,14,'#ecdac4')+box(0,5.6,64,2.8,'#e5b8a1')
+ for(let [v,d] of [[0,6.4],[28,9.2]]){
+  s+=box(v,0,d,5.6,blue)+box(v,8.4,d,5.6,blue)
+  for(let j=0;j<9;j++)s+=line(X(v+.28+j*.315),Y(.2),X(v+.28+j*.315),Y(5.4),'#618882')
+  s+=txt(X(v+d/2),Y(2.8),'階段',14,teal,'middle',650,soft)+txt(X(v+d/2),Y(11.25),'洗面・浴室',13)
+ }
+ let count=0
+ for(let start of [6.4,37.2])for(let a of [0,8.4])for(let j=0;j<(start<10?6:7);j++){
+   let wide=top&&a===0&&start>10&&j===5,al=top&&a===0&&start>10&&j===4
+   let v=start+j*3.6,d=wide?7.2:3.6,t=a===0?5.6:8.4
+   s+=box(v,a,d,5.6,al?'#ac4034':wide?'#deb16b':paper)
+   for(let r=0;r<d-.5;r+=3.6)s+=line(X(v+r+.9),Y(a===0?0:14),X(v+r+2.7),Y(a===0?0:14),teal,4)
+   let dv=wide?3.6:(a===0?1.1:2.35)
+   s+=line(X(v+dv),Y(t),X(v+dv+1),Y(t),'#e7b893',4)+line(X(v+dv),Y(t),X(v+dv),Y(t+(a===0?1:-1)),ink,1.25)
+   if(!al&&!wide)s+=box(v+.34,a+.74,1.02,2,'#ecdebf')+box(v+2.6,a+1.45,.61,1.7,oat)
+   if(al||wide)s+=txt(X(v+d/2),Y(2.8),wide?'レティシア':'アル',14,al?'white':ink,'middle',700)
+   count++;if(wide)j++
+ }
+ s+=txt(X(17),Y(7),'前の廊下　12人',15)+txt(X(48),Y(7),top?'奥の廊下　13人':'奥の廊下　14人',15)
+ s+=line(X(64),Y(5.85),X(64),Y(8.15),teal,6)+line(X(63.38),Y(6.05),X(63.38),Y(7.95),ink,6)
+ s+=txt(45,284,'入口側　　外套を乾かす場所と前階段',14,teal,'start')+txt(X(32),284,'中央階段　／　3階から玄関へ',14,teal)+txt(917,284,'青い窓とベンチ',14,teal,'end')
+ s+=line(45,310,915,310,'#cbbb9f')+txt(45,337,'標準室　3.6 × 5.6 m',19,red,'start',700)+txt(425,337,'広室　7.2 × 5.6 m',19,red,'start',700)
+ function room(x,y,wide){
+  let m=50,w=wide?7.2:3.6,r=x+w*m
+  let f=(a,b,c,d,name,fill=oat)=>rect(x+a*m,y+b*m,c*m,d*m,fill,ink,1.2,1)+(name?txt(x+(a+c/2)*m,y+(b+d/2)*m,name,13):'')
+  let a=x+(wide?3.6:1.1)*m
+  let l=f(0,0,w,5.6,'','#fffaf0')+rect(x,y,w*m,5.6*m,'none',ink,3)
+  for(let i=0;i<(wide?2:1);i++)l+=line(x+(i*3.6+.9)*m,y,x+(i*3.6+2.7)*m,y,teal,6)
+  l+=line(a,y+280,a+50,y+280,paper,6)+line(a,y+280,a,y+325,ink,2)+'<path d="M'+(a+45)+' '+(y+280)+'a45,45 0 0 1 -45,45" fill="none" stroke="#9f7a5b" stroke-dasharray="3 3"/>'
+  if(wide)l+=f(.2,.8,2.0,2.25,'寝台')+f(.3,.84,1.8,.36,'',paper)+f(2.9,3.4,1.5,.65,'礼装の箱',rose)+f(5.4,.45,1.5,.6,'机')+f(6.34,2,.64,2,'棚')+f(.14,3.85,.65,1.45,'鏡')
+  else l+=f(.18,.42,1.12,2.1,'寝台')+f(.22,.48,1.04,.41,'',paper)+f(1.45,.67,1.1,.56,'鏡台',rose)+f(2.79,2.03,.63,1.49,'机')+f(.16,3.27,.67,1.34,'棚')+f(2.39,4.91,1.03,.5,'靴箱')+f(1.05,3.14,1.46,1.42,'', '#eccab5')
+  return l
+ }
+ s+=room(45,365,false)+room(425,365,true)
+ s+=txt(247,390,'学園のほうへ',14,teal,'start')+txt(247,434,'寝台のすぐ横に鏡台',14,ink,'start')+txt(247,505,'手が触れる木の机',14,ink,'start')+txt(247,616,'初めての鍵と靴箱',14,ink,'start')
+ s+=txt(802,389,'窓を二つ',14,teal,'start')+txt(802,546,'箱を開く余白',14,ink,'start')+txt(802,615,'廊下に開く扉',14,ink,'start')
+ s+=txt(45,669,'第5話',13,red,'start',650)+txt(425,669,'第11話',13,red,'start',650)
+ $('rooms').innerHTML=s;$('rooms').dataset.count=count
+}
+buttons('floors',['最上階　二人の部屋','下の三層　標準配置'],floorPlan)
+const controls=[['people','寮生',400,550,5,'人'],['span','到着時間の幅',10,100,5,'分'],['sit','着席から片付けまで',15,40,1,'分'],['servers','配膳口',1,6,1,'か所']]
+$('load').innerHTML='<div class="elastic">'+controls.map(([id,t,min,max,step])=>'<label>'+t+'　<b id="'+id+'Val"></b><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'"></label>').join('')+'</div>'
+// Deterministic FIFO. Four counters hand off every 24 s. Hold the tray until
+// a place is ready. For equal service and stay lengths both schedules are FIFO.
+function simulate(total,span,sit,servers){
+ let events=[],maxWait=0,peak=0,qmax=0,last=0
+ for(let j=0;j<total;j++){
+  let arrival=j*span/total,seat=Math.max(arrival+.4,j>=servers?events[j-servers].seat+.4:0,j>=192?events[j-192].end:0)
+  let end=seat+sit
+  events.push({arrival,seat,end})
+  last=Math.max(last,end);maxWait=Math.max(maxWait,seat-arrival)
+ }
+ let changes=events.flatMap(a=>[[a.arrival,0,1],[a.seat,1,-1],[a.end,-1,0]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])
+ let used=0,queue=0,points=[]
+ for(let i=0;i<changes.length;){
+  let t=changes[i][0]
+  do{used+=changes[i][1];queue+=changes[i][2];i++}while(i<changes.length&&changes[i][0]-t<1e-7)
+  peak=Math.max(used,peak);qmax=Math.max(qmax,queue);points.push([t,used,queue])
+ }
+ return {maxWait,peak,qmax,last,points}
+}
+function meal(){
+ let [total,span,sit,servers]=controls.map(([id,t,m,k,p,u])=>{let v=+$(id).value;$(id+'Val').textContent=v+u;return v})
+ const {maxWait,peak,qmax,last,points}=simulate(total,span,sit,servers)
+ $('mealstat').innerHTML=[[peak,'最大着席数'],[qmax,'待機・配膳中の人数'],[maxWait.toFixed(1),'最長受取時間・分']].map(([v,t])=>'<div><strong>'+v+'</strong>'+t+'</div>').join('')
+ $('result').innerHTML=total+'人が'+span+'分間に来て、'+servers+'口で配膳、滞在'+sit+'分なら、最後の席が空くまで<b>約'+Math.round(last)+'分</b>。'+(qmax>24?'列が長くなりすぎる。棟ごとに来る時間をずらしたい。':'配膳中の人も受取前に含む。短時間の集中には注意。')+(total>515?' 住室も'+(total-515)+'室不足。':'')
+ $('feast').innerHTML='<b>歓迎会は招待制の案。</b> たとえば新入生120人と迎える側60人で180席。全員が一度に座るには'+(total-192)+'席足りない。全寮で集まる挨拶は中庭、着席の宴は食堂と分ける。'
+ let s='',k=13,X=t=>51+t*k,Y=t=>40+t*k
+ let block=(x,y,w,h,c=paper,g=ink,t=1)=>rect(X(x),Y(y),w*k,h*k,c,g,t)
+ s+=block(0,0,17,12,'#e4ddca',ink,2)+block(0,12,18,34,'#fff9eb',ink,2)+block(0,0,17,12,oat)+block(-3,30,3,9,blue)
+ s+=txt(X(8.5),Y(2.3),'厨房　・　荷受けは下階',15)+block(.7,4.3,5,5,'#e8c095')+block(6,4.3,5,5,'#e8c095')+block(11.6,4.3,4.8,5,blue)+txt(X(3.2),Y(6.8),'仕込',14)+txt(X(8.5),Y(6.8),'加熱',14)+txt(X(14),Y(6.8),'洗浄',14)
+ for(let i=0;i<servers;i++)s+=block(1.6+12/servers*i,11.3,12/servers-.28,1.25,'#ac7543')
+ s+=txt(X(7.5),Y(14),'配膳 '+servers+'口',14)+block(15.1,11.3,1.7,1.25,teal)
+ for(let i=0;i<3;i++)for(let j=0;j<2;j++){
+  let x=3.4+5.4*i,y=18.25+j*12.8
+  s+=block(x-.55,y,1.1,10.4,red)
+  for(let sign of [-1,1])for(let a=0;a<16;a++)s+=block(x+sign*.92-.22,y+.1+.65*a,.44,.45,'#c79f6e',ink,.75)
+ }
+ for(let v of [19,23.2,30.5,36.0])s+=line(X(0),Y(v),X(0),Y(v+3),teal,5)
+ s+=line(X(0),Y(34.2),X(0),Y(36.1),blue,5)+block(0,39.3,1.1,2.4,'#b66039')+line(X(7.4),Y(46),X(10.6),Y(46),oat,6)
+ s+=path([[X(8.8),Y(45.7)],[X(6.1),Y(43)],[X(6.1),Y(15.5)]],gold,3,'6 4')+path([[X(16.6),Y(42)],[X(16.6),Y(13.1)]],teal,3,'6 4')
+ s+=route([[X(8.8),Y(29.9)],[X(1.3),Y(29.9)],[X(1.3),Y(35.5)],[X(-1.4),Y(35.5)]],red)
+ s+=txt(X(9),Y(47.5),'玄関ホールから',15,red)+dim(52,32,285,'18 m')
+ for(let [v,m,c] of [[11.9,'返却',teal],[17,'配膳の列',gold],[23,'高窓',teal],[35.5,'露台への扉',red],[39.5,'暖炉',red]])s+=line(288,Y(v),310,Y(v),c)+txt(317,Y(v),m,14,c,'start')
+ s+=txt(439,50,'着席と受け取り待ち',21,ink,'start',700)+txt(439,84,'片付け中の席も着席数に含める',14,ink,'start')
+ let height=Math.max(220,Math.ceil(qmax/50)*50),period=Math.ceil(last/15)*15,x=t=>477+425*t/period,y=v=>425-284*v/height
+ for(let i of [0,50,100,150,192,...(height>=300?[300]:[])])s+=line(x(0),y(i),x(period),y(i),i===192?red:'#cabea6',1,i===192?'5 4':'')+txt(464,y(i),i,13,ink,'end')
+ for(let i=0;i<=period;i+=period>105?30:15)s+=txt(x(i),446,i+'分',13)
+ for(let [idx,col]of [[1,teal],[2,red]]){
+  let curve=[[x(0),y(0)]],prev=0
+  for(let p of points){curve.push([x(p[0]),y(prev)],[x(p[0]),y(p[idx])]);prev=p[idx]}
+  s+=path(curve,col,2.4,'',col+'18')
+ }
+ s+=txt(512,485,'● 使用中の席',15,teal)+txt(681,485,'● 配膳中・待機中',15,red)+txt(828,485,'破線は192席',14)
+ s+=rect(438,518,485,136,'#ece5d4','none')+txt(457,541,'同じ500人、配膳4口、滞在25分なら',15,ink,'start',700)
+ for(let [i,v] of [75,45,20].entries()){
+  let q=simulate(500,v,25,4)
+  s+=txt(459,575+i*29,'到着 '+v+'分幅',15,ink,'start')+txt(608,575+i*29,'最大 '+q.peak+'席',15,teal,'start')+txt(753,575+i*29,'最長 '+q.maxWait.toFixed(1)+'分',15,red,'start')
+ }
+ $('mealplan').innerHTML=s
+}
+buttons('meals',['朝食　75分に分散','講義前　45分に集中','全棟一斉　20分','ゆっくり食事'],i=>{let vals=[[500,75,25,4],[500,45,25,4],[500,20,25,4],[500,75,35,4]][i];controls.forEach(([id],j)=>$(id).value=vals[j]);meal()})
+controls.forEach(([id])=>$(id).oninput=()=>{document.querySelectorAll('#meals button').forEach(b=>b.setAttribute('aria-pressed','false'));meal()})
+const clips=[['window','アルの窓','朝 07:21　4階から','二つの屋根が開く位置。霧の向こうに時計塔の先端と学園の屋根が見える。'],
+ ['onebay','一室手前','朝 07:21　階段側へ3.6 m','同じ高さでも右の切妻が大きく入り、時計塔が屋根すれすれになる。'],
+ ['floor3','一つ下の階','朝 07:21　3.6 m下へ','両側の家の壁に囲まれる。屋根の谷から街をのぞき込む印象が強くなる。'],
+ ['night','同じ窓の夜','夜 22:54　同じ画角','星と灯りが目立ち、遠くの尖塔がシルエットに変わる。室内を暗くすれば、鍵の音と廊下の声が生きる。'],
+ ['field','望遠で確認','朝 07:21　狭い画角','塔と学園の重なりを調べる切り取り。居室からの自然な視野よりも寄った構図。']]
+if(S.clips.window){
+ const choose=buttons('shots',clips.map(c=>c[1]),i=>{
+  let [id,name,label,detail]=clips[i]
+  $('mainshot').src=S.clips[id];$('shotnote').textContent=label+'　 ／　画角 '+(i===4?18:32)+'°'
+  $('compare').innerHTML='<b>'+name+'</b>　'+detail
+ })
+ for(let [id,name] of clips.slice(1,4)){
+  let fig=document.createElement('figure');fig.innerHTML='<img alt="'+name+'"><figcaption>'+name+'</figcaption>'
+  fig.firstChild.src=S.clips[id];fig.onclick=()=>choose(clips.findIndex(c=>c[0]===id));$('thumbs').append(fig)
+ }
+}else $('shotnote').textContent='試写を含める場合は --render を付けて生成してください。'
+
+// One set of design surfaces for both the turntable and the GLB.
+// Local axes: u to the school, v away from the steps, z above canal datum.
+const faces=[]
+let group='court'
+function face(p,c){
+ for(let i=1;i<p.length-1;i++)faces.push([[p[0],p[i],p[i+1]],parseInt(c,16),group])
+}
+function cub(x,y,z,w,d,h,c){
+ const q=[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]],r=q.map(([u,v])=>[u,v,z+h])
+ face(r,c);face(q.slice().reverse(),c)
+ for(let i=0;i<4;i++){let j=(i+1)%4;face([q[i],q[j],r[j],r[i]],c)}
+}
+function cone(x,y,z,r,h,r2,c,n=8){
+ let at=(i,R,Z)=>[x+R*Math.cos(i*2*Math.PI/n),y+R*Math.sin(i*2*Math.PI/n),Z]
+ let ring=[]
+ for(let i=0;i<n;i++){
+  let a=at(i,r,z),b=at(i+1,r,z),f=at(i,r2,z+h),g=at(i+1,r2,z+h)
+  face(r2?[a,b,g,f]:[a,b,f],c);ring.push(f)
+ }
+ if(r2)face(ring,c)
+}
+const brick='b64a37',brick2='a83c31',stone='ddc59d',plaster='ffe6bd',oak='774738',slate='435861',brass='d99949'
+function roof(x,y,w,d,z,h,c,across=false){
+ let a=across?d:w,b=across?w:d
+ function p(i,j,t=0){return across?[x+j,y+i,z+t]:[x+i,y+j,z+t]}
+ for(let j of [0,b])face([p(0,j),p(a,j),p(a/2,j,h)],plaster)
+ for(let i of [-.45,a+.45])face([p(i,-.42,-.18),p(i,b+.42,-.18),p(a/2,b+.42,h),p(a/2,-.42,h)],c)
+ if(across)cub(x-.4,y+d/2-.12,z+h,w+.8,.24,.18,oak)
+ else cub(x+w/2-.12,y-.37,z+h,.24,d+.74,.18,oak)
+}
+function wing(u,v,i){
+ group='Wing-'+('ABCDE'[i])
+ let side=i===0||i===4
+ for(let j=0;j<2;j++){
+  let start=v+(j?32.6:0),d=j?31.4:32.6,base=(!side&&!j)?17.2:13.6,top=base+14
+  cub(u-7,start,9,14,d,base-9,'a68e74')
+  cub(u-7,start,base,14,d,14,plaster)
+  roof(u-7,start,14,d,top,6.65,i%2?brick2:brick)
+  for(let f=0;f<5;f++)cub(u-7.13,start,base+3.5*f,14.26,d,.2,f===4?oak:stone)
+  let n=j?7:6
+  for(let r=0;r<n;r++){
+   let centre=v+(j?37.2:6.4)+3.6*(r+.5)
+   for(let s of [-1,1]){
+    let x=u+s*7
+    cub(x-.095,centre-1.8,base,.19,.18,14,oak)
+    for(let f=0;f<4;f++){
+     let zz=base+3.6*f
+     cub(x-.12,centre-.77,zz+.83,.24,1.54,1.96,i===4&&r===4&&j&&f===3&&s===1?'ffb947':slate)
+     cub(x-.18,centre-.91,zz+.66,.36,1.82,.2,stone)
+    }
+    if(r%2===1){
+     let xx=s<0?u-6.2:u+3.9
+     cub(xx,centre-1.02,top+.6,2.3,2.04,1.92,stone)
+     cub(xx-.03,centre-.54,top+1.07,2.36,1.08,1.31,slate)
+     roof(xx,centre-1.02,2.3,2.04,top+2.5,1.2,brick,true)
+    }
+   }
+  }
+  let end=start+(j?d:0)
+  for(let f=0;f<4;f++)for(let a of [-4.3,0,4.3]){
+    cub(u+a-1,end-.09,base+3.6*f+.7,2,.18,2.4,slate)
+    cub(u+a-.066,end-.13,base+3.6*f+.7,.132,.26,2.4,stone)
+  }
+  for(let a of [-4,-2,0,2,4])cub(u+a-.09,end-.105,top,.18,.21,(7-Math.abs(a))*.89,oak)
+  cub(u-7.3,end-.17,top-.19,14.6,.34,.3,oak)
+  cub(u-.78,end-.18,top+.8,1.56,.36,2.66,slate)
+  cub(u+1.6,start+6,top,1.2,1.3,7.2,stone)
+  cub(u+1.4,start+5.8,top+7.1,1.6,1.7,.44,oak)
+ }
+ let t=v+31.9
+ cub(u-7.35,t-2.55,13.6,14.7,5.1,17.8,stone)
+ roof(u-7.35,t-2.55,14.7,5.1,31.4,3,brick,true)
+ for(let a of [-1,1])cub(u+7.35*a-.08,t-.96,22,.16,1.92,7.7,slate)
+}
+function tower(x,y,w,z){
+ cub(x-w/2,y-w/2,18,w,w,z-18,stone)
+ cub(x-w/2-.2,y-w/2-.2,z-.7,w+.4,w+.4,.64,plaster)
+ for(let k of [-1,1]){
+  cub(x-w*.18,y+k*w/2-.06,z-4.7,w*.36,.12,3.1,slate)
+  cub(x+k*w/2-.06,y-w*.18,z-4.7,.12,w*.36,3.1,slate)
+ }
+ cone(x,y,z,w*.79,w*1.73,.06,brick2,4)
+ cone(x,y,z+w*1.73,.2,1.1,0,brass)
+}
+function mass(){
+ const H=S.ground
+ for(let j=0;j<H.length-1;j++)for(let i=0;i<H[0].length-1;i++){
+  let p=(a,b)=>[a*8-72,b*8-40,H[b][a]-.1]
+  face([p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1)],['a0a871','a5ac76','a3ab76','a1a974'][(i+3*j)%4])
+ }
+ cub(-22.1,-25,15,44.2,37,5,'d6be92')
+ cub(-4,-25,19.98,8,37,.08,'edd7ad')
+ cub(-22,-10,20,44,4,.082,'e9d0a4')
+ for(let x of [-19,19])for(let y of [-21,-14,-2,6]){
+  cub(x-2.4,y-2.5,20,4.8,5,.32,'778650')
+  cone(x,y,20,.34,4,.24,oak)
+  cone(x,y,22,1.9,3.7,1.57,'597650')
+  cone(x,y,25.7,1.57,2.36,0,'7c9052')
+ }
+ cone(-9,-8,20.1,3.9,.6,3.8,stone,16);cone(-9,-8,20.7,3.3,.05,3.3,'518c92',16)
+ cone(-9,-8,20.75,.46,2,.3,stone);cone(-9,-8,22.75,.4,.5,1.5,stone)
+ for(let j=0;j<5;j++)cub(-5,9+j*.6,20.06,10,.6,.15*(j+1),plaster)
+ for(let i=0;i<5;i++)wing(...S.wings[i],i)
+ for(let [a,b,x,y,name] of S.blocks.slice(11)){
+  group=name
+  cub(a,b,19.95,x-a,y-b,.85,stone)
+  for(let i=a;i<=x;i+=3.8){
+   for(let t of [b,y-.55])cub(i,t,13,.55,.55,11,stone)
+  }
+  roof(a,b,x-a,y-b,24.1,2.6,brick,x-a>y-b)
+ }
+ group='Lion-House'
+ cub(-23,12,15,46,12,14.5,plaster);roof(-23,12,46,12,29.5,6,brick,true)
+ for(let j=-5;j<6;j++)if(Math.abs(j)>1){
+  let x=4.05*j
+  cub(x-1.18,11.84,21.16,2.36,.22,3.15,slate)
+  cub(x-1.04,11.84,25.87,2.08,.22,2.79,slate)
+  cub(x-1.98,11.64,20.8,.32,.5,8.8,oak)
+  cub(x-2,10.95,25.12,4.06,1.1,.43,oak)
+ }
+ cub(-5.5,10.8,20.8,11,12,13.8,stone);roof(-5.5,10.8,11,12,34.6,7.4,brick2)
+ cub(-2.15,10.6,20.8,4.3,.3,4.8,'503632')
+ cub(-1.7,10.4,26.2,3.4,.4,7.2,'a21c28');cub(-1.0,10.3,28.5,2,.16,2.2,brass)
+ for(let x of [-5.55,5.55])tower(x,11.8,3.7,36.5)
+ for(let x of [-40,22]){
+  let left=x<0,start=left?-20:-22,d=12-start
+  group=left?'Practice-Hall':'Great-Hall'
+  cub(x,start,13,18,d,17.3,plaster);roof(x,start,18,d,30.3,8.1,brick)
+  cub(x-.18,start,20.44,18.36,d,.44,stone)
+  for(let y=start+2.2;y<11;y+=4.25)for(let a of [x,x+18]){
+   cub(a-.12,y-.97,22.03,.24,1.94,6.8,slate)
+   cub(a-.28,y+1.8,19.87,.56,.48,10.5,stone)
+   cub(a-.18,y-.1,22,.36,.2,6.82,stone)
+  }
+  for(let a=0;a<3;a++)cub(x+2.8+4.9*a,start-.14,22,2.4,.25,6.7,slate)
+  for(let a of [x+.75,x+17.25])tower(a,start+1.3,3.6,31.2)
+  let t=left?-29:-34,w=left?18:17
+  cub(x,t,13,w,start-t,12,stone);roof(x,t,w,start-t,25,4.5,brick2,true)
+  cub(x+2,t+.98,24,1.3,1.3,7,stone)
+  for(let i=0;i<4;i++)cub(x+2+4*i,t-.09,20.85,1.65,.18,2.97,slate)
+ }
+  group='Garden'
+ for(let j=0;j<9;j++)cub(-4,-28.6+j*.4,17.7,8,.4,1.35+j*.12,stone)
+ face([[-4,-40,18.42],[4,-40,18.42],[4,-28.6,18.94],[-4,-28.6,18.94]],'dfc9a3')
+ for(let side of [-1,1]){
+  cub(side*4.23-.2,-28.6,18.48,.4,3.6,1.65,stone)
+  cub(side*4.23-.42,-28.62,18.6,.84,.84,1.87,plaster)
+  cone(side*4.23,-28.2,20.47,.37,1.06,.31,slate)
+  cone(side*4.23,-28.2,21.53,.52,.72,.02,oak)
+ }
+ for(let u of [-14,14])for(let j=0;j<4;j++){
+  let v=35+11*j,t=17.9-j*1.51
+  cone(u,v,t-.68,.29,3.7,.15,oak)
+  cone(u,v,t+1.6,.89,3.2,1.9,'5a7348')
+  cone(u,v,t+4.8,1.9,3.3,0,'718550')
+ }
+ for(let [u,v]of [[-42,28],[-43,43],[-12,47],[14,30],[42,36],[43,24],[-45,-9],[45,-11]]){
+  let z=12+.078*(50-Math.abs(u)),H=9+2*Math.cos(v*.37)
+  cone(u,v,z,.45,H*.55,.22,oak)
+  for(let j=0;j<3;j++){
+   let a=u+Math.cos(j*2.1)*1.32,b=v+Math.sin(j*2.1)*1.32,k=z+H*.44+j*.83
+   cone(a,b,k,1.35,2,2.22,'526b45');cone(a,b,k+2,2.22,3.8,0,j===0?'658151':'799357')
+  }
+ }
+ for(let x of [-17,17]){
+  roof(x-2.4,10.9,4.8,5.6,31.1,3.55,brick)
+  cub(x-2.4,10.9,29.45,4.8,3,1.68,plaster)
+  cub(x-.75,10.8,29.8,1.5,.2,2.6,slate)
+  for(let j=-2;j<=2;j++)cub(x+j,10.82,25.18,.14,.17,1.02,oak)
+  cub(x-2.6,10.8,26.19,5.2,.19,.15,oak)
+  cub(x-.8,10.66,24.36,1.6,.17,1.9,'a21c28')
+ }
+ for(let x of [-22,22]){
+  for(let y of [-15,-7,1,9]){
+   cub(x-.3,y-1.1,24.5,.6,2.2,4.6,'a3212c')
+   cub(x-.37,y-.7,25,.74,1.4,.26,brass)
+  }
+ }
+ for(let x of [-39,38]){
+  for(let j=0;j<4;j++){
+   let u=x<0?x+4*j:x-4*j,v=x<0?-29.1:-34.1
+   cub(u,v,18,.23,.24,7,oak);cub(u,v,22.4,3.42,.24,.21,oak)
+  }
+ }
+ group='Balcony'
+ cub(40,-4,20.33,3,9,.47,stone);cub(42.84,-4,21.8,.15,9,.17,oak)
+ for(let i=0;i<=12;i++)cub(42.84,-4+i*.73,20.8,.13,.13,1,oak)
+}
+mass()
+// Light-space height map for the study model, independent of viewing angle.
+const dimMap=1000,lightDepth=new Float32Array(dimMap*dimMap).fill(-1e4)
+for(let [p] of faces){
+ let [[x,y,z],[xx,yy,zz],[xxx,yyy,zzz]]=p.map(([u,v,h])=>[490+(u+h*.58)*5,270+(v+h*.46)*5,h])
+ let bx=xx-x,by=yy-y,cx=xxx-x,cy=yyy-y,det=bx*cy-by*cx
+ if(Math.abs(det)<.0001)continue
+ let l=Math.max(0,Math.floor(Math.min(x,xx,xxx))),r=Math.min(dimMap,Math.ceil(Math.max(x,xx,xxx)))
+ for(let j=Math.max(0,Math.floor(Math.min(y,yy,yyy))),end=Math.min(dimMap,Math.ceil(Math.max(y,yy,yyy)));j<end;j++){
+  for(let i=l;i<r;i++){
+   let u=((i+.5-x)*cy-(j+.5-y)*cx)/det,v=((j+.5-y)*bx-(i+.5-x)*by)/det
+   if(u<0||v<0||u+v>1)continue
+   let h=z+u*(zz-z)+v*(zzz-z),index=j*dimMap+i
+   if(h>lightDepth[index])lightDepth[index]=h
+  }
+ }
+}
+function norm([a,b,c]){
+ const [i,j,k]=b.map((q,l)=>q-a[l]),[u,v,w]=c.map((q,l)=>q-a[l])
+ let n=[j*w-k*v,k*u-i*w,i*v-j*u],len=Math.hypot(...n)||1
+ return n.map(t=>t/len)
+}
+// Direct orthographic z-buffer keeps unconnected roof planes in depth order.
+let yaw=.47, tilt=.59
+function draw(){
+ const canvas=$('iso'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height
+ const im=ctx.createImageData(w,h),buf=new Uint32Array(im.data.buffer),zbuf=new Float32Array(w*h).fill(-1e5)
+ let c=Math.cos(yaw),s=Math.sin(yaw),a=Math.sin(tilt),b=Math.cos(tilt)
+ let scale=Math.min(w/(152*(Math.abs(c)+Math.abs(s))+7),h/(a*151*(Math.abs(s)+Math.abs(c))+b*33+9))
+ function proj([x,y,z]){y-=31;z-=22;let t=c*y-s*x;return [w*.5+scale*(c*x+s*y),h*.507-scale*(a*t+b*z),a*z-b*t]}
+ for(let [p,col] of faces){
+  let [A,B,C]=p.map(proj),[x,y,z]=A,bx=B[0]-x,by=B[1]-y,cx=C[0]-x,cy=C[1]-y
+  let det=bx*cy-by*cx
+  if(Math.abs(det)<.001)continue
+  let [nx,ny,nz]=norm(p),g=det<0?1:-1
+  let m=.78+.22*Math.max(0,g*(-.62*nx-.36*ny+.76*nz))+.082*nz*g+.12*ny*g-.1*nx*g
+  let packed=0xff000000
+  for(let i=0;i<3;i++)packed|=Math.min(255,Math.floor(m*(col>>(16-8*i)&255)))<<(8*i)
+  let shade=0xff000000|((packed&255)*.65|0)|((((packed>>8)&255)*.68|0)<<8)|(Math.min(255,((packed>>16)&255)*.75+6|0)<<16)
+  let X=Math.max(0,Math.floor(Math.min(x,B[0],C[0]))),X1=Math.min(w,Math.ceil(Math.max(x,B[0],C[0])))
+  for(let j=Math.max(0,Math.floor(Math.min(y,B[1],C[1]))),j1=Math.min(h,Math.ceil(Math.max(y,B[1],C[1])));j<j1;j++){
+   for(let i=X;i<X1;i++){
+    let u=((i+.5-x)*cy-(j+.5-y)*cx)/det,v=((j+.5-y)*bx-(i+.5-x)*by)/det
+    if(u<-.00001||v<-.00001||u+v>1.00001)continue
+    let depth=z+u*(B[2]-z)+v*(C[2]-z),f=j*w+i
+    if(depth>zbuf[f]){
+     let along=(i+.5-w*.5)/scale,up=(h*.507-j-.5)/scale,t=up*a-depth*b,z0=up*b+depth*a+22
+     let q=Math.floor(490+5*(along*c-t*s+z0*.58)),r=Math.floor(270+5*(along*s+t*c+31+z0*.46))
+     buf[f]=lightDepth[r*dimMap+q]>z0+.46?shade:packed;zbuf[f]=depth
+    }
+   }
+  }
+ }
+ ctx.putImageData(im,0,0)
+ ctx.font='600 28px Georgia';ctx.fillStyle='#82573d';ctx.fillText('IGNIS    /    01',40,59)
+ ctx.fillRect(40,83,scale*20,4);ctx.fillRect(40,76,3,16);ctx.fillRect(40+scale*20,76,3,16)
+ ctx.font='23px Georgia';ctx.fillText('20 m',40,123)
+}
+function setView(y,t){yaw=y;tilt=t;draw()}
+$('front').onclick=()=>setView(.47,.59);$('back').onclick=()=>setView(2.63,.72);$('aerial').onclick=()=>setView(0,Math.PI/2)
+let drag=null,frame
+$('iso').onpointerdown=e=>{drag=[e.clientX,e.clientY,yaw,tilt];e.target.setPointerCapture(e.pointerId)}
+$('iso').onpointermove=e=>{if(!drag)return;yaw=drag[2]+.009*(e.clientX-drag[0]);tilt=Math.max(.16,Math.min(Math.PI/2,drag[3]+.007*(e.clientY-drag[1])));cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)}
+$('iso').onlostpointercapture=()=>drag=null
+draw()
+
+function exportModel(){
+ const doc={asset:{version:'2.0',generator:'Astrafora | Ignis study 01'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],materials:[],bufferViews:[],accessors:[],buffers:[],extras:{unit:'metre',originENH:[-615,-1062,20],axes:'+X EN(.42808634,.90373784), +Y up, +Z EN(.90373784,-.42808634)',status:'study only'}}
+ let bytes=0,parts=[],colors=new Map()
+ function attr(numbers,pos){
+  let a=new Float32Array(numbers)
+  let idx=doc.bufferViews.push({buffer:0,byteOffset:bytes,byteLength:a.byteLength,target:34962})-1
+  parts.push(a);bytes+=a.byteLength
+  let ref={bufferView:idx,componentType:5126,count:a.length/3,type:'VEC3'}
+  if(pos){ref.min=[Infinity,Infinity,Infinity];ref.max=ref.min.map(t=>-t)
+   a.forEach((t,i)=>{ref.min[i%3]=Math.min(ref.min[i%3],t);ref.max[i%3]=Math.max(ref.max[i%3],t)})}
+  return doc.accessors.push(ref)-1
+ }
+ const groups=new Map()
+ for(let [p,c,g] of faces){
+  if(!groups.has(g))groups.set(g,new Map())
+  let map=groups.get(g)
+  if(!map.has(c))map.set(c,[[],[]])
+  let [vs,ns]=map.get(c),[u,v,w]=norm(p)
+  for(let [x,y,z]of p){vs.push(x,z-20,-y);ns.push(u,w,-v)}
+ }
+ for(let [name,map] of groups){
+  let primitives=[]
+  for(let [c,[vs,ns]]of map){
+   if(!colors.has(c)){
+    let rgba=[16,8,0].map(i=>Math.pow(((c>>i)&255)/255,2.2)).concat(1)
+    colors.set(c,doc.materials.push({doubleSided:true,pbrMetallicRoughness:{baseColorFactor:rgba,metallicFactor:0,roughnessFactor:.89}})-1)
+   }
+   primitives.push({attributes:{POSITION:attr(vs,true),NORMAL:attr(ns,false)},material:colors.get(c)})
+  }
+  doc.scenes[0].nodes.push(doc.nodes.push({name,mesh:doc.meshes.push({name,primitives})-1})-1)
+ }
+ doc.buffers.push({byteLength:bytes})
+ let raw=new TextEncoder().encode(JSON.stringify(doc))
+ let json=new Uint8Array((raw.length+3)&~3).fill(32);json.set(raw)
+ return new Blob([new Uint32Array([0x46546c67,2,28+json.length+bytes,json.length,0x4e4f534a]),json,new Uint32Array([bytes,0x004e4942]),...parts],{type:'model/gltf-binary'})
+}
+$('export').onclick=()=>{
+ let href=URL.createObjectURL(exportModel()),a=document.createElement('a')
+ a.href=href;a.download='Ignis_Study01.glb';a.click();setTimeout(()=>URL.revokeObjectURL(href),10000)
+}
+</script></body></html>
