@@ -4,9 +4,21 @@
 // floor sample the same furniture. No secondary glass ray can recurse.
 __constant__ const int *spillBins;
 D float squarePane(float a){return a*a;}
+// Local house hours. The bakery lights up first, the refectory stays
+// late and a few households keep a lamp through the night.
+D float awake(float lot,int trade){
+    const auto& a=nocturne::clockFace.sky;
+    if(!a.enabled)return 1;
+    float rise=trade==0?3.72f:trade==4?5.38f:5.25f+2.17f*lot;
+    float rest=trade==0?19.82f:trade==4?23.49f:20.03f+3.35f*lot;
+    float shift=.21f*(a.house-.5f);
+    float on=smooth(rise+shift,rise+.42f+shift,a.hour)*(1-smooth(rest+shift,rest+.34f+shift,a.hour));
+    float vigil=lot>.935f?.78f:.047f;
+    return vigil+(1-vigil)*on;
+}
 D float innerLight(const Film& f,const Upkeep& h){
     float hour=smooth(.42f+.107f*h.lot,.76f+.058f*h.lot,f.dusk);
-    return hour*(.76f+.22f*h.care);
+    return hour*(.76f+.22f*h.care)*awake(h.lot,h.trade);
 }
 D float paneGrid(float u,float v,float aa){
     float vertical=inkLine(u,.024f,aa);

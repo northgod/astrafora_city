@@ -1,7 +1,7 @@
 #pragma once
 // The catalogue is attached to the celestial sphere. Neither camera, weather
 // seed nor time determines which stars exist. Stars, windows and the canal
-// use the same angular query. The sky is moonless for this study.
+// use the same angular query.
 namespace {void check(cudaError_t);}
 #include "sidereal.hpp"
 namespace nocturne {
@@ -190,6 +190,48 @@ __device__ __noinline__ V sky(V o,V d,const Film& f,bool reflection,float veil){
     return air+((band*(1-.97f*gap)+threads)*transmission*transmission+stars)*elevation;
 }
 static Star* points=nullptr;
+// Direction-space disks sit behind the same volume as the stars. A lunar
+// surface normal in world space makes the bright limb face the actual sun
+// at all phases, including a crescent above the daylight horizon.
+__device__ __noinline__ V disks(V sky,V d,const Film& f,float night,bool reflected){
+    const auto& a=clockFace.sky;
+    float pixel=len(f.vertical)/f.h;
+    float aa=fmaxf(.00012f,pixel*(reflected?.93f:.58f));
+    float horizon=smooth(-.004f,.012f,d.y);
+    V sun=a.sun.vector(),moon=a.moon.vector();
+    float l=dot(d,sun),m=dot(d,moon);
+    if(l>.73f&&sun.y>-.14f){
+        float r=len(d-sun);
+        float haze=smooth(-.14f,.08f,sun.y);
+        V aureole=mix(V(1.45f,.315f,.138f),V(1.02f,.804f,.48f),smooth(.01f,.33f,sun.y));
+        float disk=1-smooth(.012f-aa,.012f+aa,r);
+        sky+=aureole*((.31f*expf(-r*r*14)+.94f*expf(-r*r*144)+1.3f*expf(-r*39))*haze
+                    +disk*horizon*(8+8*haze));
+    }
+    if(m<.783f||moon.y<-.04f)return sky;
+    float r=len(d-moon),height=smooth(-.02f,.32f,moon.y);
+    float strength=a.lit*smooth(-.04f,.082f,moon.y);
+    V tint=mix(V(1.69f,.534f,.205f),V(.85f,.953f,1.20f),height);
+    sky+=tint*(strength*night*(.033f*expf(-r*r*12)+.133f*expf(-r*23)+.178f*expf(-r*r*539)));
+    constexpr float radius=.019f;
+    if(r>radius+aa)return sky;
+    V p=(d-moon*m)/radius;
+    float z=sqrtf(sat(1-dot(p,p)));
+    V normal=unit(p-moon*z);
+    float cosine=dot(normal,sun);
+    float lit=smooth(-aa/radius,.035f+aa/radius,cosine);
+    // Seas and chalky highlands stay registered to the lunar pole.
+    V upMoon=a.lunarUp.vector();
+    float u=dot(p,cross(upMoon,moon)),v=dot(p,upMoon);
+    float basin=fbm(2.19f*u+8.31f,2.41f*v-5.8f);
+    float sea=smooth(.47f,.615f,basin+.055f*noise(u*14,v*14));
+    float chalk=1-.395f*sea+.16f*(noise(u*29,v*29)-.5f);
+    V disk=tint*(chalk*(.42f+.58f*sqrtf(sat(cosine)))*(.71f+1.59f*night));
+    float earthlight=(1-a.lit)*.065f;
+    V dark=mix(sky,V(.002f,.004f,.014f)+V(.48f,.68f,1.1f)*(earthlight*chalk)+tint*(.026f*strength),night);
+    V face=mix(dark,sky*(1-night)*.68f+disk,lit);
+    return mix(sky,face,horizon*(1-smooth(radius-aa,radius+aa,r)));
+}
 static int* indices=nullptr;
 static int2* spans=nullptr;
 static cudaArray_t lightMap=nullptr,upliftMap=nullptr;
@@ -339,7 +381,7 @@ void close(){
 namespace astro {
 void setDial(Dial d){
     auto& last=nocturne::uploaded;
-    if(last.c==d.c&&last.s==d.s&&last.era==d.era&&last.guide==d.guide&&last.fine==d.fine)return;
+    if(!last.sky.enabled&&!d.sky.enabled&&last.c==d.c&&last.s==d.s&&last.era==d.era&&last.guide==d.guide&&last.fine==d.fine)return;
     check(cudaMemcpyToSymbol(nocturne::clockFace,&d,sizeof(d)));
     last=d;
 }

@@ -34,7 +34,7 @@ __device__ __noinline__ V surfaceReflection(const Film& f,int k,V n,V d,V pigmen
     float skyward=smooth(-.21f,.46f,r.y);
     float open=.29f+.71f*vis;
     float horizon=1-smooth(.04f,.65f,fabsf(r.y-.09f));
-    float west=sat(-.97f*r.x-.24f*r.z);
+    float west=nocturne::clockFace.sky.enabled?sat(dot(r,nocturne::clockFace.sky.sun.vector())):sat(-.97f*r.x-.24f*r.z);
     V morning=mix(V(.69f,.806f,1.0f),V(.459f,.826f,1.12f),dawn);
     V skylight=mix(morning,V(.129f,.207f,.498f),night);
     V duskBand=V(.94f,.301f,.096f)*(west*west*horizon*lamps*(1-night*.81f));

@@ -1,11 +1,11 @@
 {
-  "version": "v027",
-  "title": "北のひとつ星",
-  "renderer": "Scarlet Renderer v027",
+  "version": "v028",
+  "title": "二度目の夜明け",
+  "renderer": "Scarlet Renderer v028",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "ddb160c7236a39d3c7d5943393963dc5f538e317c946a9083dcdcf3c65ea2e50",
+    "Astrafora.exe": "1927f19e096f653321c4663e16a43ccafefa50de86c4c9b65cb35a590741b28b",
     "Astrafora.glb": "7c0670886e9a9b1fa69ce3fb0b98b12685199932bc265435b352975ad9984df2"
   }
 }

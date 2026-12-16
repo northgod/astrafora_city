@@ -151,7 +151,12 @@ void pennant(V p,V f,float w,float h,Paint m){
                 V g=x*sinf(tau*j/60)+up(cosf(tau*j/60));float w=j%5?.16f:.6f;
                 beam(d+g*(j%5?10.14f:8.65f),d+g*10.77f,w,.28f,pale,f);
             }
-            beam(d,d-x*5-up(3),1.07f,.43f,gold,f);beam(d,d+x*6.94f+up(4.2f),.73f,.41f,gold,f);
+            size_t first=tris.size();
+            beam(d,d-x*5-up(3),1.07f,.43f,gold,f);
+            hands.push_back({first,tris.size(),d,f,atan2f(-5.f,-3.f),12.f,.27f});
+            first=tris.size();
+            beam(d,d+x*6.94f+up(4.2f),.73f,.41f,gold,f);
+            hands.push_back({first,tris.size(),d,f,atan2f(6.94f,4.2f),1.f,.76f});
             globe(d,V(1.25f),gold,12,6);
             V corner=a+x*13.7f;rect(corner+up(63),N,4,122,4,trim);spire(corner+up(119),14,3.51f);
         }

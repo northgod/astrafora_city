@@ -231,6 +231,19 @@ struct Mesh {
     }
     std::vector<Rig> rigs;
     std::vector<MovingPart> parts;
+    // Keep the clock separate from the wind rigs. The eight hand poses
+    // follow the wind poses in the same GPU buffer.
+    struct Hand {
+        size_t first,end;
+        V hub,normal;
+        float initial,period,depth;
+        Pose at(float hour)const{
+            if(hour<0)return {V(),V(),side(),up(),along()};
+            float angle=tau*fmodf(hour,period)/period-initial;
+            return {hub,normal*depth,turn(side(),normal,angle),turn(up(),normal,angle),turn(along(),normal,angle)};
+        }
+    };
+    std::vector<Hand> hands;
     int animateFrom(size_t begin,Rig rig){
         int id=int(rigs.size());
         if(begin>=tris.size())throw std::runtime_error("Empty rig");

@@ -409,7 +409,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
             float g=noise(fl(x/2.84f),fl(y/3.3f));
             if(g>.23f){
                 color=color*(.18f+.69f*fade);
-                if(lantern>0&&g>.65f)return color*.17f+V(1.19f,.49f,.117f)*lantern*(.19f+g);
+                if(lantern>0&&g>.65f)return color*.17f+V(1.19f,.49f,.117f)*lantern*awake(g,-2)*(.19f+g);
             }
         }
     }
@@ -426,7 +426,10 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         V glass=env*(.047f+.106f*powf(facing,3))*(.68f+.52f*noise(u*1.8f,pos.y));
         float warmth=smooth(.22f,.94f,noise(u*.317f,fl(pos.y*.3012f)));
         float shade=.62f+.38f*smooth(.2f,.72f,noise(u*.46f,pos.y*.35f));
-        V behind=mix(V(1.53f,.39f,.067f),V(2.22f,1.04f,.374f),warmth)*(.045f+1.17f*lantern)*variation*shade;
+        float roomLamp=1;
+        if(nocturne::clockFace.sky.enabled)roomLamp=address>=0?awake(houseData[address].lot,houseData[address].trade)
+            :awake(hash(int(fl(pos.x*.17f))+int(fl(pos.y*.31f))*31,int(fl(pos.z*.17f))),-1);
+        V behind=mix(V(1.53f,.39f,.067f),V(2.22f,1.04f,.374f),warmth)*(.045f+1.17f*lantern*roomLamp)*variation*shade;
         V flatPane=glass+mix(color*(.23f-.173f*night),behind,light);
         if(f.windows&&address>=0&&t<64&&fabsf(n.y)<.05f)
             return windowPane(g,f,flatPane,mat.albedo,address,pos,n,d,t,secondary);
@@ -437,7 +440,8 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     float incidence=dot(n,sun),lit=leaf?fabsf(incidence)*.85f+.12f:sat(incidence);
     V origin=pos+(f.finish&&dressed(k)?geometric:n)*.0021f;
     if(sprig)origin=pos+sun*.006f;
-    if(night>=1)lit=0;
+    const auto& cycle=nocturne::clockFace.sky;
+    if(cycle.enabled?(cycle.beam+cycle.silver<=0):night>=1)lit=0;
     if(lit>.001f){
         float maxT=1400;
         if(trace(g,origin,sun,maxT,true)>=0)lit=0;
@@ -469,9 +473,11 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     V ambient=mix(mix(V(.218f,.15f,.119f),V(.30f,.438f,.66f),hemi),
         mix(V(.045f,.036f,.083f),V(.137f,.17f,.353f),hemi),night);
     V direct=mix(V(2.05f,1.54f,.966f),V(2.54f,.99f,.358f),smooth(.34f,.76f,dusk))*(lit*(1-night)*(1-.46f*seaMist(dusk)));
+    if(cycle.enabled)direct=direct*cycle.beam+V(.124f,.21f,.39f)*(lit*cycle.silver);
 
     if(storm.clearing){
         float light=breaks::sunAt(pos,f),open=1-cover(pos);
+        if(cycle.enabled)light=1-(1-light)*sat(cycle.beam+cycle.silver);
         direct=direct*(.04f+1.06f*light);
         ambient=ambient*mix(V(.68f,.785f,.96f),V(1.13f,1.02f,1.01f),.73f*open+.27f*light);
         if(film.wet>0)ambient=ambient*mix(V(1),V(.77f,.91f,1.10f),film.wet*(1-sat(lit*light*2)));
@@ -488,7 +494,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     }
     if(k==Textile){
         // Transmitted sunlight softens the far side of a thin sail.
-        ambient+=V(.155f,.112f,.067f)*sat(-dot(n,sun))*(1-dusk*.75f);
+        ambient+=V(.155f,.112f,.067f)*sat(-dot(n,sun))*(1-dusk*.75f)*(cycle.enabled?cycle.beam+cycle.silver:1.f);
         vis=.25f+.75f*vis;
     }
     if(storm.night)ambient=ambient*mix(V(1),V(.41f,.52f,.68f),nocturne::amount(dusk));
@@ -648,14 +654,20 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
             float c=sat(dot(-d,n));
             float fresnel=modern?fresnelWater(c):.34f+.65f*powf(1-c,2.15f);
             if(modern)fresnel+= .14f*evening(f.dusk)*(1-fresnel);
-            float l=1400;bool direct=f.dusk<.94f&&trace(g,o,f.sun,l,true)<0;
+            const auto& cycle=nocturne::clockFace.sky;
+            float l=1400;bool direct=(cycle.enabled?(cycle.beam+cycle.silver>0):f.dusk<.94f)&&trace(g,o,f.sun,l,true)<0;
             float daylight=1-smooth(.65f,.94f,f.dusk);
             float through=storm.clearing?breaks::sunAt(pos,f):1.f;
             daylight*=through;
+            if(cycle.enabled)daylight*=cycle.beam;
             V water=modern?shallowLight(g,f,pos,d,n,t,canalBank(pos),direct?daylight:0.f):V(.005f,.074f,.11f)*(.54f+(direct?.81f*daylight:0.f));
             result=mix(water,image,fresnel);
             if(modern)result=result*(1-.43f*wash.shade)+V(.61f,.89f,1)*wash.crest*(.4f+(direct?.42f*daylight:0.f));
-            if(direct)result+=V(9,6,3)*((1-evening(f.dusk))*powf(sat(dot(rd,f.sun)),650)*through);
+            if(direct&&!cycle.enabled)result+=V(9,6,3)*((1-evening(f.dusk))*powf(sat(dot(rd,f.sun)),650)*through);
+            if(direct&&cycle.enabled){
+                V tint=V(9,6,3)*((1-evening(f.dusk))*cycle.beam)+V(.96f,1.64f,2.63f)*cycle.silver;
+                result+=tint*(powf(sat(dot(rd,f.sun)),650)*through);
+            }
             float shine=lampsOn(f.dusk);
             if(shine>0)for(int j=0;j<g.lightCount;j++){
                 V rel=g.lights[j].p-pos;float d2=dot(rel,rel);
@@ -874,7 +886,7 @@ __global__ void articulate(Tri *mesh,Lamp *lamps,const MovingPart *parts,int n,c
         tri.e=p.vector(part.e);tri.f=p.vector(part.f);
     }
 }
-extern "C" const Pose *evaluateStreet(float time);
+extern "C" const Pose *evaluateStreet(float time,float hour);
 extern "C" const Pose *evaluateTips(float time);
 constexpr int RefitPasses=9;
 int *refitIDs=nullptr,firstJob[RefitPasses+1]{};
@@ -1127,7 +1139,9 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     if(lastOptics!=plan.mode||plan.pose!=poses){
         plan.pose=poses;check(cudaMemcpyToSymbol(river,&plan,sizeof(plan)));lastOptics=plan.mode;
     }
-    if((movingCount||numStitches||tipCount)&&(time!=windTime||flexibleWind!=lastFlex)){
+    static float handsAt=-1;
+    float hour=nocturne::uploaded.sky.enabled?nocturne::uploaded.sky.hour:-1;
+    if((movingCount||numStitches||tipCount)&&(time!=windTime||hour!=handsAt||flexibleWind!=lastFlex)){
         if(tipCount&&(flexibleWind||lastFlex!=flexibleWind||windTime< -1.e19f)){
             check(cudaMemcpy(tipPose,evaluateTips(time),jointCount*sizeof(Pose),cudaMemcpyHostToDevice));
             bendTips<<<(tipCount+127)/128,128>>>(restTips,tipPose,tipCount,flexibleWind);
@@ -1138,7 +1152,7 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
         }
         lastFlex=flexibleWind;
         if(movingCount){
-            check(cudaMemcpy(poses,evaluateStreet(time),poseCount*sizeof(Pose),cudaMemcpyHostToDevice));
+            check(cudaMemcpy(poses,evaluateStreet(time,hour),poseCount*sizeof(Pose),cudaMemcpyHostToDevice));
             articulate<<<(movingCount+127)/128,128>>>(const_cast<Tri*>(gpu.tris),const_cast<Lamp*>(gpu.lights),moving,movingCount,poses,poseCount);
         }
         if(numStitches){
@@ -1149,7 +1163,7 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
             int jobs=firstJob[pass+1]-firstJob[pass];
             if(jobs)refit<false><<<(jobs+127)/128,128>>>(const_cast<Node*>(gpu.tree),gpu.tris,refitIDs+firstJob[pass],jobs);
         }
-        check(cudaGetLastError());windTime=time;
+        check(cudaGetLastError());windTime=time;handsAt=hour;
     }
     if(!capacity)printf("DEVICE static %zu B, film %zu B/px + %zu B/px for a locked preview\n",gpuAllocations,3*sizeof(V)+sizeof(unsigned),sizeof(float4));
     if(w*h>capacity){
@@ -1162,7 +1176,9 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     }
     V f=unit(camera.look-camera.eye),r=unit(cross(up(),f)),u=cross(f,r);
     float s=2*tanf(camera.fov*pi/360);
-    V sun=rain::solarVector(dusk);
+    const auto& cycle=nocturne::uploaded.sky;
+    if(cycle.enabled)dusk=cycle.cue;
+    V sun=cycle.enabled?cycle.source():rain::solarVector(dusk);
     breaks::expose(sun,dusk);
     gpu.eye=camera.eye;gpu.lens=900.f/s;gpu.quality=quality;
     gpu.gardenScale=gardenDetail?gpu.lens*gpu.lens:0.f;

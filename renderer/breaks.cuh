@@ -78,7 +78,16 @@ D float mass(V p,Front w){
     float density=structure-.548f+.265f*front+.115f*(storm.humidity-1)-.23f*base-.25f*cap;
     return smooth(-.014f,.088f,density)*smooth(0,.088f,height)*(1-smooth(.80f,1,height))*sat(storm.humidity*1.5f);
 }
-D float mass(V p){return mass(p,shape(storm));}
+D Front skyFront(){
+    Front w=shape(storm);
+    const auto& a=nocturne::clockFace.sky;
+    if(a.enabled){
+        w.drift+=a.drift;
+        w.humidity*=1.f+a.weather;
+    }
+    return w;
+}
+D float mass(V p){return mass(p,skyFront());}
 constexpr float absorption=.027f;
 // Ground intercept of solar rays. Read the same field at the appropriate
 // offset for upper floors, spires, ground level and mist along sight lines.
@@ -95,7 +104,7 @@ D float transmit(V a,V sun,Front w){
 __global__ void project(float* field,V sun){
     int x=blockIdx.x*blockDim.x+threadIdx.x,z=blockIdx.y*blockDim.y+threadIdx.y;
     V a((x+.5f-mapSize*.5f)*stepM-16,0,(z+.5f-mapSize*.5f)*stepM+944);
-    field[z*mapSize+x]=transmit(a,sun,shape(storm));
+    field[z*mapSize+x]=transmit(a,sun,skyFront());
 }
 // One ray per city reservoir plus a small cut-out of the 10 m map under
 // the street. No need to shade 512 x 512 pixels for every unobserved tick.
@@ -146,7 +155,9 @@ struct Bounce {
 // cloud tops between each illuminated edge and the sun.
 __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
     float tw=evening(f.dusk),late=smooth(.43f,.84f,f.dusk),blue=smooth(.80f,.984f,f.dusk);
-    float mu=sat(dot(d,f.sun)),h=fmaxf(.008f,d.y);
+    const auto& cycle=nocturne::clockFace.sky;
+    V solar=cycle.enabled?cycle.sun.vector():f.sun;
+    float mu=sat(dot(d,solar)),h=fmaxf(.008f,d.y);
     float warm=sat(late+.38f*seaMist(f.dusk)),halo=mu*mu*mu*mu;
     V rim=mix(V(1.18f,1.032f,.82f),V(1.42f,.54f,.216f),warm);
     V horizon=veilTone(blue,warm*(.28f+.72f*halo));
@@ -165,18 +176,25 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
         clear=mix(air,clear,blue);
     }
     // A brushed high veil well above the heavier clouds.
-    float u=(d.x/(.19f+h)+o.x*.00047f)-storm.drift*.00024f;
+    float u=(d.x/(.19f+h)+o.x*.00047f)-(storm.drift+cycle.cirrus)*.00024f;
     float v=d.z/(.19f+h)+o.z*.00047f+float(storm.seed%811);
     float high=fbm(u*2.1f+v*1.7f,v*6.3f+3*noise(u,v)+.61f*noise(5*u,v*7));
     clear=mix(clear,mix(V(.83f,1.07f,1.32f),rim,late)*(.87f-.71f*blue),
         smooth(.54f,.89f,high)*.23f*smooth(.05f,.47f,h)*sat(storm.humidity));
-    clear+=rim*((1-blue)*(.208f*halo*halo+1.32f*powf(mu,103.f)+16*smooth(.99984f,.999965f,mu)));
+    if(!cycle.enabled)clear+=rim*((1-blue)*(.208f*halo*halo+1.32f*powf(mu,103.f)+16*smooth(.99984f,.999965f,mu)));
     float midnight=nocturne::amount(f.dusk);
     float veil=0;
     if(midnight>0){
         veil=storm.night>=2?nocturne::glow(o,d):0;
+        if(cycle.enabled)veil=sat(veil+cycle.silver*(.065f+.51f*powf(sat(dot(d,cycle.moon.vector())),8.f)));
         clear=mix(clear,nocturne::sky(o,d,f,reflection,veil),midnight);
         horizon=mix(horizon,V(.026f,.059f,.144f)+V(.168f,.085f,.082f)*veil,midnight);
+    }
+    if(cycle.enabled){
+        float twilight=smooth(-.207f,-.027f,solar.y)*(1-smooth(.015f,.235f,solar.y));
+        float belt=twilight*expf(-11*h)*halo;
+        clear+=mix(V(.84f,.159f,.078f),V(.88f,.29f,.126f),cycle.dawn)*belt;
+        clear=nocturne::disks(clear,d,f,midnight,reflection);
     }
     if(d.y<=.011f||o.y>=floorY+thickness||storm.humidity<=0)return clear;
     float first=fmaxf(0,(floorY-o.y)/h);
@@ -257,6 +275,11 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
         V cloud=sum*V(.076f,.282f,.63f)+V(.028f,.110f,.181f)*(direct+.58f*crest);
         sum=mix(sum,cloud+base*(1-tr),midnight);
     }
+    if(cycle.enabled&&cycle.silver>0){
+        float face=sat(dot(d,cycle.moon.vector()));
+        float edge=tr*(1-tr);
+        sum+=V(.31f,.51f,.97f)*(cycle.silver*(.034f*(1-tr)+.58f*edge*powf(face,13.f)));
+    }
     float highBank=smooth(.035f,.234f,h);
     V bankColour=mix(horizon,sum+clear*tr,.34f+.66f*highBank);
     V result=mix(clear,bankColour,smooth(.011f,.103f,h));
@@ -281,7 +304,7 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
 __device__ __noinline__ V airLight(V color,V o,V d,float dist,const Film& f){
     if(dist<3||fminf(o.y,o.y+d.y*dist)>floorY)return color;
     float tw=evening(f.dusk),set=smooth(.81f,.97f,f.dusk);
-    float into=sat(dot(d,f.sun)),haze=into*into*into;
+    float into=sat(dot(d,nocturne::clockFace.sky.enabled?nocturne::clockFace.sky.sun.vector():f.sun)),haze=into*into*into;
     float light=0;
     float span=fminf(690.f,dist);
     float skip=dist>span&&d.y<-.23f?dist-span:0;
@@ -352,7 +375,11 @@ void upload(const rain::Field &front){
     check(cudaMemcpy2DToArray(airTex,0,0,front.air,stride,stride,rain::A,cudaMemcpyHostToDevice));
 }
 void expose(V sun,float dusk){
-    if(!enabled||(!dirty&&previous==dusk))return;
+    static float drift=0;
+    float next=nocturne::uploaded.sky.drift;
+    if(!enabled||(!dirty&&previous==dusk&&next==drift&&
+       direction.x==sun.x&&direction.y==sun.y&&direction.z==sun.z))return;
+    drift=next;
     project<<<dim3(mapSize/16,mapSize/8),dim3(16,8)>>>(shadow,sun);
     check(cudaGetLastError());
     constexpr size_t width=mapSize*sizeof(float);

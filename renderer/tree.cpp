@@ -335,6 +335,33 @@ void Mesh::build(bool decorate){
                 m=label;++decorated;
             }
         }
+        // Keep the original BVH partition for legacy films. Only after
+        // sorting, expand the affected ancestors to enclose a full turn.
+        // The regular per-frame refit then tightens the moving leaves.
+        if(!hands.empty()){
+            std::vector<int> which(tris.size(),-1);
+            for(size_t j=0;j<hands.size();++j){
+                const auto& hand=hands[j];
+                for(size_t k=hand.first;k<hand.end;++k){
+                    int index=owner.at(k);which[index]=int(j);
+                    const auto& t=tris[index];
+                    for(V p:{t.a,t.a+t.e,t.a+t.f})
+                        if(len(p-hand.hub)+hand.depth>=9.5f)throw std::runtime_error("Clock swept bounds");
+                    parts.push_back({t.a,t.e,t.f,index,int(rigs.size()+j)});
+                }
+            }
+            for(int i=int(tree.size());i-->0;){
+                Node &b=tree[i];
+                if(b.count){
+                    for(int k=b.start;k<b.start+b.count;k++)if(which[k]>=0){
+                        V hub=hands[which[k]].hub;
+                        b.low=lo(b.low,hub-V(9.5f));b.high=hi(b.high,hub+V(9.5f));
+                    }
+                }else for(int k:{b.start,b.start+1}){
+                    b.low=lo(b.low,tree[k].low);b.high=hi(b.high,tree[k].high);
+                }
+            }
+        }
         printf("TAGGED %zu faces, %zu addresses\n",decorated,frontage.size());
     }
     printf("%d primitives (%zu leaf patches), %zu nodes, depth %d, %zu lamps\n",i,patches,tree.size(),b.depth.load(),lamps.size());

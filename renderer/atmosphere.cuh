@@ -3,7 +3,7 @@
 // 'dusk' is a normalized cue, not a civil time or a weather forecast.
 D float lampsOn(float t){return smooth(.52f,.84f,t);}
 D float evening(float t){return smooth(.54f,.94f,t);}
-D float seaMist(float t){return 1-smooth(.025f,.24f,t);}
+D float seaMist(float t){return nocturne::clockFace.sky.enabled?.78f*nocturne::clockFace.sky.dawn:1-smooth(.025f,.24f,t);}
 #include "breaks.cuh"
 D V skyAt(V d,const Film& f,V o,bool reflection=true){
     if(storm.clearing)return breaks::skyLight(o,d,f,reflection);

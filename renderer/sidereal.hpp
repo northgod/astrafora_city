@@ -10,31 +10,36 @@ struct Epoch {
     int era=0; // 0 original frozen sky, 1 present, 2 historical reconstruction
     float guide=0; // progress through the reveal, including mid-fade photographs
     bool fine=true;
+    bool cycle=false; // Unwrapped calendar for the moon and successive days.
+    double seasonalDay()const{return day-year*std::floor(day/year);}
     bool valid()const{
-        return day>=0&&day<year&&hour>=0&&hour<24&&era>=1&&era<=2&&guide>=0&&guide<=1&&(fine||guide==0||guide==1);
+        return (cycle?(fine&&std::abs(day)<1.e7):(day>=0&&day<year))&&hour>=0&&hour<24&&era>=1&&era<=2&&guide>=0&&guide<=1&&(fine||guide==0||guide==1);
     }
     void advance(double hours){
         hour+=hours;
         double days=std::floor(hour/24.);
         hour-=24*days;
         day+=days;
-        day-=year*std::floor(day/year);
+        if(!cycle)day-=year*std::floor(day/year);
     }
-    int season()const{return int(day*4/year+.5)%4;}
+    int season()const{return int(seasonalDay()*4/year+.5)%4;}
 };
-struct Dial {float c,s;int era;float guide;int fine;};
-inline Dial dial(Epoch t){
-    // The integer daily turn drops out. Date may have a fractional offset
-    // for phase-exact quarter years. Midnight adds a day in advance().
-    double a=turn*(t.day/year+(t.hour-22)*rate/24.);
-    return {float(std::cos(a)),float(std::sin(a)),t.era,t.guide,int(t.fine)};
-}
 HD V north(){return V(-.28734789f,0,.95782629f);}
 HD V east(){return V(.95782629f,0,.28734789f);}
 HD V polar(){return north()*.629320391f+up(.777145961f);} // latitude +51 degrees
 HD V rotate(V ray,float c,float s){
     V p=polar();
     return ray*c+cross(p,ray)*s+p*((1-c)*dot(p,ray));
+}
+} // namespace astro
+#include "orbits.hpp"
+namespace astro {
+struct Dial {float c,s;int era;float guide;int fine;Orbit sky;};
+inline Dial dial(Epoch t){
+    // The integer daily turn drops out. Date may have a fractional offset
+    // for phase-exact quarter years. Midnight adds a day in advance().
+    double a=turn*(t.day/year+(t.hour-22)*rate/24.);
+    return {float(std::cos(a)),float(std::sin(a)),t.era,t.guide,int(t.fine),orbit(t)};
 }
 HD V local(V ray,Dial d){return rotate(ray,d.c,d.s);}
 HD V fixed(V ray,Dial d){return rotate(ray,d.c,-d.s);}

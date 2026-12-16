@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>二度目の夜明け ｜ 学園都市アストラフォラ　日月観測帖</title>
+<style>
+:root{color-scheme:dark;--muted:#a3b3c9;--gold:#efd59b;--line:#35455d}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 68% -15%,#1e3451 0,transparent 62%),#0b1323;color:#eeeae2;font:14px/1.7 "Yu Gothic UI",Meiryo,sans-serif;min-height:100vh}
+main{width:min(1400px,94vw);margin:auto;padding:23px 0 38px}
+header,.row,nav,.cap,.info{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.cap{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:17px;margin-bottom:20px}
+small,.label{font:12px/1.4 Georgia,"Yu Mincho",serif;color:var(--gold);letter-spacing:.17em}
+h1,h2{font-family:"Yu Mincho",serif;font-weight:500;line-height:1.35}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(25px,2.6vw,34px);letter-spacing:.14em;margin-top:3px}
+h2{font-size:24px;letter-spacing:.06em;margin-bottom:12px}
+nav{gap:7px}
+button,a{color:inherit;font:inherit;text-decoration:none}
+button{border:1px solid var(--line);border-radius:4px;background:#0d192bb8;padding:7px 15px;cursor:pointer}
+button:hover,a:hover{color:#fff;border-color:#b7cee2}
+button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#39333580}
+a{color:var(--gold);border-bottom:1px solid #84714d}
+:focus-visible{outline:2px solid #f7dda9;outline-offset:3px}
+img,video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#070d18}
+#plate,video{outline:1px solid #4c586a}#plate{cursor:zoom-in}
+[hidden]{display:none!important}
+.spread{display:grid;grid-template-columns:minmax(0,1fr) 285px;align-items:start;gap:26px}
+.cap{font-size:13px;margin-top:12px;color:var(--muted)}.info{gap:18px}
+aside{min-width:0}aside p,#foot{color:#bbc8d8;letter-spacing:.035em;line-height:1.87}
+.side{padding:5px 0 16px;border-bottom:1px solid var(--line);margin:0 0 16px}
+.time{font:51px/1.1 Georgia;color:var(--gold);letter-spacing:.02em}
+#day{color:var(--muted)}.timeRow{display:flex;align-items:baseline;gap:15px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse}
+th,td{font-weight:400;text-align:left;padding:3px 0}
+th{color:var(--muted)}td{text-align:right;font-variant-numeric:tabular-nums}
+#plot{width:100%;display:block;overflow:visible;margin:5px 0}
+.timeline{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:13px;align-items:center;margin:14px 0 5px}
+input{width:100%;accent-color:var(--gold);margin:0;cursor:pointer}
+#marks{display:flex;justify-content:space-between;padding:0 55px;color:var(--muted);font-size:12px}
+#views{display:grid;gap:10px;grid-template-columns:repeat(var(--n,7),1fr);padding:19px 0 14px}
+#views button{padding:0 0 6px;overflow:hidden;font-size:13px}
+#views img{margin-bottom:6px}
+#foot{border-top:1px solid var(--line);padding:13px 0;font-size:13px}
+.logo{width:65px;height:65px;flex:none}
+#folio{width:1500px;background:#0c1526;padding:42px 52px 30px;color:#fff}
+#folio header{margin-bottom:26px}
+#folio .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 17px}
+#folio .hero{grid-column:span 2;grid-row:span 2}
+#folio .hero img{aspect-ratio:unset;height:calc(100% - 36px)}
+#folio figcaption{display:flex;justify-content:space-between;margin-top:6px;font:17px/1.5 "Yu Mincho",serif}
+#folio footer{display:flex;justify-content:space-between;margin-top:26px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted)}
+#folio img{outline:1px solid #455471}
+@media(max-width:990px){
+ .spread{grid-template-columns:1fr;gap:14px}aside{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+ #views{grid-template-columns:repeat(4,1fr)}.time{font-size:38px}
+}
+@media(max-width:570px){main{padding-top:14px}header{margin-bottom:12px}button{padding:6px 11px}nav{width:100%}nav button{flex-grow:1}aside{grid-template-columns:1fr;gap:0}.logo{width:43px;height:43px}#views{grid-template-columns:repeat(2,1fr)}#plot{height:94px}#marks{padding:0 45px}h2{font-size:21px}#data{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px}.label{font-size:10px}.info{gap:14px}.cap{margin-top:8px}}
+</style>
+<main>
+<header>
+<div class="row">
+<svg class="logo" viewBox="-40 -40 80 80" fill="none" stroke="#efd59b" stroke-width=".8" aria-hidden="true">
+<circle r="30"/><circle r="26" opacity=".4"/><ellipse rx="37" ry="12" transform="rotate(-26)"/><path d="M0 -40V40M-37 0H37M-8 -32L8 32" opacity=".7"/><circle cy="-3" r="12" fill="#0e1a2b"/><path d="M0 -13L2 -5L10 -3L2 -1L0 7L-2 -1L-10 -3L-2 -5Z" fill="#efd59b"/><circle cx="24" cy="-19" r="3.5" fill="#efd59b"/></svg>
+<div><div class="label">ASTRAFORA　 /　 SUN &amp; MOON　　028</div><h1>二度目の夜明け</h1></div>
+</div>
+<nav aria-label="観測の種類"><button id="city">街の一日</button><button id="movie">定点映像</button><button id="moon">月の満ち欠け</button></nav>
+</header>
+<section class="spread">
+<div>
+<a id="large" target="_blank" rel="noopener"><img id="plate" alt=""></a><video id="screen" muted playsinline controls loop hidden></video>
+<div class="cap"><span id="caption"></span><div class="info"><a id="raw" target="_blank" rel="noopener">原寸画像</a><a id="take" download>撮影記録</a></div></div>
+<div id="scrub"><div class="timeline"><button id="prev" aria-label="前へ">‹</button><input id="when" type="range" min="0" step="1" max="1440" value="1095" aria-label="観測時刻"><button id="next" aria-label="次へ">›</button></div>
+<div id="marks"><span>0時</span><span>6時</span><span>12時</span><span>18時</span><span>24時</span></div></div>
+</div>
+<aside>
+<div class="side"><div class="timeRow"><span class="time" id="time"></span><span id="day"></span></div>
+<h2 id="place"></h2><p id="note"></p></div>
+<div id="data"><svg id="plot" viewBox="0 0 284 105" aria-label="一日の高度。金が太陽、青が月、横線が地平線" role="img"></svg>
+<table><tr><th style="color:#f1c272">太陽高度</th><td id="sunAlt"></td></tr><tr><th style="color:#acd7ff">月高度</th><td id="moonAlt"></td></tr><tr><th>月齢</th><td id="age"></td></tr><tr><th>照明率</th><td id="lit"></td></tr></table></div>
+<p id="asideHint" hidden></p>
+</aside></section>
+<div id="views"></div><div id="foot"></div>
+</main>
+<section id="folio" hidden></section>
+<script src="orbit.js"></script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const names=['西を望む運河','石橋の東空','時計塔と南天','パン屋の朝','東の稜線','学園の庭','中央時計塔']
+const notes=[
+ '西向きの船着場。屋根の影が対岸へ伸びるころ、窓からこぼれた灯りが水面に長く揺れます。',
+ '石橋を正面に、東を向きます。朝日が昇るころ、川面すれすれの霧が谷間の光を受け止めます。',
+ '北の丘から時計塔越しに眺める南の空。昼の太陽と夜の月が、尖塔の上を少しずつ異なる高さで通ります。',
+ '明け方の通学路。パン屋が一日の仕事にとりかかるころ、近所の窓にはまだ夜が残ります。',
+ '西の高みから東へ。日が昇った山の端に、夕暮れを過ぎると今度は丸い月が現れます。',
+ '正面の屋根の先には、季節が巡っても動かない北の軸星。明け方、空に色が戻るにつれて星々は姿を消します。',
+ '塔の南面を望む空中の観測点。四方の文字盤の長針と短針が、太陽や月と同じ街の時計で進みます。'
+]
+const phases=['新月の方角','満ちゆく細い月','上弦','満ちゆく月','満月','欠けゆく月','下弦','明け方の月']
+const phaseNote=['月と太陽が近い方向にあります。月の夜側がこちらを向き、青空の明るさに溶け込みます。','午後、細い光の弧が浮かびます。弧のふくらみが向く先に太陽があります。','日の入りのころ、高い空で見つけやすい半月です。','夕暮れに南の空へ。丸みに沿って、わずかに影が残っています。','太陽の反対側。真夜中の南天に、月の海を思わせる淡い濃淡が見えます。','日ごとに昇る時刻が遅くなり、明るい側も上弦のころと入れ替わります。','朝の空に残る半月。日の出を迎える側が照らされています。','太陽に先立って昇ります。朝の青に溶けて、細い縁だけが残ります。']
+const films=[['water',0,25],['rise',4,30],['south',2,33],['clock',6,11]]
+const pad=n=>String(n).padStart(2,'0')
+const stamp=h=>pad(Math.floor(Math.round(60*h)/60))+':'+pad(Math.round(60*h)%60)
+const set=(id,s)=>$(id).textContent=s
+const video=$('screen'),range=$('when')
+let tab='city',view=0,tick=27,phase=4,film=0
+function drawOrbit(){
+ const x=h=>8+268*h/24,y=a=>51-a*.98,r=orbit[tick]
+ let paths='<path d="M8 51 H276 M75 4V95 M142 4V95 M209 4V95" stroke="#39465c" stroke-width=".8" fill="none"/>'
+ for(const [k,c] of [[1,'#f1c272'],[2,'#acd7ff']]){
+   const points=orbit.map(a=>x(a[0])+','+y(a[k])).join(' ')
+   paths+='<polyline points="'+points+'" fill="none" stroke="'+c+'" stroke-width="1.6"/><circle cx="'+x(r[0])+'" cy="'+y(r[k])+'" r="4" fill="'+c+'"/>'
+ }
+ $('plot').innerHTML=paths+'<path d="M'+x(r[0])+' 2v96" stroke="#f6eee3" stroke-dasharray="2 4" opacity=".65"/>'
+ const deg=a=>(a>=0?'+':'')+a.toFixed(1)+'°'
+ set('sunAlt',deg(r[1]));set('moonAlt',deg(r[2]));set('age',r[3].toFixed(1)+' 日');set('lit',(100*r[4]).toFixed(1)+' %')
+}
+function gallery(){
+ const choices=tab==='city'?names:tab==='moon'?phases:films.map(f=>names[f[1]])
+ const el=$('views')
+ el.style.setProperty('--n',choices.length)
+ el.replaceChildren()
+ choices.forEach((s,i)=>{
+   const b=document.createElement('button'),im=document.createElement('img')
+   im.alt=''
+   b.append(im,s)
+   b.onclick=()=>{
+     if(tab==='city')view=i
+     else if(tab==='moon')phase=i
+     else film=i
+     show()
+   }
+   el.append(b)
+ })
+}
+function show(){
+ const city=tab==='city',movie=tab==='movie',luna=tab==='moon'
+ for(const id of ['city','movie','moon'])$(id).setAttribute('aria-pressed',id===tab)
+ Array.from($('views').children).forEach((b,i)=>{
+   b.setAttribute('aria-pressed',i===(city?view:movie?film:phase))
+   const f=films[i]
+   b.firstChild.src=(city?i+'_'+tick:luna?'lunation_'+i:f[1]+'_'+f[2])+'.png'
+ })
+ $('data').hidden=$('scrub').hidden=!city
+ $('asideHint').hidden=city
+ $('take').hidden=$('large').hidden=movie
+ video.hidden=!movie
+ const id=movie?films[film][1]:view
+ const label=luna?phases[phase]:names[id]
+ set('place',label)
+ set('note',luna?phaseNote[phase]:notes[id])
+ set('raw',movie?'映像を開く':'原寸画像')
+ if(movie){
+   const path=films[film][0]+'.mp4'
+   const position=video.currentTime||0
+   video.poster=films[film][1]+'_'+films[film][2]+'.png'
+   video.src=$('raw').href=path
+   if(position>0&&position<48)video.currentTime=position
+   video.play().catch(()=>{})
+   set('caption','秋の定点観測　／　午前4時から48時間')
+   set('asideHint','映像の1秒で街の時計が1時間進みます。場所を変えるときは再生位置を引き継ぎます。')
+   set('foot','48秒の映像を繰り返します。日付がさらに進む様子は、ビューアーでご覧ください。')
+   movieTime()
+ }else{
+   const path=luna?'lunation_'+phase:view+'_'+tick
+   const h=luna?(12+3*phase)%24:orbit[tick][0]
+   set('time',stamp(h));set('day',luna?'月齢 '+(phase*29.530589/8).toFixed(1):'秋の基準日')
+   $('plate').alt=label+'　'+stamp(h)
+   $('plate').src=$('large').href=$('raw').href=path+'.png'
+   $('take').href=path+'.rain'
+   set('caption',luna?'月の南中に近い時刻　／　画角10°':'北緯51°　／　秋の基準日　／　'+label)
+   set('asideHint','月の向きと太陽に照らされた面の関係を見るため、雲を除いて月の方向を拡大しました。')
+   set('foot',luna?'約29.53日の月の周期を八つに分け、日付と時刻を変えて撮影しました。月の大きさと表面の模様はアストラフォラの美術表現です。':'横線は地平線です。金の線が太陽、青の線が月の高さを示します。山、建物、雲に隠れると、地平線の上でも見えないことがあります。')
+   if(city){
+     drawOrbit()
+     range.value=Math.round(h*60)
+     range.setAttribute('aria-valuetext',stamp(h))
+   }
+ }
+}
+function movieTime(){
+ if(tab!=='movie')return
+ const t=4+(video.currentTime||0)
+ set('time',stamp(Math.floor(t*60)%1440/60))
+ set('day',(1+Math.floor(t/24))+'日目')
+}
+video.ontimeupdate=movieTime
+range.oninput=()=>{
+ const v=range.valueAsNumber
+ tick=orbit.reduce((k,a,i)=>Math.abs(v-a[0]*60)<Math.abs(v-orbit[k][0]*60)?i:k,0)
+ show()
+}
+function step(d){tick=(tick+d+orbit.length)%orbit.length;show()}
+$('prev').onclick=()=>step(-1)
+$('next').onclick=()=>step(1)
+range.onkeydown=e=>{if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();step(['ArrowLeft','ArrowDown'].includes(e.key)?-1:1)}}
+for(const id of ['city','moon','movie'])$(id).onclick=()=>{
+ if(tab===id)return
+ video.pause()
+ tab=id;gallery();show()
+}
+if(location.search.includes('folio')){
+ document.querySelector('main').hidden=true
+ const book=$('folio')
+ book.hidden=false
+ book.innerHTML='<header>'+document.querySelector('header .row').outerHTML+
+  '<div style="text-align:right"><div class="label">学園都市アストラフォラ　／　日月観測帖</div>秋の基準日　　北緯 51°　　同じ街の二十四時間</div></header><div class="grid"></div><footer><span>エルネ川流域　　学園の庭から中央時計塔、内環運河へ</span><span class="label">SCARLET RENDERER　／　v028</span></footer>'
+ const grid=book.querySelector('.grid')
+ const choices=[[0,27,'運河に映る窓明かり'],[1,11,'朝霧の石橋'],[5,17,'学園の庭'],[6,25,'中央時計塔'],[4,30,'東の山から昇る月'],[2,33,'時計塔を渡る月']]
+ for(const [v,k,text] of choices){
+   const f=document.createElement('figure')
+   if(v===0)f.className='hero'
+   f.innerHTML='<img alt="'+text+'" src="'+v+'_'+k+'.png"><figcaption><span>'+text+'</span><small>'+stamp(orbit[k][0])+'</small></figcaption>'
+   grid.append(f)
+ }
+}else{gallery();show()}
+</script>
+</html>
