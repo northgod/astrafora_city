@@ -91,6 +91,15 @@ D V ripples(V p,float dist,float t,V bow,float phase){
     float v=mid*(noise(x*2.2f+.32f*t,z*7.2f-t)-.5f);
     float u=fine*(noise(x*8.1f-t,z*19.3f+t*.64f)-.5f);
     float f=(1-.84f*smooth(15,270,dist))*(.48f+.51f*smooth(.02f,.26f,phase)-.62f*smooth(.52f,.91f,phase));
+    if(gusts.mode!=squall::Repeat){
+        // Residual swell outlives the ripples. Wind catches the capillary
+        // waves first, while the heavier rolling surface builds up behind it.
+        float swell=gusts.wave(p,t),chop=.09f+1.69f*gusts.power(p,t,.33f);
+        a*=swell;b*=swell;c*=chop;u*=chop;v*=chop;
+        bow=bow*(.39f+.61f*swell);
+        float crest=mid*sat(chop-.64f)*.034f*cosf((x+gusts.crosswind*z)*10.2f-6.52f*t+2.2f*v);
+        bow+=V(crest,0,crest*gusts.crosswind);
+    }
     return unit(up()+bow+V(.46f*a-.56f*b+.45f*c+.055f*v+.038f*u,0,a+b+c+.103f*v+.056f*u)*f);
 }
 D float fresnelWater(float c){

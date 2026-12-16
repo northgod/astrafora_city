@@ -4,7 +4,11 @@
 #include "flex.hpp"
 #include "breeze.hpp"
 extern "C" void bindPlants(const Plant*,int,const LeafFace*,int,const FlexFace*,int);
-extern "C" const Pose* evaluateTips(float time){return garden::stems.solve(time,flexibleWind);}
+extern "C" const Pose* evaluateTips(float time){
+    // The reusable close-up meshes share one exposure on the school lane.
+    auto& flow=squall::current;
+    return garden::stems.solve(flow.clock(time),flexibleWind,flow.power(rain::world(0,10),time,.12f));
+}
 
 namespace garden {
 struct Vertex { V p,n,uv;uint16_t bone=65535; };

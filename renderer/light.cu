@@ -244,6 +244,7 @@ __device__ __noinline__ float lampOcclusion(const Geo& g,const Film& f,V origin,
     if(trace(g,origin,ray,limit,true)<0)return 0;
     return .76f*(1-smooth(3.4f,5.8f,dist))*(1-smooth(6.f,12.f,range));
 }
+__constant__ squall::Flow gusts;
 #include "water.cuh"
 #include "rain.cuh"
 #include "firmament.cuh"
@@ -825,7 +826,7 @@ __global__ void finish(V *acc,V *bloom,unsigned *out,Film f){
 // Every sample of one exposure sees the exact same triangle positions.
 __global__ void flutter(const Thread *threads,V *p,int count,float sec,const WindSample *track){
     int j=blockIdx.x*blockDim.x+threadIdx.x;
-    if(j<count)p[j]=windPoint(threads[j],sec,track);
+    if(j<count)p[j]=clothAt(threads[j],sec,track,gusts);
 }
 __global__ void tailor(Tri *tris,const Thread *threads,const Stitch *st,const V *p,V *normals,int verts,int faces){
     int j=blockIdx.x*blockDim.x+threadIdx.x;
@@ -1026,6 +1027,7 @@ void setDrops(eaves::Frame frame,int beads,int waves){
     check(cudaMemcpyToSymbol(eaves::frame,&frame,sizeof(frame)));
 }
 extern "C" void setStorm(rain::Field state){
+    windTime=-1e20f; // a weather seek can leave the exposure clock unchanged
     breaks::upload(state);
     if(state.air){
         if(!skyGPU)skyGPU=device<rain::Tile>(rain::M);
@@ -1192,9 +1194,16 @@ void release(){
     numThreads=numStitches=0;gpu={};freeFilm();gpuAllocations=0;lastOptics=-1;
 }
 extern bool detailedMaterials,livedIn,showUpkeep,materialLight,gardenDetail,treeDetail,lampShadows;
-extern void weatherAt(float,float);
+extern squall::Flow weatherAt(float,float);
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality){
-    weatherAt(time,dusk);
+    auto flow=weatherAt(time,dusk);
+    static int previousMode=-1;
+    if(windTime< -1.e19f||previousMode!=flow.mode){
+        if(flow.air)flow.air=skyGPU; // same immutable weather grid; no extra texture
+        check(cudaMemcpyToSymbol(gusts,&flow,sizeof(flow)));
+        previousMode=flow.mode;
+        windTime=-1e20f;
+    }
     if(lastOptics!=plan.mode||plan.pose!=poses){
         plan.pose=poses;check(cudaMemcpyToSymbol(river,&plan,sizeof(plan)));lastOptics=plan.mode;
     }

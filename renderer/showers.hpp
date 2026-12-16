@@ -154,19 +154,26 @@ struct Shower {
             float r=.0052f+.0046f*random01(q+2);
             if(s<0){
                 float w=smooth(-.315f,-.012f,s);
-                V p=windPoint(anchor,clock,winds);
+                V p=clothAt(anchor,clock,winds,squall::current);
                 V tip=p-up(w*.022f);
                 bead(p,tip,.0032f*w,a,q);
                 bead(tip,tip+up(.005f*w),r*w,a,q);
                 continue;
             }
-            // The wind at release and the static obstructions do not change
-            // mid-flight. Keep those with the event, never with the camera.
+            // Reconstruct from the release instant. A new sky or wind mode
+            // at the same clock must not reuse an obsolete contact point.
+            const auto& flowAtLip=squall::current;
+            V start=clothAt(anchor,release,winds,flowAtLip)-up(.022f);
+            V v=side(.063f)+along(-.028f)+disk(tau*random01(q+3))*.062f;
+            if(flowAtLip.mode!=squall::Repeat){
+                float speed=.29f*flowAtLip.power(start,release,.16f);
+                v+=side(speed-.063f)+along(.028f+speed*flowAtLip.crosswind);
+            }
             auto& flight=point.recent[unsigned(id-k)&7];
-            if(flight.key!=q||flight.release!=release){
+            V ds=flight.start-start,dv=flight.velocity-v;
+            if(flight.key!=q||flight.release!=release||dot(ds,ds)+dot(dv,dv)>0){
                 flight.key=q;flight.release=release;
-                flight.start=windPoint(anchor,release,winds)-up(.022f);
-                flight.velocity=side(.063f)+along(-.028f)+disk(tau*random01(q+3))*.062f;
+                flight.start=start;flight.velocity=v;
                 V ground=city::on(flight.start+flight.velocity*.675f);
                 float fall=fmaxf(.01f,flight.start.y-ground.y);
                 flight.ground=city::on(flight.start+flight.velocity*sqrtf(2*fall/g));

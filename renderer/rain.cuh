@@ -141,8 +141,16 @@ __device__ __noinline__ V rainfall(V o,V d,float limit,const Film& f){
     float rate=weather(o).b;
     if(rate<.05f||o.y>440)return V();
     float factor=sat(rate/26),light=0;
-    float sx=o.x+.136f*o.y,sz=o.z+.032f*o.y;
-    float dx=d.x+.136f*d.y,dz=d.z+.032f*d.y;
+    float lean=.136f,sideways=.032f;
+    if(gusts.mode!=squall::Repeat){
+        // Local parallel columns over the 16 m visible segment. Anchor at
+        // street height to keep the foot of each streak stable as it leans.
+        float w=gusts.power(o,f.time,.19f);
+        lean=.012f+.52f*w*w;
+        sideways=lean*gusts.crosswind;
+    }
+    float sx=o.x+lean*o.y,sz=o.z+sideways*o.y;
+    float dx=d.x+lean*d.y,dz=d.z+sideways*d.y;
     float dr=dx*dx+dz*dz;
     if(dr<.003f)return V();
     int x=int(fl(sx)),z=int(fl(sz));

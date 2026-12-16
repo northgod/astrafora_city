@@ -318,6 +318,17 @@ inline int night=0;
 inline int cloudLight=2;
 inline astro::Epoch skyClock{};
 inline bool seasonal(){return skyClock.living&&!skyClock.hold;}
+inline int windMode=squall::Natural;
+inline squall::Flow windField(){
+    if(previousTown||windMode==squall::Repeat)return squall::loop;
+    if(!active)return {nullptr,windMode,.86f,14.f,.18f};
+    const auto& air=seasonal()?forecast::sky.exposed.water.air:model.view.air;
+    return {air.data(),windMode,model.phase,model.wind,.14f-model.crosswind/model.wind};
+}
+inline void setWind(int mode){
+    if(windMode==mode)return;
+    windMode=mode;uploadedMinute=-1;
+}
 inline void enable(unsigned seed=1450,int moisture=100,bool fallen=false,bool spray=false,bool light=false,
                    bool art=false,bool dry=false,float dusk=0,int stars=0,int clouds=2,astro::Epoch observation={}){
     if(stars<0||stars>3||(stars&&!light))throw std::runtime_error("Invalid stellar mode");
@@ -373,10 +384,12 @@ inline void upload(float clock,float dusk=0){
             else setDrift(nullptr,0,nullptr,0);
             uploadedMinute=t;
         }
+        squall::current=windField();
         if(detailed)eaves::shower.expose(scene,days?forecast::sky.exposed.water.roof:model.view.roof,clock);
         else setDrops({},0,0);
         lastExposure=clock;
     }else if(bound){astro::setDial({});setStorm({});setDrift(nullptr,0,nullptr,0);setDrops({},0,0);}
+    if(!active)squall::current=windField();
     bound=active;
 }
 
@@ -394,10 +407,14 @@ struct Take {
     int stars=0;
     int clouds=2; // v024 sky, moonless silhouette, light from the town
     astro::Epoch observation{};
-    void start()const{enable(seed,moisture,leaves,spray,light,art,dry,dusk,stars,clouds,observation);}
+    int wind=squall::Natural;
+    void start()const{setWind(wind);enable(seed,moisture,leaves,spray,light,art,dry,dusk,stars,clouds,observation);}
     void write(const std::filesystem::path& path)const{
         if(std::filesystem::exists(path))throw std::runtime_error("Choose a new weather file");
         std::ofstream out(path);
+        // Keep the original take payload, including all its optional sky
+        // fields. Unwrapped files retain their original six-second motion.
+        if(wind!=squall::Repeat)out<<"ASTRAFORA_RAIN_033 "<<wind<<" ";
         out<<std::setprecision(9)<<(stars&&observation.era?observation.bakery?"ASTRAFORA_RAIN_030 ":observation.living?"ASTRAFORA_RAIN_029 ":observation.cycle?"ASTRAFORA_RAIN_028 ":(observation.fine?"ASTRAFORA_RAIN_027 ":"ASTRAFORA_RAIN_026 "):stars&&clouds?"ASTRAFORA_RAIN_025 ":stars?"ASTRAFORA_RAIN_024 ":art||dry?"ASTRAFORA_RAIN_023 ":light?"ASTRAFORA_RAIN_022 ":spray?"ASTRAFORA_RAIN_021 ":leaves?"ASTRAFORA_RAIN_020 ":"ASTRAFORA_RAIN_019 ")<<seed<<" "<<moisture<<" "<<minute<<" "<<time<<" "<<dusk;
         for(V p:{camera.eye,camera.look})out<<" "<<p.x<<" "<<p.y<<" "<<p.z;
         out<<" "<<camera.fov;
@@ -413,7 +430,12 @@ struct Take {
     }
     static Take read(const std::filesystem::path& path){
         Take t{};std::ifstream in(path);std::string version,extra;
-        in>>version>>t.seed>>t.moisture>>t.minute>>t.time>>t.dusk;
+        in>>version;
+        if(version=="ASTRAFORA_RAIN_033"){
+            if(!(in>>t.wind>>version)||t.wind<0||t.wind>=squall::Repeat)
+                throw std::runtime_error("Invalid wind mode");
+        }else t.wind=squall::Repeat;
+        in>>t.seed>>t.moisture>>t.minute>>t.time>>t.dusk;
         auto& c=t.camera;
         in>>c.eye.x>>c.eye.y>>c.eye.z>>c.look.x>>c.look.y>>c.look.z>>c.fov;
         t.leaves=version=="ASTRAFORA_RAIN_020";
@@ -440,15 +462,19 @@ struct Take {
         if(!in||(!t.light&&!t.spray&&!t.leaves&&version!="ASTRAFORA_RAIN_019")||!t.seed||t.seed>999999||t.moisture<0||t.moisture>160||
            !(t.minute>=0&&t.minute<=duration&&t.time>=0&&t.time<1.e6f&&t.dusk>=0&&t.dusk<=1&&
              c.fov>=10&&c.fov<=100&&len(c.eye)<1.e5f&&len(c.look)<1.e5f&&len(c.eye-c.look)>.001f)||(in>>extra))
-            throw std::runtime_error("Invalid v019/v020/v021/v022/v023/v024/v025/v026/v027/v028/v029/v030 weather file");
+            throw std::runtime_error("Invalid Astrafora weather file");
         return t;
     }
 };
 } // namespace rain
 #include "baking.hpp"
-void weatherAt(float time,float dusk){
+squall::Flow weatherAt(float time,float dusk){
     rain::upload(time,dusk);
     const auto& t=rain::skyClock;
+    auto& flow=squall::current;
+    float breeze=flow.mode==squall::Repeat?rain::model.wind/14.f:
+        .12f+1.14f*flow.power(city::S::bakery,time,1.35f);
     bake::publish(rain::active&&rain::night&&t.bakery?
-        bake::sample(t.day,t.hour,rain::model.wind/14.f):bake::Frame{});
+        bake::sample(t.day,t.hour,breeze):bake::Frame{});
+    return flow;
 }

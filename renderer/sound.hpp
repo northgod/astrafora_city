@@ -8,12 +8,22 @@ struct Listener {
     double day=0,hour=0;
     float wind=1,rain=0;
     bool bakery=false;
+    float sign=1,waves=1,perchRain=0;
 };
-inline Listener listener(Camera c,const astro::Epoch& sky,bool calendar){
+inline Listener listener(Camera c,const astro::Epoch& sky,bool calendar,float sec){
     Listener q{c,sky.day,sky.hour,1,0,calendar&&sky.bakery};
-    if(calendar){
-        q.wind=rain::model.wind/14;
-        q.rain=rain::seasonal()?watch::here(c.eye).b:rain::skyCell(rain::model.view.air.data(),c.eye).b;
+    auto flow=rain::windField();
+    V board=city::heroFront[city::Bakery].board();
+    if(flow.mode==squall::Repeat)q.wind=q.sign=calendar?rain::model.wind/14:1;
+    else{
+        q.wind=.09f+2.25f*flow.power(c.eye,sec,.08f);
+        q.sign=flow.power(board,sec,.48f);
+        q.waves=flow.wave(city::S::bridgeS,sec);
+    }
+    if(rain::active){
+        const auto& air=rain::seasonal()?rain::forecast::sky.exposed.water.air:rain::model.view.air;
+        q.rain=rain::skyCell(air.data(),c.eye).b;
+        q.perchRain=rain::skyCell(air.data(),board).b;
     }
     return q;
 }
@@ -91,7 +101,7 @@ struct Street {
 struct Air {
     Band deep{47,202},leaves{520,2600},cloth{148,680},drizzle{970,5400};
     float sample(Dice& d,float wind,float rain){
-        return .0043f*deep(d.noise())+wind*(.00145f*leaves(d.noise())+.00285f*cloth(d.noise()))
+        return (.0016f+.0027f*wind)*deep(d.noise())+wind*(.00145f*leaves(d.noise())+.00285f*cloth(d.noise()))
               +rain*.012f*drizzle(d.noise());
     }
 };
@@ -120,7 +130,7 @@ struct Mixer {
         return clips[unsigned(d.unit01()*N)%N];
     }
     // The scene emits sounds independently of where a camera moves.
-    void events(double day,double hour,float windLevel,float rainLevel,bool bakery,const bake::Frame& batch){
+    void events(double day,double hour,float windLevel,float rainLevel,bool bakery,const bake::Frame& batch,float waves){
         float flame=batch.flame;
         auto& shop=city::heroFront[city::Bakery];
         auto& cafe=city::heroFront[city::MilkCafe];
@@ -144,9 +154,9 @@ struct Mixer {
             }
         }
         previous=minute;wasOpen=bakery;
-        if(tick>=nextCreak){
-            if(windLevel>.72f)play(bank.sign,shop.board(),3.5f,.182f*windLevel);
-            nextCreak=tick+int(d.range(1470,2380));
+        if(tick>=nextCreak&&windLevel>.61f){
+            play(bank.sign,shop.board(),4.8f,.23f*windLevel);
+            nextCreak=tick+int(d.range(690,1420));
         }
         if(tick>=nextCool){
             int board=int(d.range(0,4));
@@ -173,7 +183,7 @@ struct Mixer {
             nextBird=tick+int(d.range(320,654));
         }
         if(tick>=nextLap){
-            play(one(bank.laps),city::S::bridgeS+side(d.range(-11,11))-up(3),26,d.range(.19f,.34f));
+            play(one(bank.laps),city::S::bridgeS+side(d.range(-11,11))-up(3),26,d.range(.19f,.34f)*waves);
             nextLap=tick+int(d.range(41,207));
         }
         if(tick>=nextSpark){
@@ -191,10 +201,10 @@ struct Mixer {
         float t=tick*.01f;
         auto batch=q.bakery?bake::Shift(q.day).at(float(q.hour*60),q.wind):bake::Frame{};
         float flame=batch.flame;
-        events(q.day,q.hour,q.wind,q.rain,q.bakery,batch);
+        events(q.day,q.hour,q.sign,q.perchRain,q.bakery,batch,q.waves);
         auto firePath=Path::from(q.camera,shop.pt(-1.21f,1.4f,-3.86f),6,flame*(.96f+.18f*sinf(5.22f*t)+.12f*sinf(12.1f*t)));
-        auto quay=Path::from(q.camera,city::S::bridgeS-up(3),30,.79f+.27f*sinf(1.7f*t)+.23f*cosf(3.32f*t));
-        float breeze=q.wind*(.81f+.38f*sinf(.89f*t)+.29f*cosf(1.23f*t));
+        auto quay=Path::from(q.camera,city::S::bridgeS-up(3),30,q.waves*(.79f+.16f*sinf(1.7f*t)+.11f*cosf(3.32f*t)));
+        float breeze=q.wind;
         for(auto& v:voices)if(v.clip)v.goal=Path::from(q.camera,v.pos,v.reach,v.level);
         for(int i=0;i<block;i++){
             Stereo s;
@@ -202,7 +212,7 @@ struct Mixer {
             hearth.apply(.030f*low(air.noise())+.0095f*hiss(air.noise()),firePath,s);
             water.apply(.0068f*foam(air.noise())+.0128f*lap(air.noise()),quay,s);
             street.bounce(s);
-            wind+=.0004f*(breeze-wind);rain+=.0004f*(sat(q.rain/6)-rain);
+            wind+=.0004f*(breeze-wind);rain+=.0004f*(sat(sqrtf(q.rain/18.f))-rain);
             s.add(.83f*west.sample(air,wind,rain),.83f*east.sample(air,wind,rain));
             out[2*i]=pcm(s.l);out[2*i+1]=pcm(s.r);
         }

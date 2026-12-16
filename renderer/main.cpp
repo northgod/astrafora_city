@@ -24,7 +24,7 @@ bool flexibleWind=true,windowLife=true;
 static const Mesh *street=nullptr;
 static std::vector<Pose> streetPoses;
 extern "C" const Pose *evaluateStreet(float t,float hour){
-    street->poseAt(t,streetPoses.data(),flexibleWind);
+    street->poseAt(t,streetPoses.data(),flexibleWind,squall::current);
     for(size_t j=0;j<street->hands.size();j++)streetPoses[street->rigs.size()+j]=street->hands[j].at(hour);
     return streetPoses.data();
 }
@@ -175,6 +175,7 @@ void materialPlates(int width,int spp,const std::filesystem::path& folder){
 #include "footway.hpp"
 #include "sound_study.hpp"
 #include "audio_device.hpp"
+#include "gust_study.hpp"
 struct Editor{
     Preview preview;
     Replay replay;
@@ -192,7 +193,20 @@ struct Editor{
     int treeView=-1,nextTree=0,windView=-1,windowView=-1;
     int rainView=-1,fallenView=-1,dripView=-1,skyView=-1,sunView=-1,nightView=-1;
     int observationView=-1,dayView=-1,daySpeed=0;
-    int bakeView=-1;
+    int bakeView=-1,nextGust=0;
+    void windLens(){
+        int k=nextGust;
+        nextGust=(k+1)%gust::views;
+        stroll=-1;
+        auto t=gust::shot(k,rain::windMode);
+        restore(t);tempo=3;breeze=true;
+        index=gust::cameras[k];
+        samples=preview.phase=0;
+    }
+    void cycleWind(){
+        rain::setWind((rain::windMode+1)%4);
+        dirty=true;samples=preview.phase=0;
+    }
     std::unique_ptr<lane::Device> sound;
     bool listen=false;
     float stroll=-1;
@@ -210,7 +224,7 @@ struct Editor{
     }
     void hear(){
         if(!listen){sound.reset();return;}
-        auto q=lane::listener(cam,rain::skyClock,cycling());
+        auto q=lane::listener(cam,rain::skyClock,cycling(),clock);
         if(!cycling())q.hour=dusk>.8f?22:dusk>.48f?17:8;
         if(sound){
             if(sound->post(q))return;
@@ -282,7 +296,7 @@ struct Editor{
         setLens(take.camera);breeze=false;tempo=1;
         if(take.observation.cycle)tempo=3;
     }
-    rain::Take take()const{return {rain::model.seed,rain::model.vapour,minute,clock,dusk,cam,rain::model.leaves,rain::detailed,rain::clearing,rain::painted,rain::model.solar,rain::night,rain::cloudLight,rain::skyClock};}
+    rain::Take take()const{return {rain::model.seed,rain::model.vapour,minute,clock,dusk,cam,rain::model.leaves,rain::detailed,rain::clearing,rain::painted,rain::model.solar,rain::night,rain::cloudLight,rain::skyClock,rain::windMode};}
     void bookmark(bool write){
         wchar_t exe[4096];GetModuleFileNameW(nullptr,exe,4096);
         auto dir=std::filesystem::path(exe).parent_path()/L"Weather";
@@ -539,7 +553,12 @@ struct Editor{
             auto old=SelectObject(dc,font);
             std::wstring title=L"  ASTRAFORA    /    "+(dayView>=0?std::wstring(dayView==watch::infirmary?L"医務室の夜番":daybook::names[dayView]):observationView>=0?std::wstring(observatory::names[observationView]):nightView>=0?std::wstring(vigil::names[nightView]):sunView>=0?std::wstring(sunbreak::names[sunView]):skyView>=0?std::wstring(clearing::names[skyView]):dripView>=0?std::wstring(eaves::names[dripView]):fallenView>=0?std::wstring(autumn::names[fallenView]):rainView>=0?std::wstring(rain::names[rainView]):windowView>=0?std::wstring(windows::names[windowView]):windView>=0?std::wstring(avenue::windNames[windView]):treeView>=0?std::wstring(avenue::names[treeView]):locked?std::wstring(L"ROUTE"):std::wstring(1,wchar_t('A'+index/9))+std::to_wstring(index%9+1)+L"   "+city::shots[index].name)+
                 std::wstring(cycling()?L"    太陽と月":lightingName(dusk))+(detailMode==Adaptive?L"   距離連動":detailMode==Solid?L"   全立体":L"   薄型")+L"    FOV "+std::to_wstring(int(cam.fov))+L"°    "+status+L"  ";
-            if(!previousTown)title=std::wstring(listen?L"  Ctrl+M 音あり":L"  Ctrl+M 消音")+L"   Ctrl+T 音の散歩   "+title;
+            if(!previousTown){
+                wchar_t wind[96];
+                swprintf_s(wind,L"  Ctrl+G %s %d   Ctrl+R 雨の街   ",gust::names[rain::windMode],
+                    int(100*rain::windField().power(cam.eye,clock)+.5f));
+                title=std::wstring(wind)+(listen?L"Ctrl+M 音あり":L"Ctrl+M 消音")+L"   Ctrl+T 音の散歩   "+title;
+            }
             if(!previousTown)title+=windowLife?L"  窓辺・室内":L"  窓辺・従来";
             if(!previousTown)title+=flexibleWind?L"  風・しなり":L"  風・一体";
             title+=profileNames[preview.profile];
@@ -632,6 +651,8 @@ struct Editor{
             if(!previousTown&&(GetKeyState(VK_CONTROL)&0x8000)){
                 if(wp=='M'){listen=!listen;refresh=true;return 0;}
                 if(wp=='T'){startWalk();return 0;}
+                if(wp=='G'){cycleWind();return 0;}
+                if(wp=='R'){windLens();return 0;}
             }
             if(wp!='H'&&wp!='Y'&&wp!='P'&&wp!='Z'&&wp!=VK_CONTROL&&wp!=VK_SHIFT)stroll=-1;
             if((GetKeyState(VK_SHIFT)&0x8000)&&(rainKey(wp)||plantKey(wp)))return 0;
@@ -1084,6 +1105,16 @@ struct Editor{
                         walkTo(24);
                         if(stroll>=0||breeze)throw std::runtime_error("Walk end");
                         listen=false;daySpeed=0;printf("Listener controls PASS\n");
+                        for(int i=0;i<gust::views;++i){
+                            windLens();
+                            if(index!=gust::cameras[i]||!breeze||tempo!=3||!rain::active)throw std::runtime_error("Gust lens");
+                        }
+                        breeze=false;
+                        for(int i=1;i<=4;++i){
+                            cycleWind();
+                            if(take().wind!=i%4||breeze||!dirty||preview.phase)throw std::runtime_error("Gust mode");
+                        }
+                        printf("Gust controls PASS\n");
                         restore(evening);printf("Day controls PASS\n");
                         printf("Observation controls PASS\n");
                         rainKey('R');if(rain::active)throw std::runtime_error("Weather bypass");
@@ -1167,7 +1198,9 @@ int wmain(int argc,wchar_t** argv){
         if(mode==L"--glb"&&argc==3){exportGLB(cityMesh,argv[2]);return 0;}
         if(mode==L"--doorways"&&argc==3){cityMesh.build();autumn::doorways(cityMesh,argv[2]);return 0;}
         cityMesh.build(true);startup(cityMesh);
-        if(mode==L"--stability"&&argc==3)stability::run(argv[2]);
+        if(mode==L"--gustcheck"&&argc==3&&!previousTown)gust::check(argv[2]);
+        else if(mode==L"--gustfilm"&&argc==7&&!previousTown)gust::film(_wtoi(argv[2]),_wtoi(argv[3]),_wtoi(argv[4]),_wtoi(argv[5]),argv[6]);
+        else if(mode==L"--stability"&&argc==3)stability::run(argv[2]);
         else if((mode==L"--walkfilm"||mode==L"--walkquick")&&argc==5&&!previousTown)footway::film(_wtoi(argv[2]),_wtoi(argv[3]),argv[4],mode==L"--walkquick");
         else if(mode==L"--bakecheck"&&argc==3&&!previousTown)bakery::check(argv[2]);
         else if(mode==L"--bakebench"&&argc==2&&!previousTown)bakery::bench();
@@ -1546,7 +1579,7 @@ int wmain(int argc,wchar_t** argv){
             for(int j=0;j<city::shotCount;j++){
                 shoot(city::shots[j].camera,w,w*9/16,spp,(float)_wtof(argv[4]),0,(std::filesystem::path(argv[5])/(std::to_wstring(j+1)+L".png")).wstring());
             }
-        }else throw std::runtime_error("Usage: --soundcheck | --sound new-folder | --walkfilm/--walkquick width spp new-folder | --bakebook/--bakequick/--bakefilm width spp new-folder | --bakecheck new-folder | --bakebench | --bakeplay frames | --watchbench | --watchcheck new-folder | --watchplay frames | --watchbook/--watchquick width spp new-folder | --watchfilm view frames width spp new-folder | --day day hour camera | --dayplay frames | --daybook/--dayquick width spp new-folder | --daycheck new-folder | --dayfilm view frames width spp new-folder | --almanac/--astroquick width spp new-folder | --astrocheck new-folder | --astrobench | --astroplay frames | --astrofilm/--skywatch frames width spp new-folder | --observe day hour [star-id] | --nightclouds/--cloudquick width spp new-folder | --cloudfilm/--hillwatch frames width spp new-folder | --cloudplay frames | --cloudbench | --stars/--starquick width spp new-folder | --starfilm/--starwatch frames width spp new-folder | --starreport | --starcheck new-folder | --starplay frames | --starbench | --night seed moisture minute | --sunbreaks/--sunquick width spp new-folder | --sunfilm/--drywatch frames width spp new-folder | --sunreport | --suncheck new-folder | --sunbench | --sunplay frames | --skies/--skyquick width spp new-folder | --skyplay frames | --skybench | --skyreport | --skycheck new-folder | --skyfilm/--cloudwatch frames width spp new-folder | --eaves/--eavequick width spp new-folder | --eavefilm/--dripwatch frames width spp new-folder | --eavecheck new-folder | --eaveplay frames | --eavebench | --eavereport | --fallen/--fallquick width spp new-folder | --leafwind/--leafwatch frames width spp new-folder | --fallcheck new-folder | --fallplay frames | --fallbench | --doorways new.csv | --sky seed moisture minute | --recall file.rain | --rainshot file.rain width spp new.png | --rain/--rainquick width spp new-folder | --shower frames width spp new-folder | --rainplay frames | --raincheck new-folder | --rainbench | [--solid|--v004|--legacy|--flat] --view | --housebook | --homes/--fronts width spp folder | --housebench | --keepers frames-per-shot width spp folder | --patina/--detail width spp folder | --traces frames-per-shot width spp folder | --wearbench | --finishbench | --surfaces/--finish/--airtest width spp folder | --stones frames-per-shot width spp folder | --weather width spp folder | --lowlands frames-per-shot width spp folder | --windows/--panes width spp new-folder | --lamplight frames width spp new-folder | --windowplay frames | --windowbench | --sway frames width spp new-folder | --swayplay frames | --trees width spp new-folder | --treewalk frames-per-short-shot width spp new-folder | --treebench | --treeplay frames | --plantlight width spp new-folder | --plantwalk frames width spp new-folder | --plantbench | --materials width spp new-folder | --materialbench | --stability new-folder | --session preset oldWater frames | --waterbench | --proof folder | --river frames-per-shot width spp folder | --study water width spp folder | --ink output.png | --cycle/--lockoff width spp folder | --tideviews width spp folder | --tide/--breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
+        }else throw std::runtime_error("Usage: --gustcheck new-folder | --gustfilm mode frames-per-shot width spp new-folder | --soundcheck | --sound new-folder | --walkfilm/--walkquick width spp new-folder | --bakebook/--bakequick/--bakefilm width spp new-folder | --bakecheck new-folder | --bakebench | --bakeplay frames | --watchbench | --watchcheck new-folder | --watchplay frames | --watchbook/--watchquick width spp new-folder | --watchfilm view frames width spp new-folder | --day day hour camera | --dayplay frames | --daybook/--dayquick width spp new-folder | --daycheck new-folder | --dayfilm view frames width spp new-folder | --almanac/--astroquick width spp new-folder | --astrocheck new-folder | --astrobench | --astroplay frames | --astrofilm/--skywatch frames width spp new-folder | --observe day hour [star-id] | --nightclouds/--cloudquick width spp new-folder | --cloudfilm/--hillwatch frames width spp new-folder | --cloudplay frames | --cloudbench | --stars/--starquick width spp new-folder | --starfilm/--starwatch frames width spp new-folder | --starreport | --starcheck new-folder | --starplay frames | --starbench | --night seed moisture minute | --sunbreaks/--sunquick width spp new-folder | --sunfilm/--drywatch frames width spp new-folder | --sunreport | --suncheck new-folder | --sunbench | --sunplay frames | --skies/--skyquick width spp new-folder | --skyplay frames | --skybench | --skyreport | --skycheck new-folder | --skyfilm/--cloudwatch frames width spp new-folder | --eaves/--eavequick width spp new-folder | --eavefilm/--dripwatch frames width spp new-folder | --eavecheck new-folder | --eaveplay frames | --eavebench | --eavereport | --fallen/--fallquick width spp new-folder | --leafwind/--leafwatch frames width spp new-folder | --fallcheck new-folder | --fallplay frames | --fallbench | --doorways new.csv | --sky seed moisture minute | --recall file.rain | --rainshot file.rain width spp new.png | --rain/--rainquick width spp new-folder | --shower frames width spp new-folder | --rainplay frames | --raincheck new-folder | --rainbench | [--solid|--v004|--legacy|--flat] --view | --housebook | --homes/--fronts width spp folder | --housebench | --keepers frames-per-shot width spp folder | --patina/--detail width spp folder | --traces frames-per-shot width spp folder | --wearbench | --finishbench | --surfaces/--finish/--airtest width spp folder | --stones frames-per-shot width spp folder | --weather width spp folder | --lowlands frames-per-shot width spp folder | --windows/--panes width spp new-folder | --lamplight frames width spp new-folder | --windowplay frames | --windowbench | --sway frames width spp new-folder | --swayplay frames | --trees width spp new-folder | --treewalk frames-per-short-shot width spp new-folder | --treebench | --treeplay frames | --plantlight width spp new-folder | --plantwalk frames width spp new-folder | --plantbench | --materials width spp new-folder | --materialbench | --stability new-folder | --session preset oldWater frames | --waterbench | --proof folder | --river frames-per-shot width spp folder | --study water width spp folder | --ink output.png | --cycle/--lockoff width spp folder | --tideviews width spp folder | --tide/--breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
     }catch(const std::exception& ex){
         if(argc==1)MessageBoxA(nullptr,ex.what(),"Scarlet Renderer",MB_ICONERROR);
         fprintf(stderr,"Scarlet: %s\n",ex.what());ret=1;

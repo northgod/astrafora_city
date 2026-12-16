@@ -57,12 +57,12 @@ struct Builder {
 // The trunk and each fork stay in rest space. Integrate tangent angles
 // along the branch. Share its final frame with the cards and the detailed
 // leaf model, and keep a rigid control for matched shots.
-static void poseBranch(const Rig& r,float time,bool flexible,Pose* end){
+static void poseBranch(const Rig& r,float time,bool flexible,Pose* end,float loadScale){
     V step=(r.root-r.start)/float(LimbSteps);
     float local=time-r.phase;
     if(!flexible){
         float a=(-.105f*flex::track(local).board+.006f*sinf(5*flex::phaseAt(local)+r.start.x))*r.gain;
-        auto old=flex::rotated(r.start,V(),r.axis,a);
+        auto old=flex::rotated(r.start,V(),r.axis,a*loadScale);
         for(int j=0;j<=LimbSteps;j++){
             V point=j==LimbSteps?r.root:r.start+step*float(j);
             auto& p=end[j-LimbSteps];p=old;p.pivot=point;p.offset=old.point(point)-point;
@@ -76,7 +76,7 @@ static void poseBranch(const Rig& r,float time,bool flexible,Pose* end){
         float phase6=flex::phaseAt(t);
         float load=-.196f*flex::track(t).board+.007f*sinf(5*phase6+r.start.x);
         float flutter=.007f*sinf(4*phase6+phase)+.0035f*sinf(7*phase6+phase*.76f);
-        return r.gain*r.compliance*flex::weight(u)*(load+flutter*u);
+        return r.gain*r.compliance*flex::weight(u)*(load+flutter*u)*loadScale;
     };
     V offset;
     for(int j=0;j<LimbSteps;j++){
@@ -89,13 +89,14 @@ static void poseBranch(const Rig& r,float time,bool flexible,Pose* end){
     *end=flex::rotated(r.root,offset,axis,angle(1));
 }
 
-void Mesh::poseAt(float time,Pose *poses,bool flexible)const{
+void Mesh::poseAt(float sec,Pose *poses,bool flexible,const squall::Flow& flow)const{
+    float time=flow.clock(sec);
     float sag=0;
     for(size_t i=0;i<rigs.size();++i){
         auto &r=rigs[i];
         auto &p=poses[i];
         if(r.type==Limb)continue; // Filled by the branch immediately after these sections.
-        if(r.type==Branches){poseBranch(r,time,flexible,&p);continue;}
+        if(r.type==Branches){poseBranch(r,time,flexible,&p,flow.power(r.start,sec,.38f));continue;}
         p={r.root,V(),side(),up(),along()};
         if(r.type==Hawser){
             V q=poses[r.parent].point(r.end);
@@ -116,10 +117,14 @@ void Mesh::poseAt(float time,Pose *poses,bool flexible)const{
         }
         auto v=flex::track(time-r.phase);
         if(r.type==Keel){
+            // The hull follows the longer waves. Preserve a small swell at
+            // slack water and recompute the rope from the actual hull pose.
+            float chop=.21f+.79f*flow.power(r.root,sec,1.91f);
+            v=interpolate(Mechanism{},v,chop);
             auto rock=[&](V a){return turn(turn(turn(a,side(),v.roll),up(),v.yaw),along(),v.pitch);};
             p.x=rock(p.x);p.y=rock(p.y);p.z=rock(p.z);p.offset=V(0,v.heave,v.sway);
         }else{
-            float a=(r.type==Blade?v.board:v.light)*r.gain;
+            float a=(r.type==Blade?v.board:v.light)*r.gain*flow.power(r.root,sec,r.type==Blade?.48f:.67f);
             p.x=turn(p.x,r.axis,a);p.y=turn(p.y,r.axis,a);p.z=turn(p.z,r.axis,a);
             if(r.lamp>=0){p.lamp=r.lamp;p.light=p.point(lamps.at(r.lamp).p);}
         }

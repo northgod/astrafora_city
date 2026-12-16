@@ -13,7 +13,7 @@ struct FrameSet {
         joints.push_back({at,axis,parent,amount,lag,phase});
         return uint16_t(joints.size()-1);
     }
-    const Pose* solve(float time,bool bend){
+    const Pose* solve(float time,bool bend,float load=1){
         pose.resize(joints.size());
         pose[0]={V(),V(),side(),up(),along()};
         float now=flex::phaseAt(time);
@@ -26,7 +26,7 @@ struct FrameSet {
             float force=.53f*sinf(2*t-.73f)+.24f*sinf(3*t-j.phase*.27f)+
                         .16f*sinf(5*t+j.phase)+.07f*sinf(8*t-j.phase);
             V offset=pose[j.parent].point(j.root)-j.root;
-            pose[i]=flex::rotated(j.root,offset,j.axis,j.amount*force);
+            pose[i]=flex::rotated(j.root,offset,j.axis,j.amount*force*load);
         }
         return pose.data();
     }

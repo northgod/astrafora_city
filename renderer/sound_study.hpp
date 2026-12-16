@@ -20,7 +20,7 @@ inline void wave(const std::filesystem::path& path,bool walk,const Sounds& bank)
         auto& model=rain::model;
         rain::forecast::sky.seek(take.observation,
             {model.seed,model.vapour,take.minute,rain::painted,model.solar,take.minute*model.wind/.267f});
-        auto q=listener(take.camera,take.observation,true);
+        auto q=listener(take.camera,take.observation,true,take.time);
         auto before=steady_clock::now();
         engine.render(q,pcm);
         times.push_back(millis(before));

@@ -39,6 +39,7 @@ HD V tangent(V n){return unit(cross(n,fabsf(n.y)>.9f?side():up()));}
 HD V rgb(unsigned c){return V(float((c>>16)&255),float((c>>8)&255),float(c&255))/255.f;}
 HD uint32_t scramble(uint32_t x){x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;return x^(x>>16);}
 HD float rnd(uint32_t &s){s=s*1664525u+1013904223u;return (scramble(s)>>8)*5.96046448e-8f;}
+#include "squall.hpp"
 enum Surface:int {Plain,Wall,Stone,Wood,Shingle,Street,Metal,Leaf,Glass,Bulb,Stream,Foam,Fabric,Gilt,Brick,Skin,Marble,Town,Botanical,Textile,TreeBark};
 // Each leaf patch is one parallelogram in the tracer, two triangles in a GLB.
 // Its two edges form the UV and tangent frame. Ordinary geometry stays unchanged.
@@ -155,6 +156,13 @@ HD V windPoint(const Thread& a,float sec,const WindSample* track){
     V across=unit(cross(up(),a.axis));
     return a.rest+(across*d.x+up(d.y)+a.axis*d.z)*a.reach;
 }
+HD V clothAt(const Thread& a,float sec,const WindSample* track,const squall::Flow& flow){
+    if(flow.mode==squall::Repeat)return windPoint(a,sec,track);
+    if(a.reach==0)return a.rest;
+    float drag=a.kind==Canopy?.32f:a.kind==Standard?.17f:.045f;
+    float force=flow.power(a.rest,sec,drag);
+    return mix(a.rest,windPoint(a,flow.clock(sec),track),.035f+.965f*force);
+}
 #ifndef __CUDACC__
 inline Mechanism mechanics[WindFrames];
 inline WindSample winds[WindCount],envelope[WindKinds*WindX*WindY];
@@ -258,7 +266,7 @@ struct Mesh {
         }
         return id;
     }
-    void poseAt(float time,Pose* poses,bool flexible=true)const;
+    void poseAt(float time,Pose* poses,bool flexible=true,const squall::Flow& flow=squall::loop)const;
     void auditPoses()const;
     std::vector<unsigned> atlas;
     std::vector<Plant> plants;
