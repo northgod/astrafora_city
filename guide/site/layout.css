@@ -1,0 +1,71 @@
+@media(max-width:1100px){
+ .wrap{width:90%}.mast{width:92%}
+ .carto{grid-template-columns:minmax(0,1.5fr) 1fr;gap:24px}.mapframe svg{min-width:510px}
+ .mapnotes .choose button{padding:6px 8px}
+ .pair,.columns{gap:38px}.pair:not(.stars)>[data-pic] .art{aspect-ratio:1.1}
+ .grid3,#results{gap:22px}
+}
+@media(max-width:900px){
+ .carto,.historyGrid{grid-template-columns:1fr}.historyGrid{gap:28px}#eraCopy{min-height:0}
+ .mapframe svg{min-width:0}.pair,.pair.flip,.aside{grid-template-columns:1fr;gap:26px}.flip>:first-child{order:0}
+ .pair:not(.stars)>[data-pic] .art{aspect-ratio:16/9}.pair h2 br{display:none}
+ #links{gap:20px;font-size:13px}.brand{font-size:17px}.brand small{font-size:9px}.brand img{width:36px}
+ .strip b{display:block;margin-bottom:6px}.strip a{text-align:center;font-size:14px}
+ .title{margin-left:43%}.grid3,#results{gap:18px}
+ h1{font-size:clamp(40px,6vw,54px)}#results{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .columns{gap:32px}.grid3 figcaption{display:block}.grid3 figcaption small{display:none}
+ .edition{display:none}.stars{gap:34px}
+}
+@media(max-width:740px){
+ body{font-size:15px}.mast{height:62px}html{scroll-padding-top:70px}
+ #menu{display:block;font:600 14px var(--ui);padding:12px 4px 12px 16px}#menu span{margin-left:6px}
+ #links{display:none;position:absolute;top:62px;left:0;right:0;padding:15px 6% 25px;background:var(--paper);box-shadow:0 8px 12px #0c272126}
+ #menu[aria-expanded=true]+#links{display:grid;gap:0}
+ #links a,#links .last{border-left:0;border-top:1px solid var(--line);padding:12px 0;font-size:15px}
+ .wrap{width:88%}
+ #cover{height:clamp(580px,83svh,780px);align-items:end}
+ #scene{object-position:34% center}
+ #cover:after{background:linear-gradient(180deg,#101b2b05 5%,#09152b10 17%,#0a1730ba 50%,#071428e0)}
+ .title{margin:0 auto 98px;transform:none}
+ .title h1+p{font-size:14px;margin:12px auto 22px}
+ .title .roman{font-size:12px;margin:8px 0 18px}
+ h1{font-size:clamp(34px,9.6vw,51px)}h1 span{margin-top:14px}
+ .primary{font-size:14px;min-width:155px;min-height:45px}
+ .coverTools{left:5%;right:5%;justify-content:center;bottom:22px;gap:8px;letter-spacing:.02em}
+ .coverTools button[data-turn]{width:39px;height:39px;flex-shrink:0}
+ #caption{padding:4px;font-size:11px}
+ .intro{margin-top:60px}.center{margin-bottom:32px}.center br{display:none}
+ .kicker{font-size:11px;letter-spacing:.12em}
+ .center .kicker:before,.center .kicker:after{width:22px;margin:0 10px}
+ h2{font-size:clamp(23px,5.6vw,32px);letter-spacing:.045em;margin-bottom:16px}
+ .strip{display:grid;grid-template-columns:repeat(4,1fr);margin:34px 0 60px}
+ .strip a{padding:12px 0;font-size:12px}.strip b{padding:0}
+ .pair{margin:68px 0 28px}.pair>div .kicker{margin-bottom:8px}
+ .aside,.columns,footer .wrap{grid-template-columns:1fr}
+ .grid3{display:flex;align-items:start;gap:14px;overflow:auto;scroll-snap-type:x mandatory;padding:3px 0 14px;margin-bottom:32px}
+ .grid3 figure{min-width:71%;scroll-snap-align:start}
+ .play{font:13px/38px var(--ui);width:40px;height:40px}
+ .timer{font-size:10px;right:3px;bottom:3px}
+ .star{left:4px;bottom:3px;font-size:10px}
+ .watch,.line{font-size:13px}.watch{gap:7px}.watch small{font-size:11px}
+ summary{padding:16px 30px 16px 0;font-size:14px}summary:after{right:3px}
+ .wash,.paper,.nocturne,#map,#album{padding:62px 0}.wash,.nocturne{margin-top:70px}
+ .nocturne{padding-bottom:0}
+ .under{font-size:11px;margin-bottom:35px}.under span{display:none}
+ .wipe span{font-size:11px;padding:0 8px}.wipe i{width:34px;height:34px;line-height:34px;font-size:16px}
+ .mapframe svg{min-width:520px}
+ .carto:before{content:"通学路の略図　／　左右にスクロール";font:12px var(--ui);color:var(--muted)}
+ .choose button,.eras button{font-size:12px;padding:7px 11px}.eras{gap:5px}
+ .mapnotes .choose{margin:0 0 15px}
+ .atlasLinks{font-size:12px;gap:8px 18px}
+ .sectionHead{font-size:19px;margin-top:56px}
+ .end{padding:96px 6% 76px;background-position:40% center;font-size:15px;letter-spacing:.04em}
+ #results{gap:22px 12px}#results figcaption{font-size:12px;display:block;margin-top:6px}#results figcaption small{display:block;border:0;padding:0}
+ .find .choose button{font-size:12px;padding:5px 10px}.fields{gap:8px;width:100%}.fields input{width:100%}.fields select{flex-shrink:0}
+ .count,.footnote{font-size:11px}
+ .footlinks{padding:20px 0 0;border-left:0;border-top:1px solid #dac29360}
+ footer .wrap{gap:26px;padding:44px 0}
+ .bar,.info{padding:10px;gap:10px}.bar{font-size:11px}.info h3{font-size:14px}.info p{font-size:11px}
+ .info button{width:36px;height:36px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}.art:hover img{transform:none}}

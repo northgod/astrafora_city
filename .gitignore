@@ -11,3 +11,6 @@ build_r[0-9][0-9][0-9]/
 __pycache__/
 *.py[cod]
 .vs/
+
+# Original shoot folders and masters stay on this workstation.
+/guide/masters/

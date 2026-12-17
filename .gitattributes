@@ -7,3 +7,9 @@
 *.jpg binary
 *.webp binary
 *.zip binary
+*.mp4 binary
+*.pdf binary
+
+# Model-only ZIP snapshots use git archive.
+/guide export-ignore
+/tools/guide export-ignore
