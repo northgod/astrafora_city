@@ -134,6 +134,15 @@ struct Space {
     explicit Space(V eye){
         V p=city::ignis::local(eye);
         if(!previousTown&&p.y>=20.8f&&p.y<28.1f){
+            if(p.x>=-40&&p.x<-6){
+                if(p.z>=12&&p.z<16){vault=.23f;indoors=.62f;clearance=2.1f;return;}
+                if(p.x< -22&&p.z<12&&p.z>=-29){
+                    float hall=smooth(-18,-16,p.z);
+                    float soft=city::ignis::matHeight(p)/.082f;
+                    vault=.08f+hall*(.72f-.23f*soft);
+                    indoors=.92f-.68f*hall;clearance=1.23f+2.29f*hall;return;
+                }
+            }
             if(p.x>=22&&p.x<=41.5f&&p.z>=-22&&p.z<12){
                 float air=1-smooth(38.9f,40.85f,p.x);
                 vault=.79f*air;indoors=.18f*air;clearance=3.72f;return;

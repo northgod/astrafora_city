@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>イグニス寮 ｜ 夕方の稽古へ</title>
+<style>
+:root{--ink:#242e2b;--dim:#5d6259;--garnet:#883e34;--sea:#27645e;--line:#c9bda7;--paper:#f5efe2;--milk:#fffaf0;--gold:#dfba78}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Yu Gothic UI","Meiryo",sans-serif;line-height:1.75;letter-spacing:.02em}
+main,header>div,footer>div{width:min(1480px,94vw);margin:auto}
+h1,h2,h3,.serif{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-weight:600}
+h1,h2,h3,p{margin:0}
+header{color:#fff7e7;background:#203634;border-bottom:3px solid #ba9257}
+header>div,.row,nav,.switch{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header>div{padding:18px 0}
+h1{font-size:clamp(24px,2.2vw,34px);letter-spacing:.1em;line-height:1.5}
+small,.kicker,output{font:600 12px/1.6 "Segoe UI",Meiryo,sans-serif;letter-spacing:.14em}
+.kicker{color:var(--garnet)}header small{color:var(--gold);letter-spacing:.2em}
+.emblem{width:51px;color:var(--gold);flex-shrink:0}
+nav{gap:24px}
+a{color:inherit;text-underline-offset:5px;text-decoration-color:#b99760}
+a,button{font:600 14px/1.65 "Yu Gothic UI",Meiryo,sans-serif}
+button{cursor:pointer;color:inherit;border:1px solid var(--line);border-radius:3px;padding:6px 13px;background:var(--milk)}
+button:hover{border-color:var(--garnet);color:var(--garnet)}
+button[aria-pressed=true]{color:white;background:var(--sea);border-color:var(--sea)}
+:focus-visible{outline:3px solid #df8c40;outline-offset:2px}
+section{margin:26px auto 38px}
+.intro{margin-bottom:15px;display:flex;align-items:baseline;gap:20px;flex-wrap:wrap}
+h2{font-size:24px;letter-spacing:.085em}
+.intro p{font-size:14px;color:var(--dim)}
+.grid{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:22px;align-items:start}
+video,img{width:100%;display:block;aspect-ratio:16/9;background:#181d1a}
+.caption{display:grid;grid-template-columns:auto 1fr;gap:14px;padding:14px 18px;color:#fffae9;background:#283937}
+.caption output{color:#ffe2a9;padding-top:4px;font-variant-numeric:tabular-nums}
+h3{font-size:19px;line-height:1.52}
+.caption p,#notes p{font-size:14px;margin-top:3px}
+.panel{border:1px solid var(--line);background:var(--milk)}
+.bar{padding:9px 13px;border-bottom:1px solid var(--line)}
+.switch{gap:4px;flex-wrap:wrap;justify-content:start}
+.switch button{padding:4px 10px;font-size:13px}
+#map{display:block;width:100%;font:600 16px "Yu Gothic UI",Meiryo,sans-serif;background:#fcf8ee}
+#map text{fill:#293831}
+#map .small{font-size:14px;fill:#465e58}
+#map .big{font:700 19px "Yu Mincho",serif;fill:#66312b}
+#map .label{paint-order:stroke;stroke:#fcf8ee;stroke-width:5px;stroke-linejoin:round}
+#map .link{cursor:pointer}
+#map .link:is(:hover,:focus) circle{stroke:#db9126;stroke-width:4}
+.foot{font-size:13px;padding:9px 13px;border-top:1px solid var(--line);color:var(--dim)}
+.foot b{color:var(--garnet)}
+#chapters{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:15px}
+#chapters button{padding:8px 1px}
+#chapters small{display:block;font-size:11px;font-variant-numeric:tabular-nums;opacity:.84}
+#chapters button[aria-pressed=true]{background:var(--garnet);border-color:var(--garnet)}
+#stills{border-top:1px solid var(--line);padding-top:22px}
+#lens{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+#notes{padding:4px 0}
+#notes h3{border-top:1px solid var(--line);margin-top:14px;padding-top:15px;color:var(--garnet)}
+#notes p{color:#434c45}
+#notes #sets{display:flex;flex-direction:column;gap:9px}
+#notes .group{display:flex;gap:5px;flex-wrap:wrap;align-items:baseline}
+.group strong{font-size:13px;line-height:1.7;min-width:4.5em;color:#6e5b42}
+.group button{padding:4px 9px;font-size:13px}
+#open{display:block;margin-top:12px;color:var(--sea)}
+footer{background:#e6decf;font-size:13px;color:#49534c}
+footer>div{padding:16px 0 20px}
+@media(max-width:1100px){.grid,#lens{grid-template-columns:1fr 1fr;gap:14px}#chapters{grid-template-columns:repeat(4,1fr)}.bar{flex-wrap:wrap}.bar strong{font-size:14px}.intro{gap:5px 14px}}
+@media(max-width:860px){.grid,#lens{grid-template-columns:1fr}main,header>div,footer>div{width:min(94vw,740px)}nav{display:none}.emblem{width:40px}.caption{padding:9px 10px;gap:9px}.bar{gap:4px}#chapters button{font-size:13px}section{margin:16px auto 26px}h2{font-size:20px}.switch button{padding:5px 9px}#map{font-size:17px}.foot{display:block;line-height:1.7}.intro p{font-size:13px}}
+
+.print{display:none}
+@page{size:A4 landscape;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ header,main,footer{display:none}
+ .print{display:block}
+ .sheet{height:209mm;width:297mm;padding:9mm 11mm;background:var(--paper);break-inside:avoid;position:relative}
+ .sheet+.sheet{break-before:page}
+ .sheet h2{font-size:20pt;letter-spacing:.085em}
+ .sheet .row{border-bottom:1.4pt solid #926343;padding-bottom:2mm;margin-bottom:4mm}
+ .sheet .columns{display:grid;grid-template-columns:166mm 1fr;gap:7mm}
+ .drawing{width:166mm;height:120.2mm;display:block;background:#fcf8ee;outline:1px solid #cbbb9d;font-size:16px}
+ .drawing .small{font-size:14px;fill:#445952}
+ .drawing .big{font:700 19px "Yu Mincho",serif;fill:#66312b}
+ .drawing .label{paint-order:stroke;stroke:#fcf8ee;stroke-width:5;stroke-linejoin:round}
+ .drawing text{font-weight:600}
+ .drawing .link text{fill:white}
+ .sheet p{font-size:10pt;line-height:1.65;margin:1.2mm 0 3.4mm;letter-spacing:0}
+ .sheet h3{font-size:12pt;color:var(--garnet)}
+ .sheet .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
+ .sheet figure{margin:0}
+ .sheet figcaption{font-size:9.3pt;font-weight:600;margin:.4mm 0}
+ .sheet aside img{width:100%;margin-top:2mm}
+ .sheet aside small,.sheet .legend{font-size:9pt;color:#425d54;letter-spacing:.02em;display:block;margin-top:1.5mm}
+ .sheet .credit{font-size:8.6pt;position:absolute;bottom:6mm;left:11mm;right:11mm;border-top:.35mm solid #b9a17f;padding-top:2mm;display:flex;justify-content:space-between}
+ .sheet .sequence{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin-top:4mm}
+ .sheet .sequence img{width:100%}
+ .sheet .sequence figcaption{margin-top:2mm}
+ .sheet .sequence h3{margin-top:2mm}
+ .sheet .sequence p{font-size:9.7pt}
+ .sheet .pair{display:grid;grid-template-columns:112mm 1fr;gap:8mm}
+ .sheet .pair .drawing{width:112mm;height:81.12mm}
+}
+</style>
+<header><div>
+<div class="row"><svg class="emblem" viewBox="0 0 60 76" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+<path d="M3 6Q14 9 30 2Q46 9 57 6V38Q54 61 30 74Q6 61 3 38Z M7 11Q20 11 30 6Q40 11 53 11V38Q51 57 30 69Q9 57 7 38Z"/>
+<path d="M30 13L34 31L48 35L34 39L30 57L26 39L12 35L26 31Z M18 22L42 48M18 48L42 22"/><path fill="currentColor" d="M30 17V35H45L33 31ZM30 53V35H15L27 39Z"/>
+</svg><div><small>ASTRAFORA　 /　 IGNIS　 ·　 040</small><h1>イグニス寮　夕方の稽古へ</h1></div></div>
+<nav><button onclick="window.print()" style="color:#314541">図面を印刷</button><a href="#stills">第10話の構図</a><a href="Practice.mp4">映像を開く ↗</a></nav>
+</div></header>
+<main>
+<section>
+<div class="intro"><h2>アルの部屋から、鏡の裏まで</h2><p>夕方の寮を約2分で歩きます。下の場面を選ぶと、その場所から再生します。</p></div>
+<div class="grid">
+<div>
+<video id="film" controls playsinline preload="auto" src="Practice.mp4" aria-label="イグニス寮の夕方。アルの部屋から訓練場、更衣室までの連続撮影"></video>
+<div class="caption"><output id="clock">0:00</output><div><h3 id="place"></h3><p id="story"></p></div></div>
+</div>
+<div class="panel">
+<div class="row bar"><strong>撮影位置と視線</strong><div class="switch" id="mode"><button>自動</button><button>寮内</button><button>訓練場</button></div></div>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 478" id="map" role="group" aria-label="現在位置と撮影方向を示す平面図。番号で各場面へ移動"></svg>
+<div class="foot row"><span><b>●</b> 撮影経路　<span style="color:#22645c">◆</span> 現在地　斜線は計画部分</span><output id="level"></output></div>
+</div>
+</div>
+<div id="chapters" aria-label="場面を選ぶ"></div>
+</section>
+<section id="stills">
+<div class="intro"><h2>背後の扉を、いつ見せるか</h2><p>同じ場所を別の角度や時刻から撮影しました。鏡の正面で扉を開けると、廊下の赤い旗が映ります。</p></div>
+<div class="grid" id="lens">
+<a id="zoom" target="_blank" rel="noopener"><img id="photo" src="mirror.png" alt="鏡越しに見える訓練場の扉"></a>
+<div id="notes"><div id="sets"></div><h3 id="title"></h3><p id="text"></p><a id="open" target="_blank" rel="noopener">原寸で見る ↗</a></div>
+</div>
+</section>
+</main>
+<footer><div><strong>『緋色の魔法遣い』第10話　舞台設計試案</strong>　朝の休講と夕方の稽古は別の場面です。移動は位置確認用の撮影で、劇中の行動や時刻を確定するものではありません。<br>
+人の姿や台詞、撮影者の靴音は入れていません。アストラフォラ専用レンダラーで撮影。図は前庭を下に置き、訓練場の拡大図では入口を左に置いています。</div></footer>
+<div class="print"></div>
+<script src="route.js"></script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), movie=$('film'),map=$('map'),w=window.walk
+const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0')
+const chapters=[
+ [0,'二人の部屋','E棟の4階　アルヴィナの窓','レティシアは同じ廊下の隣室。二人の部屋はともに間口3.6 m、奥行き5.6 m。'],
+ [w.at[2]-5,'階段','E棟の3階が玄関と同じ高さ','斜面に建っているので、ここからは階段を下りずに前庭側の棟へ渡れます。'],
+ [w.at[2]+1,'渡り廊下','寮母室の裏を通る','まっすぐ進んだ先が玄関広間。前庭側には食堂へ向かう別の廊下が並んでいます。'],
+ [w.at[3]-2,'玄関広間','分かれ道の目印は受付の外出簿','外へ出る向きなら右が訓練場、左が食堂。前庭から入ると左右が入れ替わります。'],
+ [w.at[4]+1,'緑の廊下','受付の横から、緑の敷物に沿って','窓は前庭側。途中の閉じた扉は談話室の候補です。訓練場の両扉は廊下へ開きます。'],
+ [w.door-3,'両扉','草を編んだ床と二つの立ち位置','扉の正面に鏡、左に高窓、右に砂時計と黒板。夕日が入口寄りの金の輪を横切ります。'],
+ [w.at[8]-.8,'振り返り','奥の輪で、扉のほうへ振り返る','鏡越しに見た扉を振り返って確かめます。そのまま黒板の脇を通り、鏡に向かって右の開口へ。'],
+ [w.at[11]-1,'更衣室','鏡の裏を回り、更衣室へ','鏡と木の間仕切りの端をずらしました。二度曲がった奥に腰掛けと六つの着替えの場所があります。']
+]
+const buttons=chapters.map(([time,name],i)=>{
+ const b=document.createElement('button')
+ b.innerHTML='<small>'+fmt(time)+'</small>'+name
+ b.onclick=()=>jump(i)
+ $('chapters').append(b)
+ return b
+})
+function jump(i){movie.currentTime=chapters[i][0];render();movie.play().catch(()=>render())}
+let mode=0,last=-1,detail=null
+const modes=[...$('mode').children]
+modes.forEach((b,i)=>b.onclick=()=>{mode=i;render()})
+function pt(x,z){return detail?[40+(16-z)*12.8,120+(-22-x)*12.8]:[262+x*5.5,302-z*5.5]}
+function line(points,color='#8b7760',width=1,dash=''){
+ return '<polyline fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="'+dash+'" points="'+points.join(' ')+'"/>'
+}
+function rect(x,z,u,v,fill='#eee2cb',stroke='#806e55',width=1.5){
+ let [a,b]=pt(x,z),[c,d]=pt(u,v)
+ return '<rect x="'+Math.min(a,c)+'" y="'+Math.min(b,d)+'" width="'+Math.abs(a-c)+'" height="'+Math.abs(b-d)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'"/>'
+}
+function dot(x,y,r,fill,stroke='none',width=1){
+ return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'"/>'
+}
+function txt(x,y,name,cls='',align='middle'){
+ return '<text x="'+x+'" y="'+y+'" class="'+cls+'" text-anchor="'+align+'" dominant-baseline="central">'+name+'</text>'
+}
+function link(x,z,i){
+ const [a,b]=pt(x,z)
+ return '<g data-chapter="'+i+'" class="link" tabindex="0" role="button" aria-label="'+chapters[i][1]+'へ">'+dot(a,b,12,'#883e34','#fffaf0',2)+'<text style="fill:white;font-size:14px" x="'+a+'" y="'+(b+1)+'" text-anchor="middle" dominant-baseline="central">'+(i+1)+'</text></g>'
+}
+const hatch='url(#plan)',teal='#417875',wall='#6e5944',chalk='#fffaf0',wine='#9a4839',blue='#b5d6de'
+function compass(x,y,degrees){
+ return '<g transform="translate('+x+' '+y+') rotate('+degrees+')">'+dot(0,0,22,'none','#9a825d')+
+ '<path d="M0 -30 L8 17 L0 10 L-8 17 Z" fill="#a14a3a"/><path d="M0 -30 V10 L-8 17 Z" fill="#553e2e"/>'+
+ '<g transform="translate(0 -41) rotate('+(-degrees)+')">'+txt(0,0,'N')+'</g></g>'
+}
+function scale(x,y,meters){
+ let l=meters*(detail?12.8:5.5)
+ return line([[x,y-5],[x,y],[x+l,y],[x+l,y-5]],wall,2)+line([[x+l/2,y],[x+l/2,y-5]],wall,2)+txt(x+l+12,y-3,meters+' m','small','start')
+}
+function route(){
+ let pts=w.points.filter(p=>!detail||p[0]<-22).map(p=>pt(p[0],p[1]))
+ return line(pts,chalk,7)+line(pts,wine,3.8)
+}
+function house(){
+ let a=txt(24,28,'01　玄関階と E 棟','big','start')+txt(24,54,'前庭から入ると、左が稽古、右が食事','small','start')
+ a+=compass(43,117,64.65)
+ a+=rect(-22,-23.3,22,12,'#e4ead7','none')+rect(-6,-23,6,12,'#f5e9d5','none')
+ for(const x of [-18,18])for(const z of [-16,-8,0,8])a+=dot(...pt(x,z),9,'#b7c89b','#92a980')
+ a+=dot(...pt(-5.15,-8.42),12,blue,teal,2)+dot(...pt(-5.15,-8.42),5,chalk,teal)
+ a+=rect(-40,-17,-22,12,'#dbe3cc')+rect(-40,-29,-22,-17,'#e5d0bb')
+ a+=rect(22,-22,40,12,'#efdbb4')+rect(40,-4,43,5,'#cee0dc')
+ for(const x of [25.6,31,36.4])for(const z of [-10.5,2.3])a+=rect(x-.8,z-4.6,x+.8,z+4.6,'#c4935e','#ad794c',.8)
+ a+=rect(-40,12,-6,16)+rect(-22,16,-6,23,hatch)+rect(-6,12,6,24)+rect(6,12,40,15.5)+rect(6,15.5,23,18,hatch)+rect(6,18,54,21)
+ a+=rect(-4.7,15.3,-3.5,20.7,'#96744d')+rect(-16,15.75,-14,16.2,'#8f6139')
+ a+=rect(48,16.6,62,53.6,hatch)+rect(53.6,18,56.4,53.6)
+ for(let i=0;i<7;i++){
+    for(let q of [48,56.4])a+=rect(q,26.8+3.6*i,q+5.6,30.4+3.6*i,i===4&&q>50?'#d59e7a':i===5&&q>50?'#e4bc7b':hatch,wall,.7)
+ }
+ for(let i=0;i<10;i++)a+=line([pt(53.6,20+i*.64),pt(56.4,20+i*.64)],wall)
+ a+=line([pt(0,-21),pt(0,14.45),pt(31,14.45),pt(31,8)],teal,3,'6 6')
+ a+=line([pt(55,46.4),pt(59,46.4)],teal,2,'3 3')
+ a+=rect(-36.22,-16.91,-23.22,-16.2,blue,teal)
+ a+=route()
+ a+=txt(366,33,'E 棟 4 階','big')+txt(409,60,'レティシア','label')+txt(409,89,'アルヴィナ','label')
+ a+=line([[465,60],[488,60],[532,46],pt(58.8,46.4)],wall)+line([[465,89],[488,89],[532,67],pt(58.8,42.8)],wall)
+ a+=txt(374,129,'ひとつ下りると E 棟 3 階','small')+line([[478,129],[501,129],pt(54,24)],wall)
+ a+=txt(130,123,'緑の廊下','label')+line([[130,136],[130,151],pt(-20,15.5)],teal)
+ a+=txt(238,118,'受付','label')+line([[238,132],[238,152],pt(-4.1,19)],wall)
+ a+=txt(338,208,'寮母室案','small label')+txt(351,174,'渡り廊下','label')+txt(181,193,'談話室案','small label')
+ a+=txt(262,257,'玄関','label')+txt(154,270,'訓練場','label')+txt(262,308,'前庭','big')+txt(262,443,'↓ 石段へ','small')
+ a+=txt(93,449,'更衣室','label')+txt(433,397,'大食堂','label')
+ a+=line([pt(41.5,0),[535,302]],teal)+txt(538,301,'バルコニー','small','start')
+ a+=line([[506,373],[533,373]],teal,3,'6 6')+txt(541,373,'別の経路','small','start')
+ a+=txt(559,403,'接続床 20.8 m','small')+scale(496,445,15)
+ ;[[59.72,42.8],[55,23.6],[30,19.5],[0,14.45],[-14.7,14.45],[-31,12],[-31,-6.4],[-33.12,-22.24]].forEach(([x,z],i)=>a+=link(x,z,i))
+ return a
+}
+function hall(blocking=false){
+ let a=txt(24,28,blocking?'03　夕方の稽古':'02　訓練場と更衣室','big','start')+txt(24,54,blocking?'開始位置と、本を取りに戻る道':'入口から奥へ 29 m　　幅 18 m','small','start')+compass(600,70,-25.35)
+ a+=rect(-40,12,-22,16,'#ecded0')+rect(-40,-17,-22,12)+rect(-40,-29,-22,-17,'#eadbc6')
+ a+=rect(-37.3,-11.5,-24.7,6.5,'#c6d0ad','#8f8652',2)
+ for(let z of [1.4,-6.4])a+=dot(...pt(-31,z),13,'#eee6bc','#b68c44',2)
+ for(let z of [-13.5,-8,-2.5,3,8.5])a+=rect(-22.1,z-1.52,-21.8,z+1.52,blue,teal,2)
+ a+=rect(-39.5,-14,-38.5,-10,'#586557')+rect(-38.6,6.2,-37.2,7.5,'#c19a6d')
+ a+=rect(-36.28,-16.9,-23.22,-16.45,blue,teal,3)
+ a+=line([pt(-39.6,-17),pt(-36.86,-17)],'#eadbc6',4)
+ a+=line([pt(-32.44,12),pt(-29.56,12)],'#ecded0',5)
+ a+='<g id="leaves"></g>'
+ for(let x of [-38.19,-35.36,-32.53,-29.7,-26.87,-24.04])a+=rect(x-1.3,-28.5,x+1.3,-26.42,'#e4beb2')
+ for(let x of [-36,-26.3])a+=rect(x-1.3,-24,x+1.3,-23.31,'#a47b5a')
+ for(let [x,y] of [[-39.55,-34.47],[-31.72,-22.87]])a+=rect(x,-20.42,y,-19.7,'#b3855a')
+ if(!blocking)a+=route()
+ a+=rect(-23.367,-.014,-22.664,1.767,'#a97339')
+ a+=(blocking?'':txt(260,93,'前庭側の高窓','label'))+(!blocking?txt(261,178,'草マット　12.6 × 18 m','label'):'')
+ a+=txt(51,93,'↑ 受付','small')
+ if(!blocking)a+=txt(233,281,'手前の輪','label')+txt(327,281,'奥の輪','label')
+ a+=txt(441,89,'四面の鏡','label')+line([[441,100],pt(-23.4,-16.6)],teal,2)
+ a+=txt(558,170,'更衣室','label')+txt(552,205,'腰掛け','small label')
+ a+=txt(178,379,'砂時計','small')+line([[178,365],pt(-37.9,6.86)],wall)+txt(400,379,'黒板','small')
+ a+=txt(540,382,'着替えの小間 × 6','small')
+ if(blocking)return a+txt(24,419,'赤い破線はアルの動き、緑の破線は鏡に映る扉への視線。','','start')+scale(515,441,5)
+ a+=txt(24,424,'鏡に向かって右の開口から、奥の通路へ。','','start')
+ a+=txt(24,451,'間仕切りを回るまで、着替えの小間は見えません。','small','start')+scale(515,440,5)
+ ;[[-31,12],[-31,-6.4],[-37.69,-18.48]].forEach(([x,z],i)=>a+=link(x,z,i+5))
+ return a
+}
+function redraw(){
+ map.innerHTML='<defs><pattern id="plan" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="#cabfa9" stroke-width="1.4"/></pattern></defs>'+(detail?hall():house())+
+ '<g id="pin" pointer-events="none"><path d="M0 0L-23 -42 Q0 -49 23 -42Z" fill="#267f77" fill-opacity=".24"/><path d="M0 -15L9 0L0 10L-9 0Z" fill="#21685f" stroke="white" stroke-width="2"/></g>'
+ for(let el of map.querySelectorAll('[data-chapter]')){
+  el.onclick=()=>jump(Number(el.dataset.chapter))
+  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.onclick()}}
+ }
+}
+function render(){
+ const t=movie.currentTime||0,i=chapters.findLastIndex(s=>s[0]<=t)
+ const idx=Math.min(w.points.length-2,Math.floor(t/w.step)),frac=Math.min(1,t/w.step-idx)
+ const [x,z,y,u,v,open]=w.points[idx].map((x,k)=>x+(w.points[idx+1][k]-x)*frac)
+ const here=x<=-22
+ const show=mode===2||mode===0&&here
+ if(detail!==show){detail=show;redraw()}
+ if(i!==last){
+   $('place').textContent=chapters[i][2];$('story').textContent=chapters[i][3]
+   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+   last=i
+ }
+ modes.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===mode)))
+ const [a,b]=pt(x,z),angle=Math.atan2(u,v)*180/Math.PI-(detail?90:0)
+ $('pin').style.display=detail&&!here?'none':''
+ $('pin').setAttribute('transform','translate('+a+' '+b+') rotate('+angle+')')
+ if(detail){
+   const theta=open*Math.PI/2
+   $('leaves').innerHTML=[-1,1].map(s=>line([pt(-31+s*1.44,12),pt(-31+s*1.44*(1-Math.cos(theta)),12+1.44*Math.sin(theta))],wall,4)).join('')
+ }
+ $('level').textContent=detail&&!here?'現在地は図外':'床 '+y.toFixed(2)+' m'
+ $('clock').textContent=fmt(t)
+}
+function frame(){render();if(!movie.paused&&!movie.ended)requestAnimationFrame(frame)}
+movie.addEventListener('play',frame)
+for(const evt of ['seeked','pause','loadedmetadata'])movie.addEventListener(evt,render)
+render()
+const groups=[
+ ['視線',[
+ ['blind','横から','まだ扉を見せたくないとき','高窓を背に、二人を横から捉えます。両方の輪を入れながら、鏡と扉を画面の外に置けます。'],
+ ['court','窓側へ','同じ立ち位置を反対から','窓を背景にすると、手前の輪が画面左に移ります。カットをつなぐなら足元の光を目印に。'],
+ ['mirror','鏡・閉','奥の輪に立つと、背後の扉が見える','扉の上の三角窓を目印に。視聴者だけが先に来訪者に気づく場面に使える、鏡越しの構図です。'],
+ ['arrival','鏡・開','赤い寮旗がのぞく','鏡とカメラを動かさずに、両扉だけを開きました。三角窓の下に、両扉の向かいに掛けた旗が映ります。'],
+ ['reverse','振り返り','扉を直接捉える','奥の輪から少し退いて、三角窓の下に視線を集めます。第10話でユスティナを初めて画面に入れるカットの候補です。'],
+ ['waiting','扉から','待っていた人の目線','扉にもたれた位置から、二つの輪と鏡をまとめて見渡せます。立ち位置は扉の中央から65 cmずらしました。']]],
+ ['時刻',[
+ ['morning','朝','午前9時21分　休講の朝','朝は草を編んだ床の緑と、光の中に浮く細かな埃がよく見えます。'],
+ ['evening','夕','午後5時51分　もう一度、訓練場へ','入口側の輪に夕日を落としました。ここにアルを置けば、天窓からの光が髪を染める場面を撮れます。'],
+ ['night','夜','午後9時36分　窓が青くなる','天窓の光が消え、吊り灯りの下だけに暖色が残ります。三枚とも同じカメラです。']]],
+ ['道順',[
+ ['outside','前庭','獅子の下から入る','左の棟が訓練場。前庭を挟んだ反対側に大食堂があります。'],
+ ['fork','広間','住棟側から玄関を見る','扉を正面にすると、左の赤い廊下が食堂へ、右の受付脇が訓練場へ続きます。'],
+ ['before','旧版','v039　以前の受付','外出簿の脇は壁でした。「受付」を選ぶと、同じ構図で開通後を見られます。'],
+ ['junction','受付','v040　緑の廊下へ','外出簿を右に見て進みます。玄関の両扉を開けたままでも通れるよう、受付との間に通り道を残しました。'],
+ ['gallery','廊下','途中の窓から光が入る','談話室の候補は受付から十数歩の位置。来客を住棟まで通さずに案内できます。'],
+ ['doors','木戸','石壁の中の両扉','廊下を進むと左手に入口が現れます。扉を開けた人が練習中の学生にぶつからないよう、廊下側へ開きます。'],
+ ['inside','開扉','扉の向こうに鏡がある','入口から正面の鏡まで約28.6 m。鏡の中の赤い旗はカメラの背後にあります。']]],
+ ['細部',[
+ ['empty','朝の台','朝は小さな花瓶だけ','図書館塔へ行く前。稽古を始めるときに鞄や本を置けるよう、前庭側の高窓の下を使います。'],
+ ['volume','第三巻','午後に借りた二冊を窓辺に','金の星と三本の線が入った革装丁を第三巻としました。アルが本を取り、手前の輪に戻ると、窓からの光を横切ります。'],
+ ['grass','草マット','草の編み目と金の輪','石床とマットの境に約8 cmの高低差があります。中央の金の目印は撮影のための案です。'],
+ ['clock','砂時計','一息つく場所','入口に近い壁際に砂時計を置き、練習中の二人の間を横切らずに届くようにしました。'],
+ ['notes','黒板','終わったら、次の稽古の話を','鏡に向かって右奥。壁際に沿えば、そのまま更衣室へ抜けられます。']]],
+ ['鏡の裏',[
+ ['side','開口','鏡の右端へ','鏡の横には赤い旗が見えます。入口と着替えの小間の間に板壁を挟み、見通しを切りました。'],
+ ['return','折れ曲がり','旗の手前で左へ','左が鏡の裏。赤い敷物を進んで次の開口を右へ曲がると、腰掛けが見えます。'],
+ ['changing','更衣室','六つの小間と二脚の腰掛け','濡れたものを扱う共用浴室や洗濯室は下階に置く案です。今はここまで歩けます。'],
+ ['back','戸棚','帰りは、戸棚の切れ目から','戸棚の間を抜け、旗のある通路を左へ進むと訓練場に戻ります。']]]
+]
+function choose([id,label,title,body],b){
+ for(let btn of $('sets').querySelectorAll('button'))btn.setAttribute('aria-pressed',String(b===btn))
+ $('photo').src=$('open').href=$('zoom').href=id+'.png'
+ $('photo').alt=$('title').textContent=title
+ $('text').textContent=body
+}
+let initial
+for(const [name,items] of groups){
+ const box=document.createElement('div')
+ box.className='group'
+ box.innerHTML='<strong>'+name+'</strong>'
+ $('sets').append(box)
+ for(const item of items){
+   const btn=document.createElement('button')
+   btn.textContent=item[1];btn.onclick=()=>choose(item,btn);box.append(btn)
+   if(item[0]==='evening')initial=btn
+ }
+}
+initial.click()
+// Printable location sheets. Use the screen plans, including the sampled track.
+function sheets(){
+ const previous=detail
+ const drawing=(large,blocking=false)=>{
+   detail=large
+   let art=large?hall(blocking):house()
+   if(large)art=art.replace('<g id="leaves"></g>',line([pt(-32.44,12),pt(-29.56,12)],wall,4))
+   if(blocking){
+     art+=line([pt(-31,1.4),pt(-31,-5.2),pt(-24.25,1.4),pt(-31,1.4)],wine,3,'6 5')
+     art+=line([pt(-31.65,11.29),pt(-31.17,-16.55),pt(-31,-6.4)],teal,2,'3 4')
+     for(const [x,z,label,dx,dy] of [[-31,1.4,'アル',0,38],[-31,-6.4,'ルシア',0,38],[-31.65,11.29,'ユスティナ',0,43],[-37.78,5.08,'シルビア',50,-18],[-24.25,1.4,'窓辺で本を取る',0,-53]]){
+       const [a,b]=pt(x,z)
+       art+=dot(a,b,9,wine,chalk,2)+txt(a+dx,b+dy,label,'label')
+     }
+   }
+   const def=large?'':'<defs><pattern id="hatchPrint" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="#c3b59e" stroke-width="1.6"/></pattern></defs>'
+   return '<svg viewBox="0 0 660 478" class="drawing">'+def+art.replaceAll('url(#plan)','url(#hatchPrint)')+'</svg>'
+ }
+ function sheet(n,title,content){
+   return '<article class="sheet"><div class="row"><h2>'+title+'</h2><div class="kicker">ASTRAFORA　 /　 IGNIS　　0'+n+'　/　03</div></div>'+content+
+   '<div class="credit"><span>緋色の魔法遣い　｜　第10話　イグニス寮　　舞台設計試案　 v040</span><span>原作 第2章 第10話　・　屋内訓練場設定画　・　専用レンダラーによる試写</span></div></article>'
+ }
+ const note=(title,copy)=>'<h3>'+title+'</h3><p>'+copy+'</p>'
+ const still=(id,title)=>'<figure><img src="'+id+'.png" alt="'+title+'"><figcaption>'+title+'</figcaption></figure>'
+ let pages=sheet(1,'前庭から入ると、左が訓練場、右が食堂',
+  '<div class="columns"><div>'+drawing(false)+'<small class="legend">赤は撮影経路、緑の破線は別の経路。斜線は計画部分。番号は映像の場面順。</small></div><aside>'+
+  still('junction','受付の外出簿を右に見て、緑の敷物へ')+
+  note('① → ②　隣同士の窓','アルヴィナとレティシアはE棟4階の隣室。身分による広さの差はなく、どちらも壁芯で3.6 × 5.6 m。')+
+  note('③ → ④　坂の途中の玄関','20段下りたE棟3階が前庭側の玄関階。寮母室の裏を通って広間に戻る。正面が外、右が稽古、左が食事。')+
+  note('⑤ → ⑥　廊下で別れる','訓練場へは受付を回り、前庭に沿って約31 m。談話室の候補は途中の閉じた扉。来客を住棟まで通さず迎えられる。')+
+  '</aside></div><div class="sequence"><div>'+note('出発　0分00秒','試写はアルの窓から。前庭や大食堂から合流する場合は、玄関広間の分岐を使う。')+'</div><div>'+note('訓練場の敷居　1分19秒','アルの部屋から約122 m。入口だけを見たいときは「両扉」から再生する。')+'</div><div>'+note('更衣室　1分56秒','⑦で振り返り、⑧の先へ。終点まで約164 m。距離は平面上、時刻は試写の経過。')+'</div></div>')
+ pages+=sheet(2,'入口と鏡を結ぶ軸、視線を切る折れ曲がり',
+  '<div class="columns"><div>'+drawing(true)+'<small class="legend">上が前庭側。玄関階の標高は20.8 m。正面の鏡まで扉から約28.6 m。</small></div><aside>'+
+  still('evening','午後5時51分の試写。夕日が一つ目の輪にかかる。')+
+  note('⑥　廊下側に開く両扉','開口幅は約2.88 m。床の外周は石張り。草マットに踏み込まず、壁沿いに黒板や更衣室まで行ける。')+
+  note('⑦　鏡と金の輪','二つの輪の中心間は7.8 m。鏡の手前で奥の輪に立つと、入口の三角窓が映る。鏡の幅は約13.1 m。')+
+  note('⑧　裏の通路','鏡に向かって右の開口へ。左に曲がり、板壁の切れ目で右に折れる。高窓で採光し、小間の手前に戸棚と腰掛けを置く。')+
+  '</aside></div><div class="sequence"><div>'+note('原作の手掛かり','柔らかい草マット、鏡張りの壁、背後の扉、天窓からの夕日。午前と夕方に同じ場所を使う。')+'</div><div>'+note('今回の設計案','廊下の向き、部屋の寸法、四面の鏡、金の輪、窓下の台、着替えの小間六つ。')+'</div><div>'+note('次の設計範囲','浴室や洗濯室を更衣室の下に置く案。階段と配管は未設計。談話室は扉までを制作。')+'</div></div>')
+ pages+=sheet(3,'夕方の立ち位置　｜　背後の扉をいつ見せるか',
+  '<div class="pair"><div>'+drawing(true,true)+'</div><aside>'+
+  note('原作でつながっている三つの動作','夕方の相手はルシア。アルは彼女の目の前まで走り、やがて本を胸に抱く。最後に天窓からの光が髪を染める。')+
+  note('演出案　窓辺に本を預けておく','赤い点は開始位置の案。シルビアは砂時計の脇、ユスティナは扉に置く。アルは手前の輪からルシアのいる奥の輪へ。会話の間に窓辺の台から本を取り、手前の輪に戻れば、顔を上げたところに夕日が差す。')+
+  note('もう一つの見せ方','観客にだけ先に気づかせるなら、奥の輪から鏡を見る。青緑の破線が鏡越しの視線。人物を入れたときの重なりと髪への光は今後の確認点。')+
+  '</aside></div><div class="sequence"><div>'+still('blind','A　高窓を背に、二人を横から')+'<p>左がルシア、右がアルの出発位置。鏡と扉をともに画面の外へ置く。</p></div><div>'+still('reverse','B　振り返った先の三角窓')+'<p>シルビアの驚きのあと、扉へ切り返す。ここで初めてユスティナを見せられる。</p></div><div>'+still('volume','C　窓辺の第三巻')+'<p>午後に借りた革装丁の本。手を伸ばすカットを挟み、天窓の光へつなぐ。</p></div></div>')
+ document.querySelector('.print').innerHTML=pages
+ detail=previous
+}
+sheets()
+
+</script>
+</html>

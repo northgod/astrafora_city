@@ -388,7 +388,118 @@ __device__ V lodgePoint(V w){
     float x=w.x-lodgeFrame.x,z=w.z-lodgeFrame.y;
     return {x*lodgeFrame.z+z*lodgeFrame.w,w.y,z*lodgeFrame.z-x*lodgeFrame.w};
 }
+// The three panes of the roof read as one long light well from the
+// mat. Project the timber dividers in the same frame as the floor.
+__device__ V roofSource(V p,V sun){
+    V s=lodgePoint(sun+V(lodgeFrame.x,0,lodgeFrame.y));
+    float h=fmaxf(0,34.9f-p.y);
+    // The milk glass diffuses the low sun. Keep its azimuth, soften
+    // the slope so the last light can still reach the rehearsal floor.
+    return p+V(s.x*.4f+.031f*(p.z+2.5f)*s.z,0,s.z*.68f)*h;
+}
+__device__ float highLight(V q,float softness){
+    float x=fabsf(q.x+31);
+    float border=smooth(2.12f+softness,1.88f-softness,x)*
+        smooth(-15.6f,-14.68f,q.z)*smooth(10.39f,9.67f,q.z);
+    float bay=fabsf(q.z+14.f-5.5f*roundf((q.z+14.f)/5.5f));
+    return border*(.26f+.74f*smooth(.055f,.28f+softness,bay))*
+        (.45f+.55f*smooth(.015f,.115f+softness,x));
+}
+__device__ float amberHour(float dusk){return smooth(.32f,.68f,dusk);}
+__device__ V reedMat(V p,float footprint){
+    float u=p.x+31,v=p.z+2.5f;
+    // Staggered bundles, turned at the seams. Fade the fibres at their
+    // projected width so the weave cannot swim in the broad master shot.
+    float a=u*19.6f,b=v*37.2f,j=fl(b);
+    float fiber=sinpif(2*(b+.052f*noise(a*.21f,b*.44f)));
+    float braid=sinpif(2*a+j)*fiber;
+    float k=(.125f*fiber+.116f*braid)*smooth(.016f,.003f,footprint);
+    k+=.093f*(hash(int(fl(a*.23f)),int(j))- .5f)*smooth(.041f,.007f,footprint);
+    float worn=smooth(2.6f,.45f,fabsf(u))*smooth(6.9f,3.3f,fabsf(v));
+    V tint=mix(V(.116f,.163f,.071f),V(.204f,.221f,.095f),worn);
+    float seam=fabsf(v-1.5f*roundf(v/1.5f));
+    float shade=1+k+.095f*noise(u*1.81f,v*2.28f)-.18f*smooth(.024f,.001f,seam);
+    float ring=sqrtf(u*u+(fabsf(v)-3.9f)*(fabsf(v)-3.9f));
+    float edge=fminf(6.3f-fabsf(u),9-fabsf(v));
+    float paint=fmaxf(smooth(.055f,.021f,fabsf(ring-1.024f)),smooth(.154f,.107f,edge));
+    paint=fmaxf(paint,smooth(.085f,.025f,fabsf(u)+fabsf(fabsf(v)-3.9f)));
+    return mix(tint,V(.64f,.392f,.122f),paint*(.9f-.14f*worn))*shade;
+}
+// Gilt thread on the red cloth, kept flat even in reflected views.
+__device__ float giltStroke(float u,float v,float a,float b,float x,float y,float w){
+    float dx=x-a,dy=y-b;
+    float t=sat(((u-a)*dx+(v-b)*dy)/(dx*dx+dy*dy));
+    u-=a+t*dx;v-=b+t*dy;
+    return smooth(w+.008f,w-.007f,sqrtf(u*u+v*v));
+}
+__device__ V houseSilk(V p){
+    float u=p.z+13.5f-5.5f*roundf((p.z+13.5f)/5.5f),v=p.y-26.6f;
+    if(p.x<-31)u=-u;
+    if(p.z>11)u=p.x+31-copysignf(4.9f,p.x+31);
+    float g=0;
+#define THREAD(a,b,x,y,w) g=fmaxf(g,giltStroke(u,v,a,b,x,y,w))
+    THREAD(-.18f,.23f,.14f,-.21f,.154f);
+    THREAD(-.156f,.303f,-.215f,.47f,.193f);
+    THREAD(-.298f,.411f,-.47f,.427f,.073f);
+    THREAD(-.268f,.571f,-.336f,.689f,.052f);
+    THREAD(-.1f,.22f,-.51f,.106f,.052f);
+    THREAD(-.49f,.116f,-.593f,.271f,.041f);
+    THREAD(.014f,.015f,-.366f,-.188f,.055f);
+    THREAD(-.366f,-.188f,-.532f,-.113f,.036f);
+    THREAD(.028f,-.21f,-.297f,-.561f,.067f);
+    THREAD(-.296f,-.552f,-.48f,-.542f,.045f);
+    THREAD(.167f,-.194f,.34f,-.48f,.082f);
+    THREAD(.34f,-.48f,.181f,-.632f,.045f);
+    THREAD(.173f,-.186f,.58f,-.022f,.029f);
+    THREAD(.58f,-.022f,.597f,.27f,.026f);
+    THREAD(.59f,.27f,.705f,.379f,.047f);
+    for(int j=0;j<5;j++){
+        float t=.128f*j;
+        THREAD(.007f,.066f-t*.37f,.541f-t*.282f,.754f-t,.049f);
+    }
+#undef THREAD
+    float line=fminf(fabsf(fabsf(u)-.92f),fabsf(v+1.972f-.54f*fabsf(u)));
+    g=fmaxf(g,smooth(.03f,.016f,line));
+    g*=smooth(.022f,.038f,len(V(u+.271f,0,v-.487f)));
+    return mix(V(.29f,.012f,.019f),V(.844f,.446f,.098f),g)*(.87f+.105f*sinf(13.6f*u)+.055f*noise(u*87,v*58));
+}
+// Integrate a soft oblique shaft only across the part of the ray inside
+// the room. Small particles are fixed to world planes and drift with time.
+__device__ V loftAir(V origin,V dir,float hit,V result,const Film& f){
+    V o=lodgePoint(origin);
+    if(o.x< -40||o.x> -22||o.z< -17||o.z>12.4f||o.y<20.7f||o.y>35)return result;
+    float day=1-evening(f.dusk);
+    if(day<.012f)return result;
+    V d=lodgePoint(dir+V(lodgeFrame.x,0,lodgeFrame.y));
+    float l=fminf(hit,31.f),dust=0,haze=0;
+    V a=roofSource(o,f.sun),b=roofSource(o+d*l,f.sun);
+    if(fminf(a.x,b.x)>-28.1f||fmaxf(a.x,b.x)<-33.9f)return result;
+    for(int i=0;i<12;i++){
+        float t=(i+.5f)/12.f;
+        V q=mix(a,b,t);
+        haze+=highLight(q,.39f)*smooth(20.8f,25,o.y+d.y*l*t);
+    }
+    if(fabsf(d.z)>.15f)for(int i=0;i<9;i++){
+        float u=(11.2f-3.13f*i-o.z)/d.z;
+        if(u<.13f||u>l)continue;
+        V p=o+d*u,q=roofSource(p,f.sun);
+        if(fabsf(q.x+31)>2.6f)continue;
+        float s=p.x*1.57f+.058f*sinf(.86f*f.time+i),t=p.y*1.57f+.071f*f.time;
+        int x=int(fl(s)),y=int(fl(t));
+        float dx=fract(s)-.17f-.66f*hash(x+17*i,y),dy=fract(t)-.2f-.6f*hash(y,x+i*23);
+        float r=.0048f+.00176f*u;
+        dust+=highLight(q,.4f)*smooth(r*r,0,dx*dx+dy*dy)*smooth(.14f,.46f,fabsf(d.z));
+    }
+    float gold=amberHour(f.dusk);
+    V tint=mix(V(1,.839f,.57f),V(1,.477f,.19f),gold);
+    return result+tint*(day*(.00178f*l*haze+.82f*dust));
+}
 __device__ int lodgeZone(V p){
+    if(lodgeFrame.w!=0&&p.x<-5.99f&&p.x>=-39.92f&&p.y>=20.73f){
+        if(p.z>=12&&p.z<=15.95f&&p.y<25.4f)return 7;
+        if(p.x<-22.11f&&p.z>=-16.93f&&p.z<12&&p.y<36.36f)return 6;
+        if(p.x<-22.11f&&p.z>=-28.88f&&p.z< -16.93f&&p.y<25.81f)return 8;
+    }
     if(p.y<20.73f||p.y>32.12f||lodgeFrame.w==0)return 0;
     if(p.x>=21.97f&&p.x<=40.12f&&p.z>=-22&&p.z<12)return 1;
     if(p.y>=28.1f)return 0;
@@ -401,14 +512,32 @@ __device__ int lodgeZone(V p){
         (p.x<40&&p.z>11.98f&&p.z<15.65f)))return 5;
     return 0;
 }
-__device__ V lodgeLight(V pos,V normal,float night,float vis,V base,V direct){
-    if(pos.y<20.73f||pos.y>32.12f||fabsf(pos.x-lodgeFrame.x)>87||fabsf(pos.z-lodgeFrame.y)>89)return base;
+__device__ V lodgeLight(V pos,V normal,float night,float vis,V base,V direct,V sunDir,float dusk){
+    if(pos.y<20.73f||pos.y>36.36f||fabsf(pos.x-lodgeFrame.x)>87||fabsf(pos.z-lodgeFrame.y)>89)return base;
     V p=lodgePoint(pos);
     int zone=lodgeZone(p);
     if(!zone)return base;
     V n=lodgePoint(normal+V(lodgeFrame.x,0,lodgeFrame.y)),q;
     float k=2.72f,sky=0;
-    if(zone==1){
+    if(zone==6){
+        V source=roofSource(p,sunDir);
+        float shaft=highLight(source,.175f);
+        float edge=fabsf(p.z+10.75f-5.5f*roundf((p.z+10.75f)/5.5f));
+        float windows=smooth(-33,-22,p.x)*smooth(2.35f,.45f,edge);
+        float gold=amberHour(dusk),day=1-night;
+        float floorLight=sat(.21f+.79f*n.y);
+        V rim=mix(V(1.41f,1.193f,.796f),V(2.23f,.866f,.268f),gold);
+        base+=rim*(day*(shaft*(2.1f*floorLight+.22f)+windows*(.32f+.72f*floorLight)));
+        k=5.3f;
+        q={p.x<-31?-35.8f:-26.2f,27.48f,-13.5f+5.5f*roundf((p.z+13.5f)/5.5f)};
+        sky=day*(.54f+.86f*windows+.22f*sat(n.y));
+    }else if(zone==7){
+        q={-9-4*roundf((-p.x-9)/4),23.781f,14.03f};
+        sky=.41f*sat(n.z+.5f);k=3.24f;
+    }else if(zone==8){
+        q={p.x<-31?-35.1f:-27.f,23.99f,-22.65f};
+        sky=.24f;k=5.65f;
+    }else if(zone==1){
         q={31,25.52f,-17.75f+8.5f*roundf((p.z+17.75f)/8.5f)};
         k=14.f;sky=smooth(23,40,p.x)*(.37f+.63f*sat(n.x+.3f));
         float u=31+5.4f*roundf((p.x-31)/5.4f),v=p.z< -4.1f?-10.5f:2.3f;
@@ -455,6 +584,14 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         }
     }
     float dusk=f.dusk,night=evening(dusk),lantern=lampsOn(dusk);int k=mat.mode;
+    if(k==LeadLight){
+        V p=lodgePoint(pos);
+        float cloudy=.843f+.26f*noise(p.x*1.1f+p.z,p.y*.88f);
+        return mix(mix(V(2.4f,1.916f,1.32f),V(3.24f,1.45f,.471f),amberHour(dusk)),
+            V(.084f,.174f,.349f),night)*cloudy;
+    }
+    int textile=k;
+    if(k==RushMat||k==IgnisSilk||k==LookingGlass)k=mat.mode=Plain;
     const bool sprig=k==Botanical;
     bool coat=k==ShortFur,basin=k==JetWater;
     if(coat)k=mat.mode=Plain;
@@ -489,6 +626,8 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     if(storm.air&&k==Street&&geometric.y>.82f&&!secondary&&t<35)
         samplePos=roadRelief(pos,d,t,wear);
     V color=(sprig||k==Textile)?mat.albedo*mat.albedo:streetFinish(tri,mat,samplePos,n,d,f,t,gloss,lot,response);
+    if(textile==RushMat)color=reedMat(lodgePoint(pos),t*len(f.vertical)/(f.h*fmaxf(.19f,fabsf(dot(n,d)))));
+    if(textile==IgnisSilk)color=houseSilk(lodgePoint(pos));
     if(k>=bake::crust&&k<bake::crust+bake::rolls)
         color=bake::honey(k-bake::crust,pos,n,gloss,t*len(f.vertical)/f.h);
     FilmWater film{};
@@ -625,7 +764,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     }
     if(storm.night)ambient=ambient*mix(V(1),V(.41f,.52f,.68f),nocturne::amount(dusk));
     V light=ambient*vis+bounce*(1-.78f*night)+direct;
-    light=lodgeLight(pos,n,night,vis,light,direct);
+    light=lodgeLight(pos,n,night,vis,light,direct,f.sun,f.dusk);
     bool shadow=g.lampShadows&&!secondary&&t<12.f&&lantern>.01f;
     float best=0;
     V key=0,delta=0;
@@ -768,21 +907,24 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
         }else if(tri.mat.mode>=Panel)carved(tri,d,foliage,n,g,pos,f.weathered);
         else if(tri.mat.mode<0)fabric(g,tri,pos,d,n);
         else if(foliage)botanical(tri,foliage,n,tri.mat);
-        if(tri.mat.mode==Stream){
+        if(tri.mat.mode==Stream||tri.mat.mode==LookingGlass){
+            const bool mirror=tri.mat.mode==LookingGlass;
             const bool modern=river.mode!=0;
+            if(mirror)movingHit=true;
             Wash wash{V(),0,0};
-            if(modern){
+            if(!mirror&&modern){
                 wash=displaced(pos,t,f.time);
                 n=ripples(pos,t,f.time,wash.slope,f.dusk);
-            }else{
+            }else if(!mirror){
                 float x=pos.x,z=pos.z,tick=f.time;
                 float ax=.048f*(fbm(x*4+tick*.7f,z*13)-.5f)+.014f*sinf(5*x+z*9+tick);
                 float az=.26f*(fbm(x*1.6f,z*10+tick)-.52f)+.02f*sinf(z*17-x*2+tick*1.7f);
                 n=unit(V(ax,1,az));
             }
-            if(storm.air&&t<23)n=unit(n+dropSlope(pos,f.time,weather(pos).b,t));
-            V rd=reflected(d,n);rd.y=fabsf(rd.y);
-            V o=pos+up(.009f);
+            if(!mirror&&storm.air&&t<23)n=unit(n+dropSlope(pos,f.time,weather(pos).b,t));
+            V rd=reflected(d,n);
+            if(!mirror)rd.y=fabsf(rd.y);
+            V o=pos+(mirror?n*.006f:up(.009f));
             float length=3700;int ref=trace(g,o,rd,length,false,&foliage);
             V image;
             if(ref<0)image=skyAt(rd,f,o);
@@ -797,32 +939,40 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
                 else if(foliage)botanical(m,foliage,rn,m.mat);
                 image=fog(surface(g,f,rd,o+rd*length,rn,m,length,seed,true,mirrorLot),length,rd,f,o);
             }
-            float c=sat(dot(-d,n));
-            float fresnel=modern?fresnelWater(c):.34f+.65f*powf(1-c,2.15f);
-            if(modern)fresnel+= .14f*evening(f.dusk)*(1-fresnel);
-            const auto& cycle=nocturne::clockFace.sky;
-            float l=1400;bool direct=(cycle.enabled?(cycle.beam+cycle.silver>0):f.dusk<.94f)&&trace(g,o,f.sun,l,true)<0;
-            float daylight=1-smooth(.65f,.94f,f.dusk);
-            float through=storm.clearing?breaks::sunAt(pos,f):1.f;
-            daylight*=through;
-            if(cycle.enabled)daylight*=cycle.beam;
-            V water=modern?shallowLight(g,f,pos,d,n,t,canalBank(pos),direct?daylight:0.f):V(.005f,.074f,.11f)*(.54f+(direct?.81f*daylight:0.f));
-            result=mix(water,image,fresnel);
-            if(modern)result=result*(1-.43f*wash.shade)+V(.61f,.89f,1)*wash.crest*(.4f+(direct?.42f*daylight:0.f));
-            if(direct&&!cycle.enabled)result+=V(9,6,3)*((1-evening(f.dusk))*powf(sat(dot(rd,f.sun)),650)*through);
-            if(direct&&cycle.enabled){
-                V tint=V(9,6,3)*((1-evening(f.dusk))*cycle.beam)+V(.96f,1.64f,2.63f)*cycle.silver;
-                result+=tint*(powf(sat(dot(rd,f.sun)),650)*through);
-            }
-            float shine=lampsOn(f.dusk);
-            if(shine>0)for(int j=0;j<g.lightCount;j++){
-                V rel=g.lights[j].p-pos;float d2=dot(rel,rel);
-                if(d2>9409||d2>(length+3.4f)*(length+3.4f)||dot(rel,rd)<=0)continue;
-                V l=unit(rel);float ax=rd.x*l.z-l.x*rd.z,ay=l.y-rd.y;
-                // Feather the end of a light path at occluding pilings.
-                float gate=1-smooth(length+.72f,length+3.4f,sqrtf(d2));
-                float stroke=expf(-7580*ax*ax-147*ay*ay)*gate*(1-smooth(78.f,97.f,sqrtf(d2)));
-                result+=V(1.77f,.627f,.116f)*(shine*stroke*g.lights[j].power/(1+.0015f*d2));
+            if(mirror){
+                // A single specular bounce. Light retains its actual vertical
+                // direction, including rays looking down into the mat.
+                V a=lodgePoint(pos);
+                float polish=.764f+.041f*noise(a.x*4,a.y*1.7f);
+                result=image*V(.89f,.96f,1)*polish+V(.011f,.016f,.022f);
+            }else{
+                float c=sat(dot(-d,n));
+                float fresnel=modern?fresnelWater(c):.34f+.65f*powf(1-c,2.15f);
+                if(modern)fresnel+= .14f*evening(f.dusk)*(1-fresnel);
+                const auto& cycle=nocturne::clockFace.sky;
+                float l=1400;bool direct=(cycle.enabled?(cycle.beam+cycle.silver>0):f.dusk<.94f)&&trace(g,o,f.sun,l,true)<0;
+                float daylight=1-smooth(.65f,.94f,f.dusk);
+                float through=storm.clearing?breaks::sunAt(pos,f):1.f;
+                daylight*=through;
+                if(cycle.enabled)daylight*=cycle.beam;
+                V water=modern?shallowLight(g,f,pos,d,n,t,canalBank(pos),direct?daylight:0.f):V(.005f,.074f,.11f)*(.54f+(direct?.81f*daylight:0.f));
+                result=mix(water,image,fresnel);
+                if(modern)result=result*(1-.43f*wash.shade)+V(.61f,.89f,1)*wash.crest*(.4f+(direct?.42f*daylight:0.f));
+                if(direct&&!cycle.enabled)result+=V(9,6,3)*((1-evening(f.dusk))*powf(sat(dot(rd,f.sun)),650)*through);
+                if(direct&&cycle.enabled){
+                    V tint=V(9,6,3)*((1-evening(f.dusk))*cycle.beam)+V(.96f,1.64f,2.63f)*cycle.silver;
+                    result+=tint*(powf(sat(dot(rd,f.sun)),650)*through);
+                }
+                float shine=lampsOn(f.dusk);
+                if(shine>0)for(int j=0;j<g.lightCount;j++){
+                    V rel=g.lights[j].p-pos;float d2=dot(rel,rel);
+                    if(d2>9409||d2>(length+3.4f)*(length+3.4f)||dot(rel,rd)<=0)continue;
+                    V l=unit(rel);float ax=rd.x*l.z-l.x*rd.z,ay=l.y-rd.y;
+                    // Feather the end of a light path at occluding pilings.
+                    float gate=1-smooth(length+.72f,length+3.4f,sqrtf(d2));
+                    float stroke=expf(-7580*ax*ax-147*ay*ay)*gate*(1-smooth(78.f,97.f,sqrtf(d2)));
+                    result+=V(1.77f,.627f,.116f)*(shine*stroke*g.lights[j].power/(1+.0015f*d2));
+                }
             }
         }else{
             bool interior=cafeDoor.fitted&&lot==cafeDoor.lot&&t<30&&swingDoor(g,f,d,pos,result);
@@ -853,6 +1003,8 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
         result=runoff(origin,d,t,f.time,result,eaves::frame.enabled);
     if(eaves::frame.count)result=eaves::glass(origin,d,t,f,result,movingHit);
     if(storm.air&&!lodgeZone(lodgePoint(origin)))drops=rainfall(origin,d,t,f);
+    if(lodgeFrame.w!=0&&fabsf(origin.x-lodgeFrame.x)<40&&fabsf(origin.z-lodgeFrame.y)<50)
+        result=loftAir(origin,d,t,result,f);
     if(glass>0)result=mix(result,V(.31f,.217f,.161f),glass);
     return result;
 }

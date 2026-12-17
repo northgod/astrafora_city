@@ -27,7 +27,7 @@ inline bool reserved(V base,V u,V v){
 }
 // The same surveyed stones are used by the old long-distance camera and
 // the new walker. Restrict the latter to the tested centre of the street.
-constexpr int entrance=2,doorCount=3;
+constexpr int entrance=2,studio=3,doorCount=4;
 inline float open[doorCount]{};
 inline const V spring{-5.15f,0,-8.42f};
 inline const V down=unit(flat(S::stairFoot-S::stairTop)),rail=rightOf(down);
@@ -35,11 +35,12 @@ inline const V post=mix(S::stairTop,S::stairFoot,15.5f/30)+rail*4.49f+up(1.2825f
 inline bool encounter=false;
 constexpr int observer=-2;
 constexpr float gateWidth=1.899f;
-inline bool gateClear(V p,float a){
+inline bool gateClear(V p,float a,float span=gateWidth){
     float t=pi*.5f*a;
-    V d(-cosf(t),0,sinf(t)),r(fabsf(p.x)-gateWidth,0,p.z-12);
-    return len(r-d*std::clamp(dot(r,d),0.f,gateWidth))>.316f;
+    V d(-cosf(t),0,sinf(t)),r(fabsf(p.x)-span,0,p.z-12);
+    return len(r-d*std::clamp(dot(r,d),0.f,span))>.316f;
 }
+#include "practice_plan.hpp"
 inline bool approach(V p){
     float u=fabsf(p.x),z=p.z;
     if(z>=10.24f)return u<1.405f&&gateClear(p,open[entrance]);
@@ -58,6 +59,7 @@ inline bool approach(V p){
            nearLine(w,S::shop,S::bakery)<1.2f;
 }
 inline float floorY(V p){
+    if(p.x< -21.88f&&p.x>=-40&&p.z>=-29&&p.z<=16)return hallY+matHeight(p);
     if(p.z<11.79f&&fabsf(p.x)<2.12f&&p.z>8.1f){
         float stair=hallY-.812f*sat((11.68f-p.z)/3.08f);
         return fmaxf(stair,terrain.floor(world(p)));
@@ -73,9 +75,12 @@ inline bool clearOfLeaf(V p,int i,float a){
 // Coordinates below are clearances for the eye centre including a shoulder margin.
 inline bool inside(V p){
     float x=p.x,z=p.z;
+    if(x< -5.15f&&x>=-40&&z>=-29&&z<16&&(x< -21.9f||z>=12.62f))
+        return westWing(p);
     if(z< -26||(z<12.61f&&fabsf(x)<7))return approach(p);
     if(z<14.4f&&fabsf(x)<2.34f&&!gateClear(p,open[entrance]))return false;
     if(z<13.54f&&fabsf(fabsf(x)-3.231f)<.68f)return false;
+    if(x< -4.05f&&z>12&&z<13.55f)return false;
     auto box=[=](float l,float r,float a,float b){return x>=l&&x<=r&&z>=a&&z<=b;};
     if(z>26.65f&&x>53.6f){
         if(box(53.98f,56.06f,26.65f,52.43f)){

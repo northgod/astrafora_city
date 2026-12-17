@@ -473,7 +473,10 @@ struct Lodge {
         gallery(true);gallery(false);
         box(0,13.39f,18,46,14.82f,12,stone);
         box(0,y+7.619f,18,46,.71f,12,plaster);
-        box(-14.5f,y+3.751f,18,17,7.51f,12,plaster);
+        // The common room stays reserved behind the new front corridor.
+        box(-14.5f,y+3.751f,19.93f,17,7.51f,8.14f,plaster);
+        box(-14.5f,y+5.705f,13.93f,17,3.6f,3.86f,plaster);
+        box(-14.04f,y+1.909f,12,16.04f,3.818f,.303f,plaster);
         box(0,y+3.75f,23.985f,12,7.5f,.342f,plaster);
         box(22.97f,y+2,16.75f,34.03f,4,2.41f,plaster);
         box(6,y+5.403f,18,.204f,3.65f,12,plaster);
@@ -515,7 +518,7 @@ struct Lodge {
         box(-4.077f,y+1.127f,18,1.252f,.155f,5.451f,ash);
         books(-4.085f,y+1.215f,17,13);
         box(-4.102f,y+1.231f,18.63f,.441f,.044f,.659f,ivory);
-        pot(-4.295f,y,22.275f);pot(-4.653f,y,13.44f);
+        pot(-4.295f,y,22.275f);pot(-4.653f,y,12.89f);
         box(0,y+2.22f,23.35f,1.959f,4.44f,.753f,walnut);
         for(int s:{-1,1})box(.723f*s,y+1.861f,22.914f,.151f,3.722f,.192f,ash);
         box(0,y+4.45f,23.35f,2.24f,.179f,.94f,ash);
@@ -763,15 +766,17 @@ struct Lodge {
         box(0,36.78f,10.452f,3.38f,.22f,.379f,walnut);
     }
 #include "ignis_court.hpp"
+#include "practice_set.hpp"
     void build(){
         for(int i=0;i<5;i++)residence(i);
         upper();reception();feast();facade();threshold();court();
-        // Envelopes only for the kitchen, training hall and changing rooms.
-        for(int i=0;i<2;i++){
-            float u=i?-31:30.5f,v=i?-8.5f:-28,w=i?18.f:17.f,d=i?41.f:12.f,h=i?31.7f:26.4f;
+        practice();
+        // Kitchen envelope.
+        {
+            float u=30.5f,v=-28,w=17.f,d=12.f,h=26.4f;
             box(u,(h+5)*.5f,v,w,h-5,d,plaster);
             gable(u,h,v,w,d,5);
-            for(float s:{-1.f,1.f})for(int j=0;j<(i?10:3);j++){
+            for(float s:{-1.f,1.f})for(int j=0;j<3;j++){
                 float c=v-d*.5f+2+j*4.04f;
                 box(u+s*w*.5f,h-4,c,.252f,4.526f,2.16f,blue);
                 box(u+s*w*.5f,h-4,c,.388f,4.695f,.117f,trim);

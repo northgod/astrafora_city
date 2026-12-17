@@ -18,6 +18,7 @@ struct Listener {
     int study=-1;
     float manualDoor=-1,dormDoor=0,gate=0;
     unsigned entry=0;
+    float practiceDoor=0;
 };
 inline Listener listener(Camera c,const astro::Epoch& sky,bool calendar,float sec){
     Listener q{c,sky.day,sky.hour,1,0,calendar&&sky.bakery};
@@ -265,7 +266,7 @@ struct Mixer {
     float wind=0,rain=0;
     double previous=-1;
     bool wasOpen=false;
-    float lastGate=0;
+    float lastGate=0,lastPractice=0;
     int nextBird=75,nextLap=16,nextSpark=7;
     explicit Mixer(const Sounds& library):bank(library){}
     void play(const Clip& clip,V p,float reach,float gain,int delay=0){
@@ -375,7 +376,7 @@ struct Mixer {
         }
         // Oak under load, water and two morning perches. Use the common
         // sound palette without consuming the bakery's random sequence.
-        if(q.citySound&&!previousTown&&fabsf(room.x)<27&&room.z> -43&&room.z<24&&room.y>15&&room.y<31){
+        if(q.citySound&&!previousTown&&room.x> -42&&room.x<27&&room.z> -43&&room.z<24&&room.y>15&&room.y<31){
             using namespace city::ignis;
             if((lastGate<=.075f&&q.gate>.075f)||(lastGate>=.925f&&q.gate<.925f))
                 play(shopSounds.oak,world({q.gate>lastGate?1.83f:-1.83f,22.39f,12}),4.28f,.23f);
@@ -393,6 +394,13 @@ struct Mixer {
                 play(bank.birds[left?2:1],world({left?-5.74f:6.62f,23.35f,left?6.89f:-3.15f}),11.12f,.162f*(1-.82f*sat(rainLevel)));
             }
         }
+        if(q.citySound&&!previousTown&&fabsf(room.x+31)<11&&fabsf(room.z-12)<14&&
+           ((lastPractice<=.075f&&q.practiceDoor>.075f)||(lastPractice>=.925f&&q.practiceDoor<.925f))){
+            using namespace city::ignis;
+            float x=practiceX+(q.practiceDoor>lastPractice?halfGate:-halfGate);
+            play(shopSounds.oak,world({x,22.26f,12}),4.03f,.186f);
+        }
+        lastPractice=q.practiceDoor;
         lastGate=q.gate;
         shopEvents(q);
         if(q.manualDoor<0&&q.citySound&&q.shopAudition&&acoustic::openForService(q.hour)&&tick-visitor==116)
@@ -465,13 +473,13 @@ struct Mixer {
             if(!v.clip)continue;
             float gain=v.level;
             V emitter=city::ignis::local(v.pos);
-            bool hinges=v.clip==&shopSounds.oak&&fabsf(emitter.x)<2&&fabsf(emitter.z-12)<.2f;
+            bool hinges=v.clip==&shopSounds.oak&&(fabsf(emitter.x)<2||fabsf(emitter.x+31)<2)&&fabsf(emitter.z-12)<.2f;
             if(shopSounds.contains(v.clip)&&!hinges)
                 gain*=q.shopAudition?1-smooth(5,14,len(q.camera.eye-v.pos)):0;
             v.shade.aim(q.camera.eye,v.pos,aperture,propagation,v.fresh);
             if(propagation&&!previousTown&&fabsf(emitter.x)<10&&emitter.z<11.9f&&emitter.z> -14){
                 V p=city::ignis::local(q.camera.eye);
-                if(p.z>=12&&fabsf(p.x)<27&&p.z<24&&p.y>=20.8f&&p.y<28.1f){
+                if((p.z>=12||p.x<-22)&&p.x>=-40&&p.x<27&&p.z<24&&p.y>=20.8f&&p.y<28.1f){
                     float pass=q.gate*smooth(6,1.78f,fabsf(p.x));
                     v.shade.path.gain*=.071f+.929f*pass;
                     v.shade.path.cut*=.043f+.957f*pass*pass;
