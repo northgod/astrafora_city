@@ -14,6 +14,8 @@ enum Medium:int { Ripple=Count, Cumulus, Nebula, Lunar, Lace, Cirrus,
     Trowel, Kiln, Bead, Streak, Drip, Mend, Crack, Soot, LaceEdge,
     Moss, Keelwood, Ashlar, ScaleRoof, Alloy, Amber, Well, Fire, Orbit,
     Herbal, Passage, Cinder, Locks, Phases, Dial, Total };
+constexpr float hearthZ=-32.68f, frontGully=-24.55f, backGully=-30.65f;
+HD float toGully(float z){return fminf(fabsf(z-frontGully),fabsf(z-backGully));}
 // Fire, rising steam, window glow and sound follow one service clock.
 HD float busy(float h){
     return smooth(3.75f,4.23f,h)*smooth(8.74f,8.0f,h)
@@ -23,7 +25,7 @@ HD float busy(float h){
 // Keep the footprint on the flour board aligned with the baked roll
 // while using a single analytic contact ellipse instead of a shadow mesh.
 HD V bunAt(int j){
-    return V(35.05f+.401f*(j%3)+.027f*sinf(j*11.f),21.806f,-26.806f+.426f*int(j/3)+.025f*cosf(j*7.11f));
+    return V(35.05f+.401f*(j%3)+.027f*sinf(j*11.f),21.806f,-28.156f+.426f*int(j/3)+.025f*cosf(j*7.11f));
 }
 HD int court(int style){return style==0?Standard:style==1?Azurite:Chronos;}
 HD float density(int k){

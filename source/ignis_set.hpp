@@ -683,10 +683,7 @@ struct Lodge {
                 }
             }
         }
-        for(float u:{25.44f,31.f,36.56f}){
-            // The hatch now looks through to the kitchen.
-            box(u,y+.569f,-19.98f,4.32f,1.138f,1.372f,panel);
-            box(u,y+1.171f,-19.98f,4.462f,.144f,1.49f,ash);
+        for(float u:passX){
             banner(u,y+6.041f,-21.59f,3.14f,5.471f,1);
             lamp(u,y+2.428f,-20.72f,1.79f,.184f);
         }

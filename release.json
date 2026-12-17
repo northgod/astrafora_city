@@ -1,14 +1,14 @@
 {
-  "version": "v047",
-  "title": "一番鍋の朝",
-  "renderer": "Scarlet Renderer v047",
+  "version": "v048",
+  "title": "水を掃く朝",
+  "renderer": "Scarlet Renderer v048",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "fa16a11dbcabc7725418e71f60c7449e2af8b7ce75f76c8eb38e353b75547191",
+    "Astrafora.exe": "ef694b36656c276deb4849f889ad3f17eb6c3429da6bfa7a216bda85958dba46",
     "phonon.dll": "ca3dbc01dbc24492717011e80f6a51404ca143ae344ca660971d2c983f1e058d",
     "SteamAudio-LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "SteamAudio-THIRDPARTY.md": "a95e143e7d2466e82a28d6680c7287d9fc7d772136c323ab538a6d24472e70f0",
-    "Astrafora.glb": "74b42870b932a70a23d4ba9be3057452d6190ff4bcbd35ebd945ec5bc1808fb1"
+    "Astrafora.glb": "6c23426166cd4999911682174cde9487431501b4a227a0d26d946a544f38394f"
   }
 }

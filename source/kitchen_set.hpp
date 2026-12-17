@@ -82,24 +82,172 @@
         }
     }
     Paint blueInk(){return Paint(0x214878,Plain);}
+    void kitchenFloor(){
+        // A recessed stone bed, pitched paving on both sides, iron rails,
+        // and short lift-out gratings. Only the two exposed slat sides and
+        // crown are needed. Divide the first channel at the wash-up wall.
+        float h=hallY-fall;
+        box(30.5f,(h-.106f+5)*.5f,-28,17,h-.106f-5,12,stone);
+        auto slab=[&](float a,float b){
+            auto p=[&](float x,float z){return world({x,washFloor(z),z});};
+            m.quad(p(22,a),p(22,b),p(39,b),p(39,a),stone);
+        };
+        slab(-34,loom::backGully-troughHalf);
+        slab(loom::backGully+troughHalf,ridge);
+        slab(ridge,loom::frontGully-troughHalf);
+        slab(loom::frontGully+troughHalf,-22);
+        Paint grate(0x39474b,Metal),rim(0x67513e,Metal),bed(0x14232a,Plain);
+        for(float z:{loom::frontGully,loom::backGully}){
+            box(30.5f,h-.087f,z,17,.046f,.25f,bed);
+            for(float s:{-1.f,1.f}){
+                box(30.5f,h-.041f,z+s*.112f,17,.082f,.028f,rim);
+                box(30.5f,h-.008f,z+s*.091f,17,.015f,.014f,grate);
+                box(30.5f,h-.002f,z+s*.101f,17,.005f,.005f,brass);
+            }
+            if(z==loom::frontGully)box(24.405f,h-.025f,z,.12f,.078f,.191f,stone);
+            for(int i=0;i<17;i++){
+                float u=22.f+i;
+                box(u+.023f,h-.016f,z,.042f,.032f,.188f,grate);
+                for(float s:{-.064f,.064f})cone({u+.023f,h,z+s},.003f,.009f,.007f,brass,6);
+                for(int j=0;j<14;j++){
+                    if(j>=5&&j<=8)continue;
+                    float x=u+.081f+.067f*j;
+                    auto point=[&](float dx,float y,float dz){return world({x+dx,h+y,z+dz});};
+                    m.quad(point(-.018f,0,-.09f),point(-.018f,0,.09f),point(.018f,0,.09f),point(.018f,0,-.09f),grate);
+                    for(float a:{-.018f,.018f})
+                        m.quad(point(a,0,-.09f),point(a,0,.09f),point(a,-.021f,.09f),point(a,-.021f,-.09f),iron);
+                }
+                // Recess the brass pull so that carts can roll over it.
+                float x=u+.516f;
+                box(x,h-.021f,z,.233f,.035f,.17f,grate);
+                box(x,h-.0025f,z,.112f,.004f,.102f,bed);
+                for(int j=0;j<12;j++){
+                    auto ring=[&](int n,float r){return world(V(x,h+.0005f,z)+disk(n*tau/12)*r);};
+                    m.quad(ring(j,.030f),ring(j+1,.030f),ring(j+1,.039f),ring(j,.039f),brass);
+                }
+                box(x,h,z-.033f,.041f,.006f,.017f,bronze);
+            }
+        }
+    }
+    void coveredPan(float x,float y,float z,bool lid,int food){
+        V p(x,y,z);
+        cone(p,.224f,.176f,.206f,bronze,16);
+        cone(p+up(.206f),.026f,.211f,.211f,iron,16);
+        for(float s:{-1.f,1.f}){
+            for(float a:{-.052f,.052f})beam(p+V(.187f*s,.17f,a),p+V(.265f*s,.19f,a),.019f,brass);
+            beam(p+V(.265f*s,.19f,-.055f),p+V(.265f*s,.19f,.055f),.024f,walnut);
+        }
+        if(lid){
+            cone(p+up(.233f),.046f,.214f,.061f,bronze,16);
+            cone(p+up(.279f),.046f,.022f,.041f,walnut);
+        }else{
+            stillLife(p+up(.234f),.196f,.196f,food,16);
+            beam(p+V(.055f,.21f,-.075f),p+V(.124f,.524f,-.239f),.021f,ash);
+        }
+    }
+    void finishing(){
+        float y=hallY+.938f;
+        kitchenTable(31.25f,-26.24f,4.28f,1.36f);
+        for(float x:{29.41f,30.22f,31.03f,31.84f,32.65f,33.18f})
+            box(x,hallY+.526f,-25.702f,.063f,.553f,.063f,ash);
+        for(float s:{-1.f,1.f}){
+            box(31.25f,y-.06f,-26.24f+.68f*s,4.32f,.032f,.031f,bronze);
+            box(31.25f,y-.635f,-26.24f+.626f*s,4.15f,.088f,.079f,ash);
+        }
+        // The chalk marks divide three outgoing trays. Leave the return
+        // side free to set down the hot, lidded carriers from the range.
+        for(int i=0;i<3;i++){
+            float x=30.05f+1.2f*i;
+            box(x,y+.026f,-26.f,.902f,.052f,.605f,walnut);
+            box(x,y+.054f,-26.f,.845f,.01f,.55f,linen);
+            for(float a:{-.448f,.448f})box(x+a,y+.065f,-26,.022f,.083f,.603f,ash);
+            crock(x-.207f,y+.059f,-26.05f,i==1?1:5,i==1?1:3);
+            crock(x+.157f,y+.059f,-25.961f,i==0?0:5,i==0?1:2);
+            for(int j=0;j<=i;j++)box(x+.046f*(j-i*.5f),y-.059f,-25.536f,.021f,.058f,.012f,ivory);
+            coveredPan(x,y,-26.641f,i!=1,i%2);
+        }
+        // Folded linen with a woven crimson stripe.
+        box(32.998f,y+.014f,-25.806f,.32f,.027f,.591f,ivory);
+        box(32.998f,y-.19f,-25.496f,.321f,.427f,.027f,ivory);
+        for(float a:{-.316f,-.352f})box(32.998f,y+a,-25.48f,.323f,.014f,.009f,wine);
+    }
+    void washSink(float z){
+        float y=hallY;
+        box(22.708f,y+.445f,z,1.003f,.96f,2.36f,panel);
+        box(22.708f,y+.951f,z,1.055f,.088f,2.416f,trim);
+        for(int i:{-1,1}){
+            float u=z+i*.585f;
+            box(22.723f,y+1.005f,u,.824f,.026f,1.016f,Paint(0x4f7478,Metal));
+            cone({22.724f,y+1.02f,u},.006f,.072f,.071f,bronze);
+            for(int j=0;j<5;j++)box(22.724f+j*.021f-.042f,y+1.024f,u,.008f,.008f,.085f,iron);
+            box(22.72f,y+1.069f,z+i*1.106f,1.055f,.162f,.129f,ceramic);
+            box(22.72f+i*.464f,y+1.069f,z,.128f,.162f,2.353f,ceramic);
+        }
+        box(22.72f,y+1.069f,z,.851f,.162f,.133f,ceramic);
+        for(float a:{-.486f,.486f})box(22.72f+a,y+1.154f,z,.051f,.011f,2.34f,blueInk());
+        cone({22.279f,y+1.151f,z},.359f,.037f,.026f,bronze);
+        auto bend=[&](int n){return V(22.477f-.198f*cosf(n*pi/10),y+1.51f+.198f*sinf(n*pi/10),z);};
+        for(int i=0;i<10;i++)m.rod(world(bend(i)),world(bend(i+1)),.027f,brass,8);
+        cone({22.675f,y+1.415f,z},.102f,.034f,.028f,brass);
+        beam({22.274f,y+1.31f,z-.151f},{22.274f,y+1.31f,z+.151f},.034f,bronze);
+        for(float a:{-.151f,.151f}){
+            cone({22.274f,y+1.31f,z+a},.16f,.029f,.027f,brass);
+            box(22.274f,y+1.478f,z+a,.14f,.036f,.039f,ivory);
+        }
+    }
+    void washBay(){
+        float y=hallY;
+        washSink(-24.09f);washSink(-29.22f);
+        box(24.404f,y+.715f,-24.316f,.136f,1.508f,4.276f,panel);
+        box(24.404f,y+1.492f,-24.316f,.187f,.081f,4.299f,ash);
+        for(int i=0;i<5;i++){
+            float z=-22.3f-i*1.016f;
+            box(24.404f,y+1.391f,z,.152f,2.792f,.134f,walnut);
+            if(i<4)box(24.404f,y+2.71f,z-.509f,.111f,.111f,1.016f,ash);
+        }
+        box(25.145f,y+.446f,-25.664f,1.198f,.96f,.794f,panel);
+        for(int j=0;j<3;j++){
+            float h=y+.94f+.38f*j;
+            box(25.145f,h,-25.664f,1.237f,.079f,.802f,ash);
+            for(int i=0;i<3;i++)crock(24.81f+.332f*i,h+.04f,-25.664f,5,4+(i+j)%3);
+        }
+        for(float x:{24.59f,25.7f})box(x,y+1.315f,-25.32f,.081f,.9f,.084f,walnut);
+        // Squeegee rests against the pier between the two wet stations.
+        box(22.722f,y+.03f,-27.77f,.791f,.068f,.067f,walnut);
+        box(22.722f,y-.001f,-27.742f,.831f,.03f,.042f,dark);
+        beam({22.722f,y+.064f,-27.77f},{22.27f,y+1.67f,-27.97f},.042f,ash);
+        cone({22.826f,y-.012f,-27.14f},.396f,.156f,.213f,ash,14);
+        for(float h:{.08f,.331f})cone({22.826f,y+h,-27.14f},.028f,.18f+h*.13f,.18f+h*.13f,iron,14);
+        cone({22.826f,y+.384f,-27.14f},.003f,.193f,.193f,dark,14);
+    }
     void serviceWall(){
         float y=hallY;
         box(31,y+7.005f,-22,18.338f,8.27f,.384f,plaster);
         // Wall openings, sorted left to right, including the staff arch.
         float last=21.831f;
-        for(float x:{passX[0],serviceX,passX[1],passX[2]}){
-            bool walk=x==serviceX;
-            float half=walk?.94f:1.59f;
+        for(float x:{23.2f,passX[0],serviceX,passX[1],passX[2]}){
+            bool walk=x==serviceX,returns=x<24;
+            float half=returns?.876f:walk?.94f:x<27?1.237f:1.59f;
             box((last+x-half)*.5f,y+1.435f,-22,x-half-last,2.87f,.384f,plaster);
             last=x+half;
             if(!walk){
-                box(x,y+.517f,-22,2*half,1.034f,.384f,clay);
-                box(x,y+1.041f,-22,3.45f,.129f,.874f,ash);
-                box(x,y+.5f,-22.81f,3.43f,1.f,.932f,panel);
-                box(x,y+1.027f,-22.85f,3.556f,.151f,1.073f,ash);
-                // Bowls set out for the first sitting. No inaccessible count of plates.
-                for(int i=-2;i<=2;i++)crock(x+.43f*i,y+1.103f,-22.89f,5,4+(i+3)%3);
-                for(int i=-1;i<=1;i++)crock(x+.52f*i,y+1.243f,-19.96f,i<0?0:i==0?1:5);
+                // One board through the opening. The ladle and the student's
+                // tray meet on this surface, without a second unattended desk.
+                box(x,y+.44f,-22,2*half,.88f,.662f,panel);
+                box(x,y+.931f,-22,2*half+.138f,.104f,1.12f,ash);
+                box(x,y+.932f,-21.432f,2*half+.153f,.029f,.026f,bronze);
+                for(float s:{-1.f,1.f})box(x+s*(half-.083f),y+.463f,-21.611f,.117f,.917f,.12f,walnut);
+                if(returns){
+                    for(int j=0;j<3;j++)crock(x+(j-1)*.367f,y+.983f,-21.894f,5,j+1);
+                    box(x,y+.46f,-21.662f,1.126f,.359f,.032f,teal);
+                }else{
+                    int n=x<27?1:x<34?2:3;
+                    for(int j=0;j<n;j++)box(x+(j-(n-1)*.5f)*.14f,y+.451f,-21.66f,.061f,.316f,.036f,brass);
+                    coveredPan(x-.825f,y+.983f,-22.198f,false,0);
+                    coveredPan(x+.8f,y+.983f,-22.198f,false,1);
+                    for(int i=-1;i<=1;i++)crock(x+.395f*i,y+.983f,-21.701f,i<0?0:i==0?1:5);
+                    for(float a:{-.23f,.23f})crock(x+a,y+.983f,-22.239f,5,4);
+                }
             }
             for(float s:{-1.f,1.f}){
                 box(x+s*half,y+1.436f,-22,.14f,2.875f,.546f,walnut);
@@ -112,7 +260,7 @@
     }
     void rangePot(int i){
         float y=hallY,x=potX[i],z=potZ;
-        box(x,y+.284f,z,1.55f,.568f,1.259f,clay);
+        box(x,y+.264f,z,1.55f,.608f,1.259f,clay);
         box(x,y+.579f,z,1.59f,.128f,1.32f,iron);
         cone({x,y+.641f,z},.024f,.561f,.557f,bronze,24);
         for(int j=0;j<8;j++){
@@ -155,8 +303,8 @@
     }
     void kneading(){
         float y=hallY+.938f;
-        kitchenTable(35.68f,-26.54f,1.96f,2.23f);
-        cuttingBlock(35.47f,y+.068f,-26.34f,1.374f,1.468f);
+        kitchenTable(35.68f,-27.89f,1.96f,2.23f);
+        cuttingBlock(35.47f,y+.068f,-27.69f,1.374f,1.468f);
         for(int j=0;j<9;j++)if(j!=2)honeyRoll(j);
         // One has gone to the pass. A few broken flecks remain.
         for(int j=0;j<11;j++){
@@ -164,33 +312,33 @@
             cone(c,.004f+.002f*(j%4),.008f,.004f,j%2?ash:linen,5);
         }
         // A rolling pin, an open jam pot, a cloth over the board edge.
-        cone({36.37f,y,-26.81f},.205f,.095f,.112f,teal);
-        cone({36.37f,y+.205f,-26.81f},.009f,.091f,.091f,Paint(0x701626,Plain));
-        beam({35.07f,y+.066f,-27.35f},{35.91f,y+.066f,-27.35f},.043f,walnut);
-        m.rod(world({35.22f,y+.066f,-27.35f}),world({35.76f,y+.066f,-27.35f}),.068f,ash,10);
-        box(36.345f,y+.009f,-25.819f,.347f,.017f,.824f,ivory);
-        box(36.345f,y-.2f,-25.404f,.347f,.432f,.023f,ivory);
-        for(float dx:{-.138f,.105f,.137f})box(36.345f+dx,y-.2f,-25.389f,.013f,.432f,.01f,wine);
+        cone({36.37f,y,-28.16f},.205f,.095f,.112f,teal);
+        cone({36.37f,y+.205f,-28.16f},.009f,.091f,.091f,Paint(0x701626,Plain));
+        beam({35.07f,y+.066f,-28.7f},{35.91f,y+.066f,-28.7f},.043f,walnut);
+        m.rod(world({35.22f,y+.066f,-28.7f}),world({35.76f,y+.066f,-28.7f}),.068f,ash,10);
+        box(36.345f,y+.009f,-27.169f,.347f,.017f,.824f,ivory);
+        box(36.345f,y-.2f,-26.754f,.347f,.432f,.023f,ivory);
+        for(float dx:{-.138f,.105f,.137f})box(36.345f+dx,y-.2f,-26.739f,.013f,.432f,.01f,wine);
     }
     void sculleryPrep(){
-        kitchenTable(25.98f,-26.94f,2.29f,2.42f);
+        kitchenTable(26.87f,-29.13f,3.24f,1.96f);
         float y=hallY+.938f;
-        cuttingBlock(26.48f,y+.068f,-26.64f,1.076f,1.447f);
+        cuttingBlock(27.37f,y+.068f,-29.01f,1.076f,1.447f);
         float u=y+.068f;
         Paint carrot(0xe57522,Plain),leaf(0x537b29,Plain);
         for(int i=0;i<4;i++){
-            V p(26.21f+.134f*i,u+.042f,-26.88f+.067f*(i%2));
+            V p(27.1f+.134f*i,u+.042f,-29.07f+.067f*(i%2));
             m.rod(world(p),world(p+V(.021f,0,.275f)),.052f,carrot,8,.012f);
             for(int j=-1;j<=1;j++)beam(p,p+V(.055f*j,.044f,-.153f-.034f*j),.029f,leaf);
         }
         for(int j=0;j<8;j++)
-            cone({26.13f+.128f*(j%4),u,-26.35f+.137f*(j/4)},.027f,.049f,.048f,carrot,8);
+            cone({27.02f+.128f*(j%4),u,-28.54f+.137f*(j/4)},.027f,.049f,.048f,carrot,8);
         // Kitchen knife lies flat, handle near the cook.
-        box(26.848f,u+.009f,-26.64f,.092f,.013f,.314f,iron);
-        box(26.869f,u+.018f,-26.37f,.052f,.034f,.216f,walnut);
-        for(int i=0;i<2;i++)cone({26.869f,u+.035f,-26.41f+i*.085f},.003f,.009f,.009f,brass);
+        box(27.738f,u+.009f,-28.83f,.092f,.013f,.314f,iron);
+        box(27.759f,u+.018f,-28.56f,.052f,.034f,.216f,walnut);
+        for(int i=0;i<2;i++)cone({27.759f,u+.035f,-28.6f+i*.085f},.003f,.009f,.009f,brass);
         for(int i=0;i<3;i++){
-            float x=25.382f,z=-27.74f+i*.784f;
+            float x=26.272f,z=-29.754f+i*.626f;
             cone({x,y,z},.256f,.213f,.339f,walnut,10);
             cone({x,y+.221f,z},.045f,.346f,.348f,ash,10);
             for(int j=0;j<8;j++){
@@ -199,7 +347,7 @@
                 cone(o+up(.05f),.044f,.072f,.012f,i==0?wine:i==1?ivory:green,7);
             }
         }
-        for(int i=0;i<3;i++)crock(26.19f+.335f*i,y,-27.72f,i%2?0:5,2);
+        for(int i=0;i<3;i++)crock(27.08f+.335f*i,y,-29.91f,i%2?0:5,2);
     }
     void brickOven(){
         float y=hallY,x=35.57f;
@@ -258,19 +406,15 @@
         }
         cone({25.868f,y+1.733f,-33.53f},.167f,.124f,.042f,brass);
         cone({25.868f,y+1.843f,-33.53f},1.32f,.012f,.012f,iron);
-        for(int j=0;j<3;j++){
-            float x=28.567f+j*1.71f;
-            box(x,y+1.575f,-33.719f,1.71f,3.15f,.265f,walnut);
-            box(x-.834f,y+1.575f,-33.46f,.108f,3.15f,.727f,ash);
-        }
-        box(32.846f,y+1.575f,-33.46f,.108f,3.15f,.727f,ash);
+        box(28.29f,y+1.575f,-33.719f,1.42f,3.15f,.265f,walnut);
+        for(float x:{27.59f,28.99f})box(x,y+1.575f,-33.46f,.092f,3.15f,.727f,ash);
         for(int j=0;j<5;j++){
             float h=y+.391f+j*.647f;
-            box(30.28f,h,-33.376f,5.17f,.083f,.748f,ash);
+            box(28.29f,h,-33.376f,1.46f,.083f,.748f,ash);
             if(j==4)break;
-            for(int s=0;s<12;s++){
+            for(int s=0;s<3;s++){
                 if((s+j*3)%9==5)continue;
-                float u=27.982f+s*.424f,r=.104f+.016f*((s*13+j)%4);
+                float u=27.866f+s*.424f,r=.104f+.016f*((s*13+j)%4);
                 float a=.189f+.059f*((s+2*j)%4);
                 Paint glaze=((s+j)/3)%3==0?teal:s%2?ceramic:clay;
                 V base(u,h+.042f,-33.265f);
@@ -288,6 +432,7 @@
         }
         for(float x:{22.728f,38.272f}){
             for(int j=0;j<3;j++){
+                if(x<30)continue;
                 float z=-32.f+4.f*j;
                 box(x,y+.469f,z,.848f,.936f,3.785f,panel);
                 box(x,y+.985f,z,.96f,.124f,3.822f,trim);
@@ -313,8 +458,7 @@
     void kitchen(){
         float y=hallY;
         size_t first=m.tris.size();
-        // Hollow the same 17 x 12 m footprint. Floor top remains at 20.8.
-        box(30.5f,(y+5)*.5f,-28,17,y-5,12,stone);
+        kitchenFloor();
         box(30.5f,26.28f,-28,17,.24f,12,plaster);
         box(30.5f,23.6f,-33.92f,17,5.6f,.16f,plaster);
         gable(30.5f,26.4f,-28,17,12,5);
@@ -329,7 +473,8 @@
                 box(x,y+2.624f,c,.302f,2.913f,.116f,walnut);
                 box(x,y+3.143f,c,.302f,.093f,2.231f,walnut);
                 box(x,y+1.169f,c,.431f,.142f,2.414f,trim);
-                box(x,y+2.728f,c+1.891f,.504f,5.457f,.229f,walnut);
+                // The sill side of the pier is flush behind the sinks.
+                box(x,y+2.728f,c+1.891f,s<0?.227f:.504f,5.457f,.229f,walnut);
                 beam({x-s*.127f,y+3.57f,c+1.891f},{x-s*1.771f,y+5.193f,c+1.891f},.172f,ash);
             }
         }
@@ -347,16 +492,27 @@
         box(31.19f,y+4.411f,potZ,2.184f,1.649f,1.132f,iron);
         for(float s:{-1.f,1.f})for(float t:{-1.f,1.f})
             cone({31.19f+s*1.862f,y+3.24f,potZ+t*.979f},1.873f,.021f,.021f,iron,6);
-        // Hanging ladles, strainers and saucepans on the back edge of the hood.
-        box(31.19f,y+2.805f,-29.22f,4.291f,.064f,.062f,iron);
+        // Stone fireback, blue tiles and a copper rail at the rear of the canopy.
+        box(31.19f,y+1.68f,-33.745f,4.18f,3.36f,.174f,clay);
+        for(float x:{29.217f,33.163f})box(x,y+1.533f,-33.44f,.286f,3.066f,.548f,trim);
+        for(int j=0;j<8;j++)for(int i=0;i<3;i++){
+            float x=29.62f+.448f*j,h=y+.972f+i*.449f;
+            box(x,h,-33.627f,.438f,.437f,.054f,ceramic);
+            if(i==1){
+                auto pt=[&](float a,float b){return world({x+a,h+b,-33.597f});};
+                m.quad(pt(-.215f,.215f),pt(.215f,.215f),pt(.215f,-.215f),pt(-.215f,-.215f),ceramic);
+                printPair(m.tris.size()-2,loom::Pantry,atlasUV(5,0,0),atlasUV(5,1,0),atlasUV(5,1,1),atlasUV(5,0,1));
+            }
+        }
+        box(31.19f,y+2.805f,-33.318f,4.291f,.064f,.062f,iron);
         for(int j=0;j<9;j++){
             float u=29.411f+j*.439f;
             float h=y+1.99f+.107f*(j%3)+.082f*sinf(j*2.4f);
             bool ladle=j%3==2;
-            cone({u,h,-29.203f},y+2.806f-h,.019f,.023f,ladle?ash:bronze,6);
-            cone({u,h+.151f,-29.203f},.217f,.028f,.028f,ladle?ash:walnut,7);
+            cone({u,h,-33.301f},y+2.806f-h,.019f,.023f,ladle?ash:bronze,6);
+            cone({u,h+.151f,-33.301f},.217f,.028f,.028f,ladle?ash:walnut,7);
             float r=ladle?.095f:.185f-.025f*(j%2);
-            V a(u,h,-29.203f);
+            V a(u,h,-33.301f);
             bool strainer=(j==3||j==7);
             m.rod(world(a),world(a+V(0,0,.087f)),.73f*r,strainer?iron:bronze,16,r);
             if(strainer){
@@ -373,6 +529,6 @@
                     loom::encode(loom::Pantry,{atlasUV(2,.5f,.5f),uv(i),uv(i+1)}));
             }
         }
-        shelfAndLift();brickOven();kneading();sculleryPrep();
+        shelfAndLift();brickOven();kneading();sculleryPrep();finishing();washBay();
         printf("KITCHEN 17 x 12 m, two stockpots, %zu triangles in kitchen excluding pass\n",m.tris.size()-first);
     }

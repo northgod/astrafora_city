@@ -8,6 +8,14 @@
 
 このフォルダ内の HTML をブラウザーで開きます。サーバーやビルドは不要です。GitHub ではソースが表示されます。Git で取得する場合は専用リポジトリを clone してください。モデル用のソース ZIP からはガイド全体を除外しています。
 
+## 別冊　水を掃く朝。
+
+**[厨房の足もとへ](library/ignis_v048/index.html)**　／　[映像と動く平面図](library/ignis_v048/index.html#walk)　／　[映像・20秒](library/ignis_v048/Apron.mp4)　／　[設計と検証](../tools/ignis/README.md)　／　[台帳](records/ignis_v048/files.json)
+
+v048。炉と配膳台に沿う二本の排水溝、窓辺の二つの流し、仕上げ台と返却口を巡ります。改装前の一枚は前号の `library/ignis_v047/hearth.webp` を参照します。
+
+原版50点を `masters/ignis_v048/` に収蔵しました。静止画23点と各撮影条件、映像の冒頭、経路、音声原版、映像です。読者用の28点は Git にも保存します。
+
 ## 別冊　一番鍋の朝。
 
 **[食堂の奥へ](library/ignis_v047/index.html)**　／　[映像と動く平面図](library/ignis_v047/index.html#walk)　／　[映像・20秒](library/ignis_v047/Hearth.mp4)　／　[設計と検証](../tools/ignis/README.md)　／　[台帳](records/ignis_v047/files.json)

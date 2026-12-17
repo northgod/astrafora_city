@@ -62,7 +62,7 @@ inline bool approach(V p){
            nearLine(w,S::shop,S::bakery)<1.2f;
 }
 inline float floorY(V p){
-    if(p.x>=22&&p.x<=39&&p.z<=-22&&p.z>=-34)return hallY;
+    if(p.x>=22&&p.x<=39&&p.z<=-22&&p.z>=-34)return washFloor(p.z);
     if(p.x< -21.88f&&p.x>=-40&&p.z>=-29&&p.z<=16)return hallY+matHeight(p);
     if(p.z<11.79f&&fabsf(p.x)<2.12f&&p.z>8.1f){
         float stair=hallY-.812f*sat((11.68f-p.z)/3.08f);
