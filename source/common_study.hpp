@@ -21,7 +21,7 @@ inline const TeaKey teaWalk[]={
     {29.4f,{-14.42f,22.29f,21.83f},{-12.31f,21.7f,20.42f},54},
     {31.5f,{-14.17f,22.24f,21.68f},{-12.42f,21.63f,20.53f},46}
 };
-inline Camera commonCamera(float t){
+template<size_t N> inline Camera teaCamera(const TeaKey (&teaWalk)[N],float t){
     int i=0,last=int(std::size(teaWalk))-1;
     while(i<last-1&&t>teaWalk[i+1].t)i++;
     auto &a=teaWalk[std::max(i-1,0)],&b=teaWalk[i],&c=teaWalk[i+1],&d=teaWalk[std::min(i+2,last)];
@@ -31,6 +31,7 @@ inline Camera commonCamera(float t){
     };
     return fixedOut(spline(a.eye,b.eye,c.eye,d.eye),spline(a.focus,b.focus,c.focus,d.focus),b.lens+(c.lens-b.lens)*smooth(0,1,u));
 }
+inline Camera commonCamera(float t){return teaCamera(teaWalk,t);}
 inline const Still commonViews[]={
     {L"closed",{-13.98f,22.4f,13.56f},{-15.22f,22.19f,16.24f},72,17.85},
     {L"open",{-13.98f,22.4f,13.56f},{-15.22f,22.19f,16.24f},72,17.85},

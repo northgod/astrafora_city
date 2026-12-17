@@ -151,6 +151,10 @@ struct Space {
                 float air=1-smooth(38.9f,40.85f,p.x);
                 vault=.79f*air;indoors=.18f*air;clearance=3.72f;return;
             }
+            if(p.x>=6&&p.x<15.52f&&p.z>15.5f&&p.z<18&&p.y<24.32f){
+                float rug=smooth(7.1f,9.f,p.x)*smooth(14.78f,12.f,p.x);
+                indoors=.84f+.13f*rug;vault=.124f-.082f*rug;clearance=1.16f;return;
+            }
             if(fabsf(p.x)<6&&p.z>=12&&p.z<24){
                 vault=.57f;indoors=.39f;clearance=3.1f;return;
             }

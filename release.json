@@ -1,14 +1,14 @@
 {
-  "version": "v045",
-  "title": "窓に星が灯るころ",
-  "renderer": "Scarlet Renderer v045",
+  "version": "v046",
+  "title": "五本目の鍵",
+  "renderer": "Scarlet Renderer v046",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "b34e06b82e9a796805a51ff02a4de667fc6811e33473b92cc29389c1a41dc90a",
+    "Astrafora.exe": "ddfeb3e3dfa87d066963b68762c80e74e9b65387330e7f6dde2699983ca7e865",
     "phonon.dll": "ca3dbc01dbc24492717011e80f6a51404ca143ae344ca660971d2c983f1e058d",
     "SteamAudio-LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "SteamAudio-THIRDPARTY.md": "a95e143e7d2466e82a28d6680c7287d9fc7d772136c323ab538a6d24472e70f0",
-    "Astrafora.glb": "faa3df872bbe07e4f81d72352358ef82f525d6a0fb75cf5aaeadc95d011f2cfc"
+    "Astrafora.glb": "e861763fd444467e6dc3ac1402f325037d598276c1ef265fc9540264e7941819"
   }
 }

@@ -27,7 +27,7 @@ inline bool reserved(V base,V u,V v){
 }
 // The same surveyed stones are used by the old long-distance camera and
 // the new walker. Restrict the latter to the tested centre of the street.
-constexpr int entrance=2,studio=3,commonDoor=4,doorCount=5;
+constexpr int entrance=2,studio=3,commonDoor=4,officeEntry=5,officeExit=6,doorCount=7;
 inline float open[doorCount]{};
 inline const V spring{-5.15f,0,-8.42f};
 inline const V down=unit(flat(S::stairFoot-S::stairTop)),rail=rightOf(down);
@@ -41,6 +41,7 @@ inline bool gateClear(V p,float a,float span=gateWidth){
     return len(r-d*std::clamp(dot(r,d),0.f,span))>.316f;
 }
 #include "common_plan.hpp"
+#include "office_plan.hpp"
 #include "practice_plan.hpp"
 inline bool approach(V p){
     float u=fabsf(p.x),z=p.z;
@@ -76,6 +77,7 @@ inline bool clearOfLeaf(V p,int i,float a){
 // Coordinates below are clearances for the eye centre including a shoulder margin.
 inline bool inside(V p){
     float x=p.x,z=p.z;
+    if(x>5.31f&&x<15.68f&&z>14.98f&&z<18.53f)return inOffice(p);
     if(x< -5.95f&&x> -22.97f&&z>14.87f&&z<24.02f)return inCommon(p);
     if(x< -5.15f&&x>=-40&&z>=-29&&z<16&&(x< -21.9f||z>=12.62f))
         return westWing(p);

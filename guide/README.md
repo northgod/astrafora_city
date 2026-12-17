@@ -8,6 +8,12 @@
 
 このフォルダ内の HTML をブラウザーで開きます。サーバーやビルドは不要です。GitHub ではソースが表示されます。Git で取得する場合は専用リポジトリを clone してください。モデル用のソース ZIP からはガイド全体を除外しています。
 
+## 別冊　五本目の鍵。
+
+**[夜番の小窓を訪ねる](library/ignis_v046/index.html)**　／　[映像と動く平面図](library/ignis_v046/index.html#walk)　／　[映像・24秒](library/ignis_v046/Watch.mp4)　／　[設計と検証](../tools/ignis/README.md)　／　[台帳](records/ignis_v046/files.json)
+
+v046。寮母室の二枚の戸を通って住棟へ。映像の下で場面を選ぶと、平面図の上で撮影位置と視線、戸の開き具合を確かめられます。朝夕で変わる机の様子と、戸や小窓ができる前の三つの眺めも収録しました。
+
 ## 別冊　窓に星が灯るころ。
 
 **[星の計器店を訪ねる](library/guild_v045/index.html)**　／　[映像・12秒](library/guild_v045/Lit.mp4)　／　[灯りを試す](library/guild_v045/index.html#test)　／　[72枚の索引](library/guild_v045/index.html#weaves)　／　[実装と検証](../resources/guild/README.md)　／　[台帳](records/guild_v045/files.json)

@@ -498,6 +498,7 @@ __device__ int lodgeZone(V p){
     if(p.y<20.73f||p.y>32.12f||lodgeFrame.w==0)return 0;
     if(p.x>=21.97f&&p.x<=40.12f&&p.z>=-22&&p.z<12)return 1;
     if(p.y>=28.1f)return 0;
+    if(p.x>6.01f&&p.x<15.58f&&p.z>15.54f&&p.z<17.995f&&p.y<24.39f)return 10;
     if(p.x>=53.54f&&p.x<=62&&p.z>=17.52f&&p.z<=53.65f){
         if(p.x>56.44f&&p.y>24.29f&&p.z>=41.15f&&p.z<=48.44f)return 2;
         return p.x<=56.55f?3:0;
@@ -549,6 +550,26 @@ __device__ V lodgeLight(V pos,V normal,float night,float vis,V base,V direct,V s
         q={p.x<-17.78f?-20.29f:p.x<-12.43f?-15.27f:-9.59f,24.422f,19.94f};
         sky=.12f+smooth(15.8f,24.f,p.z)*(.38f+.37f*sat(n.z+.22f));
         k=2.31f+.49f*night;
+    }else if(zone==10){
+        // The matron borrows daylight across the residential gallery.
+        // Only the writing lamp is left on during the night watch.
+        float depth=18.f-p.z,edge=.018f+.049f*depth;
+        float offset=p.x-10.55f-depth*(.31f-.46f*amberHour(dusk));
+        float h=p.y-20.8f+depth*.71f;
+        float pool=smooth(.79f+edge,.79f-edge,fabsf(offset))*smooth(1.02f-edge,1.02f+edge,h)
+                  *smooth(2.79f+edge,2.79f-edge,h);
+        float bars=fminf(fabsf(offset),fabsf(h-2.18f));
+        pool*=.21f+.79f*smooth(.025f-edge,.038f+edge,bars);
+        float facing=sat(.32f+.8f*n.z+.61f*n.y);
+        V lamplight=V(10.98f,22.015f,17.44f)-p;
+        float d2=dot(lamplight,lamplight);
+        float lambert=sat(.16f+.84f*dot(n,unit(lamplight)));
+        V amber=V(1,.478f,.141f)*((.45f+night*.94f)*lambert/(.27f+2.4f*d2));
+        V blue=V(.336f,.623f,1)*((.19f+.55f*(1-night))*facing*(.28f+pool*1.72f));
+        float ambient=.14f+.31f*(1-night);
+        return (base-direct)*ambient+direct+(.23f+.77f*vis)*
+            (amber+blue+mix(V(.218f,.145f,.103f),V(.058f,.042f,.052f),night)+
+             V(.29f,.49f,.91f)*(.084f+.21f*sat(n.y)));
     }else if(zone==7){
         q={-9-4*roundf((-p.x-9)/4),23.781f,14.03f};
         sky=.41f*sat(n.z+.5f);k=3.24f;
@@ -584,6 +605,13 @@ __device__ V lodgeLight(V pos,V normal,float night,float vis,V base,V direct,V s
         bool back=p.z>17;float d=back?47.6f/13:34.f/9;
         q={6+d*(.5f+2*roundf(((p.x-6)/d-.5f)*.5f)),23.477f,back?19.5f:13.75f};
         sky=back?.65f*sat(n.z+.46f):.06f;
+        if(back&&p.x<17.4f){
+            // Leave the passage dim enough to find the single occupied window.
+            float quiet=night*smooth(17.4f,14.f,p.x);
+            k*=1-.83f*quiet;
+            float spill=smooth(1.38f,.36f,fabsf(p.x-10.84f))*smooth(20.41f,17.95f,p.z);
+            base+=quiet*(V(.13f,.31f,.72f)*sat(.26f+n.z)+V(1,.37f,.061f)*spill*sat(.38f+n.y));
+        }
     }
     V d=q-p;
     float l=k*(.18f+.82f*sat(dot(n,unit(d))))/(1.25f+dot(d,d));
@@ -605,6 +633,13 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     float dusk=f.dusk,night=evening(dusk),lantern=lampsOn(dusk);int k=mat.mode;
     if(k==LeadLight){
         V p=lodgePoint(pos);
+        if(p.x>9.28f&&p.x<11.51f&&p.z>20.85f&&p.z<21.04f&&p.y>21.7f){
+            float x=p.x-10.44f,h=p.y-21.74f;
+            float g=noise(p.x*9,p.y*8);
+            V pane=mix(V(1.72f,2.46f,3.1f),V(.069f,.181f,.44f),night)*(.7f+.29f*g+.28f*h);
+            float line=fminf(grid(x*2.22f+h*1.77f),grid(x*2.22f-h*1.77f));
+            return pane*(.16f+.84f*smooth(.006f,.024f,line));
+        }
         if(p.z>23.75f&&p.x< -7.99f&&p.x> -18.69f&&p.y<25.02f){
             float u=p.x+13.45f-3.65f*roundf((p.x+13.45f)/3.65f);
             float y=p.y-21.71f;
@@ -625,7 +660,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
             V(.084f,.174f,.349f),night)*cloudy;
     }
     int textile=k;
-    if(k==RushMat||k==LookingGlass)k=mat.mode=Plain;
+    if(k==RushMat||k==LookingGlass||k==RegisterPage)k=mat.mode=Plain;
     const bool sprig=k==Botanical;
     bool coat=k==ShortFur,basin=k==JetWater;
     if(coat)k=mat.mode=Plain;
@@ -661,6 +696,37 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         samplePos=roadRelief(pos,d,t,wear);
     V color=(sprig||k==Textile)?mat.albedo*mat.albedo:streetFinish(tri,mat,samplePos,n,d,f,t,gloss,lot,response);
     if(textile==RushMat)color=reedMat(lodgePoint(pos),t*len(f.vertical)/(f.h*fmaxf(.19f,fabsf(dot(n,d)))));
+    if(textile==RegisterPage){
+        V p=lodgePoint(pos);
+        float u=fabsf(p.x-10.38f),v=p.z-17.385f;
+        float px=fmaxf(.00045f,t*len(f.vertical)/(f.h*fmaxf(.2f,fabsf(dot(n,d)))));
+        float ink=0;
+        if(u>.027f&&u<.257f&&fabsf(v)<.153f){
+            float row=floorf((v+.15f)/.021f);
+            float ruled=.021f*grid((v+.15f)/.021f);
+            ink=.36f*(1-smooth(.00025f,px+.00053f,ruled));
+            ink=fmaxf(ink,.57f*(1-smooth(.00035f,.00062f+px,fabsf(u-.071f))));
+            float rndRow=noise(row,p.x>10.38f?9.f:2.f);
+            float pen=u*52+row*3.24f,word=hash(int(floorf(pen)),int(row));
+            float curl=.0021f*sinf(pen*(10+3*rndRow))+.0019f*sinf(pen*28)+.0033f*(word-.5f);
+            float line=fabsf((v+.15f)-.021f*(row+.39f)-curl);
+            if((p.x<10.38f||row>5)&&((u>.081f&&u<.149f+.097f*rndRow&&word>.13f)||(u>.037f&&u<.06f)))
+                ink=fmaxf(ink,(.4f+.58f*word)*(1-smooth(.00071f,.0015f+px,line)));
+            // When a pen stroke is subpixel keep the ink coverage of each
+            // written row. Blend into a quiet wash before the rules alias.
+            float band=smooth(.0021f,.0056f,px);
+            float ruledRow=cosf(6.2831853f*((v+.15f)/.021f-.39f));
+            float margin=1-smooth(.0013f,.0062f,fabsf(u-.071f));
+            float listed=(p.x<10.38f?1.f:smooth(-.037f,-.011f,v));
+            float span=smooth(.028f,.043f,u)*(1-smooth(.143f+.077f*rndRow,.174f+.077f*rndRow,u));
+            float written=listed*span*(.17f+.13f*word);
+            float contrast=1-smooth(.006f,.014f,px);
+            float coverage=.026f+written*(1+.82f*ruledRow*contrast)+.18f*margin;
+            ink=ink+(coverage-ink)*band;
+            if(row>=14)ink=.76f;
+        }
+        color=color*mix(V(1,.98f,.98f),V(.154f,.093f,.094f),ink*smooth(.035f,.013f,px));
+    }
     if(tri.mat.mode==IgnisSilk){
         // The map supplies the grain. Keep the material response, without
         // multiplying two differently oriented grain or mortar patterns.

@@ -514,9 +514,8 @@ struct Lodge {
                 box(u,y+.445f,r,step,.89f,.28f,panel);
                 box(u,y+.89f,r,step,.092f,.41f,ash);
                 box(u,y+3.2f,r,step,.83f,.27f,plaster);
-                box(u,y+1.766f,l,step,3.538f,.173f,plaster);
-                box(u,y+.493f,l,step,.986f,.26f,walnut);
-                box(u,y+.986f,l,step,.091f,.357f,ash);
+                // First three bays contain the night window and the staff exit.
+                if(j>=3)officePartition(u-step*.5f,u+step*.5f);
                 box(u+step*.5f,y+1.8f,r,.321f,2.186f,.324f,walnut);
                 box(u+step*.25f,y+1.8f,r,.064f,2.186f,.097f,ash);
                 box(u,y+2.47f,r,step,.085f,.149f,walnut);
@@ -539,7 +538,7 @@ struct Lodge {
         box(-14.5f,y+5.705f,13.93f,17,3.6f,3.86f,plaster);
         box(-14.04f,y+1.909f,12,16.04f,3.818f,.303f,plaster);
         box(0,y+3.75f,23.985f,12,7.5f,.342f,plaster);
-        box(22.97f,y+2,16.75f,34.03f,4,2.41f,plaster);
+        box(27.745f,y+2,16.75f,24.48f,4,2.41f,plaster);
         box(6,y+5.403f,18,.204f,3.65f,12,plaster);
         box(6,y+1.847f,22.5f,.23f,3.695f,3,plaster);
         box(14.53f,y+5.52f,18,17.07f,3.857f,11.97f,plaster);
@@ -817,11 +816,12 @@ struct Lodge {
 #include "ignis_court.hpp"
 #include "practice_set.hpp"
 #include "common_set.hpp"
+#include "office_set.hpp"
     void build(){
         size_t first=m.tris.size(),oldHands=m.hands.size();
         for(int i=0;i<5;i++)residence(i);
         upper();reception();feast();facade();threshold();court();
-        practice();commonRoom();
+        practice();commonRoom();office();
         // Kitchen envelope.
         {
             float u=30.5f,v=-28,w=17.f,d=12.f,h=26.4f;

@@ -19,6 +19,7 @@ struct Listener {
     float manualDoor=-1,dormDoor=0,gate=0;
     unsigned entry=0;
     float practiceDoor=0,commonLeaf=0;
+    float officeFront=0,officeRear=0;
 };
 inline Listener listener(Camera c,const astro::Epoch& sky,bool calendar,float sec){
     Listener q{c,sky.day,sky.hour,1,0,calendar&&sky.bakery};
@@ -236,6 +237,23 @@ struct ShopSounds {
         return out;
     }
     Clip bell=mono(shop_pcm::doorbell),oak=mono(shop_pcm::oak),iron=mono(shop_pcm::iron);
+    // Night staff move slowly at the hall and let the lighter rear leaf
+    // settle quietly. Derive each cue once, never allocate in the audio loop.
+    static Clip hinge(const Clip& wood,float speed,float damping){
+        Clip result;
+        float low=0;
+        for(size_t i=0;;i++){
+            float t=float(i)*speed;
+            size_t j=size_t(t);
+            if(j+1>=wood.wave.size())break;
+            float x=wood.wave[j]+(wood.wave[j+1]-wood.wave[j])*(t-j);
+            low+=damping*(x-low);
+            result.wave.push_back(low*smooth(0,154.f,float(wood.wave.size())-t));
+        }
+        return result;
+    }
+    Clip frontIn=hinge(oak,.909f,.37f),frontOut=hinge(oak,1.036f,.128f);
+    Clip rearIn=hinge(oak,1.184f,.306f),rearOut=hinge(oak,1.284f,.121f);
     static const ShopSounds& get(){static const ShopSounds clips;return clips;}
     bool contains(const Clip* src)const{return src==&bell||src==&oak||src==&iron;}
 };
@@ -267,6 +285,7 @@ struct Mixer {
     double previous=-1;
     bool wasOpen=false;
     float lastGate=0,lastPractice=0,lastCommon=0;
+    float lastOfficeFront=0,lastOfficeRear=0;
     int nextBird=75,nextLap=16,nextSpark=7;
     explicit Mixer(const Sounds& library):bank(library){}
     void play(const Clip& clip,V p,float reach,float gain,int delay=0){
@@ -409,6 +428,19 @@ struct Mixer {
             if(room.z>16&&(tick%1229==123||tick%1229==504||tick%1229==687||tick%1229==1064))
                 play(bank.sparks[(tick/163)%2],world({-7.07f,21.3f,20.05f}),4.56f,.369f);
         }
+        if(q.citySound&&!previousTown&&room.x>0&&room.x<20&&room.z>10&&room.z<23){
+            auto leaf=[&](float old,float now,int door){
+                bool opening=old<=.075f&&now>.075f;
+                if(!opening&&!(old>=.925f&&now<.925f))return;
+                bool rear=door==city::ignis::officeExit;
+                const Clip& clip=rear?(opening?shopSounds.rearIn:shopSounds.rearOut):
+                                      (opening?shopSounds.frontIn:shopSounds.frontOut);
+                play(clip,city::ignis::world(city::ignis::officePivot(door)+up(1.15f)),rear?3.2f:3.6f,opening?.093f:.061f);
+            };
+            leaf(lastOfficeFront,q.officeFront,city::ignis::officeEntry);
+            leaf(lastOfficeRear,q.officeRear,city::ignis::officeExit);
+        }
+        lastOfficeFront=q.officeFront;lastOfficeRear=q.officeRear;
         lastCommon=q.commonLeaf;
         lastPractice=q.practiceDoor;
         lastGate=q.gate;
