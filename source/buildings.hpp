@@ -1,7 +1,7 @@
-void pennant(V p,V f,float w,float h,Paint m){
+void pennant(V p,V f,float w,float h,Paint m,bool house=false){
         V x=rightOf(f);
         beam(p-x*w*.67f,p+x*w*.67f,.09f,.11f,gold,f);
-        standard(p,x,f,w,h,h*.14f,m,true);
+        standard(p,x,f,w,h,h*.14f,m,true,house);
     }
     void portal(V p,V f,float width,float h,Paint m,bool college){
         V x=rightOf(f);float span=width*.5f,deep=college?1.65f:3.7f;
@@ -118,7 +118,16 @@ void pennant(V p,V f,float w,float h,Paint m){
             if(style||previousTown)hall(a,-n,35,11,2,roof,dye);
             for(int i=-1;i<=2;i++){
                 V c=on(door+n*8+f*(i*6.f));
-                if(i==-1||i==2)lantern(c,3.9f);else{rod(c,c+up(3.66f),.078f,iron);pennant(c+up(3.63f),f,1.29f,2.32f,dye);}
+                if(i==-1||i==2)lantern(c,3.9f);
+                else{
+                    bool house=!style&&!previousTown;
+                    V peak=c+up(3.63f);
+                    rod(c,c+up(3.66f),.078f,iron);
+                    // Step the bar out from the mast. A rod on the cloth
+                    // plane pierced the crest even with the wind at rest.
+                    if(house){rod(peak,peak+f*.212f,.047f,iron);peak+=f*.212f;}
+                    pennant(peak,f,1.29f,2.32f,dye,house);
+                }
                 if(i==0||i==2)treeAt(on(c+n*8),R(8,11));
             }
             for(int j=-2;j<5;j++){

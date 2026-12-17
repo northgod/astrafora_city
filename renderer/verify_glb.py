@@ -32,7 +32,11 @@ def test(path, atlas, paint):
 
     vertices = faces = 0
     meshes = manifest["meshes"]
-    assert len(meshes) == 21 and len(meshes[0]["primitives"]) == 3
+    tiles_ignis = "standard hearth rug chessrug volume folio logbook notice sketch door oak walnut lime damask wool boards limestone hide brick roof relief balcony".split()
+    assert len(meshes) == 21 and len(meshes[0]["primitives"]) == 3 + len(tiles_ignis)
+    assert len(manifest["images"]) == len(manifest["textures"]) == 2 + len(tiles_ignis)
+    assert len(manifest["materials"]) == 3 + len(tiles_ignis)
+    assert [p["material"] for p in meshes[0]["primitives"]] == list(range(3+len(tiles_ignis)))
     assert len(set(m["name"] for m in meshes[1:])) == 20
     assert all(len(m["primitives"]) == 1 for m in meshes[1:])
     nodes = manifest["nodes"]
@@ -64,7 +68,9 @@ def test(path, atlas, paint):
                       for p in m["primitives"]) for m in meshes]
     print("Copies", copies[1:].tolist(), "stored ornament tris", sum(tri_counts[1:]),
           "expanded ornament tris", np.dot(tri_counts[1:], copies[1:]))
-    prims = [p for m in meshes for p in m["primitives"]]
+    # Preserve the original form indexing in the board and sail checks.
+    prims = meshes[0]['primitives'][:3] + [m['primitives'][0] for m in meshes[1:]]
+    prims.extend(meshes[0]['primitives'][3:])
     assert meshes[0]['primitives'][2]['material']==2
     assert all(m['primitives'][0]['material']==2 for m in meshes[8:17])
     art = Path(paint).read_bytes()
@@ -107,6 +113,34 @@ def test(path, atlas, paint):
                 actual=((uv[mask]*4%1)*384-.5)/383
                 assert np.max(np.abs(expect-actual))<.00002
                 assert np.allclose(np.abs(front[:,2]),.221)
+        elif p["material"] >= 3:
+            k = p['material'] - 3
+            name = tiles_ignis[k]
+            mat = manifest['materials'][k+3]
+            assert mat['name'] == 'Ignis / '+name and mat['doubleSided']
+            assert mat['pbrMetallicRoughness']['baseColorTexture']['index'] == k+2
+            tex = manifest['textures'][k+2]
+            mapped = k<10 or name in ('relief','balcony')
+            assert tex['source'] == k+2 and tex['sampler'] == (1 if mapped else 2)
+            wrap=manifest['samplers'][tex['sampler']]
+            assert wrap['minFilter']==9987 and wrap['wrapS']==wrap['wrapT']==(33071 if mapped else 33648)
+            img = manifest['images'][tex['source']]
+            assert img['mimeType']=='image/jpeg'
+            b=manifest["bufferViews"][img["bufferView"]]
+            data_start=b["byteOffset"]
+            jpeg=bytes(raw[data_start:data_start+b['byteLength']])
+            assert jpeg == (Path(__file__).resolve().parents[1]/'resources'/'ignis'/(name+'.jpg')).read_bytes()
+            pixels=Image.open(BytesIO(jpeg))
+            assert min(pixels.size)>=384 and pixels.mode=='RGB'
+            pixels.load()
+            uv=read(attr['TEXCOORD_0'])
+            assert len(xyz)==len(uv)>0 and np.isfinite(uv).all()
+            assert (np.ptp(uv,axis=0)>.1).all()
+            if mapped:
+                assert uv.min()>=0 and uv.max()<=1
+                a,b,c=uv[indices.flatten()].reshape(-1,3,2).transpose(1,0,2)
+                assert np.all(np.abs((b[:,0]-a[:,0])*(c[:,1]-a[:,1])-(b[:,1]-a[:,1])*(c[:,0]-a[:,0]))>1e-7)
+            print('Ignis',name,len(indices)//3,pixels.size)
         elif "TEXCOORD_0" in attr:
             mat = manifest["materials"][p["material"]]
             assert mat["doubleSided"] and mat["alphaMode"] == "MASK"

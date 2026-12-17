@@ -35,6 +35,7 @@
             for(float d:{-.346f,.346f}){
                 box(x+d,y+.494f,v,.479f,.528f,.037f,ash);
                 box(x+d,y+1.642f,v,.483f,1.161f,.036f,ash);
+                onFront(loom::Door,s);
             }
             for(float h:{.225f,2.228f})box(x-.528f,y+h,v+s*.036f,.586f,.071f,.031f,iron);
             box(x+.675f,y+1.12f,v+s*.051f,.094f,.242f,.018f,bronze);
@@ -53,7 +54,7 @@
         loungeDoor();
         for(int i=0;i<24;i++){
             float z=16.07f+i*.327f;
-            box(-14.5f,y+.001f,z,16.55f,.012f,.326f,i%4==1?honey:ash);
+            box(-14.5f,y+.001f,z,16.55f,.012f,.326f,loom::encode(loom::Boards,(i%4==1?honey:ash).albedo));
         }
         for(float x:{-22.57f,-6.43f}){
             box(x,y+.472f,20,.28f,.94f,7.913f,walnut);
@@ -138,13 +139,12 @@
         V u=disk(a),v=disk(a+pi/2);
         turned(p+up(.027f),u,.204f,.042f,.282f,vellum);
         for(float y:{.005f,.053f})turned(p+up(y),u,.224f,.009f,.294f,cover);
+        onTop(cover.albedo.x<.23f&&cover.albedo.y<.25f?loom::Logbook:
+              cover.albedo.y>.31f?loom::Folio:loom::Volume);
         turned(p+up(.032f)-u*.108f,u,.014f,.055f,.288f,cover);
         for(float b:{-.108f,.108f}){
-            turned(p+up(.0589f)+v*b,u,.183f,.002f,.006f,brass);
             turned(p+up(.03f)+v*b-u*.112f,u,.018f,.056f,.009f,brass);
         }
-        turned(p+up(.06f),disk(a+pi/4),.055f,.003f,.055f,brass);
-        turned(p+up(.062f),disk(a+pi/4),.034f,.002f,.034f,cover);
         turned(p+up(.029f)+v*.169f,u,.014f,.004f,.068f,wine);
     }
     void firesideChair(V p,float a,int id){
@@ -245,11 +245,15 @@
             cone(p+up(.22f),.168f,.144f,.061f,ceramic,12);
             cone(p+up(.385f),.068f,.069f,.079f,brass,10);
         }
-        Paint crest(0x98202b,exporting?Fabric:IgnisSilk);
+        using loom::pack;
         auto flag=[=](float x,float h){return world({-7.213f-.031f*cosf(x*19),24.013f+h*.69f,z+x*.69f});};
         for(int i=0;i<12;i++){
             float u=i/6.f-1,v=(i+1)/6.f-1;
-            m.quad(flag(u,1.64f),flag(v,1.64f),flag(v,-1.99f+.54f*fabsf(v)),flag(u,-1.99f+.54f*fabsf(u)),crest);
+            float a=-1.99f+.54f*fabsf(u),b=-1.99f+.54f*fabsf(v);
+            m.quad(flag(u,1.64f),flag(v,1.64f),flag(v,b),flag(u,a),wine);
+            float left=(1-u)*.5f,right=(1-v)*.5f;
+            printPair(m.tris.size()-2,loom::Mantel,pack(left,0),pack(right,0),
+                      pack(right,(1.64f-b)/3.63f),pack(left,(1.64f-a)/3.63f));
         }
         rodRoom({-7.214f,25.162f,z-.84f},{-7.214f,25.162f,z+.84f},.038f,brass);
     }
@@ -375,8 +379,8 @@
         for(int j=0;j<4;j++){
             float x=-10.104f+j*.344f,h=y+2.306f+.208f*sinf(j*4.85f);
             box(x,h,16.284f,.306f,.426f,.009f,j%2?ivory:vellum);
+            onFront(loom::Notice,1,j);
             orb({x,h+.179f,16.307f},.025f,wine);
-            for(int k=0;k<5;k++)box(x,h+.088f-.042f*k,16.293f,.125f+.036f*((j+k)%3),.009f,.003f,inkLeather);
         }
         box(-10.62f,y+.659f,16.593f,3.23f,.139f,.746f,panel);
         for(float u:{-12.f,-9.21f})box(u,y+.333f,16.58f,.116f,.659f,.625f,stout);
@@ -389,8 +393,7 @@
         auto note=[&](V p,float a){
             V u=disk(a),v=disk(a+pi*.5f);
             turned(p+up(.001f),u,.21f,.002f,.282f,vellum);
-            for(int j=0;j<7;j++)
-                turned(p+up(.0025f)+v*(-.098f+j*.024f),u,.096f+.031f*(j%3),.001f,.005f,stout);
+            onTop(loom::Sketch);
             cone(p+u*.057f+v*.097f+up(.003f),.005f,.019f,.018f,wine,9);
         };
         note({-10.872f,y+.732f,16.624f},-.24f);

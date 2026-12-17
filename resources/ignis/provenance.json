@@ -1,0 +1,849 @@
+{
+  "version": "v042",
+  "sheets": [
+    {
+      "key": "standard",
+      "title": "寮旗",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/edits",
+      "references": [
+        {
+          "source": "06_3D/astrafora_city/../../02_Anime/references/material/寮旗_イグニス寮.jpg",
+          "sha256": "8956d6521139bbeeb016f8203b4f4bf67757bc6759aa8a77a34fc304195188a5",
+          "submitted_png_sha256": "285386521c9f9b51011dde21291b9c113f3f2087e2e7265ae039d531a2d65068"
+        }
+      ],
+      "prompt": "Create one NEW edge-to-edge diffuse colour texture asset for a 3D prop in a high-end Japanese fantasy anime background painting. Image 1 is the authoritative school house flag. Faithfully reproduce its heraldic device without changes to the animal. One rampant scarlet winged lion facing LEFT in profile, tongue, two slender swept-back horns, mane, two raised front claws, curling arrow-tuft tail, outstretched feathered wings in front of a plain ochre GOLD shield, feather groups and contour like Image 1. NOT a crowned lion, not a bird's head, not paired or facing front. No text of any kind. Masterful textile illustration. A VERTICAL two-to-one full rectangular tapestry texture, from the very front. The entire canvas IS the flat weave, right up to its four edges. Background deep indigo navy wool. Two horizontal scarlet bands run across the blue field behind the shield, one at 31%, one at 56% height, each 7% of total height. Center the UNSTRETCHED red and gold emblem at 44% height. Both wing tips stay well inside the canvas. Total emblem width 83%, height 37% of the canvas, by its original proportions. Keep the lower quarter mostly plain navy cloth, the bottom will be cut to a point in geometry. A pair of slender, delicately knotted old-gold threads just inside each vertical edge and exquisite tiny gold four-ray star stitch near the foot at 79%. Fine satin stitching in wing feathers with dark red outlines, warm mellow gold embroidery, weave and subtle age wear, a few restrained repairs in the blue. Very readable contrast at distance, no clutter. Absolutely FLAT and evenly lit, no folds, no cast shadows, no outside margin, no tassels, no rod, no floor, no cut corners, no silhouette of a hanging flag, no mockup.\n",
+      "prompt_sha256": "b686db8e44ff863169c438a0c09f6053d19ea5bdbd7f22181615d573753978f5",
+      "usage": {
+        "input_tokens": 1458,
+        "input_tokens_details": {
+          "image_tokens": 1056,
+          "text_tokens": 402
+        },
+        "output_tokens": 1180,
+        "output_tokens_details": {
+          "image_tokens": 1180,
+          "text_tokens": 0
+        },
+        "total_tokens": 2638
+      },
+      "source_png": {
+        "size": [
+          1024,
+          2048
+        ],
+        "sha256": "fbb5bafc4393ddd71526590d7ac1af5d3f16aa4905f066deec5691d2fa12e05f"
+      },
+      "file": "standard.jpg",
+      "pixels": [
+        576,
+        1152
+      ],
+      "bytes": 425386,
+      "sha256": "a299b89a617166e653104881d5e8a35f2d213f0d31225eb800bf628036bd05e6"
+    },
+    {
+      "key": "hearth",
+      "title": "緋の掛け布",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/edits",
+      "references": [
+        {
+          "source": "06_3D/astrafora_city/../../02_Anime/references/material/寮旗_イグニス寮.jpg",
+          "sha256": "8956d6521139bbeeb016f8203b4f4bf67757bc6759aa8a77a34fc304195188a5",
+          "submitted_png_sha256": "285386521c9f9b51011dde21291b9c113f3f2087e2e7265ae039d531a2d65068"
+        }
+      ],
+      "prompt": "Create one NEW edge-to-edge diffuse colour texture asset for a 3D prop in a high-end Japanese fantasy anime background painting. Image 1 is the authoritative school house flag. Faithfully reproduce its heraldic device without changes to the animal. One rampant scarlet winged lion facing LEFT in profile, tongue, two slender swept-back horns, mane, two raised front claws, curling arrow-tuft tail, outstretched feathered wings in front of a plain ochre GOLD shield, feather groups and contour like Image 1. NOT a crowned lion, not a bird's head, not paired or facing front. No text of any kind. Masterful textile illustration. A full-bleed, rectangular painted colour texture, covering the ENTIRE picture to its edges as one continuous antique decorative textile of a magical north-western European students' residence, luxurious but lived in. Fine artisan work for a Japanese animated feature, stylized fantasy with beautiful material detail and crisp graphic silhouettes. Perfectly straight-on, square corners, uniform neutral illumination. No scene, outside background, white margin, perspective, skew, folds, buckles, tassels, extruding fibres, light gradient, drop shadows, lettering, runes, numbers, or watermark. Show only the flat albedo art to be mapped onto a real textile mesh. Design the special indoor tapestry for the common-room fireplace. A vertical hanging, warm claret and garnet damask ground with a FAN of small gold star flecks and restrained woven leaf scrollwork. At 43 percent of the total height, a single broad, nearly circular midnight indigo cloth medallion, red lion and gold shield of image 1 embroidered over navy, against two horizontal scarlet bands WITHIN it. Wing tips span 82 percent of canvas width, device occupies the middle 40% of the height. Keep original reference proportions and its colors. Above and below, spare red negative space with very delicate gold filigree, an eight-point north star high at top. Slim gold brocade near the sides. The lower fifth of the image is quiet red as it will be physically cut to a point. No frame of gold across the foot.\n",
+      "prompt_sha256": "3bf109e383e8c9d3f8bc0d5de5099ed669a36a6d34504908172e26384e89b257",
+      "usage": {
+        "input_tokens": 1513,
+        "input_tokens_details": {
+          "image_tokens": 1056,
+          "text_tokens": 457
+        },
+        "output_tokens": 1604,
+        "output_tokens_details": {
+          "image_tokens": 1604,
+          "text_tokens": 0
+        },
+        "total_tokens": 3117
+      },
+      "source_png": {
+        "size": [
+          1280,
+          2304
+        ],
+        "sha256": "2a83cd66a152310f9ba889a36e5fe8a5f8d0e6628ba8ed4debb46297e2ef2c3d"
+      },
+      "file": "hearth.jpg",
+      "pixels": [
+        800,
+        1440
+      ],
+      "bytes": 759297,
+      "sha256": "74f7dab446f98f14771e52debdeca198118fcd505e3ca5c6a4091331ae995e9c"
+    },
+    {
+      "key": "rug",
+      "title": "四人の絨毯",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "A full-bleed, rectangular painted colour texture, covering the ENTIRE picture to its edges as one continuous antique decorative textile of a magical north-western European students' residence, luxurious but lived in. Fine artisan work for a Japanese animated feature, stylized fantasy with beautiful material detail and crisp graphic silhouettes. Perfectly straight-on, square corners, uniform neutral illumination. No scene, outside background, white margin, perspective, skew, folds, buckles, tassels, extruding fibres, light gradient, drop shadows, lettering, runes, numbers, or watermark. Show only the flat albedo art to be mapped onto a real textile mesh. A square teal wool carpet seen from directly above. Main field a subdued peacock deep petrol blue-green with huge quiet space, a restrained antique compass star on a celestial diagram in the centre partly worn away. Two little claret corner motifs, parchment-gold tiny stylized rosemary sprigs and eight-point stars knotted into the broad, slightly faded, meticulously woven borders on all four sides. Geometrically precise symmetry with handmade variation. Fine indigo line accents. A NOT busy, restrained silhouette, distinct worn pile of a well-loved Savonnerie or arts-and-crafts tapestry. Uniform soft weave. The carpet extends absolutely to the edges. No fringes.\n",
+      "prompt_sha256": "0c3a5a5f32672302060c5fb0e83ede42bff4fbad82f32720406b55c4e6b987dd",
+      "usage": {
+        "input_tokens": 270,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 270
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3838
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "893205cdd2499d189ff6907b42cacbf537fecb684a4307f8c34a595faadbfac3"
+      },
+      "file": "rug.jpg",
+      "pixels": [
+        1024,
+        1024
+      ],
+      "bytes": 794053,
+      "sha256": "5f5385e0b81e4d16dc8e419c4c47adb43f59ed44c987ce2d91ae8b02761b3c8a"
+    },
+    {
+      "key": "chessrug",
+      "title": "盤の下の花",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "A full-bleed, rectangular painted colour texture, covering the ENTIRE picture to its edges as one continuous antique decorative textile of a magical north-western European students' residence, luxurious but lived in. Fine artisan work for a Japanese animated feature, stylized fantasy with beautiful material detail and crisp graphic silhouettes. Perfectly straight-on, square corners, uniform neutral illumination. No scene, outside background, white margin, perspective, skew, folds, buckles, tassels, extruding fibres, light gradient, drop shadows, lettering, runes, numbers, or watermark. Show only the flat albedo art to be mapped onto a real textile mesh. A perfectly square claret-red hearth floor rug. Symmetric low-contrast paired stylized wings woven into a broad muted garnet field, dark garnet border all around with a highly legible small repeated device of golden lozenges and flame foliage, four symmetrical ochre stars in the corners. Fine rows of knots, mellow faded low wool pile rubbed lighter beside the long chairs. Carpet fills the whole picture. Arts and crafts period with spare strokes and subdued natural pigments, a place to sit and read.\n",
+      "prompt_sha256": "065fead53cd4b65f85aaaea770f3da26ead7b7624a61d994293b15f131251bf6",
+      "usage": {
+        "input_tokens": 239,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 239
+        },
+        "output_tokens": 3002,
+        "output_tokens_details": {
+          "image_tokens": 3002,
+          "text_tokens": 0
+        },
+        "total_tokens": 3241
+      },
+      "source_png": {
+        "size": [
+          1792,
+          1792
+        ],
+        "sha256": "dd4c7a51fd5c29c435ccc735acc43abf5202d41030637434d16e4cae8960c1e0"
+      },
+      "file": "chessrug.jpg",
+      "pixels": [
+        768,
+        768
+      ],
+      "bytes": 423535,
+      "sha256": "63dfd32fab912ffa5b7d24d0e2197cf592a2c22f4b87044190fb2444a7356a32"
+    },
+    {
+      "key": "volume",
+      "title": "革装の第三巻",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Design a single flat front-cover albedo, for a book prop in an exquisite hand-painted Japanese fantasy feature animation. The full rectangle IS the artwork, from cut edge to cut edge. Portrait orientation, absolutely front-facing, no depth, no exposed spine, no pages, no book mockup, no surface behind it. Uniform illumination, pigment and gilt impressions only, no directional reflection. Illustrated with beautifully controlled pen engraving, hand-tooled borders, tick marks of lost gold foil on the edges, waxy leather grain and hairline scuffing from years of ownership. Designed for readability at dollhouse scale, strong silhouette and a single clear emblem. Keep all artwork 6% in from edges. A battered oxblood leather book. ONE beautiful four-point gold star, alchemical compass rays above a very legible Roman numeral III in raised gilding inside the lower cartouche. Exactly three vertical strokes, no other numbers or writing. Archival book borrowed from the academy library. Concentric brass circles and fine arcs of an antique orrery, carefully balanced gold floriated corners, far fewer marks in open leather field. Warm mahogany red with darker edge handling.\n",
+      "prompt_sha256": "157b3cc0382e05ae6fed1167934309cd8ee08a31aeafcf60300c9328735bfacc",
+      "usage": {
+        "input_tokens": 241,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 241
+        },
+        "output_tokens": 1694,
+        "output_tokens_details": {
+          "image_tokens": 1694,
+          "text_tokens": 0
+        },
+        "total_tokens": 1935
+      },
+      "source_png": {
+        "size": [
+          1200,
+          1600
+        ],
+        "sha256": "c9bd63e21c26af31f89c36379de8dacff3fa3425662c8d8c04d5620f0d5e7a6b"
+      },
+      "file": "volume.jpg",
+      "pixels": [
+        504,
+        672
+      ],
+      "bytes": 240147,
+      "sha256": "4d370d650157001aec125006a7f6ea2d2490059a0ccd9188d8da4a9d14faa661"
+    },
+    {
+      "key": "folio",
+      "title": "植物図譜",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Design a single flat front-cover albedo, for a book prop in an exquisite hand-painted Japanese fantasy feature animation. The full rectangle IS the artwork, from cut edge to cut edge. Portrait orientation, absolutely front-facing, no depth, no exposed spine, no pages, no book mockup, no surface behind it. Uniform illumination, pigment and gilt impressions only, no directional reflection. Illustrated with beautifully controlled pen engraving, hand-tooled borders, tick marks of lost gold foil on the edges, waxy leather grain and hairline scuffing from years of ownership. Designed for readability at dollhouse scale, strong silhouette and a single clear emblem. Keep all artwork 6% in from edges. A teal peacock leather volume about medicinal plants. One engraved silver-gold botanical plate of a stalk of flowering foxglove and a tiny moth under a waxing moon, stippled seed stars. Subtle curling stem and leaf corner motifs, embossed dark teal. Only illustration and ornament, no typography or lettering.\n",
+      "prompt_sha256": "dfac93416d3f84a060157774d060c966430eb7fa5376c00604250cfa5dae299c",
+      "usage": {
+        "input_tokens": 208,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 208
+        },
+        "output_tokens": 1694,
+        "output_tokens_details": {
+          "image_tokens": 1694,
+          "text_tokens": 0
+        },
+        "total_tokens": 1902
+      },
+      "source_png": {
+        "size": [
+          1200,
+          1600
+        ],
+        "sha256": "6438e8e348f9a36b6807e90c9d1db5a5ae37f154c99e79fe6e2dd7a40c39c38e"
+      },
+      "file": "folio.jpg",
+      "pixels": [
+        432,
+        576
+      ],
+      "bytes": 203319,
+      "sha256": "991d0b479aad60ff1aadd591e4d9adcb14f7f9fbcb4d566c02ecbf064bbafc7c"
+    },
+    {
+      "key": "logbook",
+      "title": "寮の帳面",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/edits",
+      "references": [
+        {
+          "source": "06_3D/astrafora_city/../../02_Anime/references/material/寮旗_イグニス寮.jpg",
+          "sha256": "8956d6521139bbeeb016f8203b4f4bf67757bc6759aa8a77a34fc304195188a5",
+          "submitted_png_sha256": "285386521c9f9b51011dde21291b9c113f3f2087e2e7265ae039d531a2d65068"
+        }
+      ],
+      "prompt": "Design a single flat front-cover albedo, for a book prop in an exquisite hand-painted Japanese fantasy feature animation. The full rectangle IS the artwork, from cut edge to cut edge. Portrait orientation, absolutely front-facing, no depth, no exposed spine, no pages, no book mockup, no surface behind it. Uniform illumination, pigment and gilt impressions only, no directional reflection. Illustrated with beautifully controlled pen engraving, hand-tooled borders, tick marks of lost gold foil on the edges, waxy leather grain and hairline scuffing from years of ownership. Designed for readability at dollhouse scale, strong silhouette and a single clear emblem. Keep all artwork 6% in from edges. Create one NEW edge-to-edge diffuse colour texture asset for a 3D prop in a high-end Japanese fantasy anime background painting. Image 1 is the authoritative school house flag. Faithfully reproduce its heraldic device without changes to the animal. One rampant scarlet winged lion facing LEFT in profile, tongue, two slender swept-back horns, mane, two raised front claws, curling arrow-tuft tail, outstretched feathered wings in front of a plain ochre GOLD shield, feather groups and contour like Image 1. NOT a crowned lion, not a bird's head, not paired or facing front. No text of any kind. Masterful textile illustration. An ink-blue leather notebook for spells, a gilded arched frame and a single beautifully embroidered red winged lion on its gold shield, facing left. Preserve the original heraldry in the middle of the book cover, surrounding space plain inky navy blue with a sprinkling of tiny gold stars, double ruled gold fillet at outer edge, signs of a well-used much loved school notebook, no lettering at all.\n",
+      "prompt_sha256": "9083538facbedd7384d1cd2252039ae001e5bbac11a2b999f96ef81d23109fa8",
+      "usage": {
+        "input_tokens": 1431,
+        "input_tokens_details": {
+          "image_tokens": 1056,
+          "text_tokens": 375
+        },
+        "output_tokens": 1694,
+        "output_tokens_details": {
+          "image_tokens": 1694,
+          "text_tokens": 0
+        },
+        "total_tokens": 3125
+      },
+      "source_png": {
+        "size": [
+          1200,
+          1600
+        ],
+        "sha256": "c55dbdcd631804a6022fdbff0d4d37b54049568a261ff48bd10e665ba8b53fc7"
+      },
+      "file": "logbook.jpg",
+      "pixels": [
+        504,
+        672
+      ],
+      "bytes": 278284,
+      "sha256": "751e194a295ffebdcd009c73c452644946fbaeca0190edabc5c825d8675f5bb4"
+    },
+    {
+      "key": "notice",
+      "title": "四枚の知らせ",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "UV texture atlas of EXACTLY FOUR different hand illustrated diary leaflets in a perfectly aligned two-by-two grid of four equal portrait sheets filling all pixels, no gutters. Full bleed, warm cream parchment, flat scans of antique illustrated pages. Each quadrant has its own 10 percent blank paper margin, no seams or shadows, no objects or hands, no background. For an animated magical school's noticeboard in a medieval Flemish city. Each sheet drawn by a different young apprentice in fine walnut ink and gouache washes. Top left: a red gold honey bun with clover stamped on top, few decorative lines below. Top right: a tiny alchemical herbarium poster with a blue gentian in flower, short annotations. Bottom left: a red and indigo astronomical calendar diagram with moon phases and compass arcs. Bottom right: two crossed practice wands with red ribbons and hasty calligraphy. Use indistinct invented shorthand flourishes, never actual words, never an English title, no numbers or labels. Spot colour, simple graphic silhouettes, each drawing centred in its quarter and legible at miniature scale.\n",
+      "prompt_sha256": "5892d9de26e2cd3143aa54a3a5a6bfe7d1ed8bbb05525c813c8bee1d57067698",
+      "usage": {
+        "input_tokens": 227,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 227
+        },
+        "output_tokens": 2582,
+        "output_tokens_details": {
+          "image_tokens": 2582,
+          "text_tokens": 0
+        },
+        "total_tokens": 2809
+      },
+      "source_png": {
+        "size": [
+          1728,
+          2400
+        ],
+        "sha256": "469262ac53323ad0de1089c919ead8426d7b1d1f6a246f5f3e593d63ba7b1892"
+      },
+      "file": "notice.jpg",
+      "pixels": [
+        864,
+        1200
+      ],
+      "bytes": 746780,
+      "sha256": "ca32880a6749e75c39af292283e9aa6820b9beba9ab3acac4e08cc3df7574c71"
+    },
+    {
+      "key": "sketch",
+      "title": "書きつけ",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One single flat sheet of antique vellum full bleed, a beautiful student's handwritten field note from an ornate magical university anime. Directly overhead flat scan, all paper to edges; no borders or shadow, no surrounding objects or hand. A tiny spirited alchemical drawing in sienna ink, intricate antique brass armillary sphere, pale cinnabar stars, turquoise washes, orbit paths, delicate annotations in illegible fantasy cursive on the outer edge; scattered flecks of ink. No legible words or modern numbers, a restrained, airy composition. A pale ivory page with the four outer edges left mostly blank.\n",
+      "prompt_sha256": "fe188f788ea22943022325322ddaa86abf392b3639c037114df31958aaa847a0",
+      "usage": {
+        "input_tokens": 127,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 127
+        },
+        "output_tokens": 1607,
+        "output_tokens_details": {
+          "image_tokens": 1607,
+          "text_tokens": 0
+        },
+        "total_tokens": 1734
+      },
+      "source_png": {
+        "size": [
+          1152,
+          1584
+        ],
+        "sha256": "a22aa6f754154febb3eb9cc3d38b8a987fc385089738cc206630c336e03834cf"
+      },
+      "file": "sketch.jpg",
+      "pixels": [
+        512,
+        704
+      ],
+      "bytes": 181560,
+      "sha256": "ef85e6aefa02fde6e7653dc43b21d53cf71dc165ee536615640a3395118bf6b9"
+    },
+    {
+      "key": "door",
+      "title": "星の扉",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One single inset panel for an old medieval university common room oak door. An albedo texture, no surrounding door, no mockup or wall. The entire canvas is one beautiful richly figured vertical grain chestnut-oak panel and the handsome shallow pyrography ornament IN the wood. Very slender double ruled dark line inset, stylized thistles and curling foliage at four corners. A single beautiful small eight point gold star burned into a compass rose just above the centre. Subtle traces of old gold leaf. Broad empty wood with pores; wood grain vertical. Clear borders, symmetric slender Celtic knot pattern. The panel goes all the way to the very edges, no outside margins. Even ambient light, flat straight-on. No perspective, hardware, handles, hinges, nailheads, text or cast shadows. Gently hand-painted anime fantasy background art with gorgeous painterly detail.\n",
+      "prompt_sha256": "0018d6e5a9fa179296e4330c4a06d51347e3541bc25372f01b94f96076a7bfbb",
+      "usage": {
+        "input_tokens": 180,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 180
+        },
+        "output_tokens": 1180,
+        "output_tokens_details": {
+          "image_tokens": 1180,
+          "text_tokens": 0
+        },
+        "total_tokens": 1360
+      },
+      "source_png": {
+        "size": [
+          1024,
+          2048
+        ],
+        "sha256": "dc25f0c29f2d4a515e0fe77d2dd31d67b266ed6cd6d5fe29bbfbb50d5fa81e84"
+      },
+      "file": "door.jpg",
+      "pixels": [
+        512,
+        1024
+      ],
+      "bytes": 389879,
+      "sha256": "338f80ee4917bda8c7604b3d745509fcbf7161efb995648ae6d92a2dfbfb983e"
+    },
+    {
+      "key": "oak",
+      "title": "樫",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Create a single seamless repeating square albedo texture, completely edge-to-edge, for a lovingly painted Japanese fantasy animation background. A northwestern European magical students' residence, woodsmoke, moist winters, hand repaired and still in use. Paint the surface directly, not a photo of an object or a scene. Orthographic straight-on projection. Diffuse pigments only, completely even illumination and contrast right to all borders, wrap matching across both pairs of opposite edges. No framing, perspective, light gradient, vignette, glints, shadows, horizon, letters, logos, borders or tiles of examples. A tactile painterly surface with gouache scumbling, fine intentional broken brush marks, quiet broad shapes and exquisitely resolved detail in closeup. Avoid photographic noise, large attention-grabbing damage, faux-antique filters, crosshatched outlines. A single uninterrupted broad expanse of quartersawn antique English oak heartwood, honey ochre, warm russet ribbons, undulating close grain runs horizontally LEFT TO RIGHT, occasional small burled eyes, silvery medullary flecks in the fine pores. An oiled library desktop worn smooth by sleeves. Soft value contrast with thin dark accents. No plank divisions or seams, no cross-grain splits, no outer edges, no objects.\n",
+      "prompt_sha256": "aaceed3c5c0194a4ed5420cc9d4d27e34291aeb876c5d520f0ffe8ddab13e4a1",
+      "usage": {
+        "input_tokens": 265,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 265
+        },
+        "output_tokens": 2511,
+        "output_tokens_details": {
+          "image_tokens": 2511,
+          "text_tokens": 0
+        },
+        "total_tokens": 2776
+      },
+      "source_png": {
+        "size": [
+          1536,
+          1536
+        ],
+        "sha256": "4edc3ebc780b37ad0f8d1488ff833ba9d3c3941e0ec3f6e65d02dad7fa1a1ceb"
+      },
+      "file": "oak.jpg",
+      "pixels": [
+        896,
+        896
+      ],
+      "bytes": 488046,
+      "sha256": "14151f8d47074f58cccb0f1e1fcaee4776deaca78eb8d8a9fa8f080988a141a6"
+    },
+    {
+      "key": "walnut",
+      "title": "胡桃",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Create a single seamless repeating square albedo texture, completely edge-to-edge, for a lovingly painted Japanese fantasy animation background. A northwestern European magical students' residence, woodsmoke, moist winters, hand repaired and still in use. Paint the surface directly, not a photo of an object or a scene. Orthographic straight-on projection. Diffuse pigments only, completely even illumination and contrast right to all borders, wrap matching across both pairs of opposite edges. No framing, perspective, light gradient, vignette, glints, shadows, horizon, letters, logos, borders or tiles of examples. A tactile painterly surface with gouache scumbling, fine intentional broken brush marks, quiet broad shapes and exquisitely resolved detail in closeup. Avoid photographic noise, large attention-grabbing damage, faux-antique filters, crosshatched outlines. Hand planed straight grained dark English walnut timber used for heavy beams, one single piece covering entire frame. Long deep cocoa umber streaks and fine chestnut lines, running exactly left to right. Restrained russet glints from oiled areas and a few amber scratches on the dark wood. Slight wavy sapwood. Aged yet well maintained. No plank joints, cuts, borders, or objects.\n",
+      "prompt_sha256": "aa128408db0ea2ef5c845f471829a3dbd0238c46f52065fc337b6e351f1a6030",
+      "usage": {
+        "input_tokens": 260,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 260
+        },
+        "output_tokens": 2511,
+        "output_tokens_details": {
+          "image_tokens": 2511,
+          "text_tokens": 0
+        },
+        "total_tokens": 2771
+      },
+      "source_png": {
+        "size": [
+          1536,
+          1536
+        ],
+        "sha256": "2b4e139b714668a929b57e91f6e527ccd5a944699f0564b474b34a5cede36ec2"
+      },
+      "file": "walnut.jpg",
+      "pixels": [
+        768,
+        768
+      ],
+      "bytes": 205380,
+      "sha256": "31cd5bad782b3bd1b3f8ec182b87a4d2eaa38ba0632bb1cfa32e87c629b8d918"
+    },
+    {
+      "key": "lime",
+      "title": "漆喰",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Create a single seamless repeating square albedo texture, completely edge-to-edge, for a lovingly painted Japanese fantasy animation background. A northwestern European magical students' residence, woodsmoke, moist winters, hand repaired and still in use. Paint the surface directly, not a photo of an object or a scene. Orthographic straight-on projection. Diffuse pigments only, completely even illumination and contrast right to all borders, wrap matching across both pairs of opposite edges. No framing, perspective, light gradient, vignette, glints, shadows, horizon, letters, logos, borders or tiles of examples. A tactile painterly surface with gouache scumbling, fine intentional broken brush marks, quiet broad shapes and exquisitely resolved detail in closeup. Avoid photographic noise, large attention-grabbing damage, faux-antique filters, crosshatched outlines. Warm pale ivory chalk and lime plaster, a meter and a half of old interior wall seen flat. Very subtle irregular layers of parchment-cream and pale apricot distemper, cool grey oyster mineral inclusions, light horizontal traces of a curved trowel in old repairs, sparse fine pinholes, two or three wispy hairline cracks traversing a small patch. Subtle contrast, a gently lively two-tone ground, clean and cherished rather than ruined. No flagstones, bricks or moss.\n",
+      "prompt_sha256": "1f3a667bd98447584c62f97dc041f8f4653a2835169bf01dcbc257b54a7f0f2f",
+      "usage": {
+        "input_tokens": 276,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 276
+        },
+        "output_tokens": 2511,
+        "output_tokens_details": {
+          "image_tokens": 2511,
+          "text_tokens": 0
+        },
+        "total_tokens": 2787
+      },
+      "source_png": {
+        "size": [
+          1536,
+          1536
+        ],
+        "sha256": "20bd1c61b6d65317f0fc5758e0249593f112ea841a4f6ec60db59640bf64d54f"
+      },
+      "file": "lime.jpg",
+      "pixels": [
+        768,
+        768
+      ],
+      "bytes": 223841,
+      "sha256": "d3c0ba572f85d384a974c39a43c7c38492ca61d8be53f33bcb211494a0fcc813"
+    },
+    {
+      "key": "damask",
+      "title": "緞子",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Create a single seamless repeating square albedo texture, completely edge-to-edge, for a lovingly painted Japanese fantasy animation background. A northwestern European magical students' residence, woodsmoke, moist winters, hand repaired and still in use. Paint the surface directly, not a photo of an object or a scene. Orthographic straight-on projection. Diffuse pigments only, completely even illumination and contrast right to all borders, wrap matching across both pairs of opposite edges. No framing, perspective, light gradient, vignette, glints, shadows, horizon, letters, logos, borders or tiles of examples. A tactile painterly surface with gouache scumbling, fine intentional broken brush marks, quiet broad shapes and exquisitely resolved detail in closeup. Avoid photographic noise, large attention-grabbing damage, faux-antique filters, crosshatched outlines. Crimson velvet damask on fine flax. Monochrome wine-red tone on tone, crimson on vermilion, an understated woven medieval flame-thistle motif with stylized pairs of folded angel wings, tiny curling gold thread stars sparsely woven into a very quiet background. Repeat identical small balanced heraldic leaf shapes in a regular 4 by 4 half-drop pattern. Muted contrast with silky lighter raised shapes against a deep pomegranate red ground; fine crossed weft. No loose thread. No 3D folds.\n",
+      "prompt_sha256": "f6f0ddce8fe3bc081623fffa24d041f1e11559aead61f6df418fcc13481967ab",
+      "usage": {
+        "input_tokens": 281,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 281
+        },
+        "output_tokens": 2511,
+        "output_tokens_details": {
+          "image_tokens": 2511,
+          "text_tokens": 0
+        },
+        "total_tokens": 2792
+      },
+      "source_png": {
+        "size": [
+          1536,
+          1536
+        ],
+        "sha256": "326167f92fb5de08b14c53bdd2be3cb92117b8b746a003a27bd9c466ae011e6e"
+      },
+      "file": "damask.jpg",
+      "pixels": [
+        768,
+        768
+      ],
+      "bytes": 345849,
+      "sha256": "c6aa174cea3d6700bdfaa1efe767aeedcea6b0b81e62815b5ed4d9ce2cc0a830"
+    },
+    {
+      "key": "wool",
+      "title": "毛織り",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Create a single seamless repeating square albedo texture, completely edge-to-edge, for a lovingly painted Japanese fantasy animation background. A northwestern European magical students' residence, woodsmoke, moist winters, hand repaired and still in use. Paint the surface directly, not a photo of an object or a scene. Orthographic straight-on projection. Diffuse pigments only, completely even illumination and contrast right to all borders, wrap matching across both pairs of opposite edges. No framing, perspective, light gradient, vignette, glints, shadows, horizon, letters, logos, borders or tiles of examples. A tactile painterly surface with gouache scumbling, fine intentional broken brush marks, quiet broad shapes and exquisitely resolved detail in closeup. Avoid photographic noise, large attention-grabbing damage, faux-antique filters, crosshatched outlines. Undyed pale taupe grey woven wool and linen mix fabric. Uniformly the same middle light warm oatmeal colour overall. See a close-up of about 40 centimetres across, about 180 threads across in a diagonal weave, tiny soft irregularities, handspun nubs and faintly darker thread paths, matte with a slightly brushed nap, humble but warm. No printed pattern, creases, folds, hems, patchwork or edging.\n",
+      "prompt_sha256": "6c5d82638ed6add79f575b167afb8743e12f3d818e3468faeb107caacadec556",
+      "usage": {
+        "input_tokens": 266,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 266
+        },
+        "output_tokens": 2511,
+        "output_tokens_details": {
+          "image_tokens": 2511,
+          "text_tokens": 0
+        },
+        "total_tokens": 2777
+      },
+      "source_png": {
+        "size": [
+          1536,
+          1536
+        ],
+        "sha256": "045fa31314272b71a6c2107e2df16fa5803bb34556d02945bf7828d195276b0b"
+      },
+      "file": "wool.jpg",
+      "pixels": [
+        512,
+        512
+      ],
+      "bytes": 148921,
+      "sha256": "23ff457a095ff732de113b1f0f2069afe770ddad591a7d293e5b2d003ad6f62d"
+    },
+    {
+      "key": "boards",
+      "title": "床板",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Create a single seamless repeating square albedo texture, completely edge-to-edge, for a lovingly painted Japanese fantasy animation background. A northwestern European magical students' residence, woodsmoke, moist winters, hand repaired and still in use. Paint the surface directly, not a photo of an object or a scene. Orthographic straight-on projection. Diffuse pigments only, completely even illumination and contrast right to all borders, wrap matching across both pairs of opposite edges. No framing, perspective, light gradient, vignette, glints, shadows, horizon, letters, logos, borders or tiles of examples. A tactile painterly surface with gouache scumbling, fine intentional broken brush marks, quiet broad shapes and exquisitely resolved detail in closeup. Avoid photographic noise, large attention-grabbing damage, faux-antique filters, crosshatched outlines. Beautifully worn-oiled oak plank floor texture, square shows exactly EIGHT equal width continuous horizontal floorboards, edge to edge, staggered fine dark butt joints and a few forged round nail heads at each end in otherwise long boards. Old wide quarter-sawn grain with sparse knots, faint crescent chair scratches and rubbed pale honey worn spots, deeper amber in the pores, cinnamon and lightly waxed wood tones. All plank lines horizontal and parallel. No border.\n",
+      "prompt_sha256": "bdaf3df9f6da5d5d921b6ee7aa06101329febba969536658082575e759e1f76b",
+      "usage": {
+        "input_tokens": 269,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 269
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3837
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "2237be521baf12e1e7fa47fea9942fcc7be92a0e4e8997ab697eb45a8074dec9"
+      },
+      "file": "boards.jpg",
+      "pixels": [
+        1152,
+        1152
+      ],
+      "bytes": 889640,
+      "sha256": "bef46766a3c3daed65e165d2ed3df6b351793fa816254b4503352914dc475208"
+    },
+    {
+      "key": "limestone",
+      "title": "石灰岩",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Create a single seamless repeating square albedo texture, completely edge-to-edge, for a lovingly painted Japanese fantasy animation background. A northwestern European magical students' residence, woodsmoke, moist winters, hand repaired and still in use. Paint the surface directly, not a photo of an object or a scene. Orthographic straight-on projection. Diffuse pigments only, completely even illumination and contrast right to all borders, wrap matching across both pairs of opposite edges. No framing, perspective, light gradient, vignette, glints, shadows, horizon, letters, logos, borders or tiles of examples. A tactile painterly surface with gouache scumbling, fine intentional broken brush marks, quiet broad shapes and exquisitely resolved detail in closeup. Avoid photographic noise, large attention-grabbing damage, faux-antique filters, crosshatched outlines. One broad piece of light ashlar limestone in an old English college hearth. Parchment beige, cooler putty grey underlayers, faint iron freckles near cloudy crumbly inclusions, worn parallel hand chiselling merging into painterly cloudy variation. Hints of tiny shell fossils, restrained contrast, no blocks, joints, borders or mortar lines. Should work across any face of a limestone block.\n",
+      "prompt_sha256": "995aeeb57502cea9b08b23d15b065f152a96fc478da7ad07085f3c3472aebb38",
+      "usage": {
+        "input_tokens": 255,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 255
+        },
+        "output_tokens": 2511,
+        "output_tokens_details": {
+          "image_tokens": 2511,
+          "text_tokens": 0
+        },
+        "total_tokens": 2766
+      },
+      "source_png": {
+        "size": [
+          1536,
+          1536
+        ],
+        "sha256": "b819d836ffd062ed8e70af8d657d5844ba97fab8e4e514c0254c753f9180412c"
+      },
+      "file": "limestone.jpg",
+      "pixels": [
+        704,
+        704
+      ],
+      "bytes": 264138,
+      "sha256": "0d66192cc44413e5d7486a8cb2231375c1b1dca0ac8d3bde32522d80300ae92e"
+    },
+    {
+      "key": "hide",
+      "title": "なめし革",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Create a single seamless repeating square albedo texture, completely edge-to-edge, for a lovingly painted Japanese fantasy animation background. A northwestern European magical students' residence, woodsmoke, moist winters, hand repaired and still in use. Paint the surface directly, not a photo of an object or a scene. Orthographic straight-on projection. Diffuse pigments only, completely even illumination and contrast right to all borders, wrap matching across both pairs of opposite edges. No framing, perspective, light gradient, vignette, glints, shadows, horizon, letters, logos, borders or tiles of examples. A tactile painterly surface with gouache scumbling, fine intentional broken brush marks, quiet broad shapes and exquisitely resolved detail in closeup. Avoid photographic noise, large attention-grabbing damage, faux-antique filters, crosshatched outlines. Saddle-brown fine vegetable-tanned leather from an English craftsman's bench. A single continuous expanse, mellow burnished russet, tight expressive branching lines, tiny islands of semi-worn crackle, a little patinated, unevenly lighter with use, very fine tiny flecks of pale hide near abrasions. Subtle expressive brush grain. No hems, stitching, cuts or products.\n",
+      "prompt_sha256": "01e0afb75718e9b57d037e70e9c81e1ade0894a695416b6bd2d1d36e81debe54",
+      "usage": {
+        "input_tokens": 255,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 255
+        },
+        "output_tokens": 2511,
+        "output_tokens_details": {
+          "image_tokens": 2511,
+          "text_tokens": 0
+        },
+        "total_tokens": 2766
+      },
+      "source_png": {
+        "size": [
+          1536,
+          1536
+        ],
+        "sha256": "dc15915d7892d1b085acfaf3f28aa1443dec473dda69d79560b2533548507ec6"
+      },
+      "file": "hide.jpg",
+      "pixels": [
+        512,
+        512
+      ],
+      "bytes": 120685,
+      "sha256": "28e62c546a616d41db63d088d7aed2353064273b334aa293ae6c568ab970f154"
+    },
+    {
+      "key": "brick",
+      "title": "煉瓦",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Create a single seamless repeating square albedo texture, completely edge-to-edge, for a lovingly painted Japanese fantasy animation background. A northwestern European magical students' residence, woodsmoke, moist winters, hand repaired and still in use. Paint the surface directly, not a photo of an object or a scene. Orthographic straight-on projection. Diffuse pigments only, completely even illumination and contrast right to all borders, wrap matching across both pairs of opposite edges. No framing, perspective, light gradient, vignette, glints, shadows, horizon, letters, logos, borders or tiles of examples. A tactile painterly surface with gouache scumbling, fine intentional broken brush marks, quiet broad shapes and exquisitely resolved detail in closeup. Avoid photographic noise, large attention-grabbing damage, faux-antique filters, crosshatched outlines. A northwestern European students' college facade. Twelve horizontal courses of handmade mellow russet clay brick in running bond. Six equal bricks per row, half-brick stagger, very thin worn warm buff lime mortar, one older grey patched joint. Small corner chips and deep kiln-fired umber flashes. Subdued orange sienna, muted vermilion and antique red, painterly softness in the wet weathered clay. Only brickwork. Edges cut right through the bricks, joins continue at opposite boundaries.\n",
+      "prompt_sha256": "43c221d11e5411ffafb68cd823e1c4a6420a153b4d1a813881f98d7c1c6c5f29",
+      "usage": {
+        "input_tokens": 277,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 277
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3845
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "a7ed105df5e673b368c1b3b4a4fe37deb00a0a3a06218041e258235c5a34ae12"
+      },
+      "file": "brick.jpg",
+      "pixels": [
+        768,
+        768
+      ],
+      "bytes": 305280,
+      "sha256": "8afebb67f79b7ef00680c509c15f76b76f6a904674bf49f96bfb97d0924667ae"
+    },
+    {
+      "key": "roof",
+      "title": "屋根瓦",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Create a single seamless repeating square albedo texture, completely edge-to-edge, for a lovingly painted Japanese fantasy animation background. A northwestern European magical students' residence, woodsmoke, moist winters, hand repaired and still in use. Paint the surface directly, not a photo of an object or a scene. Orthographic straight-on projection. Diffuse pigments only, completely even illumination and contrast right to all borders, wrap matching across both pairs of opposite edges. No framing, perspective, light gradient, vignette, glints, shadows, horizon, letters, logos, borders or tiles of examples. A tactile painterly surface with gouache scumbling, fine intentional broken brush marks, quiet broad shapes and exquisitely resolved detail in closeup. Avoid photographic noise, large attention-grabbing damage, faux-antique filters, crosshatched outlines. A flat repeating pattern of exactly ten overlapping horizontal rows of hand-cut old red clay roof tiles. Slightly rounded weathered lower corners and tiny dark seams, tightly laid in half-staggered offset rows. Muted burgundy, burnt red, subdued brown-red and soft umber variations, hints of lichen in cracks. Wide variation within each row, no directional lighting. Restrained. Just the tile material itself, absolutely no architecture, no silhouette, no roof edge or sky.\n",
+      "prompt_sha256": "025c93dd900942c659305f02f5fce9251a0b77c5813d12d461aede7d51336487",
+      "usage": {
+        "input_tokens": 273,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 273
+        },
+        "output_tokens": 2511,
+        "output_tokens_details": {
+          "image_tokens": 2511,
+          "text_tokens": 0
+        },
+        "total_tokens": 2784
+      },
+      "source_png": {
+        "size": [
+          1536,
+          1536
+        ],
+        "sha256": "172149c5174f4f973ea45ddf1d8459024bb20b873b9b5b2177ef7590535b188b"
+      },
+      "file": "roof.jpg",
+      "pixels": [
+        768,
+        768
+      ],
+      "bytes": 283711,
+      "sha256": "78c4b3de6335c4228f4d0fe5dbdb0261e8accc15b7ffdcff08c67ed8d0524e2c"
+    },
+    {
+      "key": "relief",
+      "title": "玄関の金獅子",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/edits",
+      "references": [
+        {
+          "source": "06_3D/astrafora_city/../../02_Anime/references/material/寮旗_イグニス寮.jpg",
+          "sha256": "8956d6521139bbeeb016f8203b4f4bf67757bc6759aa8a77a34fc304195188a5",
+          "submitted_png_sha256": "285386521c9f9b51011dde21291b9c113f3f2087e2e7265ae039d531a2d65068"
+        }
+      ],
+      "prompt": "An original architectural inlay albedo texture for a sculpted front elevation, in the style of a beautifully hand-painted Japanese fantasy animation background. Take ONLY the exact heraldic animal and pose of image 1. Redesign as a GILT BRONZE BAS-RELIEF of the same single rampant winged lion with that profile, raised paws, small horns, curling flame-tailed tip and the feathered wings outspread to either side, facing left. A single warm yellow-gold winged LION, detailed as hand chased gilded metal. Make both wing tips visible within frame. All the animal is gold, even its wings. Behind is one fine raised gold outline of a heraldic pointed shield with a red interior. The only background, inside AND outside the shield, is deep uniform dull oxblood crimson enamel with restrained subtle surface weathering. NO gold shield fill; NO blue; NO stripes; NO writing, NO surrounding framing, wreaths, crown, mockup, outside shadow. Canvas is fully packed with the emblem centred, at least 85% of width but leave 6% plain red on every side. Perfectly flat front-on orthographic asset covering the whole SQUARE, symmetrical composition around an asymmetric beast. Delicate dark engraving, brighter ochre facets and tiny worn nicks giving the bas-relief definition, deliberately matte with very even diffuse light, so that the real sun will bring it to life.\n",
+      "prompt_sha256": "a8e1a244671d74440bd0d1d8e4cf6a7d6bfb86dfbcf6756b53b3a88718726e5d",
+      "usage": {
+        "input_tokens": 1361,
+        "input_tokens_details": {
+          "image_tokens": 1056,
+          "text_tokens": 305
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 4929
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "56ae055aee77882fdeb1bad5e1192cff24a5da441f19da0db9cdbcfdb5f0c61c"
+      },
+      "file": "relief.jpg",
+      "pixels": [
+        864,
+        864
+      ],
+      "bytes": 428139,
+      "sha256": "2a0039b7e20c84e9c5b6359131e725b0e85496013ea8c6ba156b773afa3826cd"
+    },
+    {
+      "key": "balcony",
+      "title": "露台の横断幕",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/edits",
+      "references": [
+        {
+          "source": "06_3D/astrafora_city/../../02_Anime/references/material/寮旗_イグニス寮.jpg",
+          "sha256": "8956d6521139bbeeb016f8203b4f4bf67757bc6759aa8a77a34fc304195188a5",
+          "submitted_png_sha256": "285386521c9f9b51011dde21291b9c113f3f2087e2e7265ae039d531a2d65068"
+        }
+      ],
+      "prompt": "A full-bleed, rectangular painted colour texture, covering the ENTIRE picture to its edges as one continuous antique decorative textile of a magical north-western European students' residence, luxurious but lived in. Fine artisan work for a Japanese animated feature, stylized fantasy with beautiful material detail and crisp graphic silhouettes. Perfectly straight-on, square corners, uniform neutral illumination. No scene, outside background, white margin, perspective, skew, folds, buckles, tassels, extruding fibres, light gradient, drop shadows, lettering, runes, numbers, or watermark. Show only the flat albedo art to be mapped onto a real textile mesh. Square tapestry texture for the short balcony pennons. Use the EXACT design of the first image, its red winged lion, mane, slender horns, claws, wings, tail, facing LEFT in front of a yellow medieval gold shield. Two bright madder red horizontal stripes behind the shield running across a deep INK NAVY blue field. Recompose into a square with balanced margins, both wingtips visible. No lettering or accents. Fine needlework, warm gold-thread selvedges on edges. The physical fabric is taut and weathered, with tiny gaps in the weft where sun and rain have faded the dye. Strong readability from a distance.\n",
+      "prompt_sha256": "7039902f238ac8a79433c6eb59272af6bf9b0ca6b4cd7800644189983567e5a5",
+      "usage": {
+        "input_tokens": 1335,
+        "input_tokens_details": {
+          "image_tokens": 1056,
+          "text_tokens": 279
+        },
+        "output_tokens": 2511,
+        "output_tokens_details": {
+          "image_tokens": 2511,
+          "text_tokens": 0
+        },
+        "total_tokens": 3846
+      },
+      "source_png": {
+        "size": [
+          1536,
+          1536
+        ],
+        "sha256": "18ff7160b7848cf5c3dfd012114eea4a8be2e48c2d6525df9f3d9edc9cdd05ea"
+      },
+      "file": "balcony.jpg",
+      "pixels": [
+        640,
+        640
+      ],
+      "bytes": 340635,
+      "sha256": "3994459c63fc7502086cf70adc0fb8e4c511c7206bffaad68ceecda5e2862cf0"
+    }
+  ]
+}

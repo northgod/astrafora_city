@@ -136,11 +136,13 @@
         }
     }
     void pennant(float x,float z,bool rear){
-        Paint cloth(0x932737,exporting?Fabric:IgnisSilk);
-        V h=rear?side():along(),a(x,26.6f,z);
+        using loom::pack;
+        V h=rear?side():along(x<practiceX?1.f:-1.f),a(x,26.6f,z);
         auto q=[&](float w,float v){return a+h*w+up(v);};
-        m.quad(world(q(-1,-1.51f)),world(q(1,-1.51f)),world(q(1,2.037f)),world(q(-1,2.037f)),cloth);
-        m.triangle(world(q(-1,-1.51f)),world(q(1,-1.51f)),world(q(0,-2.055f)),cloth);
+        m.quad(world(q(-1,-1.51f)),world(q(1,-1.51f)),world(q(1,2.037f)),world(q(-1,2.037f)),wine);
+        printPair(m.tris.size()-2,loom::Standard,pack(0,.8668f),pack(1,.8668f),pack(1,0),pack(0,0));
+        m.triangle(world(q(-1,-1.51f)),world(q(1,-1.51f)),world(q(0,-2.055f)),
+            loom::encode(loom::Standard,{pack(0,.8668f),pack(1,.8668f),pack(.5f,1)}));
         beam(q(-1.186f,2.105f),q(1.186f,2.105f),.079f,brass);
         for(float s:{-1.f,1.f}){
             orb(q(s*1.201f,2.105f),.08f,brass);
@@ -350,27 +352,16 @@
             for(float k:{.29f,.48f,.63f,.71f})
                 box(a,b+h*k,c,.314f,.00137f,.231f,linen);
             for(float k:{.005f,h-.005f})box(a,b+k,c,.335f,.01f,.252f,binding);
+            onTop(h>.07f?loom::Volume:loom::Folio,true);
             box(a,b+h*.5f,c+.121f,.337f,h,.021f,binding);
             for(float n:{-1.f,1.f}){
                 box(a+n*.119f,b+h*.5f,c+.134f,.013f,h,.009f,brass);
-                box(a+n*.145f,b+h+.001f,c,.0027f,.0024f,.209f,brass);
-                box(a,b+h+.001f,c+n*.104f,.292f,.0024f,.0027f,brass);
             }
             box(a-.124f,b+h*.5f,c-.04f,.169f,.003f,.029f,damask);
         };
         book(x+.061f,y,.634f,.058f,slate);
-        float a=x-.096f,c=1.147f,h=y+.092f;
+        float a=x-.096f,c=1.147f;
         book(a,y,c,.092f,leather);
-        // Three strokes and the same four-point star as the vestibule.
-        for(float n:{-1.f,1.f}){
-            for(float k:{-1.f,1.f}){
-                V o(a+.026f,h+.002f,c),d=o+V(n*.014f,0,k*.014f);
-                m.quad(world(o),world(o+side(.074f*n)),world(d),world(o+along(.062f*k)),piping);
-                beam({a+n*.091f,h+.002f,c+k*.104f},{a+n*.145f,h+.002f,c+k*.055f},.004f,brass);
-            }
-            box(a-.1f,h+.002f,c+n*.043f,.002f,.002f,.01f,piping);
-        }
-        for(int j=-1;j<=1;j++)box(a-.1f,h+.002f,c+j*.017f,.033f,.003f,.006f,piping);
         m.hands.push_back({first,m.tris.size(),world({x,y,z}),up(),0,1,0,libraryCopy});
     }
     void changing(){

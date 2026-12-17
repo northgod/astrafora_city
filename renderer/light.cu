@@ -147,6 +147,11 @@ __device__ __noinline__ void fabric(const Geo& g,Tri& t,V pos,V ray,V& n){
     V h=g.normals[s.a]*x+g.normals[s.b]*y+g.normals[s.c]*z;
     if(dot(h,h)>.02f)n=unit(h);
     if(dot(n,ray)>0)n=-n;
+    if(s.tile==IgnisCourt){
+        // UVs belong to the threads, not the current wind pose.
+        t.mat=loom::encode(loom::Standard,{loom::pack(a.u,a.v),loom::pack(b.u,b.v),loom::pack(c.u,c.v)});
+        return;
+    }
     float u=sat(x*a.u+y*b.u+z*c.u),v=sat(x*a.v+y*b.v+z*c.v);
     float pixels=len(pos-g.eye)/g.lens;
     float du=fabsf(b.u-a.u)+fabsf(c.u-a.u),dv=fabsf(b.v-a.v)+fabsf(c.v-a.v);
@@ -425,46 +430,7 @@ __device__ V reedMat(V p,float footprint){
     paint=fmaxf(paint,smooth(.085f,.025f,fabsf(u)+fabsf(fabsf(v)-3.9f)));
     return mix(tint,V(.64f,.392f,.122f),paint*(.9f-.14f*worn))*shade;
 }
-// Gilt thread on the red cloth, kept flat even in reflected views.
-__device__ float giltStroke(float u,float v,float a,float b,float x,float y,float w){
-    float dx=x-a,dy=y-b;
-    float t=sat(((u-a)*dx+(v-b)*dy)/(dx*dx+dy*dy));
-    u-=a+t*dx;v-=b+t*dy;
-    return smooth(w+.008f,w-.007f,sqrtf(u*u+v*v));
-}
-__device__ V houseSilk(V p){
-    float u=p.z+13.5f-5.5f*roundf((p.z+13.5f)/5.5f),v=p.y-26.6f;
-    if(p.x<-31)u=-u;
-    if(p.z>11)u=p.x+31-copysignf(4.9f,p.x+31);
-    // The lounge hanging has the same woven beast as the training banners.
-    if(p.z>15.96f){u=(p.z-20.05f)/.69f;v=(p.y-24.013f)/.69f;}
-    float g=0;
-#define THREAD(a,b,x,y,w) g=fmaxf(g,giltStroke(u,v,a,b,x,y,w))
-    THREAD(-.18f,.23f,.14f,-.21f,.154f);
-    THREAD(-.156f,.303f,-.215f,.47f,.193f);
-    THREAD(-.298f,.411f,-.47f,.427f,.073f);
-    THREAD(-.268f,.571f,-.336f,.689f,.052f);
-    THREAD(-.1f,.22f,-.51f,.106f,.052f);
-    THREAD(-.49f,.116f,-.593f,.271f,.041f);
-    THREAD(.014f,.015f,-.366f,-.188f,.055f);
-    THREAD(-.366f,-.188f,-.532f,-.113f,.036f);
-    THREAD(.028f,-.21f,-.297f,-.561f,.067f);
-    THREAD(-.296f,-.552f,-.48f,-.542f,.045f);
-    THREAD(.167f,-.194f,.34f,-.48f,.082f);
-    THREAD(.34f,-.48f,.181f,-.632f,.045f);
-    THREAD(.173f,-.186f,.58f,-.022f,.029f);
-    THREAD(.58f,-.022f,.597f,.27f,.026f);
-    THREAD(.59f,.27f,.705f,.379f,.047f);
-    for(int j=0;j<5;j++){
-        float t=.128f*j;
-        THREAD(.007f,.066f-t*.37f,.541f-t*.282f,.754f-t,.049f);
-    }
-#undef THREAD
-    float line=fminf(fabsf(fabsf(u)-.92f),fabsf(v+1.972f-.54f*fabsf(u)));
-    g=fmaxf(g,smooth(.03f,.016f,line));
-    g*=smooth(.022f,.038f,len(V(u+.271f,0,v-.487f)));
-    return mix(V(.29f,.012f,.019f),V(.844f,.446f,.098f),g)*(.87f+.105f*sinf(13.6f*u)+.055f*noise(u*87,v*58));
-}
+#include "loom.cuh"
 // Integrate a soft oblique shaft only across the part of the ray inside
 // the room. Small particles are fixed to world planes and drift with time.
 __device__ V loftAir(V origin,V dir,float hit,V result,const Film& f){
@@ -515,18 +481,6 @@ __device__ V commonCoals(V p,float time){
         V(3.38f,.359f,.018f)*smooth(-.126f,.11f,heat)+
         V(2.41f,1.42f,.103f)*smooth(.26f,.62f,heat)+
         V(1.19f,1.61f,.68f)*smooth(.78f,1.21f,heat);
-}
-__device__ V teaRug(V p,V colour,float footprint){
-    float x=fabsf(p.x+12.42f),z=fabsf(p.z-20.53f);
-    float e=fminf(2.095f-x,2.057f-z);
-    float motif=fabsf(fabsf(.5f-(x+z)*2.27f+fl((x+z)*2.27f))-.25f);
-    float knot=smooth(.115f,.052f,motif)*smooth(.139f,.113f,fabsf(e-.282f));
-    float edge=fmaxf(smooth(.014f,.004f,fabsf(e-.44f)),knot);
-    float star=fminf(fabsf(x-z),fminf(x,z));
-    float r=sqrtf(x*x+z*z);
-    float rose=smooth(.028f,.009f,fabsf(r+star*1.29f-1.513f));
-    float line=fmaxf(edge,rose)*smooth(.038f,.004f,footprint);
-    return mix(colour,V(.66f,.334f,.114f),line*.83f)*(.87f+.17f*noise(x*13,z*13));
 }
 __device__ int lodgeZone(V p){
     if(lodgeFrame.w!=0&&p.x<-5.99f&&p.x>=-39.92f&&p.y>=20.73f){
@@ -633,6 +587,7 @@ __device__ V lodgeLight(V pos,V normal,float night,float vis,V base,V direct,V s
 
 D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint32_t& seed,bool secondary,int lot,bool cachedAO=false){
     Paint mat=tri.mat;
+    if(mat.mode==IgnisSilk)mat=loom::pigment(tri,pos,n,d,t*len(f.vertical)/f.h);
     V geometric=n;float gloss=0;
     if(mat.mode==TreeBark){
         mat.mode=Wood;
@@ -664,7 +619,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
             V(.084f,.174f,.349f),night)*cloudy;
     }
     int textile=k;
-    if(k==RushMat||k==IgnisSilk||k==LookingGlass)k=mat.mode=Plain;
+    if(k==RushMat||k==LookingGlass)k=mat.mode=Plain;
     const bool sprig=k==Botanical;
     bool coat=k==ShortFur,basin=k==JetWater;
     if(coat)k=mat.mode=Plain;
@@ -700,12 +655,12 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         samplePos=roadRelief(pos,d,t,wear);
     V color=(sprig||k==Textile)?mat.albedo*mat.albedo:streetFinish(tri,mat,samplePos,n,d,f,t,gloss,lot,response);
     if(textile==RushMat)color=reedMat(lodgePoint(pos),t*len(f.vertical)/(f.h*fmaxf(.19f,fabsf(dot(n,d)))));
-    if(k==Fabric&&pos.y>20.82f&&pos.y<20.843f&&t<22&&lodgeFrame.w!=0){
-        V p=lodgePoint(pos);
-        if(fabsf(p.x+12.42f)<2.1f&&fabsf(p.z-20.53f)<2.06f)
-            color=teaRug(p,color,t*len(f.vertical)/(f.h*fmaxf(.16f,fabsf(dot(n,d)))));
+    if(tri.mat.mode==IgnisSilk){
+        // The map supplies the grain. Keep the material response, without
+        // multiplying two differently oriented grain or mortar patterns.
+        color=mat.albedo*mat.albedo;
+        if(k==Wood)n=unit(mix(geometric,n,.26f));
     }
-    if(textile==IgnisSilk)color=houseSilk(lodgePoint(pos));
     if(k>=bake::crust&&k<bake::crust+bake::rolls)
         color=bake::honey(k-bake::crust,pos,n,gloss,t*len(f.vertical)/f.h);
     FilmWater film{};
@@ -1512,6 +1467,54 @@ extern "C" void bindCloth(const Thread *v,int nv,const Stitch *f,int nf,const un
     gpu.ink=device(inkCount(),tex);numThreads=nv;numStitches=nf;
     drapeXYZ=device<V>(nv);drapeN=device<V>(nv);gpu.normals=drapeN;windTime=-1e20f;
 }
+namespace loom {
+static cudaMipmappedArray_t levels[Count]{};
+static cudaTextureObject_t handles[Count]{};
+extern "C" void bindSwatch(int id,int w,int h,const unsigned* data){
+    if(id<0||id>=Count||levels[id])throw std::runtime_error("Duplicate swatch");
+    int count=1;for(int v=max(w,h);v>1;v/=2)++count;
+    auto desc=cudaCreateChannelDesc<uchar4>();
+    check(cudaMallocMipmappedArray(&levels[id],&desc,make_cudaExtent(w,h,0),count));
+    std::vector<uchar4> a(size_t(w)*h);
+    memcpy(a.data(),data,a.size()*4);
+    int x=w,y=h;
+    for(int k=0;k<count;k++){
+        cudaArray_t dst;
+        check(cudaGetMipmappedArrayLevel(&dst,levels[id],k));
+        check(cudaMemcpy2DToArray(dst,0,0,a.data(),x*4,x*4,y,cudaMemcpyHostToDevice));
+        gpuAllocations+=size_t(x)*y*4;
+        if(k+1==count)break;
+        int u=max(1,x/2),v=max(1,y/2);
+        std::vector<uchar4> b(size_t(u)*v);
+        for(int j=0;j<v;j++)for(int i=0;i<u;i++){
+            int r=0,g=0,s=0,n=0;
+            for(int t=j*y/v;t<(j+1)*y/v;t++)for(int l=i*x/u;l<(i+1)*x/u;l++){
+                uchar4 q=a[t*x+l];r+=q.x;g+=q.y;s+=q.z;n++;
+            }
+            b[j*u+i]=make_uchar4((r+n/2)/n,(g+n/2)/n,(s+n/2)/n,255);
+        }
+        a.swap(b);x=u;y=v;
+    }
+    cudaResourceDesc src{};src.resType=cudaResourceTypeMipmappedArray;src.res.mipmap.mipmap=levels[id];
+    cudaTextureDesc params{};
+    params.normalizedCoords=1;
+    params.addressMode[0]=params.addressMode[1]=mapped(id)?cudaAddressModeClamp:cudaAddressModeMirror;
+    params.filterMode=params.mipmapFilterMode=cudaFilterModeLinear;
+    params.readMode=cudaReadModeNormalizedFloat;
+    params.maxMipmapLevelClamp=float(count-1);
+    check(cudaCreateTextureObject(&handles[id],&src,&params,nullptr));
+    Map item{handles[id],float(w),float(h),make_float3(a[0].x/255.f,a[0].y/255.f,a[0].z/255.f)};
+    check(cudaMemcpyToSymbol(library,&item,sizeof(item),sizeof(item)*id));
+    if(id+1==Count)printf("IGNIS %d filtered swatches loaded\n",Count);
+}
+static void dispose(){
+    for(int j=0;j<Count;j++){
+        if(handles[j])cudaDestroyTextureObject(handles[j]);
+        if(levels[j])cudaFreeMipmappedArray(levels[j]);
+        handles[j]=0;levels[j]=nullptr;
+    }
+}
+}
 extern "C" void bindLodge(V origin,V axis){
     float4 basis=make_float4(origin.x,origin.z,axis.x,axis.z);
     check(cudaMemcpyToSymbol(lodgeFrame,&basis,sizeof(basis)));
@@ -1538,6 +1541,7 @@ extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int 
     check(cudaMemcpyToSymbol(catalog,&books[id],sizeof(Pattern),sizeof(Pattern)*id));
 }
 void release(){
+    loom::dispose();
     cudaFree(bake::saved);bake::saved=nullptr;
     nocturne::close();
     breaks::close();

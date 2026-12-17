@@ -38,7 +38,7 @@ $nvcc = (Get-Command nvcc.exe).Source
 $cudaLib = Join-Path (Split-Path (Split-Path $nvcc)) 'lib\x64'
 if (Test-Path -LiteralPath $build) { throw 'Choose a new run number.' }
 New-Item -ItemType Directory -Path $build | Out-Null
-foreach ($name in @('light.cu','squall.hpp','bakehouse.hpp','oven.cuh','rain.hpp','rain.cuh','drift.hpp','drift.cuh','eaves.hpp','eaves.cuh','plant_light.cuh','window.cuh','parlour.cuh','water.cuh','atmosphere.cuh','breaks.cuh','firmament.cuh','sidereal.hpp','orbits.hpp','materials.cuh','reflections.cuh','patina.cuh','wear.hpp','upkeep.hpp','upkeep.cuh','core.hpp','tree.cpp')) {
+foreach ($name in @('light.cu','loom.hpp','loom.cuh','loom_io.hpp','squall.hpp','bakehouse.hpp','oven.cuh','rain.hpp','rain.cuh','drift.hpp','drift.cuh','eaves.hpp','eaves.cuh','plant_light.cuh','window.cuh','parlour.cuh','water.cuh','atmosphere.cuh','breaks.cuh','firmament.cuh','sidereal.hpp','orbits.hpp','materials.cuh','reflections.cuh','patina.cuh','wear.hpp','upkeep.hpp','upkeep.cuh','core.hpp','tree.cpp')) {
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Physics/Wind.h') -Destination $build
@@ -60,6 +60,7 @@ try {
   $hash += (Get-FileHash 'squall.hpp').Hash + (Get-FileHash 'rain.hpp').Hash + (Get-FileHash 'rain.cuh').Hash
   $hash += (Get-FileHash 'drift.hpp').Hash + (Get-FileHash 'drift.cuh').Hash
   $hash += (Get-FileHash 'eaves.hpp').Hash + (Get-FileHash 'eaves.cuh').Hash + (Get-FileHash 'breaks.cuh').Hash + (Get-FileHash 'firmament.cuh').Hash + (Get-FileHash 'sidereal.hpp').Hash + (Get-FileHash 'orbits.hpp').Hash
+  $hash += (Get-FileHash 'loom.hpp').Hash + (Get-FileHash 'loom.cuh').Hash
   $hash += (Get-FileHash 'bakehouse.hpp').Hash + (Get-FileHash 'oven.cuh').Hash
   $cache = Get-ChildItem -LiteralPath $work -Directory -Filter 'build_r*' | Where-Object {
      (Test-Path -LiteralPath (Join-Path $_.FullName 'kernel.hash')) -and
@@ -72,7 +73,11 @@ try {
     Set-Content -LiteralPath 'kernel.hash' -Value $hash -Encoding ASCII
   }
   if (!$KernelOnly) {
-    & cl.exe /nologo /O2 /EHsc /MT /std:c++17 /utf-8 /DNOMINMAX /W3 main.cpp tree.cpp light.obj /Fe:Astrafora.exe /link "$physics/AstraWind.lib" "$physics/library/Jolt.lib" "/LIBPATH:$cudaLib" cudart_static.lib user32.lib gdi32.lib windowscodecs.lib ole32.lib avrt.lib /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ignis.rc') -Destination $build
+    Get-ChildItem -LiteralPath (Join-Path $Project 'resources/ignis') -File -Filter '*.jpg' | Copy-Item -Destination $build
+    & rc.exe /nologo /fo ignis.res ignis.rc
+    if ($LASTEXITCODE) { throw 'Ignis texture resources failed.' }
+    & cl.exe /nologo /O2 /EHsc /MT /std:c++17 /utf-8 /DNOMINMAX /W3 main.cpp tree.cpp light.obj ignis.res /Fe:Astrafora.exe /link "$physics/AstraWind.lib" "$physics/library/Jolt.lib" "/LIBPATH:$cudaLib" cudart_static.lib user32.lib gdi32.lib windowscodecs.lib ole32.lib avrt.lib /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup
     if ($LASTEXITCODE) { throw 'Host compile failed.' }
   }
   Write-Output "Build $build"

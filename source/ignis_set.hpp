@@ -24,18 +24,77 @@ struct Lodge {
             auto &t=m.tris[i];t.a=world(a+t.a);t.e=vec(t.e);t.f=vec(t.f);
         }
     }
-    void banner(float x,float y,float z,float w,float h,float normal){
-        // The dorm colours and a four-point star, edged with woven gold.
-        box(x,y,z,w,.044f+h,.048f,wine);
-        float a=z+normal*.032f;
-        for(int s:{-1,1})box(x+s*w*.413f,y,a,.038f*w,h,.018f,piping);
-        for(float g:{.36f,.39f})box(x,y-h*g,a,w,.044f*w,.019f,piping);
-        V o(x,y+h*.088f,a+.01f*normal);
-        for(float g:{-1.f,1.f})for(float f:{-1.f,1.f}){
-            V b=o+V(w*.079f*g,w*.079f*f,0);
-            m.quad(world(o),world(o+side(.34f*w*g)),world(b),world(o+up(.55f*w*f)),piping);
+    // The four values are texture corners in winding order. Reuse the
+    // existing triangle pair even on moving doors and on a borrowed book.
+    void printPair(size_t i,int id,float a,float b,float c,float d){
+        m.tris.at(i).mat=loom::encode(id,{a,b,c});
+        m.tris.at(i+1).mat=loom::encode(id,{a,c,d});
+    }
+    void onTop(int id,bool turnedPage=false){
+        // Mesh::box emits bottom, top, -Z, +X, +Z, -X in that order.
+        using loom::pack;
+        size_t first=m.tris.size()-10;
+        if(fabsf(unit(cross(m.tris[first].e,m.tris[first].f)).y)<.999f)
+            throw std::runtime_error("Expected a book or carpet top");
+        if(turnedPage)printPair(first,id,pack(0,1),pack(0,0),pack(1,0),pack(1,1));
+        else printPair(first,id,pack(0,0),pack(1,0),pack(1,1),pack(0,1));
+    }
+    void onFront(int id,float sign,int sheet=-1){
+        using loom::pack;
+        float w=sheet<0?1.f:.46f;
+        float u=sheet<0?0:.02f+.5f*(sheet%2),v=sheet<0?0:.02f+.5f*(sheet/2);
+        printPair(m.tris.size()-(sign>0?4:8),id,pack(u,v+w),pack(u,v),pack(u+w,v),pack(u+w,v+w));
+    }
+    // Keep existing per-piece dye, the scribed joints and the old stair
+    // treads. Skip moving frames to avoid sliding world-space grain.
+    void bindSurfaces(size_t first,size_t oldHands){
+        using namespace loom;
+        size_t next=oldHands;
+        int mappedCount[Count]{};
+        for(size_t i=first;i<m.tris.size();i++){
+            while(next<m.hands.size()&&i>=m.hands[next].end)next++;
+            Paint& p=m.tris[i].mat;
+            if(p.mode==IgnisSilk){mappedCount[loom::index(p.albedo)]++;continue;}
+            if(next<m.hands.size()&&i>=m.hands[next].first)continue;
+            const Tri& t=m.tris[i];
+            float area=len(cross(t.e,t.f));
+            if(area<.0075f)continue; // tiny buttons, piping, paper edges
+            int id=-1;
+            V c=p.albedo;
+            if(p.mode==Wood)id=c.x<.47f?Walnut:loom::Oak;
+            if(p.mode==Wall)id=Lime;
+            if(p.mode==Stone)id=Limestone;
+            if(p.mode==Brick&&area>.25f)id=Brickwork;
+            if(p.mode==Shingle)id=TileRoof;
+            if(p.mode==Fabric)id=c.x>.46f&&c.y<.24f?Damask:c.x<.26f&&c.y<.24f?Hide:Wool;
+            if(id>=0){
+                p=encode(id,c);
+                mappedCount[id]++;
+            }
         }
-        box(x,y+h*.5f,z,w+.25f,.09f,.09f,bronze);
+        int total=0;
+        for(int i=0;i<Count;i++){
+            if(!mappedCount[i])throw std::runtime_error("Unused Ignis material "+std::to_string(i));
+            total+=mappedCount[i];
+        }
+        printf("IGNIS MATERIALS %d swatches on %d faces, %d standard faces, %d crimson faces\n",
+            Count,total,mappedCount[loom::Standard],mappedCount[Mantel]);
+    }
+    void banner(float x,float y,float z,float w,float h,float normal){
+        // The crest is sewn into the blue field. The hanging rod and
+        // the eight gentle folds still have volume and real silhouettes.
+        using loom::pack;
+        auto at=[&](int j,float v){
+            return world({x-normal*w*(j*.125f-.5f),y+h*(.5f-v),
+                z+normal*(.029f+.021f*(1-cosf(j*2.46f)))});
+        };
+        for(int j=0;j<8;j++){
+            float a=j*.125f,b=a+.125f;
+            int which=h<w*1.32f?loom::Balcony:loom::Standard;
+            m.quad(at(j,0),at(j+1,0),at(j+1,1),at(j,1),wine);
+            printPair(m.tris.size()-2,which,pack(a,0),pack(b,0),pack(b,1),pack(a,1));
+        }
+        box(x,y+h*.5f,z+normal*.052f,w+.25f,.09f,.09f,bronze);
     }
     void lamp(float x,float y,float z,float chain,float r=.14f){
         cone({x,y+r,z},chain,.017f,.017f,iron,5);
@@ -49,6 +108,8 @@ struct Lodge {
     }
     void carpet(float x,float y,float z,float w,float d,Paint c){
         box(x,y+.012f,z,w,.023f,d,c);
+        if(fabsf(x-tableX)<.001f&&fabsf(z-tableZ)<.001f){onTop(loom::TealRug);return;}
+        if(fabsf(x+20.16f)<.001f&&fabsf(z-21.25f)<.001f){onTop(loom::RoseRug);return;}
         for(int s:{-1,1}){
             for(float a:{.064f,.131f}){
                 box(x+s*(w*.5f-a),y+.026f,z,.028f,.007f,d-.09f,piping);
@@ -594,8 +655,10 @@ struct Lodge {
                     box(22.21f,y+1.235f,c,.22f,2.466f,4.25f,panel);
                     box(22.32f,y+2.461f,c,.36f,.209f,4.29f,walnut);
                     box(22.23f,y+5.058f,c,.202f,4.49f,2.499f,wine);
-                    for(float a:{-.954f,.954f})box(22.348f,y+5.058f,c+a,.048f,4.51f,.055f,piping);
-                    for(float a:{-1.f,1.f})beam({22.4f,y+4.041f,c},{22.4f,y+5.676f,c+a*.726f},.112f,piping);
+                    // The hall repeats the common-room weave between timber bays.
+                    using loom::pack;
+                    printPair(m.tris.size()-6,loom::Mantel,pack(0,1),pack(0,0),pack(1,0),pack(1,1));
+                    box(22.344f,y+7.296f,c,.089f,.088f,2.766f,bronze);
                 }
             }
             box(31,y+9.266f,c-2.125f,18,.28f,.403f,walnut);
@@ -684,33 +747,19 @@ struct Lodge {
         orb({x,y+r*3.27f,z},.143f,gold);
     }
     void lion(){
-        // A raised gilt relief on the stone escutcheon above the entrance.
+        // Riveted enamel field and a projecting moulded shield panel.
         float z=10.146f;
-        V o(0,29.38f,z);
-        auto pt=[&](float x,float y){return o+side(x)+up(y);};
-        auto link=[&](float x,float y,float a,float b,float w){beam(pt(x,y),pt(a,b),w,gold);};
         box(0,29.74f,z+.28f,3.61f,6.45f,.14f,wine);
         for(float s:{-1.f,1.f}){
             box(s*1.676f,29.75f,z+.177f,.065f,6.481f,.046f,piping);
-            link(0,-1.696f,s*1.144f,-.991f,.084f);
-            link(s*1.144f,-.991f,s*1.341f,1.312f,.084f);
-            link(s*1.341f,1.312f,0,1.497f,.084f);
-            link(0,-2.716f,1.71f*s,-2.541f,.071f);
+            beam({0,26.664f,z},{1.71f*s,26.839f,z},.071f,gold);
+            for(float h:{27.01f,27.68f,31.26f,31.97f})
+                orb({1.676f*s,h,z+.113f},.065f,gold);
         }
-        orb(pt(.102f,-.05f),{.414f,.586f,.116f},gold);
-        orb(pt(-.143f,.554f),{.443f,.453f,.182f},gold);
-        orb(pt(-.446f,.619f),{.291f,.162f,.19f},gold);
-        orb(pt(-.312f,.74f)-along(.153f),.056f,walnut);
-        for(int j=0;j<7;j++){
-            float t=j*.43f-.603f;
-            link(-.134f,.574f,-.134f+.496f*cosf(t),.574f+.496f*sinf(t),.133f);
-        }
-        link(-.02f,.27f,-.817f,.064f,.198f);link(-.817f,.064f,-1,.379f,.106f);
-        link(0,.056f,-.633f,-.237f,.151f);link(-.633f,-.237f,-1,-.161f,.119f);
-        link(.051f,-.367f,-.489f,-.827f,.222f);link(-.489f,-.827f,-.781f,-.772f,.16f);
-        link(.316f,-.196f,.677f,-.874f,.225f);link(.677f,-.874f,.278f,-1.03f,.163f);
-        link(.352f,-.302f,.822f,.04f,.119f);link(.822f,.04f,.638f,.69f,.101f);
-        link(.638f,.69f,.94f,.93f,.104f);link(.94f,.93f,1.036f,.566f,.137f);
+        box(0,29.397f,z+.116f,3.25f,3.25f,.211f,bronze);
+        box(0,29.397f,z,3.189f,3.189f,.091f,gold);
+        box(0,29.397f,z-.057f,3.127f,3.127f,.042f,wine);
+        onFront(loom::Relief,-1);
         box(0,33.07f,10.342f,4.039f,.159f,.182f,bronze);
     }
     void facade(){
@@ -769,6 +818,7 @@ struct Lodge {
 #include "practice_set.hpp"
 #include "common_set.hpp"
     void build(){
+        size_t first=m.tris.size(),oldHands=m.hands.size();
         for(int i=0;i<5;i++)residence(i);
         upper();reception();feast();facade();threshold();court();
         practice();commonRoom();
@@ -784,5 +834,6 @@ struct Lodge {
                 box(u+s*w*.5f,h-3,c,.389f,.117f,2.286f,trim);
             }
         }
+        bindSurfaces(first,oldHands);
     }
 };

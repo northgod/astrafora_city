@@ -59,6 +59,7 @@ struct Paint{
     HD Paint operator*(float t)const{return Paint(albedo*t,mode);}
 };
 struct Tri {V a,e,f;Paint mat;};
+#include "loom.hpp"
 #include "bakehouse.hpp"
 #include "upkeep.hpp"
 struct Node {V low;int start;V high;int count;};
@@ -121,6 +122,7 @@ HD V toWorld(const Tri& b,V p){
 // Real frames keep their metal materials. Cloth facets carry a negative face ID.
 constexpr int InkBase=32, InkTile=384, InkSide=InkTile*4, InkLevels=6;
 constexpr int RoyalBlue=9, Madder=10, Verdigris=11, Duck=12, Valance=13, Streamer=14, White=15;
+constexpr int IgnisCourt=16; // separate mip chain, never an ink-atlas cell
 HD int inkCount(){
     int sum=0;
     for(int level=0;level<InkLevels;level++){int n=InkSide>>level;sum+=n*n;}

@@ -117,6 +117,7 @@ inline const Still views[]={
 #include "departure.hpp"
 #include "practice_study.hpp"
 #include "common_study.hpp"
+#include "textile_study.hpp"
 // Render the same shot at the mixer's native 10 ms cadence. One stream
 // across every doorway preserves the tails. No footsteps on a camera dolly.
 inline void soundTrack(const std::filesystem::path& name,bool school=false,int fixedGate=-1,bool rehearsal=false,bool lounge=false){

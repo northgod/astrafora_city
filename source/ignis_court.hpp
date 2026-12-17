@@ -203,8 +203,13 @@
         for(int i=0;i<6;i++){
             float u=z-1.165f+.465f*i,v=y+1.497f+.16f*((3*i)%5-2);
             box(l-.062f,v,u,.016f,.581f,.392f,i%3?ivory:linen);
+            // Looking along +X from the fountain, screen right is -Z.
+            float a=.02f+.5f*(i%2),b=.02f+.5f*((i/2)%2);
+            using loom::pack;
+            printPair(m.tris.size()-2,loom::Notice,pack(a,b+.46f),pack(a,b),
+                      pack(a+.46f,b),pack(a+.46f,b+.46f));
             orb({l-.08f,v+.238f,u},.018f,bronze);
-            for(int j=0;j<6;j++)box(l-.073f,v+.13f-.046f*j,u,.004f,.008f,.136f+.066f*((j+2*i)%3),panel);
+
             orb({l-.083f,v-.175f,u+.069f},{.016f,.047f,.047f},i%3?wine:green);
         }
     }
