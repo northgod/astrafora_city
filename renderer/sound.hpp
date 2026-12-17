@@ -18,7 +18,7 @@ struct Listener {
     int study=-1;
     float manualDoor=-1,dormDoor=0,gate=0;
     unsigned entry=0;
-    float practiceDoor=0;
+    float practiceDoor=0,commonLeaf=0;
 };
 inline Listener listener(Camera c,const astro::Epoch& sky,bool calendar,float sec){
     Listener q{c,sky.day,sky.hour,1,0,calendar&&sky.bakery};
@@ -266,7 +266,7 @@ struct Mixer {
     float wind=0,rain=0;
     double previous=-1;
     bool wasOpen=false;
-    float lastGate=0,lastPractice=0;
+    float lastGate=0,lastPractice=0,lastCommon=0;
     int nextBird=75,nextLap=16,nextSpark=7;
     explicit Mixer(const Sounds& library):bank(library){}
     void play(const Clip& clip,V p,float reach,float gain,int delay=0){
@@ -400,6 +400,16 @@ struct Mixer {
             float x=practiceX+(q.practiceDoor>lastPractice?halfGate:-halfGate);
             play(shopSounds.oak,world({x,22.26f,12}),4.03f,.186f);
         }
+        // A quiet hearth behind the rug. Its small sparks are not a loop and
+        // use no random numbers from the street. No invented students or steps.
+        if(q.citySound&&!previousTown&&room.x> -23&&room.x< -6&&room.z>12&&room.z<24&&room.y<25.72f){
+            using namespace city::ignis;
+            if((lastCommon<=.075f&&q.commonLeaf>.075f)||(lastCommon>=.925f&&q.commonLeaf<.925f))
+                play(shopSounds.oak,world({pivotX,22.12f,commonZ}),3.6f,.158f);
+            if(room.z>16&&(tick%1229==123||tick%1229==504||tick%1229==687||tick%1229==1064))
+                play(bank.sparks[(tick/163)%2],world({-7.07f,21.3f,20.05f}),4.56f,.369f);
+        }
+        lastCommon=q.commonLeaf;
         lastPractice=q.practiceDoor;
         lastGate=q.gate;
         shopEvents(q);

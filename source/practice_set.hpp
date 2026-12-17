@@ -17,8 +17,13 @@
         for(float x:{-32.454f,-29.546f})lamp(x,23.316f,15.209f,1.462f);
         carpet(-21.52f,y,14.044f,30.74f,1.72f,green);
         for(float s:{-1.f,1.f}){
-            box(-14.57f,21.117f,14+s*1.782f,16.98f,.637f,.164f,walnut);
-            box(-14.57f,21.49f,14+s*1.773f,17.11f,.061f,.186f,ash);
+            // Interrupt the dado at the opening as well as the plaster.
+            auto rail=[&](float a,float b){
+                box((a+b)/2,21.117f,14+s*1.782f,b-a,.637f,.164f,walnut);
+                box((a+b)/2,21.49f,14+s*1.773f,b-a,.061f,.186f,ash);
+            };
+            if(s<0)rail(-23.06f,-6.08f);
+            else {rail(-23.06f,commonX-.91f);rail(commonX+.91f,-6.08f);}
             box(-14.57f,24.22f,14+s*1.751f,17.03f,.21f,.34f,truss);
         }
         for(int j=0;j<8;j++){
@@ -41,14 +46,6 @@
                 if(j%2)flowers({a+.414f,21.57f,12.393f},false);
             }
         }
-        // Reserved door for the common room, legible from the junction.
-        box(-15.099f,22.052f,15.633f,1.69f,2.51f,.197f,panel);
-        for(float s:{-1.f,1.f}){
-            box(-15.099f+s*.89f,22.132f,15.497f,.148f,2.69f,.207f,truss);
-            box(-15.099f+s*.404f,22.237f,15.514f,.652f,1.73f,.109f,walnut);
-        }
-        box(-15.099f,23.453f,15.55f,2.164f,.19f,.368f,ash);
-        orb({-14.397f,21.951f,15.342f},.075f,brass);
         for(float x:{-9.89f,-19.65f,-26.45f,-36.4f}){
             banner(x,22.921f,15.516f,1.37f,2.472f,-1);
             box(x,21.332f,15.637f,1.73f,1.083f,.26f,walnut);

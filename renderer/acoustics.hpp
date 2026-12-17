@@ -135,6 +135,10 @@ struct Space {
         V p=city::ignis::local(eye);
         if(!previousTown&&p.y>=20.8f&&p.y<28.1f){
             if(p.x>=-40&&p.x<-6){
+                if(p.x> -23&&p.z>=16&&p.z<24&&p.y<25.67f){
+                    float cloth=smooth(2.6f,1.1f,len(V(p.x+12.42f,0,p.z-20.53f)));
+                    vault=.18f-.098f*cloth;indoors=.85f+.11f*cloth;clearance=1.54f;return;
+                }
                 if(p.z>=12&&p.z<16){vault=.23f;indoors=.62f;clearance=2.1f;return;}
                 if(p.x< -22&&p.z<12&&p.z>=-29){
                     float hall=smooth(-18,-16,p.z);

@@ -17,7 +17,7 @@ inline bool westWing(V p){
     float x=p.x,z=p.z;
     if(z>15.22f||x< -39.22f||z< -28.31f)return false;
     if(z>11.38f&&z<13.84f&&!hallClear(p,open[studio]))return false;
-    // Path in front of the reception desk and the future common room.
+    // Path in front of the reception desk and the common room.
     if(z>=12.54f&&x> -38.29f&&x<= -4.54f){
         if(z<13.19f&&x> -22.5f)return false;
         if(z>14.87f&&x> -22.5f)return false;

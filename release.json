@@ -1,14 +1,14 @@
 {
-  "version": "v040",
-  "title": "イグニス寮　夕方の稽古へ",
-  "renderer": "Scarlet Renderer v040",
+  "version": "v041",
+  "title": "イグニス寮　夕暮れ、四人の卓",
+  "renderer": "Scarlet Renderer v041",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "082a5eaa574c1fb9a04f1f5f873deb73bf6d05b361d3b822522d15fb2259ebdb",
+    "Astrafora.exe": "81f547cbff3a47576d9107bd84aa6350b55a0dca66446907aec523d8e22f1e52",
     "phonon.dll": "ca3dbc01dbc24492717011e80f6a51404ca143ae344ca660971d2c983f1e058d",
     "SteamAudio-LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "SteamAudio-THIRDPARTY.md": "a95e143e7d2466e82a28d6680c7287d9fc7d772136c323ab538a6d24472e70f0",
-    "Astrafora.glb": "e0d2ab323e2cb66d5a717863604dd284f81878622b26424c341f07aeb30828e9"
+    "Astrafora.glb": "15797757d221b67e81a103f6e7bb2ab3e1a0dbb1a542d9e38e9e9cff7570449f"
   }
 }

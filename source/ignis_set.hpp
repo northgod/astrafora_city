@@ -473,8 +473,8 @@ struct Lodge {
         gallery(true);gallery(false);
         box(0,13.39f,18,46,14.82f,12,stone);
         box(0,y+7.619f,18,46,.71f,12,plaster);
-        // The common room stays reserved behind the new front corridor.
-        box(-14.5f,y+3.751f,19.93f,17,7.51f,8.14f,plaster);
+        // Retain the upper floor of the reserved bay.
+        box(-14.5f,y+6.21f,19.93f,17,2.59f,8.14f,plaster);
         box(-14.5f,y+5.705f,13.93f,17,3.6f,3.86f,plaster);
         box(-14.04f,y+1.909f,12,16.04f,3.818f,.303f,plaster);
         box(0,y+3.75f,23.985f,12,7.5f,.342f,plaster);
@@ -767,10 +767,11 @@ struct Lodge {
     }
 #include "ignis_court.hpp"
 #include "practice_set.hpp"
+#include "common_set.hpp"
     void build(){
         for(int i=0;i<5;i++)residence(i);
         upper();reception();feast();facade();threshold();court();
-        practice();
+        practice();commonRoom();
         // Kitchen envelope.
         {
             float u=30.5f,v=-28,w=17.f,d=12.f,h=26.4f;
