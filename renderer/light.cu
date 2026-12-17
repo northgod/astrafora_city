@@ -350,6 +350,7 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
     mat.mode=Botanical;
 }
 #include "upkeep.cuh"
+#include "market.cuh"
 #include "materials.cuh"
 #include "reflections.cuh"
 #include "oven.cuh"
@@ -360,7 +361,10 @@ __device__ __noinline__ bool swingDoor(const Geo& g,const Film& f,V d,V p,V& col
     V q=parlour::point(h,p),r=parlour::ray(h,d);
     if(q.z<-.214f||q.z>.14f||r.z<.025f)return false;
     V a=q-r*(q.z/r.z);
-    if(fabsf(a.x+3.28f)>.696f||a.y<.14f||a.y>2.53f)return false;
+    // Near the edge a grazing ray can hit the old static knob before
+    // crossing the portal. Hide its silhouette behind the working handle.
+    bool knob=len(localHouse(h,p)-V(-.328f*h.width+.525f,1.13f,.372f))<.089f;
+    if(!knob&&(fabsf(a.x+3.28f)>.696f||a.y<.14f||a.y>2.53f))return false;
     // Begin on the outside of the leaf. Its knob and raised rails extend
     // in front of the hinge plane. Starting on the plane clipped the trim.
     return parlour::shade(g,f,parlour::point(h,f.eye),r,col);
@@ -674,6 +678,8 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     if(lot>=0&&k!=Shingle){
         float fp=t*len(f.vertical)/(f.h*sqrtf(fmaxf(.086f,fabsf(dot(geometric,d)))));
         color=housePaint(lot,k,color,pos,geometric,fp,t,n,gloss,response);
+        if(market::enabled&&f.weathered&&!secondary&&t<13&&fp<.015f)
+            color=market::frontage(lot,k,color,pos,geometric,fp,t,n,gloss);
     }
     if(bake::now.enabled&&address==bake::site.address&&k==Marble&&geometric.y>.99f){
         V offset=pos-bake::site.flue.at(),front=bake::site.front.at();
@@ -1053,7 +1059,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
         result+=hotAir(hearth,d,t,g,f)*(nocturne::clockFace.sky.enabled==2?awake(.52f,2):1.f);
     if(bake::now.enabled)result=bake::air(origin,d,t,f,result,movingHit);
     if(storm.air&&origin.y<10.f&&fabsf(rain::across(origin))>1.f)
-        result=runoff(origin,d,t,f.time,result,eaves::frame.enabled);
+        result=runoff(origin,d,t,f.time,result,eaves::frame.enabled,market::enabled&&f.finish&&f.upkeep&&f.weathered);
     if(eaves::frame.count)result=eaves::glass(origin,d,t,f,result,movingHit);
     if(storm.air&&!lodgeZone(lodgePoint(origin)))drops=rainfall(origin,d,t,f);
     if(lodgeFrame.w!=0&&fabsf(origin.x-lodgeFrame.x)<40&&fabsf(origin.z-lodgeFrame.y)<50)
@@ -1390,7 +1396,9 @@ extern "C" void bindPlants(const Plant* plants,int n,const LeafFace* records,int
     check(cudaMemcpyToSymbol(gardenPlants,&plantsGPU,sizeof(plantsGPU)));
     check(cudaMemcpyToSymbol(gardenFaces,&leafGPU,sizeof(leafGPU)));
 }
+namespace loom {static void shopBounds(const Upkeep* data,int n);}
 extern "C" void bindUpkeep(const Upkeep* data,int n){
+    loom::shopBounds(data,n);
     // Index only actual ground-floor window fronts. Duplicate slot IDs from
     // hash collisions must not stack two pools of light from the same address.
     std::vector<int> bins[ContactBins];

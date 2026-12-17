@@ -48,7 +48,7 @@ static void resident(int id,int first){
     src.res.mipmap.mipmap=b.device;
     cudaTextureDesc params{};
     params.normalizedCoords=1;
-    params.addressMode[0]=params.addressMode[1]=mapped(id)||id==Lunar?cudaAddressModeClamp:cudaAddressModeMirror;
+    params.addressMode[0]=params.addressMode[1]=mapped(id)||id==Lunar||id>=MarketScuff?cudaAddressModeClamp:cudaAddressModeMirror;
     params.filterMode=params.mipmapFilterMode=cudaFilterModeLinear;
     params.readMode=cudaReadModeNormalizedFloat;
     params.maxMipmapLevelClamp=float(count-1);
@@ -64,7 +64,7 @@ void bindSwatch(int id,int w,int h,const unsigned* data){
     if(id<0||id>=Total)throw std::runtime_error("Invalid texture ID");
     auto& b=shelf[id];
     if(!b.mip.empty()){
-        if(id>=Count||!b.mip[0].bits.empty()||b.mip[0].w!=w||b.mip[0].h!=h)
+        if((id>=Count&&id<MarketOak)||!b.mip[0].bits.empty()||b.mip[0].w!=w||b.mip[0].h!=h)
             throw std::runtime_error("Duplicate sheet or bad dimensions");
         b.mip.clear();b.full=0;
     }
@@ -90,7 +90,7 @@ void bindSwatch(int id,int w,int h,const unsigned* data){
         }
         x=u;y=v;
     }
-    if(id>=Count){
+    if(id>=Count&&id<MarketOak){
         resident(id,0);
         // These six light maps never need to be restaged.
         std::vector<Level>().swap(b.mip);
@@ -105,6 +105,39 @@ void stageBounds(int id,V low,V high,float gradient){
 }
 extern "C" void clothBudget(bool reference,bool paint){pinned=reference;colour=paint;}
 void warmSheets(const int* ids,int count);
+// Every pigment hit lies inside a shop's padded frontage box. No visible
+// sample as far as 13 m from the closest box. Load before that distance
+// and retain to 24 m to avoid oscillation across the same street corner.
+struct BlockBounds { V low,high; };
+static std::vector<BlockBounds> markets;
+static bool painting=true,stocked=false;
+static int appliedMarket=-1;
+static float approach=0;
+extern "C" void useStreetPigments(bool value){painting=value;}
+static void shopBounds(const Upkeep* data,int count){
+    markets.clear();
+    int drains=0;
+    auto magnitude=[](V a){return V(fabsf(a.x),fabsf(a.y),fabsf(a.z));};
+    for(int i=0;i<count;i++){
+        auto& h=data[i];if(h.trade<0)continue;
+        V right(-h.f.z,0,h.f.x);
+        V c=h.p+h.f*3.1f+up(.5f*h.height);
+        V extent=magnitude(right)*(.5f*h.width+1.1f)+magnitude(h.f)*3.7f+up(h.height*.5f+1.1f);
+        markets.push_back({c-extent,c+extent});
+        drains+=h.leaders;
+    }
+    printf("MARKET pigment %zu addresses %d leaders\n",markets.size(),drains);
+}
+extern "C" size_t marketReport(int capture){
+    size_t gpu=0,host=0,full=0;
+    for(int i=MarketOak;i<Total;i++){
+        gpu+=shelf[i].bytes;full+=shelf[i].full;
+        for(auto& m:shelf[i].mip)host+=m.bits.size();
+    }
+    printf("PIGMENT %d range %.2f GPU %zu full %zu host %zu active %d\n",
+           capture,approach,gpu,full,host,appliedMarket);
+    return gpu;
+}
 static void selectLevels(Camera cam,int height,bool live){
     if(!ready)return;
     if(applied!=int(colour)){
@@ -114,7 +147,18 @@ static void selectLevels(Camera cam,int height,bool live){
     // before its first sample; release later, preventing churn at a boundary.
     float pixel=2*tanf(cam.fov*pi/360)/(live?max(height,900):height);
     bool prefetched=false;
-    int requested[Count],needed=0,cuts[Count];
+    int requested[Total],needed=0,cuts[Count];
+    approach=1.e8f;
+    for(auto& block:markets){
+        V d=hi(hi(block.low-cam.eye,cam.eye-block.high),V(0));
+        approach=fminf(approach,dot(d,d));
+    }
+    approach=sqrtf(approach);
+    stocked=pinned||approach<(stocked?24.f:17.f);
+    int show=painting&&stocked;
+    if(appliedMarket!=show){
+        check(cudaMemcpyToSymbol(market::enabled,&show,sizeof(show)));appliedMarket=show;
+    }
     float spans[Count];
     for(int i=0;i<Count;i++){
         auto& b=shelf[i];
@@ -134,7 +178,20 @@ static void selectLevels(Camera cam,int height,bool live){
         if(missing||early){requested[needed++]=i;prefetched=true;}
         cuts[i]=cut;spans[i]=span;
     }
+    for(int i=MarketOak;i<Total;i++){
+        auto& b=shelf[i];
+        if(b.mip.front().bits.empty()&&b.first!=0&&
+           (stocked||(live&&!prefetched&&approach<29.f))){
+            requested[needed++]=i;prefetched=true;
+        }
+    }
     warmSheets(requested,needed);
+    for(int i=MarketOak;i<Total;i++){
+        auto& b=shelf[i];resident(i,stocked?0:3);
+        if(!stocked&&approach>32.f){
+            for(int k=0;k<3;k++)if(!b.mip[k].bits.empty())std::vector<unsigned char>().swap(b.mip[k].bits);
+        }else if(stocked&&!b.mip[0].bits.empty())std::vector<unsigned char>().swap(b.mip[0].bits);
+    }
     for(int i=0;i<Count;i++){
         auto& b=shelf[i];
         int cut=cuts[i];float span=spans[i];
@@ -153,7 +210,7 @@ extern "C" size_t clothReport(const char* label){
             swatches+=b.bytes;full+=b.full;
             for(const auto& a:b.mip)host+=a.bits.size();
             if(b.first>=0)bins[b.first]++;
-        }else air+=b.bytes;
+        }else if(i<MarketOak)air+=b.bytes;
     }
     printf("SHEETS %s full %zu gpu %zu sky %zu tiers %d/%d/%d/%d changes %d copied %zu host %zu\n",
         label,full,swatches,air,bins[0],bins[1],bins[2],bins[3],edits,traffic,host);
@@ -166,6 +223,8 @@ static void dispose(){
         b=Sheet{};
     }
     if(ready){int off=0;check(cudaMemcpyToSymbol(glaze,&off,sizeof(off)));}
+    if(appliedMarket>=0){int off=0;check(cudaMemcpyToSymbol(market::enabled,&off,sizeof(off)));}
+    appliedMarket=-1;painting=true;stocked=false;markets.clear();
     applied=-1;ready=false;edits=0;traffic=0;
 }
 }

@@ -8,6 +8,14 @@
 
 このフォルダ内の HTML をブラウザーで開きます。サーバーやビルドは不要です。GitHub ではソースが表示されます。Git で取得する場合は専用リポジトリを clone してください。モデル用のソース ZIP からはガイド全体を除外しています。
 
+## 別冊　雨のあと、靴のあと。
+
+**[商店街の写真帖を開く](library/market_v044/index.html)**　／　[パン屋の軒先・12秒](library/market_v044/Steps.mp4)　／　[素材と検証](../resources/market/README.md)　／　[台帳](records/market_v044/files.json)
+
+v044。扉、敷居、銅の雨樋、石畳の16組を同じ版、同じ観測条件で撮影。左は商店街の追加の筆致を外した写真です。映写室では蜂蜜パンの店の雨樋を定点で三度訪れます。見本帖の6枚はすべて本編で使っています。
+
+`masters/market_v044/` に原画、生成記録、撮影原版と再撮影用の条件、動画、遠近比較で全解像度固定と同じ画素になった12枚を保管しました。別冊はGitのファイルだけで読めます。
+
 ## 別冊　水面から星の川へ。
 
 **[写真と展望台を開く](library/air_v043/index.html)**　／　[運河から星空へ・16秒](library/air_v043/Light.mp4)　／　[素材と検証](../resources/air/README.md)　／　[台帳](records/air_v043/files.json)

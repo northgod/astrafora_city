@@ -67,6 +67,8 @@ void warmSheets(const int* ids,int count){
 void stageBounds(int id,V low,V high,float gradient);
 extern "C" void clothBudget(bool reference,bool colour);
 extern "C" size_t clothReport(const char* label);
+extern "C" size_t marketReport(int capture);
+extern "C" void useStreetPigments(bool value);
 inline void uploadSheets(const Mesh& mesh){
     int ids[Count];
     for(int i=0;i<Count;i++)ids[i]=i;

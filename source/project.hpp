@@ -499,7 +499,9 @@ struct Block:Mesh {
             seed=keepLayout;
         }
         int trade=merchant?addresses.back().id:-1;
-        assignLot(facadeBegin,keepAddress(p,f,w,h,depth,trade,tenant,wharf));
+        int lot=keepAddress(p,f,w,h,depth,trade,tenant,wharf);
+        if(merchant)properties[lot].leaders=tenant>=0?2:(detail?1:0);
+        assignLot(facadeBegin,lot);
     }
     #include "canal_houses.hpp"
     void spire(V base,float h,float r){

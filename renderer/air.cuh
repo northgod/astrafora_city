@@ -10,7 +10,7 @@ D float level(Map m,float du,float dv){
 }
 D float ink(int id,float u,float v,float footprint){
     Map m=library[id];
-    return tex2DLod<float>(m.handle,u,v,level(m,footprint,footprint));
+    return tex2DLod<float>(m.handle,u,v,level(m,footprint,footprint)-m.first);
 }
 D V galactic(float u,float v,float pixel){
     Map m=library[Nebula];

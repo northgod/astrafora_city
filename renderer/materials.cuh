@@ -1,6 +1,6 @@
 #pragma once
 // Hand-set blockwork, limewash and hewn timbers. All coordinates in metres.
-// Fade detail by projected pixel size. No new triangles, image maps or history.
+// Fade detail by projected pixel size. Shop pigment is applied separately below.
 D float tooth(float a,float b,float footprint,float rate){
     return (noise(a*rate,b*rate)-.5f)*(1-smooth(.29f,1.05f,rate*footprint));
 }
@@ -158,6 +158,8 @@ D V streetFinish(const Tri& tri,Paint mat,V p,V& n,V d,const Film& f,float dista
     }else detail=dressedBlock(k,dye,p,n,footprint,f.dusk,lot,distance,response);
     if(f.weathered&&distance<24&&footprint<.072f&&(k==Street||k==Stone||k==Brick||k==Marble||k==Wood))
         detail.paint=contactFinish(k,detail.paint,p,n,detail.seam,footprint,detail.shine,detail.normal,distance,f.garden);
+    if(market::enabled&&k==Street&&n.y>.82f&&f.upkeep&&f.weathered&&distance<13&&footprint<.015f)
+        detail.paint=market::paving(detail.paint,p,detail.seam,footprint,distance,detail.normal,detail.shine);
     gloss=detail.shine*blend;
     if(blend>=1){n=detail.normal;return detail.paint;}
     V plain=textureAt(mat,p,n,distance);

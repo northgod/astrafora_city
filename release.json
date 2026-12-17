@@ -1,14 +1,14 @@
 {
-  "version": "v043",
-  "title": "水面から星の川へ",
-  "renderer": "Scarlet Renderer v043",
+  "version": "v044",
+  "title": "雨のあと、靴のあと",
+  "renderer": "Scarlet Renderer v044",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "3a62a6ea93045cb2f0d937a69cfd837dea7687518f5ea692918f4c0a7a1602f5",
+    "Astrafora.exe": "b26cc80af40dbce9d73f9c300234c0fffe8b8e0bc91f342897f1d4465bd39081",
     "phonon.dll": "ca3dbc01dbc24492717011e80f6a51404ca143ae344ca660971d2c983f1e058d",
     "SteamAudio-LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "SteamAudio-THIRDPARTY.md": "a95e143e7d2466e82a28d6680c7287d9fc7d772136c323ab538a6d24472e70f0",
-    "Astrafora.glb": "ca8edc0899ade333e9198b68ce8ce11e0b99dc3edcb60a8d6236714ce029d5d4"
+    "Astrafora.glb": "e1cc7d6c0af388e1329a13890cc6302736b75de91383a0a06e17983e3b47b5e0"
   }
 }

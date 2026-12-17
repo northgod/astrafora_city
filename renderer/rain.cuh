@@ -50,7 +50,7 @@ __device__ __noinline__ V roadRelief(V p,V d,float t,float& wear){
 
 // A short arc just outside the copper spout. Its diameter follows the
 // delayed roof discharge. The wet patch itself comes from the solver.
-__device__ __noinline__ V runoff(V o,V d,float limit,float time,V color,bool mouthOnly){
+__device__ __noinline__ V runoff(V o,V d,float limit,float time,V color,bool mouthOnly,bool paintedLip){
     for(int j=0;j<storm.count;j++){
         const auto& sp=storm.pipe[j];
         V start(sp.x,sp.y+.152f,sp.z),r=start-o;
@@ -64,7 +64,7 @@ __device__ __noinline__ V runoff(V o,V d,float limit,float time,V color,bool mou
             float hit=dot(r,lip)/facing;
             if(hit>0&&hit<limit+.005f){
                 float radius=len(r-d*hit);
-                color=mix(color,V(.017f,.012f,.023f),.86f*(1-smooth(.038f,.044f,radius)));
+                color=mix(color,V(.017f,.012f,.023f),(.86f*(paintedLip?smooth(4.f,5.32f,hit):1.f))*(1-smooth(.038f,.044f,radius)));
             }
         }
         if(mouthOnly||flow<.008f)continue;

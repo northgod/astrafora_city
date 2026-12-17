@@ -160,6 +160,48 @@ __device__ __noinline__ bool shade(const Geo& g,const Film& f,V o,V r,V& col){
     }
     col=base*diffuse+sparkle*on*(1-.57f*shade);
     col+=cool*(metal*.56f*sq(1-facing)*(.11f+day*front));
+    // Use the moving hinge frame for both sides. The real knob is an
+    // ellipsoid, protruding 93 mm from the recessed wooden escutcheon.
+    if(leaf&&market::enabled&&f.finish&&f.upkeep&&f.weathered&&t<13){
+        V s=unturn(q-pivot);
+        float fp=t*len(f.vertical)/(f.h*sqrtf(fmaxf(.086f,facing)));
+        float amount=market::weight(t,fp);
+        float hand=len(V(s.x-1.197f,s.y-1.137f,0));
+        float reach=1-smooth(.096f,.252f,hand);
+        float zSign=s.z>.059f?1.f:-1.f;
+        float dust=market::mask(loom::MarketSalt,.72f*s.x+.17f,-s.y*2.23f,fp*2.23f);
+        V local=col;
+        if(k==Wood){
+            float oak=market::mask(loom::MarketOak,2.28f*s.x,-1.13f*s.y,fp*2.28f);
+            float rub=market::mask(loom::MarketScuff,(s.x-1.197f)*1.65f+.5f,
+                                    .52f+(1.137f-s.y)*1.58f,fp*1.65f);
+            float kick=market::mask(loom::MarketScuff,1.017f-.71f*s.x,.96f-1.37f*s.y,fp*1.37f);
+            float hair=smooth(.501f,.57f,oak);
+            float nick=sat((.49f*hair+2.9f*rub)*reach+kick*2.59f+.11f*hair);
+            local=col*market::clamped(1+(oak-.493f)*4.92f,.51f,1.51f);
+            local=mix(local,V(.451f,.242f,.085f)*(.52f+.58f*day+glint*.39f),nick*.86f);
+            local=local*(1-.33f*smooth(.24f,.64f,dust)*reach);
+        }
+        if(k==Gilt&&hand<.193f){
+            V a=s-V(1.197f,1.137f,.059f+zSign*.15f);
+            V sphere(a.x/.081f,a.y/.079f,a.z/.091f);
+            if(fabsf(dot(sphere,sphere)-1)<.082f&&hand<.084f){
+                V norm=turn(unit(V(a.x/.006561f,a.y/.006241f,a.z/.008281f)));
+                if(dot(norm,r)>0)norm=-norm;
+                V ray=reflected(unit(r),norm);
+                float sky=smooth(-.085f,.28f,ray.y);
+                float cut=smooth(-.49f,-.18f,ray.y)*(1-smooth(-.17f,-.067f,ray.y));
+                float pane=powf(sat(dot(norm,unit(V(-.47f,.69f,-.71f)-unit(r)))),52.f);
+                float lower=powf(sat(dot(norm,unit(V(.7f,-.29f,-.64f)-unit(r)))),19.f);
+                float age=smooth(.28f,.56f,dust)*(.41f-.3f*norm.y);
+                local=mix(V(.29f,.107f,.018f),V(.89f,.563f,.19f),sky)*(.33f+.82f*day+.19f*on);
+                local=local*(1-.63f*cut-.34f*age)+sparkle*.54f;
+                local+=V(1.7f,1.34f,.816f)*(pane*(.14f+day)+lower*.19f);
+                local+=gold*(.42f*sq(1-sat(-dot(norm,unit(r))))*(.21f+.79f*day));
+            }else local=mix(col,V(.067f,.069f,.025f),smooth(.29f,.58f,dust)*.72f);
+        }
+        col=mix(col,local,amount);
+    }
     if(k==Bulb)col=base*V(1.35f,.86f,.42f)*(.163f+4.1f*on);
     if(k==Wick)col=base*(.004f+on*(4.4f+.379f*sinf(9*f.time+q.x)));
     // A wisp above the window cup, integrated only up to the visible hit.

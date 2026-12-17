@@ -1,0 +1,233 @@
+{
+  "version": "v044",
+  "sheets": [
+    {
+      "key": "oakskin",
+      "title": "扉の木目と剥がれ",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Make exactly one original production material texture map for a hand-painted Japanese theatrical animated fantasy city in a North Sea climate. A real master background painter's restrained opaque gouache brushwork with broken edges and exquisite intimate fine details, larger quiet patches for contrast, no digital noise. GRAYSCALE ONLY, flat 2D orthographic diffuse mask for a 3D shader. The ENTIRE image is the texture. Even illumination without shading, perspective, falloff, shadows, illumination, gradients, text, typographic marks, framing, labels, diagrams, legends or montage. Field of old PAINTED OAK grain, the broad face of ONE planed board about 50 cm wide and 94 cm tall. Close parallel earlywood and latewood stripes run exactly vertically with subtly undulating cathedral grain; natural long tiny checks, dark open pores, a few little pin knots. Mid gray paint covers most of the surface with deeper gray, thin feathery grain streaks. In a few small irregular flecks of chipped paint patches the wood shows as very light gray, mostly in small two- or three-centimeter islands streaking downwards. No lines dividing into boards, no paneling. Quiet, beautifully inked grain. Tile over both boundaries.\n",
+      "prompt_sha256": "6eef6897d5f85bd0274f0d94756e18733a8e397cddee3589f6e04091a0d52270",
+      "usage": {
+        "input_tokens": 258,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 258
+        },
+        "output_tokens": 1180,
+        "output_tokens_details": {
+          "image_tokens": 1180,
+          "text_tokens": 0
+        },
+        "total_tokens": 1438
+      },
+      "source_png": {
+        "size": [
+          1024,
+          2048
+        ],
+        "sha256": "7aec910ed16ee59da5b9be890b1379b8206ef503d5fca6157d6329e5af432afb"
+      },
+      "use": "runtime",
+      "file": "oakskin.jpg",
+      "pixels": [
+        640,
+        1280
+      ],
+      "bytes": 273366,
+      "sha256": "5350ad439de75b08450f1b8600a6cb09597897690057f2670300cbc37c877436"
+    },
+    {
+      "key": "sett",
+      "title": "石灰岩の結晶と小さな孔",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Make exactly one original production material texture map for a hand-painted Japanese theatrical animated fantasy city in a North Sea climate. A real master background painter's restrained opaque gouache brushwork with broken edges and exquisite intimate fine details, larger quiet patches for contrast, no digital noise. GRAYSCALE ONLY, flat 2D orthographic diffuse mask for a 3D shader. The ENTIRE image is the texture. Even illumination without shading, perspective, falloff, shadows, illumination, gradients, text, typographic marks, framing, labels, diagrams, legends or montage. A close field of the top surface of ONE piece of weathered blue limestone, 56 cm wide. Medium gray matrix, subtle repeated hand-pecked dimples weathered smooth, scattered pale shell specks, a couple of almost invisible calcite veinlets, fragmented light crystal flecks and tiny graphite black pits in clusters. Vary scale and density. Hand-drawn broken edge shapes, sponge-painted and dry brush marks. No stone outline, no joints or edges, no patterns of bricks or tiles. Tile over both boundaries.\n",
+      "prompt_sha256": "53451786b1af32da02960ce02941c9efd209013653429855590e2f021d47b51f",
+      "usage": {
+        "input_tokens": 227,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 227
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3795
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "fc1daae20e07611ba63c9332208869f7ea84aa299b503561788ffa10f0ead937"
+      },
+      "use": "runtime",
+      "file": "sett.jpg",
+      "pixels": [
+        1024,
+        1024
+      ],
+      "bytes": 424914,
+      "sha256": "d56b99cd46d6232ade6dd06cf1434974ac982bbaec7ed0326767f71815d0f542"
+    },
+    {
+      "key": "coppersalt",
+      "title": "銅の腐食と雨筋",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Make exactly one original production material texture map for a hand-painted Japanese theatrical animated fantasy city in a North Sea climate. A real master background painter's restrained opaque gouache brushwork with broken edges and exquisite intimate fine details, larger quiet patches for contrast, no digital noise. GRAYSCALE ONLY, flat 2D orthographic diffuse mask for a 3D shader. The ENTIRE image is the texture. Even illumination without shading, perspective, falloff, shadows, illumination, gradients, text, typographic marks, framing, labels, diagrams, legends or montage. An old rainwater pipe surface, unwrapped to a completely flat field 59 cm wide. A grayscale material MASK. Exposed copper = dark charcoal gray, oxidized mottles and mineral salts = very light gray to white. Mostly dark (at least 70 percent), scattered soft-edged high contrast clusters of patina flaking in feathery islands and hairline pock marks, repeated very narrow white speckled leaching streaks trickling straight DOWN with gravity. Beautiful oxidized copper etching. No seams, tube, couplings, edges, form shading, borders or reflections anywhere. Tile over both boundaries.\n",
+      "prompt_sha256": "b88171e5a5fc1262b9c40030693315417dc7c19556c3adc7a5d783cc9eb0c399",
+      "usage": {
+        "input_tokens": 247,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 247
+        },
+        "output_tokens": 1180,
+        "output_tokens_details": {
+          "image_tokens": 1180,
+          "text_tokens": 0
+        },
+        "total_tokens": 1427
+      },
+      "source_png": {
+        "size": [
+          1024,
+          2048
+        ],
+        "sha256": "cf6f6445762edd6011febea2de770aff6945fd230e736cc08cf6c6a7e6ccab72"
+      },
+      "use": "runtime",
+      "file": "coppersalt.jpg",
+      "pixels": [
+        512,
+        1024
+      ],
+      "bytes": 246096,
+      "sha256": "a7dc194057810a070e31f812c07f2ca092cafa4b9362efacf825d4cceea3e831"
+    },
+    {
+      "key": "grit",
+      "title": "目地の砂と苔",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Make exactly one original production material texture map for a hand-painted Japanese theatrical animated fantasy city in a North Sea climate. A real master background painter's restrained opaque gouache brushwork with broken edges and exquisite intimate fine details, larger quiet patches for contrast, no digital noise. GRAYSCALE ONLY, flat 2D orthographic diffuse mask for a 3D shader. The ENTIRE image is the texture. Even illumination without shading, perspective, falloff, shadows, illumination, gradients, text, typographic marks, framing, labels, diagrams, legends or montage. An organic rich carpet of moisture-loving cushion moss interspersed with a fine crushed sandy grit on soot-dark soil. Entire frame full. In this mask the tiny rounded lobes of the moss read as pale silver grey, scattered splinters of gravel in middle grey, pockets of dirt as dark charcoal. Some irregular clusters together and some loose scattered tiny specks, drawn at many scales as seen on a 65cm square of ground. Irregular ink and gouache mark making. No stone shapes, straight lines or joints. Tile over both boundaries.\n",
+      "prompt_sha256": "2ce7d946725ba80a17358dfc2dc840ce5991119db4b03557bde0a2ffe1ddfdfc",
+      "usage": {
+        "input_tokens": 231,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 231
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3799
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "19bda808e73aa004f6bc702c9e09ec5f4f161d7430a047896ddef6ebc8b692c5"
+      },
+      "use": "runtime",
+      "file": "grit.jpg",
+      "pixels": [
+        768,
+        768
+      ],
+      "bytes": 381625,
+      "sha256": "01b128bba066e98b6690dc987f49e1a25bd01255c173ba56626c496bf01d7b73"
+    },
+    {
+      "key": "abrasion",
+      "title": "靴先の擦れ",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Make exactly one original production material texture map for a hand-painted Japanese theatrical animated fantasy city in a North Sea climate. A real master background painter's restrained opaque gouache brushwork with broken edges and exquisite intimate fine details, larger quiet patches for contrast, no digital noise. GRAYSCALE ONLY, flat 2D orthographic diffuse mask for a 3D shader. The ENTIRE image is the texture. Even illumination without shading, perspective, falloff, shadows, illumination, gradients, text, typographic marks, framing, labels, diagrams, legends or montage. A monochrome wear MASK, pure black canvas. The painted white marks must form a sparse WIDE HORIZONTAL crescent of many overlapping tiny distressed scuffs from boots shuffling across a wooden doorstep over the years. Several lively clusters of horizontal arcing short, tapering brush marks, thinner parallel hairline scratches, and some islands of chipped paint. A cluster around 58% across the image. Worn white broken drybrush texture on black concentrated across the central third in height, gentle feathered, sparse irregular speckles at ends. All four edges and corners entirely solid black with at least 10% blank space; black is more than 80 percent of the image. Abstract wear marks only, NO shoeprints, no actual boot or door or objects.\n",
+      "prompt_sha256": "409b528919cbd23e09db42ad1ce8052ad004519fc48c38deaf2bb89f2803f4c3",
+      "usage": {
+        "input_tokens": 273,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 273
+        },
+        "output_tokens": 1180,
+        "output_tokens_details": {
+          "image_tokens": 1180,
+          "text_tokens": 0
+        },
+        "total_tokens": 1453
+      },
+      "source_png": {
+        "size": [
+          2048,
+          1024
+        ],
+        "sha256": "e2b2e24f6c8fac023e22293a2dbc4394079373c7a78c394c2460c849bad074de"
+      },
+      "use": "runtime",
+      "file": "abrasion.jpg",
+      "pixels": [
+        1024,
+        512
+      ],
+      "bytes": 56015,
+      "sha256": "a2ff230d7b94db040f146d562ebd0ae7e18506886a803ccf69bca6f3054607a4"
+    },
+    {
+      "key": "runnel",
+      "title": "水が跳ねた跡",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Make exactly one original production material texture map for a hand-painted Japanese theatrical animated fantasy city in a North Sea climate. A real master background painter's restrained opaque gouache brushwork with broken edges and exquisite intimate fine details, larger quiet patches for contrast, no digital noise. GRAYSCALE ONLY, flat 2D orthographic diffuse mask for a 3D shader. The ENTIRE image is the texture. Even illumination without shading, perspective, falloff, shadows, illumination, gradients, text, typographic marks, framing, labels, diagrams, legends or montage. One abstract erosion and splash stain MASK for the stone below a water spout. Pure black canvas. Black means no stain. Pure white at the very tiny splashing source 50% across 30% down, irregular cloudy mid grey deposit ring around it broken into many flecks, fine ink splash dots scattered asymmetrically, a few slim grey braided wisps of runoff washing vertically DOWN toward the lower edge, fading to black before they reach it. No concentric circles, no illustration of water or pipe, no waves. Hand-dabbed watercolor and ink, dark, almost a botanical dendrite. Leave all 4 edges entirely solid black with at least 8% blank border integral to the design. At least 70% of image pure black.\n",
+      "prompt_sha256": "106cd4f8d4612ea5d08710f4a116e5ba0d86ba5e03e0ac8601947aefc34b86b0",
+      "usage": {
+        "input_tokens": 273,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 273
+        },
+        "output_tokens": 2223,
+        "output_tokens_details": {
+          "image_tokens": 2223,
+          "text_tokens": 0
+        },
+        "total_tokens": 2496
+      },
+      "source_png": {
+        "size": [
+          1536,
+          2048
+        ],
+        "sha256": "9dcfa631333df097cba603717ea9234073e0b1873d2e2c6748a17d63fa0228d8"
+      },
+      "use": "runtime",
+      "file": "runnel.jpg",
+      "pixels": [
+        768,
+        1024
+      ],
+      "bytes": 98254,
+      "sha256": "587d8a3001123e77a5a1b7e229fc5ec56ef05355e683f648fd0f2f44273cf030"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 // From a single front plane, continue the ray in the house's room coordinates.
 // One shared room per trade, plus one apartment. All adjacent windows on one
 // floor sample the same furniture. No secondary glass ray can recurse.
-__constant__ const int *spillBins;
+// Window light and pavement pigment share spillBins in market.cuh.
 D float squarePane(float a){return a*a;}
 // Preserve the historical house-wide night light for v028 stills.
 D float awake(float lot,int trade){

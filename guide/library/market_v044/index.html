@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雨のあと、靴のあと。｜アストラフォラ観光ガイド</title>
+<link rel="stylesheet" href="book.css">
+<script src="book.js" defer></script>
+</head>
+<body>
+<header id="top"><div class="wrap"><a href="../index.html">← 街の図書室</a><span>ASTRAFORA　／　MERCATO</span><a href="../../site/index.html">第一巻へ ↗</a></div></header>
+<main>
+<section class="cover">
+<div class="wrap covergrid">
+<div class="titles">
+<small>アストラフォラ観光ガイド　別冊</small>
+<h1>雨のあと、<br>靴のあと<span>。</span></h1>
+<p>パンが焼き上がるまで、あと少し。軒下で雨宿りをしていると、敷居の端にだけ残った砂が、靴の先ほどの小さな島を作っていた。</p>
+<nav><a href="#compare">写真を重ねる</a><a href="#film">軒下の映写室</a><a href="#weaves">見本帖</a></nav>
+</div>
+<figure><img src="after/front.webp" width="1280" height="720" alt="花鉢と赤い扉、銅の雨樋があるパン屋の軒先"><figcaption>蜂蜜パンの店　／　雨上がり</figcaption></figure>
+</div>
+</section>
+<section id="compare" class="wrap chapter">
+<small>01　／　写真帖　　16 の視点</small>
+<h2>敷居を磨くのは、誰の靴？</h2>
+<p class="intro">写真を左右になぞってください。右には木目や靴の擦れ、緑青の斑点が見えます。左はその筆致を外し、同じ場所で同じ時刻に撮った一枚です。</p>
+<div class="selectbar">
+<button id="prev" aria-label="前の写真">←</button>
+<select id="view" aria-label="撮影場所を選ぶ">
+<option value="bread">01　パン屋の朝　敷居</option>
+<option value="kitchen">02　食堂の一歩　敷居</option>
+<option value="forge">03　鍛冶場の木肌　扉</option>
+<option value="grip">04　白猫喫茶　取っ手</option>
+<option value="salt">05　銅と真鍮　留め具</option>
+<option value="mouth">06　葉の落ちた朝　雨の前</option>
+<option value="flow">07　屋根からの返事　雨の中</option>
+<option value="ring">08　雨が過ぎたら　雨のあと</option>
+<option value="stones">09　鉢の陰　石畳</option>
+<option value="washed">10　石の谷間　雨のあと</option>
+<option value="evening">11　宵の敷石　夕暮れ</option>
+<option value="front">12　焼きたての窓　帰り道</option>
+<option value="silversmith">13　星の計器店　木目</option>
+<option value="kick">14　真鍮の蹴板　食堂</option>
+<option value="flowers">15　花屋の雨宿り　軒下</option>
+<option value="street">16　石畳の向こう　通り</option>
+</select>
+<button id="next" aria-label="次の写真">→</button></div>
+<figure class="pair">
+<div class="stage" style="--edge:32%">
+<img id="today" alt="パン屋の赤い扉" src="after/bread.webp">
+<img id="yesterday" alt="筆致を外したパン屋の扉" src="before/bread.webp">
+<div class="rule"></div>
+<input type="range" id="divider" min="0" max="100" value="32" aria-label="左の写真を見せる割合">
+</div>
+<div class="ends"><button id="past">← 筆致なし</button><button id="middle">半分ずつ</button><button id="now">筆致あり →</button></div>
+<figcaption aria-live="polite"><strong id="title"></strong><span id="caption"></span></figcaption>
+</figure>
+<div class="places"><span>寄り道</span><button data-place="kitchen">食堂の一歩</button><button data-place="forge">鍛冶場の木肌</button><button data-place="grip">白猫喫茶</button><button data-place="salt">銅と真鍮</button><button data-place="flow">屋根からの返事</button><button data-place="stones">鉢の陰</button><button data-place="street">石畳の向こう</button></div>
+</section>
+<section id="film"><div class="wrap chapter">
+<small>02　／　軒下の映写室</small>
+<h2>雨音が、足もとに移る。</h2>
+<div class="films">
+<figure><video controls muted loop playsinline preload="metadata" poster="after/flow.webp" src="Steps.mp4" aria-label="パン屋の扉から雨樋へ、濡れた石畳から夕方の窓辺へ"></video>
+<figcaption><small>12 秒　／　無声</small><h3>パン屋の前でひと休み</h3><p>朝の敷居、屋根から落ちてくる雨、濡れた敷石。最後は少し顔を上げて、ガラスの向こうの焼きたてのパンを。</p></figcaption></figure>
+<figure><img id="reach" src="after/mouth.webp" width="1280" height="720" alt="降る前のパン屋の雨樋">
+<figcaption><div class="weather" role="group" aria-label="雨の様子を選ぶ"><button data-rain="mouth">降る前</button><button data-rain="flow">雨の中</button><button data-rain="ring">雨上がり</button></div>
+<div aria-live="polite"><h3 id="sky"></h3><p id="damp"></p></div></figcaption></figure>
+</div>
+<p class="legend">三枚の写真は、雨の記録から同じ光のもとで取り出しました。パン屋の屋根に集まった水が流れると、銅の先と石の上の土が一緒に色を深めます。</p>
+</div></section>
+<section class="wrap chapter" id="weaves"><small>03　／　美術の見本帖　　6 枚</small>
+<h2>青い扉も赤い扉も、同じ木から。</h2>
+<p class="intro">色のない絵を六枚用意しました。指が何度も触れた場所や水の通り道をこの濃淡で描くと、店ごとの塗り色が生きてきます。見本を選んで、細部をのぞいてみてください。</p>
+<div class="shelf">
+<button class="swatch" data-tile="0" aria-haspopup="dialog"><img loading="lazy" src="patterns/oakskin.webp" alt=""><b><i>01</i>扉の木目と剥がれ</b></button>
+<button class="swatch" data-tile="1" aria-haspopup="dialog"><img loading="lazy" src="patterns/sett.webp" alt=""><b><i>02</i>石灰岩の結晶と小さな孔</b></button>
+<button class="swatch" data-tile="2" aria-haspopup="dialog"><img loading="lazy" src="patterns/coppersalt.webp" alt=""><b><i>03</i>銅の腐食と雨筋</b></button>
+<button class="swatch" data-tile="3" aria-haspopup="dialog"><img loading="lazy" src="patterns/grit.webp" alt=""><b><i>04</i>目地の砂と苔</b></button>
+<button class="swatch" data-tile="4" aria-haspopup="dialog"><img loading="lazy" src="patterns/abrasion.webp" alt=""><b><i>05</i>靴先の擦れ</b></button>
+<button class="swatch" data-tile="5" aria-haspopup="dialog"><img loading="lazy" src="patterns/runnel.webp" alt=""><b><i>06</i>水が跳ねた跡</b></button>
+</div>
+<aside>商店街には、扉の手入れが行き届いた店も、木肌の出た店もあります。店ごとの客足や手入れの記録をもとに、傷を残す場所と深さを決めました。</aside>
+</section>
+</main>
+<dialog aria-labelledby="tileName"><form method="dialog"><button aria-label="見本を閉じる">×</button></form><img id="piece" alt=""><div><small id="dimensions"></small><h3 id="tileName"></h3><p id="tileInfo"></p></div></dialog>
+<footer><div class="wrap"><a href="../air_v043/index.html">← 前の別冊　水面から星の川へ。</a><a href="#top">表紙へ ↑</a></div></footer>
+</body></html>
