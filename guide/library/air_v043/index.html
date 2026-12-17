@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>水面から星の川へ。｜アストラフォラ観光ガイド</title>
+<link rel="stylesheet" href="book.css">
+<script src="book.js" defer></script>
+</head>
+<body>
+<header id="top"><div class="wrap"><a href="../index.html">← 街の図書室</a><span>ASTRAFORA　／　LUMEN</span><a href="../../site/index.html">第一巻へ ↗</a></div></header>
+<main>
+<section class="cover">
+<div class="wrap covergrid">
+<div class="titles">
+<small>アストラフォラ観光ガイド　別冊</small>
+<h1>水面から<br>星の川へ<span>。</span></h1>
+<p>宿へ戻るつもりで、橋の上まで来た。欄干から身を乗り出すと、さっきまでいた店の明かりが、波の数だけ灯っている。</p>
+<nav><a href="#compare">写真を重ねる</a><a href="#film">映像と遠近</a><a href="#weaves">見本帖</a></nav>
+</div>
+<figure><img src="after/quay.webp" width="1280" height="720" alt="運河に灯りが長く映り、杏色の西空が残る"><figcaption>18:29　／　西を望む運河</figcaption></figure>
+</div>
+</section>
+<section id="compare" class="wrap chapter">
+<small>01　／　写真帖　　13 の視点</small>
+<h2>光のかけらを追って。</h2>
+<p class="intro">写真の上を左右になぞってください。左は六枚目までが前の版、七枚目からは水と空に加えた筆致を外した写真です。同じ時刻、同じ場所で撮った今の景色が右にあります。</p>
+<div class="selectbar">
+<button id="prev" aria-label="前の写真">←</button>
+<select id="view" aria-label="撮影場所を選ぶ">
+<option value="silver">01　川面の銀糸　14:39</option>
+<option value="quay">02　最後のひと舟　18:29</option>
+<option value="summer">03　石橋の上をゆく雲　11:18</option>
+<option value="stardust">04　北の空に架かる川　22:00</option>
+<option value="azurite">05　アズライト寮の双蛇　09:21</option>
+<option value="chronos">06　クロノス寮の月　09:21</option>
+<option value="dawn">07　朝霧の向こう　06:14</option>
+<option value="footbridge">08　橋の陰　11:18</option>
+<option value="cloudsea">09　青にひと刷毛　15:06</option>
+<option value="towers">10　塔の向こう　16:55</option>
+<option value="apricot">11　杏の夕暮れ　17:45</option>
+<option value="depths">12　光の途切れるところ　22:00</option>
+<option value="moon">13　月の海　01:27</option>
+</select>
+<button id="next" aria-label="次の写真">→</button></div>
+<figure class="pair">
+<div class="stage" style="--edge:32%">
+<img id="today" alt="新版の川面" src="after/silver.webp">
+<img id="yesterday" alt="前版の川面" src="before/silver.webp">
+<div class="rule"></div>
+<input type="range" id="divider" min="0" max="100" value="32" aria-label="左の写真を見せる割合">
+</div>
+<div class="ends"><button id="past">← 前版 v042</button><button id="middle">半分ずつ</button><button id="now">新版 v043 →</button></div>
+<figcaption aria-live="polite"><strong id="title"></strong><span id="caption"></span></figcaption>
+</figure>
+<div class="places"><span>寄り道</span><button data-place="silver">川面の銀糸</button><button data-place="chronos">クロノス寮の月</button><button data-place="azurite">アズライト寮の双蛇</button><button data-place="cloudsea">青にひと刷毛</button><button data-place="apricot">杏の夕暮れ</button><button data-place="stardust">北の空に架かる川</button><button data-place="depths">光の途切れるところ</button><button data-place="moon">月の海</button></div>
+</section>
+<section id="film"><div class="wrap chapter">
+<small>02　／　映写室と展望台</small>
+<h2>流れてゆくもの、遠ざかるもの。</h2>
+<div class="films">
+<figure><video controls muted loop playsinline preload="metadata" poster="after/stardust.webp" src="Light.mp4" aria-label="昼と夕方の水面、苔むした橋の上に流れる雲、北の空の星の川"></video>
+<figcaption><small>16 秒　／　無声</small><h3>運河の午後から、丘の夜へ</h3><p>風がひと吹き。白い波がほどけ、夕方には窓明かりが桃色の空と混ざり合う。後半は時間を早めて、雲の流れと星の巡りを眺めます。</p></figcaption></figure>
+<figure><img id="reach" src="scale/4.webp" width="960" height="540" alt="近くから見るイグニス寮の旗">
+<figcaption><div class="measure"><span id="range">旗から 7 m</span><output id="memory" for="distance">41.69 MiB</output></div>
+<input type="range" id="distance" min="0" max="10" value="0" aria-label="旗からの距離を変える">
+<h3>獅子が見えなくなるまで</h3><p>つまみを右へ動かして、前庭から上空へ。花壇が赤い線に、屋根が街の模様に変わるころ、三寮の絵に使うメモリも小さくなります。</p></figcaption></figure>
+</div>
+<p class="legend">展望台の数値は撮影時の三寮の画像24枚が占めたGPU上の画素データ量です。全解像度を保持すると75.70 MiB。写真は横1440画素で撮影して縮小掲載しました。空と水の6枚は別に11.50 MiBを使います。</p>
+</div></section>
+<section class="wrap chapter" id="weaves"><small>03　／　美術の見本帖　　24 枚</small>
+<h2>光を描くための絵。</h2>
+<p class="intro">すぐそばで見ると、川面のきらめきは白黒の短い筆跡。波が傾くたびに、その上へ空の色がのります。見本を選ぶと大きく開きます。</p>
+<h3>街の中で出会える八枚</h3>
+<div class="shelf">
+<button class="swatch" data-tile="0" aria-haspopup="dialog"><img loading="lazy" src="patterns/azurite.webp" alt=""><b><i>01</i>アズライト寮の双蛇</b></button>
+<button class="swatch" data-tile="1" aria-haspopup="dialog"><img loading="lazy" src="patterns/chronos.webp" alt=""><b><i>02</i>クロノス寮の月と猫</b></button>
+<button class="swatch" data-tile="2" aria-haspopup="dialog"><img loading="lazy" src="patterns/reedlight.webp" alt=""><b><i>03</i>水面の銀糸</b></button>
+<button class="swatch" data-tile="3" aria-haspopup="dialog"><img loading="lazy" src="patterns/billow.webp" alt=""><b><i>04</i>積雲の襞</b></button>
+<button class="swatch" data-tile="4" aria-haspopup="dialog"><img loading="lazy" src="patterns/abyss.webp" alt=""><b><i>05</i>深遠の星雲</b></button>
+<button class="swatch" data-tile="5" aria-haspopup="dialog"><img loading="lazy" src="patterns/lunamaria.webp" alt=""><b><i>06</i>月の海</b></button>
+<button class="swatch" data-tile="6" aria-haspopup="dialog"><img loading="lazy" src="patterns/caustic.webp" alt=""><b><i>07</i>水底の光の網</b></button>
+<button class="swatch" data-tile="7" aria-haspopup="dialog"><img loading="lazy" src="patterns/mare.webp" alt=""><b><i>08</i>絹雲のかすれ</b></button>
+</div>
+<h3>窓辺と本棚のための十枚</h3>
+<p>ここから先は、これからの街のために描いた意匠案。火の色をした窓を通り抜けた光が、本の金箔に届く部屋を想像しながら。</p>
+<div class="shelf">
+<button class="swatch" data-tile="8" aria-haspopup="dialog"><img loading="lazy" src="patterns/fountain.webp" alt=""><b><i>09</i>水の大窓</b></button>
+<button class="swatch" data-tile="9" aria-haspopup="dialog"><img loading="lazy" src="patterns/armillary.webp" alt=""><b><i>10</i>星を抱く翼</b></button>
+<button class="swatch" data-tile="10" aria-haspopup="dialog"><img loading="lazy" src="patterns/ember.webp" alt=""><b><i>11</i>火から咲く薔薇</b></button>
+<button class="swatch" data-tile="11" aria-haspopup="dialog"><img loading="lazy" src="patterns/baker.webp" alt=""><b><i>12</i>蜂蜜パンの包み</b></button>
+<button class="swatch" data-tile="12" aria-haspopup="dialog"><img loading="lazy" src="patterns/greenhouse.webp" alt=""><b><i>13</i>温室の本</b></button>
+<button class="swatch" data-tile="13" aria-haspopup="dialog"><img loading="lazy" src="patterns/tides.webp" alt=""><b><i>14</i>舟路の本</b></button>
+<button class="swatch" data-tile="14" aria-haspopup="dialog"><img loading="lazy" src="patterns/cinders.webp" alt=""><b><i>15</i>火の本</b></button>
+<button class="swatch" data-tile="15" aria-haspopup="dialog"><img loading="lazy" src="patterns/astrolabe.webp" alt=""><b><i>16</i>真鍮の星図盤</b></button>
+<button class="swatch" data-tile="16" aria-haspopup="dialog"><img loading="lazy" src="patterns/erhne.webp" alt=""><b><i>17</i>水門の仕組み</b></button>
+<button class="swatch" data-tile="17" aria-haspopup="dialog"><img loading="lazy" src="patterns/eclipse.webp" alt=""><b><i>18</i>月の観測図</b></button>
+</div>
+<h3>雨の通り道に置きたい六枚</h3>
+<div class="shelf">
+<button class="swatch" data-tile="18" aria-haspopup="dialog"><img loading="lazy" src="patterns/keel.webp" alt=""><b><i>19</i>舟の塗り板</b></button>
+<button class="swatch" data-tile="19" aria-haspopup="dialog"><img loading="lazy" src="patterns/embankment.webp" alt=""><b><i>20</i>河岸の積み石</b></button>
+<button class="swatch" data-tile="20" aria-haspopup="dialog"><img loading="lazy" src="patterns/verdigris.webp" alt=""><b><i>21</i>魚鱗の銅葺き</b></button>
+<button class="swatch" data-tile="21" aria-haspopup="dialog"><img loading="lazy" src="patterns/tarnish.webp" alt=""><b><i>22</i>古い真鍮</b></button>
+<button class="swatch" data-tile="22" aria-haspopup="dialog"><img loading="lazy" src="patterns/moss.webp" alt=""><b><i>23</i>水際の苔</b></button>
+<button class="swatch" data-tile="23" aria-haspopup="dialog"><img loading="lazy" src="patterns/glassrain.webp" alt=""><b><i>24</i>窓を伝う雨</b></button>
+</div>
+<aside>二つの旗はアズライト寮とクロノス寮の設定画を参照しました。見本の九番以降は舞台への配置前です。図や器具は美術案で、物語の正式な地図や天体の記録には含めません。</aside>
+</section>
+</main>
+<dialog aria-labelledby="tileName"><form method="dialog"><button aria-label="見本を閉じる">×</button></form><img id="piece" alt=""><div><small id="dimensions"></small><h3 id="tileName"></h3><p id="tileInfo"></p></div></dialog>
+<footer><div class="wrap"><a href="../ignis_v042/index.html">← 前の別冊　翼ある獅子をさがして。</a><a href="#top">表紙へ ↑</a></div></footer>
+</body></html>

@@ -1,7 +1,6 @@
 #pragma once
 namespace loom {
-struct Map {cudaTextureObject_t handle;float w,h;float3 mean;};
-__constant__ Map library[Count];
+
 
 // Screen footprint in real metres. Projecting the pixel onto the UV
 // gradients keeps folds and diagonal book covers stable at grazing angles.
@@ -22,12 +21,11 @@ __device__ __noinline__ Paint pigment(const Tri &tri,V p,V n,V ray,float pixel){
         V q=lodgePoint(p);
         V normal(n.x*lodgeFrame.z+n.z*lodgeFrame.w,n.y,n.z*lodgeFrame.z-n.x*lodgeFrame.w);
         coord=project(id,q,normal);
-        float scale=id==Wool?2.4f:id==Hide?2.1f:id==Lime||id==Boards?.36f:id==Brickwork?.72f:.98f;
-        size=tex.w*scale;
+        size=tex.w*density(id);
     }
     float span=size*pixel/fmaxf(.2f,fabsf(dot(n,ray)));
     float lod=log2f(fmaxf(span,.65f))-(mapped(id)?.65f:.22f);
-    float4 v=tex2DLod<float4>(tex.handle,coord.x,coord.y,lod);
+    float4 v=tex2DLod<float4>(tex.handle,coord.x,coord.y,lod-tex.first);
     V tint(v.x,v.y,v.z);
     if(!mapped(id)){
         // Preserve the established palette and grain variation on every

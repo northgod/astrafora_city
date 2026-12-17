@@ -32,7 +32,7 @@ def test(path, atlas, paint):
 
     vertices = faces = 0
     meshes = manifest["meshes"]
-    tiles_ignis = "standard hearth rug chessrug volume folio logbook notice sketch door oak walnut lime damask wool boards limestone hide brick roof relief balcony".split()
+    tiles_ignis = "standard hearth rug chessrug volume folio logbook notice sketch door oak walnut lime damask wool boards limestone hide brick roof relief balcony azurite chronos".split()
     assert len(meshes) == 21 and len(meshes[0]["primitives"]) == 3 + len(tiles_ignis)
     assert len(manifest["images"]) == len(manifest["textures"]) == 2 + len(tiles_ignis)
     assert len(manifest["materials"]) == 3 + len(tiles_ignis)
@@ -117,10 +117,10 @@ def test(path, atlas, paint):
             k = p['material'] - 3
             name = tiles_ignis[k]
             mat = manifest['materials'][k+3]
-            assert mat['name'] == 'Ignis / '+name and mat['doubleSided']
+            assert mat['name'] == ('Houses / ' if k>=22 else 'Ignis / ')+name and mat['doubleSided']
             assert mat['pbrMetallicRoughness']['baseColorTexture']['index'] == k+2
             tex = manifest['textures'][k+2]
-            mapped = k<10 or name in ('relief','balcony')
+            mapped = k<10 or name in ('relief','balcony','azurite','chronos')
             assert tex['source'] == k+2 and tex['sampler'] == (1 if mapped else 2)
             wrap=manifest['samplers'][tex['sampler']]
             assert wrap['minFilter']==9987 and wrap['wrapS']==wrap['wrapT']==(33071 if mapped else 33648)
@@ -129,7 +129,7 @@ def test(path, atlas, paint):
             b=manifest["bufferViews"][img["bufferView"]]
             data_start=b["byteOffset"]
             jpeg=bytes(raw[data_start:data_start+b['byteLength']])
-            assert jpeg == (Path(__file__).resolve().parents[1]/'resources'/'ignis'/(name+'.jpg')).read_bytes()
+            assert jpeg == (Path(__file__).resolve().parents[1]/'resources'/('air' if k>=22 else 'ignis')/(name+'.jpg')).read_bytes()
             pixels=Image.open(BytesIO(jpeg))
             assert min(pixels.size)>=384 and pixels.mode=='RGB'
             pixels.load()
@@ -140,7 +140,7 @@ def test(path, atlas, paint):
                 assert uv.min()>=0 and uv.max()<=1
                 a,b,c=uv[indices.flatten()].reshape(-1,3,2).transpose(1,0,2)
                 assert np.all(np.abs((b[:,0]-a[:,0])*(c[:,1]-a[:,1])-(b[:,1]-a[:,1])*(c[:,0]-a[:,0]))>1e-7)
-            print('Ignis',name,len(indices)//3,pixels.size)
+            print('House',name,len(indices)//3,pixels.size)
         elif "TEXCOORD_0" in attr:
             mat = manifest["materials"][p["material"]]
             assert mat["doubleSided"] and mat["alphaMode"] == "MASK"

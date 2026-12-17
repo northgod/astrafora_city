@@ -1,0 +1,929 @@
+{
+  "version": "v043",
+  "sheets": [
+    {
+      "key": "azurite",
+      "title": "アズライト寮の双蛇",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/edits",
+      "references": [
+        {
+          "source": "02_Anime/references/material/寮旗_アズライト寮.jpg",
+          "sha256": "620cf472e96134d02b5b1879bc67a57df7f83c339aafc3ea6124ac98ed9b901d",
+          "submitted_png_sha256": "185aefe872e67e9d380033fcf8b9459cd6f2372885923d189a9d4c5715dc9fb5"
+        }
+      ],
+      "prompt": "Create one full frame, completely flat 1:2 fabric ALBEDO map of a long vertical school house flag for a Japanese fantasy animation. Use the provided image as the authoritative reference for the entire heraldic emblem, colour, number of animals, their orientation and relative anatomy. Translate the landscape design into vertical proportions by extending the surrounding field below and above. The emblem is centered horizontally, its overall height about 47% of the frame, top edge at y=15%, and fills at least 78% of the width. A single continuous field of deeply dyed, slightly weathered woven wool with subtle tapestry slubs and very narrow self-coloured stitched bindings down both sides. Flat, close, diffuse, beautifully hand-painted top-down textile study, no wrinkles or hanging folds, cloth fills all four edges. NEITHER the rod NOR the triangular tail are part of the picture, silhouette will be added in 3D. No words, no numerals, no frames, no other icons or flourishes. Exquisitely detailed embroidery with individual flowing satin stitches, dense but never noisy. Keep exact identity. Midnight azure blue cloth, a symmetrical golden staff topped by a ball and a pair of outstretched wings. Two very distinct intertwined slender golden snakes with two small elegant heads facing outwards. Preserve the curls and shape of the staff. Deep gold thread with old gold and ivory highlights. No eagle.\n",
+      "prompt_sha256": "e365f61b97af6d0aa1fde023f584ef19488d72c9271f39d6bffa17763caff6af",
+      "usage": {
+        "input_tokens": 1356,
+        "input_tokens_details": {
+          "image_tokens": 1056,
+          "text_tokens": 300
+        },
+        "output_tokens": 1180,
+        "output_tokens_details": {
+          "image_tokens": 1180,
+          "text_tokens": 0
+        },
+        "total_tokens": 2536
+      },
+      "source_png": {
+        "size": [
+          1024,
+          2048
+        ],
+        "sha256": "8b61d31a5d1419207841de8a2ce410d542f495cae6db056fa1bcd330607d5e10"
+      },
+      "use": "runtime",
+      "file": "azurite.jpg",
+      "pixels": [
+        576,
+        1152
+      ],
+      "bytes": 415364,
+      "sha256": "f7941a538b1c6204e88b9dc361dabf7c67d9230825ae0964e298d86d7856355a"
+    },
+    {
+      "key": "chronos",
+      "title": "クロノス寮の月と猫",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/edits",
+      "references": [
+        {
+          "source": "02_Anime/references/material/寮旗_クロノス寮.jpg",
+          "sha256": "f8f88ff322f50804aee135866fd348518cc8e31bbdd53ad205f89cb294741b1b",
+          "submitted_png_sha256": "445b39ffb19bfe07daae1cd84a915b54c5f3763b3c793db6a4b5c56070a3c9f3"
+        }
+      ],
+      "prompt": "Create one full frame, completely flat 1:2 fabric ALBEDO map of a long vertical school house flag for a Japanese fantasy animation. Use the provided image as the authoritative reference for the entire heraldic emblem, colour, number of animals, their orientation and relative anatomy. Translate the landscape design into vertical proportions by extending the surrounding field below and above. The emblem is centered horizontally, its overall height about 47% of the frame, top edge at y=15%, and fills at least 78% of the width. A single continuous field of deeply dyed, slightly weathered woven wool with subtle tapestry slubs and very narrow self-coloured stitched bindings down both sides. Flat, close, diffuse, beautifully hand-painted top-down textile study, no wrinkles or hanging folds, cloth fills all four edges. NEITHER the rod NOR the triangular tail are part of the picture, silhouette will be added in 3D. No words, no numerals, no frames, no other icons or flourishes. Exquisitely detailed embroidery with individual flowing satin stitches, dense but never noisy. Keep exact identity. Deep bottle green cloth. Silver-white crescent, tips pointing RIGHT. A single silver white cat sits inside the curve of the crescent facing RIGHT with a small cutout eye. A quiet white circle of the cat's haunch with an inset dark curve. Elegant bold silhouette, individual silver threads glinting in low relief. Absolutely no second cat, no cutouts outside the emblem, no stars.\n",
+      "prompt_sha256": "f94ea54f62117de6ddf42d402ec230538bbe2668dda568a3b85bef46d43bcac0",
+      "usage": {
+        "input_tokens": 1377,
+        "input_tokens_details": {
+          "image_tokens": 1056,
+          "text_tokens": 321
+        },
+        "output_tokens": 1180,
+        "output_tokens_details": {
+          "image_tokens": 1180,
+          "text_tokens": 0
+        },
+        "total_tokens": 2557
+      },
+      "source_png": {
+        "size": [
+          1024,
+          2048
+        ],
+        "sha256": "9f04ba6fa197630851828b120dec06dfe124318c77e826cc5b704dd85722f125"
+      },
+      "use": "runtime",
+      "file": "chronos.jpg",
+      "pixels": [
+        576,
+        1152
+      ],
+      "bytes": 334190,
+      "sha256": "772398bdf21e883ea370dd35e961ccfe8e1bcddb589eb2164ff7ff420bc71c84"
+    },
+    {
+      "key": "reedlight",
+      "title": "水面の銀糸",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "A single beautifully controlled, seamless tileable material texture to be wrapped over surfaces in an original hand-painted Japanese animated film about a canal town. Fill the ENTIRE image to all four edges. Absolutely flat orthographic field, constant scale and even density, visual continuity top to bottom and left to right. No horizon, scenery, outside objects, corners, borders, hard seams, color bar, letters, labels, watermark or frame. This is a scalar LIGHT INTENSITY MAP, purely achromatic greyscale, useful as an overlay for a shader. Pure black means absent, whites are strongest. Close-up from directly overhead of the fine shimmering marks left by wind on the surface of a quiet canal. Rich solid near-black field. Hundreds of softly broken short horizontal threads of silver light, painted with the tapered edge of a brush. Vary the weight, a few interlocking scalloped wave ridges, thin broken calligraphic ribbons that catch the sun, groups of pale strokes growing out of darkness with space to breathe between. Miniature parallel ripples, not foam, no long continuous parallel lines, no waves with perspective. Delicate graphite middle tones. Whites are rare.\n",
+      "prompt_sha256": "e733caa05b8055cde548c93ae964197c53080b1e61aa858f9cec1ccc21a863ef",
+      "usage": {
+        "input_tokens": 243,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 243
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3811
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "89fe53b22e95bda4320ef6cdbfe2b7c1398838395c3ada34ad2efcdb7a4b6ef5"
+      },
+      "use": "runtime",
+      "file": "reedlight.jpg",
+      "pixels": [
+        1024,
+        1024
+      ],
+      "bytes": 172997,
+      "sha256": "0f992959a5f3680f8aedc27bcb580a7a862bb33992ee97dfcb2dc9d8cdbc38fa"
+    },
+    {
+      "key": "billow",
+      "title": "積雲の襞",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "A single beautifully controlled, seamless tileable material texture to be wrapped over surfaces in an original hand-painted Japanese animated film about a canal town. Fill the ENTIRE image to all four edges. Absolutely flat orthographic field, constant scale and even density, visual continuity top to bottom and left to right. No horizon, scenery, outside objects, corners, borders, hard seams, color bar, letters, labels, watermark or frame. This is a scalar LIGHT INTENSITY MAP, purely achromatic greyscale, useful as an overlay for a shader. Pure black means absent, whites are strongest. A field of coalescing cauliflower-shaped soft cotton cloud billows painted as masses of opaque gouache, very tactile cel-shaded interior edges, ragged sunlit brush tips and silver linings over broad shapes. This is a tile of CORRELATED PUFFS AND BRUSH STROKES which will supply interior relief to larger moving simulated clouds. Fill the whole tile with overlapping mid-grey puff shapes, no large empty sky areas, no single giant central object, a few strokes are brilliant white. No directional perspective. Around fourteen distinct lobes across and as many down.\n",
+      "prompt_sha256": "c38252f5a8909e10d143320eab3cf303d3653a3887cc754b2133e2bb1056b082",
+      "usage": {
+        "input_tokens": 241,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 241
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3809
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "31ad4cfe5a38a90214b5a1497d06408f0de8654574ac9d171d62908c81b55f8e"
+      },
+      "use": "runtime",
+      "file": "billow.jpg",
+      "pixels": [
+        1024,
+        1024
+      ],
+      "bytes": 352823,
+      "sha256": "a832bb10006e5a34fb38361459940d28723ebd479d397a53d6c98dd61c42a3d3"
+    },
+    {
+      "key": "abyss",
+      "title": "深遠の星雲",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "A single beautifully controlled, seamless tileable material texture to be wrapped over surfaces in an original hand-painted Japanese animated film about a canal town. Fill the ENTIRE image to all four edges. Absolutely flat orthographic field, constant scale and even density, visual continuity top to bottom and left to right. No horizon, scenery, outside objects, corners, borders, hard seams, color bar, letters, labels, watermark or frame. A wraparound dust and luminescent gas texture for the interior of a fictional galaxy. A long loose strand of iridescent blue-green and muted amethyst with the faintest scattered flecks of amber on inky black. The strand flows generally LEFT TO RIGHT through the middle third to BOTH side edges. Layered dusty fragmented translucent fan-like filaments, scalloped dark gaps spiralling inward, dense velvet charcoal pigment broken by rare little knots of turquoise light. Small suggestions of something living, unsettling negative space, no literal eye or creature. Richly textured, subtle, lyrical gouache and delicate ink. No continuous white cores, NO STARS or point sources, no prominent dots, no planets, no landscape, no stripes. Near black at top and bottom. This texture sits behind a real star catalogue.\n",
+      "prompt_sha256": "27d3d0e96737a67ef13ffbda14248b9887ede72393c1d6894bd2c57cbee2a84e",
+      "usage": {
+        "input_tokens": 255,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 255
+        },
+        "output_tokens": 1520,
+        "output_tokens_details": {
+          "image_tokens": 1520,
+          "text_tokens": 0
+        },
+        "total_tokens": 1775
+      },
+      "source_png": {
+        "size": [
+          2560,
+          1280
+        ],
+        "sha256": "d86ea6430bbaa23b5e6f3a2a483acd52aaa3ca3f4de2e0f953747a702bd4af58"
+      },
+      "use": "runtime",
+      "file": "abyss.jpg",
+      "pixels": [
+        1536,
+        768
+      ],
+      "bytes": 271526,
+      "sha256": "fda6935733daa7e32188d2d936c76020607d43784dd1efb6e8404046f829c97e"
+    },
+    {
+      "key": "lunamaria",
+      "title": "月の海",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "A single beautifully controlled, seamless tileable material texture to be wrapped over surfaces in an original hand-painted Japanese animated film about a canal town. Fill the ENTIRE image to all four edges. Absolutely flat orthographic field, constant scale and even density, visual continuity top to bottom and left to right. No horizon, scenery, outside objects, corners, borders, hard seams, color bar, letters, labels, watermark or frame. A seamless flat lunar surface albedo, directly overhead orthographic, pale dove grey and charcoal on warm light grey. An imaginary moon unlike Earth's. Expanses of pale highlands surrounding 5 or 6 smooth irregular interconnected dark basalt maria, an impact crater with pale almost invisible ray ejecta, overlapping tiny craters and gouache rocky veins, a loose painterly simplification appropriate to a hand painted animation background. A sense of geological age, flat diffuse light, NO baked shadows. Mid grey dominant. It is NOT the image of a moon in space, just stone surface all the way to the edges. No sky, no globe, no circle boundary.\n",
+      "prompt_sha256": "f2a6093f9a76f0298e44321ad43c81efd308c831ed452394870039e4bf97361a",
+      "usage": {
+        "input_tokens": 225,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 225
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3793
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "0ef81cad1cb4309dc3e3e9188fb2d1c842c11b547575326d9c1954a12168243a"
+      },
+      "use": "runtime",
+      "file": "lunamaria.jpg",
+      "pixels": [
+        768,
+        768
+      ],
+      "bytes": 211385,
+      "sha256": "d8749bfaff0dfa391af6e8b9095d2f657351e2cb5c362c07992751a3fa6c39ab"
+    },
+    {
+      "key": "caustic",
+      "title": "水底の光の網",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "A single beautifully controlled, seamless tileable material texture to be wrapped over surfaces in an original hand-painted Japanese animated film about a canal town. Fill the ENTIRE image to all four edges. Absolutely flat orthographic field, constant scale and even density, visual continuity top to bottom and left to right. No horizon, scenery, outside objects, corners, borders, hard seams, color bar, letters, labels, watermark or frame. This is a scalar LIGHT INTENSITY MAP, purely achromatic greyscale, useful as an overlay for a shader. Pure black means absent, whites are strongest. The graceful aqueous light pattern seen on the underside of an arched bridge. Top down 2D texture of silver water caustics over pure black. An irregular net of slowly bending arcs, narrow and broad, made with wet luminous strokes of gouache, sweeping from soft grey into brilliant white needles where two arcs meet. Broken lines, some edges crisp and others dissolving into a blur. 8 to 14 morphing cells across the width and height like rippling light from shallow water. Avoid regular geometry, no masonry or surface, no perspective, just the field of bent light.\n",
+      "prompt_sha256": "e474e03a96621bcf38c54775d90b4c11d761702ded6f8abd4a4bacf11878ae98",
+      "usage": {
+        "input_tokens": 245,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 245
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3813
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "992392f6caaa929760046498b29a313e7a1713ddb6c3b589e38fbf8892005913"
+      },
+      "use": "runtime",
+      "file": "caustic.jpg",
+      "pixels": [
+        768,
+        768
+      ],
+      "bytes": 126354,
+      "sha256": "29dfe35e99fd4872c5417b4a918dee2bc870a2b187d131e11a0f1360f2740583"
+    },
+    {
+      "key": "mare",
+      "title": "絹雲のかすれ",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "A single beautifully controlled, seamless tileable material texture to be wrapped over surfaces in an original hand-painted Japanese animated film about a canal town. Fill the ENTIRE image to all four edges. Absolutely flat orthographic field, constant scale and even density, visual continuity top to bottom and left to right. No horizon, scenery, outside objects, corners, borders, hard seams, color bar, letters, labels, watermark or frame. This is a scalar LIGHT INTENSITY MAP, purely achromatic greyscale, useful as an overlay for a shader. Pure black means absent, whites are strongest. Whispery, windswept cirrus cloud brush strokes on totally black. Long feathered threads blown obliquely towards the upper right, fine soft edges, strung like dry gouache fan brush on a dark board. Variable density, strands fade out, irregular long bands with broken holes and curls. Include a few smaller converging ripples of white. Soft enough to be a veil. About 60 percent negative space interleaved with slender silvery grey strokes. No round clouds, no sky objects.\n",
+      "prompt_sha256": "41ab7cb2140f801738be6246420cb17b4577d933632ec4fc2bd0ab807597ce54",
+      "usage": {
+        "input_tokens": 230,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 230
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3798
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "7470547b252b640621d74551a6f66f5294c590f17c2a54a7e7505c23ab201cc4"
+      },
+      "use": "runtime",
+      "file": "mare.jpg",
+      "pixels": [
+        1024,
+        1024
+      ],
+      "bytes": 212373,
+      "sha256": "8437c9ba6d73113d9e92adf8ff23c9a8f19d7a8a331f38b82fd126155063a4d5"
+    },
+    {
+      "key": "fountain",
+      "title": "水の大窓",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original, hand-painted diffuse albedo for the fictional university town of Astrafora from a Japanese fantasy animated film, late-medieval stone town with maritime craft and magical celestial science. Orthographic flat square-on scan, no perspective, the one rectangular object covers ALL FOUR EDGES, flat even illumination. No framing scene, no inset mock-ups, no captions, no readable words, no watermark. Strong graphic hierarchy at a distance with hidden miniature stories at arm's length. A tall 1:2 rectangular gothic stained glass WINDOW made from thousands of small irregular pieces of coloured glass divided by fine black lead cames, the glass extends into every corner outside a dominant central pointed arch. Deep jewel colours, airy patches and small seeds trapped in the glass, authentic uneven medieval leadwork. Each tiny pane is translucent yet richly pigmented. Beautifully precise symmetry and deliberate colour hierarchy. No shadows from outside the art, no people or faces. Theme of the city rising from two streams. A luminous stone high-arched bridge over flowing turquoise water splits in two around a gold island with a high arched city of ivory towers. A huge eight-pointed golden star in the splendid sapphire rosette above, bunches of small pale lilies and curling copper reeds in the borders.\n",
+      "prompt_sha256": "2a9885860e3dc35a0cb262dc688a434a4b8e5103af495b324e1d9a76ee0e4c9d",
+      "usage": {
+        "input_tokens": 259,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 259
+        },
+        "output_tokens": 1520,
+        "output_tokens_details": {
+          "image_tokens": 1520,
+          "text_tokens": 0
+        },
+        "total_tokens": 1779
+      },
+      "source_png": {
+        "size": [
+          1280,
+          2560
+        ],
+        "sha256": "4961cbc81edc39e75c163b3e2eb9d7eed050daaeb10c6c6be6c3c47a4c1dd6ef"
+      },
+      "use": "study",
+      "file": "library/fountain.jpg",
+      "pixels": [
+        1280,
+        2560
+      ],
+      "bytes": 4359403,
+      "sha256": "b53b1ae0806d5ab4d9f6ed2405aa543a56a1721e4fdfa398240bc3f629607c10"
+    },
+    {
+      "key": "armillary",
+      "title": "星を抱く翼",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original, hand-painted diffuse albedo for the fictional university town of Astrafora from a Japanese fantasy animated film, late-medieval stone town with maritime craft and magical celestial science. Orthographic flat square-on scan, no perspective, the one rectangular object covers ALL FOUR EDGES, flat even illumination. No framing scene, no inset mock-ups, no captions, no readable words, no watermark. Strong graphic hierarchy at a distance with hidden miniature stories at arm's length. A tall 1:2 rectangular gothic stained glass WINDOW made from thousands of small irregular pieces of coloured glass divided by fine black lead cames, the glass extends into every corner outside a dominant central pointed arch. Deep jewel colours, airy patches and small seeds trapped in the glass, authentic uneven medieval leadwork. Each tiny pane is translucent yet richly pigmented. Beautifully precise symmetry and deliberate colour hierarchy. No shadows from outside the art, no people or faces. The observatory window. In the centre an enormous brass armillary sphere with angled orbits and a tiny scarlet point of light, held up by two feathered magpie wings, against a field of ultramarine, teal and lapis, a small lunar eclipse at the top, a ring of many mother of pearl stars. Dramatic dark colours.\n",
+      "prompt_sha256": "4bd8617eebed3a69701245bc779a744bd7e08566399e130e4f0bf3b242fe6f62",
+      "usage": {
+        "input_tokens": 265,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 265
+        },
+        "output_tokens": 1520,
+        "output_tokens_details": {
+          "image_tokens": 1520,
+          "text_tokens": 0
+        },
+        "total_tokens": 1785
+      },
+      "source_png": {
+        "size": [
+          1280,
+          2560
+        ],
+        "sha256": "588f6fb1bd19c69b1c766a2ed89dc4933eb9abc11e498fc54358dbca87e38d5c"
+      },
+      "use": "study",
+      "file": "library/armillary.jpg",
+      "pixels": [
+        1280,
+        2560
+      ],
+      "bytes": 3628332,
+      "sha256": "ea3d17706c0a92b2d6e0c3889c631f132a5c228c2957ffbdad633de46bc0fc95"
+    },
+    {
+      "key": "ember",
+      "title": "火から咲く薔薇",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original, hand-painted diffuse albedo for the fictional university town of Astrafora from a Japanese fantasy animated film, late-medieval stone town with maritime craft and magical celestial science. Orthographic flat square-on scan, no perspective, the one rectangular object covers ALL FOUR EDGES, flat even illumination. No framing scene, no inset mock-ups, no captions, no readable words, no watermark. Strong graphic hierarchy at a distance with hidden miniature stories at arm's length. A tall 1:2 rectangular gothic stained glass WINDOW made from thousands of small irregular pieces of coloured glass divided by fine black lead cames, the glass extends into every corner outside a dominant central pointed arch. Deep jewel colours, airy patches and small seeds trapped in the glass, authentic uneven medieval leadwork. Each tiny pane is translucent yet richly pigmented. Beautifully precise symmetry and deliberate colour hierarchy. No shadows from outside the art, no people or faces. A single taper of bright red and orange flame turns into a wild living climbing rose. Cobalt blue field. In the upper arch broad ruby petals open around a tiny golden four-point star. Amber and scarlet sparks, bright warm pattern, bold silhouettes.\n",
+      "prompt_sha256": "63cb6789b82a2996e42f420e02eef0fdc89c5dc660e3b8e6e03bc06e8604b7c9",
+      "usage": {
+        "input_tokens": 244,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 244
+        },
+        "output_tokens": 1520,
+        "output_tokens_details": {
+          "image_tokens": 1520,
+          "text_tokens": 0
+        },
+        "total_tokens": 1764
+      },
+      "source_png": {
+        "size": [
+          1280,
+          2560
+        ],
+        "sha256": "8a2435760120893f055b17c2b313a316cb0921a7efc995095c864213d9a679f0"
+      },
+      "use": "study",
+      "file": "library/ember.jpg",
+      "pixels": [
+        1280,
+        2560
+      ],
+      "bytes": 3874139,
+      "sha256": "e71c9a2ec2bf38b74224e46f69a062486c09ed8af157a1d85d178731c4fb19bc"
+    },
+    {
+      "key": "baker",
+      "title": "蜂蜜パンの包み",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "A single beautifully controlled, seamless tileable material texture to be wrapped over surfaces in an original hand-painted Japanese animated film about a canal town. Fill the ENTIRE image to all four edges. Absolutely flat orthographic field, constant scale and even density, visual continuity top to bottom and left to right. No horizon, scenery, outside objects, corners, borders, hard seams, color bar, letters, labels, watermark or frame. A bakery wrapping paper print, rare dark cherry and honey ochre block printed drawings on a field of warm unbleached light ivory linen paper. Loose offset repeat of tiny happy woodcut bees & dangling honey dippers in a wreath of stalks of wheat, a four-pointed star, a single little honey bun with a continuous coiled spiral on its face, hand carved irregular contours, negative space for wrapping, three complete motifs across, no labels. Carefully printed in two inks on coarse paper. Absolutely no text.\n",
+      "prompt_sha256": "94d2231571e5f920085da0d2b20ef090c6f567497b55df9f00b9d668c36f27b0",
+      "usage": {
+        "input_tokens": 196,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 196
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3764
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "08b37136b4dbf481cede7263235b93015ac44fcd50b3042647e279c7939e5583"
+      },
+      "use": "study",
+      "file": "library/baker.jpg",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "bytes": 3375978,
+      "sha256": "cbb91e21046cbbfa20fbbb63840127e2a0a06b1e8a14e16cb98a03a55cbd309a"
+    },
+    {
+      "key": "greenhouse",
+      "title": "温室の本",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original, hand-painted diffuse albedo for the fictional university town of Astrafora from a Japanese fantasy animated film, late-medieval stone town with maritime craft and magical celestial science. Orthographic flat square-on scan, no perspective, the one rectangular object covers ALL FOUR EDGES, flat even illumination. No framing scene, no inset mock-ups, no captions, no readable words, no watermark. Strong graphic hierarchy at a distance with hidden miniature stories at arm's length. A master binder's front board in a 3:4 portrait rectangle, gilt tooled by hand, subtly worn edges, rounded inner decorative flourishes. Edge to edge BOOK COVER ONLY, no spine, NO page edges, no clasps sticking out, no text, no lettering. Rue green calfskin carved with a gorgeous illuminated herbal frontispiece: twining stems of tiny expertly illustrated white, blue and crimson wildflowers and three small fireflies lead out of a single clear glass distilling flask into an eight pointed gold star. Old gold fillets, cabochons of lacquer blue, finely burnished corners.\n",
+      "prompt_sha256": "d50566c6434608847567896723726a213f78471a964aebca32f631b0dd28a88b",
+      "usage": {
+        "input_tokens": 224,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 224
+        },
+        "output_tokens": 2223,
+        "output_tokens_details": {
+          "image_tokens": 2223,
+          "text_tokens": 0
+        },
+        "total_tokens": 2447
+      },
+      "source_png": {
+        "size": [
+          1536,
+          2048
+        ],
+        "sha256": "bf872a0070494d6e8ad22dbbad54829ce1137aade5c0c1db9fb9490efd508f02"
+      },
+      "use": "study",
+      "file": "library/greenhouse.jpg",
+      "pixels": [
+        1536,
+        2048
+      ],
+      "bytes": 3265805,
+      "sha256": "180ea0564b23d7628d87476179dc000b5e17493e7019a926ff4c691484f23d50"
+    },
+    {
+      "key": "tides",
+      "title": "舟路の本",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original, hand-painted diffuse albedo for the fictional university town of Astrafora from a Japanese fantasy animated film, late-medieval stone town with maritime craft and magical celestial science. Orthographic flat square-on scan, no perspective, the one rectangular object covers ALL FOUR EDGES, flat even illumination. No framing scene, no inset mock-ups, no captions, no readable words, no watermark. Strong graphic hierarchy at a distance with hidden miniature stories at arm's length. A master binder's front board in a 3:4 portrait rectangle, gilt tooled by hand, subtly worn edges, rounded inner decorative flourishes. Edge to edge BOOK COVER ONLY, no spine, NO page edges, no clasps sticking out, no text, no lettering. Peacock navy watered silk with copper foil topographic lines of a branching river around a circular town, tide gauges, one miniature white riverboat and a compass rose. A slim waxing moon. Tiny wavy blind-tool lines, blue-black shadows, an oily age-darkened patch near lower corner. Heraldic elegance.\n",
+      "prompt_sha256": "f44e09c32897f1ef579d51b1a40f636e39141b2491a40ae35235f9f69d74273c",
+      "usage": {
+        "input_tokens": 219,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 219
+        },
+        "output_tokens": 2223,
+        "output_tokens_details": {
+          "image_tokens": 2223,
+          "text_tokens": 0
+        },
+        "total_tokens": 2442
+      },
+      "source_png": {
+        "size": [
+          1536,
+          2048
+        ],
+        "sha256": "13e2334173954427c0c58c94cbf76446746b2d8e964dc352bd4d804fc6a01917"
+      },
+      "use": "study",
+      "file": "library/tides.jpg",
+      "pixels": [
+        1536,
+        2048
+      ],
+      "bytes": 3136615,
+      "sha256": "a7b898ce67b79ff15bc41cf162aeb3998892b48ecf8ac066768871ca7886badd"
+    },
+    {
+      "key": "cinders",
+      "title": "火の本",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original, hand-painted diffuse albedo for the fictional university town of Astrafora from a Japanese fantasy animated film, late-medieval stone town with maritime craft and magical celestial science. Orthographic flat square-on scan, no perspective, the one rectangular object covers ALL FOUR EDGES, flat even illumination. No framing scene, no inset mock-ups, no captions, no readable words, no watermark. Strong graphic hierarchy at a distance with hidden miniature stories at arm's length. A master binder's front board in a 3:4 portrait rectangle, gilt tooled by hand, subtly worn edges, rounded inner decorative flourishes. Edge to edge BOOK COVER ONLY, no spine, NO page edges, no clasps sticking out, no text, no lettering. Weathered oxblood red leather. Tome devoted to controlling magical fire, a wild golden flame encircled inside seven engraved thin protective rings, red enamel accents. Black carbon staining at one corner, rows of tiny stars and fine old brass corner guards.\n",
+      "prompt_sha256": "f4c5cae287a33372ae51d2601133b2dc571954daa49c64f1dd83503fb5197eeb",
+      "usage": {
+        "input_tokens": 207,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 207
+        },
+        "output_tokens": 2223,
+        "output_tokens_details": {
+          "image_tokens": 2223,
+          "text_tokens": 0
+        },
+        "total_tokens": 2430
+      },
+      "source_png": {
+        "size": [
+          1536,
+          2048
+        ],
+        "sha256": "f85685e793353b980e66b630d9c846c69816d1fc9e820c2343aefc8d4905b6ed"
+      },
+      "use": "study",
+      "file": "library/cinders.jpg",
+      "pixels": [
+        1536,
+        2048
+      ],
+      "bytes": 3135116,
+      "sha256": "1f60b8cd09a6bd1a2bbe8f1a44a35c2672eef4d7ea61ade306ea7fd028bf666f"
+    },
+    {
+      "key": "astrolabe",
+      "title": "真鍮の星図盤",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original, hand-painted diffuse albedo for the fictional university town of Astrafora from a Japanese fantasy animated film, late-medieval stone town with maritime craft and magical celestial science. Orthographic flat square-on scan, no perspective, the one rectangular object covers ALL FOUR EDGES, flat even illumination. No framing scene, no inset mock-ups, no captions, no readable words, no watermark. Strong graphic hierarchy at a distance with hidden miniature stories at arm's length. A precise hand-engraved brass astrolabe plate with intricate concentric arcs. On patinated deep navy enamel, an open-work gold web of orbits, lacy brass pointers, a twelve-point compass, slender individual tick marks and no numbers. A tiny orange cabochon at the pivot, a thin circular brass frame centred with 4 percent margin. Outside it plain dark navy enamel to the edges. No cast shadow, no vignette.\n",
+      "prompt_sha256": "6cbbb0084013e024cbf39670b828839bdc6e6a3d606b6c5f8d52253ae0550d79",
+      "usage": {
+        "input_tokens": 191,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 191
+        },
+        "output_tokens": 3276,
+        "output_tokens_details": {
+          "image_tokens": 3276,
+          "text_tokens": 0
+        },
+        "total_tokens": 3467
+      },
+      "source_png": {
+        "size": [
+          1920,
+          1920
+        ],
+        "sha256": "58a6bc7ab73674daab0f1e92be756cfb68135b85fae26523844334fdf4e7db66"
+      },
+      "use": "study",
+      "file": "library/astrolabe.jpg",
+      "pixels": [
+        1920,
+        1920
+      ],
+      "bytes": 2996099,
+      "sha256": "89e48827e2e51f06104bd8b8fc10a3a8f56740f897efc7151c3e4d3b25b52f48"
+    },
+    {
+      "key": "erhne",
+      "title": "水門の仕組み",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original, hand-painted diffuse albedo for the fictional university town of Astrafora from a Japanese fantasy animated film, late-medieval stone town with maritime craft and magical celestial science. Orthographic flat square-on scan, no perspective, the one rectangular object covers ALL FOUR EDGES, flat even illumination. No framing scene, no inset mock-ups, no captions, no readable words, no watermark. Strong graphic hierarchy at a distance with hidden miniature stories at arm's length. A water engineer's delicately hinged diagram of a canal lock on aged rag paper: main subject a cutaway of a stone sluice gate and two levels of water. Small exploded drawings of the crank, hinge and a vertically cut wooden beam, three little vignettes in margins of a stone bridge and a barge with barrels. Faded brown pen, hand-tinted azurite, brick and amber washes, rubbed edges. Elegant late medieval city waterworks design, no modern machines. No lettering, no writing.\n",
+      "prompt_sha256": "09217fce3c192d472bfd21f3cc5b4be970bdd4e76c4228dbc5d2eb03674482ad",
+      "usage": {
+        "input_tokens": 205,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 205
+        },
+        "output_tokens": 2223,
+        "output_tokens_details": {
+          "image_tokens": 2223,
+          "text_tokens": 0
+        },
+        "total_tokens": 2428
+      },
+      "source_png": {
+        "size": [
+          2048,
+          1536
+        ],
+        "sha256": "e0345116d7cbc2e98dfab291163e86f919ca8f84168b62e2cc4f1d2a0d80cb0b"
+      },
+      "use": "study",
+      "file": "library/erhne.jpg",
+      "pixels": [
+        2048,
+        1536
+      ],
+      "bytes": 3004627,
+      "sha256": "4fe7130fe1e4f9952a8a55d6b53491a8d3317d3d7ec911e1bee1f86f402ba97e"
+    },
+    {
+      "key": "eclipse",
+      "title": "月の観測図",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original, hand-painted diffuse albedo for the fictional university town of Astrafora from a Japanese fantasy animated film, late-medieval stone town with maritime craft and magical celestial science. Orthographic flat square-on scan, no perspective, the one rectangular object covers ALL FOUR EDGES, flat even illumination. No framing scene, no inset mock-ups, no captions, no readable words, no watermark. Strong graphic hierarchy at a distance with hidden miniature stories at arm's length. An illuminated manuscript double-width astronomical plate on midnight-blue dyed vellum. Main subject seven small circular diagrams of an imaginary moon’s phases in gold and silver above an arched skyline of tiny gothic spires reflected in a winding river. A single bright polar star, surrounding dotted arcs, very thin gold compass lines. Precise, mysterious celestial observation instrument details, hand-tooled borders subtly worn where fingers turned the page. No labels.\n",
+      "prompt_sha256": "185bb0e3eb83a40471d95a49b665b5216f4d629c22454fcfe3b388fcd97cb3ff",
+      "usage": {
+        "input_tokens": 186,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 186
+        },
+        "output_tokens": 2223,
+        "output_tokens_details": {
+          "image_tokens": 2223,
+          "text_tokens": 0
+        },
+        "total_tokens": 2409
+      },
+      "source_png": {
+        "size": [
+          2048,
+          1536
+        ],
+        "sha256": "4223c2a58e845588fc7a97a25996065914500714382d99353ad82f34446bead2"
+      },
+      "use": "study",
+      "file": "library/eclipse.jpg",
+      "pixels": [
+        2048,
+        1536
+      ],
+      "bytes": 3172512,
+      "sha256": "f3421a481679c4f421e600a82b3581330a3884dfc81614541838a7c3284acd52"
+    },
+    {
+      "key": "keel",
+      "title": "舟の塗り板",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Generate one single master material map for a physically lit 3D model. Original richly art-directed, painterly Japanese animation background art for a damp canal trade city with late-medieval north sea craft traditions. Hand-rendered in opaque gouache on a very fine ground, elegant simplified colour shapes, worn by decades of daily use, tactile but with the noise subordinated to broad quiet shapes. This is a seamless infinitely TILEABLE, repeating diffuse ALBEDO. Perfectly orthographic, entirely flat face seen straight-on. No perspective, horizon, sky, scenery or frame, no lettering. Edges at left/right and top/bottom must match naturally. Cold neutral balanced white illumination. Absolutely no cast shadows, highlights, ambient colour, or ambient occlusion baked in. Material fills the canvas all the way to the edge. Constant visible scale. The side of a canal barge, only a section of its wooden planking. Four long parallel courses of horizontal salt-bleached oak boards bearing the beautifully chipped remains of layers of teal, deep Prussian blue and a few flecks of brick red older paint. Dark tarred caulking seams. Some square iron nail heads hammered flush with the wood, a few small rivulets of rust at them. No words, no water, no trim. This is a boatbuilder's material. Delicate exposed grain amidst calmer deep teal.\n",
+      "prompt_sha256": "71982cc32b01c90f8b53f49a9f29519aad4a055bac41dbe748cda9f61c2d35c2",
+      "usage": {
+        "input_tokens": 285,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 285
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3853
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "2dd478788118877a85429c84022eb42cb9b79ea0f0389d1a26ae7e63bb574eea"
+      },
+      "use": "study",
+      "file": "library/keel.jpg",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "bytes": 2917288,
+      "sha256": "a2f30261e11155a7a9228c5acc8356c028b316b2c588ac32fb7f5148247c5ac6"
+    },
+    {
+      "key": "embankment",
+      "title": "河岸の積み石",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Generate one single master material map for a physically lit 3D model. Original richly art-directed, painterly Japanese animation background art for a damp canal trade city with late-medieval north sea craft traditions. Hand-rendered in opaque gouache on a very fine ground, elegant simplified colour shapes, worn by decades of daily use, tactile but with the noise subordinated to broad quiet shapes. This is a seamless infinitely TILEABLE, repeating diffuse ALBEDO. Perfectly orthographic, entirely flat face seen straight-on. No perspective, horizon, sky, scenery or frame, no lettering. Edges at left/right and top/bottom must match naturally. Cold neutral balanced white illumination. Absolutely no cast shadows, highlights, ambient colour, or ambient occlusion baked in. Material fills the canvas all the way to the edge. Constant visible scale. Only large ashlar stones of a medieval canal quay wall in a chilly northwestern coastal city, close up. Four staggered courses of unequal rectangular sand-coloured blue-grey limestone. Corners softened from ropes, tool traces, thin dusty pale mortar irregularly patched. A few tiny mosses shelter in recesses. Uneven masses of silvery mineral staining. A wall cherished and maintained, not ruinous. Restrained value range. \n",
+      "prompt_sha256": "74318654914e201fa99a4b122cf25343b7ffa3bf8507c908380c5fbe2a8ac046",
+      "usage": {
+        "input_tokens": 263,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 263
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3831
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "f07450c294b5a5f58ac2a5fa7db5139918b7a0fa3a04d163ea699b604e3eb78b"
+      },
+      "use": "study",
+      "file": "library/embankment.jpg",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "bytes": 2076466,
+      "sha256": "618b3d3187875e6354c7df1a95b826778e39c2d825b4f2909418d39256f3b308"
+    },
+    {
+      "key": "verdigris",
+      "title": "魚鱗の銅葺き",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Generate one single master material map for a physically lit 3D model. Original richly art-directed, painterly Japanese animation background art for a damp canal trade city with late-medieval north sea craft traditions. Hand-rendered in opaque gouache on a very fine ground, elegant simplified colour shapes, worn by decades of daily use, tactile but with the noise subordinated to broad quiet shapes. This is a seamless infinitely TILEABLE, repeating diffuse ALBEDO. Perfectly orthographic, entirely flat face seen straight-on. No perspective, horizon, sky, scenery or frame, no lettering. Edges at left/right and top/bottom must match naturally. Cold neutral balanced white illumination. Absolutely no cast shadows, highlights, ambient colour, or ambient occlusion baked in. Material fills the canvas all the way to the edge. Constant visible scale. Gothic cathedral spire copper roofing, staggered overlapping shield-shaped, round-bottomed fish scale copper shingles, even rows, 8 scales across. Sea-glass palette, smoky turquoise patina and subtle touches of mossy sage, rich copper streaks below the rim of a few shingles. Long subtle stain paths. No metal glints, no bevelled 3D effects. \n",
+      "prompt_sha256": "d21f3ca1e58a32efe4b262ecbaab1c3b28921ac87f95cd4084d3189b15039b44",
+      "usage": {
+        "input_tokens": 252,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 252
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3820
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "7a916cf9ce1dd1f8a1c1be09fc27f7425def61a505b19811eafed25fb9394769"
+      },
+      "use": "study",
+      "file": "library/verdigris.jpg",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "bytes": 2363006,
+      "sha256": "f9d5fa975d3266a33dadb3e372b45758a7f338b484d8f47688a3b006fffa7b6e"
+    },
+    {
+      "key": "tarnish",
+      "title": "古い真鍮",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Generate one single master material map for a physically lit 3D model. Original richly art-directed, painterly Japanese animation background art for a damp canal trade city with late-medieval north sea craft traditions. Hand-rendered in opaque gouache on a very fine ground, elegant simplified colour shapes, worn by decades of daily use, tactile but with the noise subordinated to broad quiet shapes. This is a seamless infinitely TILEABLE, repeating diffuse ALBEDO. Perfectly orthographic, entirely flat face seen straight-on. No perspective, horizon, sky, scenery or frame, no lettering. Edges at left/right and top/bottom must match naturally. Cold neutral balanced white illumination. Absolutely no cast shadows, highlights, ambient colour, or ambient occlusion baked in. Material fills the canvas all the way to the edge. Constant visible scale. A field of natural orange, umber, green-grey and warm black spotting around irregular empty stretches of mellow honey golden brass. Small islands of pale patina and faint crisscross scuffs. Age, fine hairline scratches and thumb-polished clear areas. No objects, no mouldings or engravings. Plain aged brass sheet used to cover a magical observatory's instruments. \n",
+      "prompt_sha256": "b9ae3436daf6f4e0488c9b1860c6b4da6167c10fb4349bae9be653a6de75c38d",
+      "usage": {
+        "input_tokens": 252,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 252
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3820
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "9ceb56d98b3a8e7b3d69156edb70b2afa56f8525e96151893aa6b58eed9f90c9"
+      },
+      "use": "study",
+      "file": "library/tarnish.jpg",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "bytes": 2716308,
+      "sha256": "61a0955d005f3113e8fdf3cd72d30706ed12e51af490ffbc6a44515d1ff22127"
+    },
+    {
+      "key": "moss",
+      "title": "水際の苔",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Generate one single master material map for a physically lit 3D model. Original richly art-directed, painterly Japanese animation background art for a damp canal trade city with late-medieval north sea craft traditions. Hand-rendered in opaque gouache on a very fine ground, elegant simplified colour shapes, worn by decades of daily use, tactile but with the noise subordinated to broad quiet shapes. This is a seamless infinitely TILEABLE, repeating diffuse ALBEDO. Perfectly orthographic, entirely flat face seen straight-on. No perspective, horizon, sky, scenery or frame, no lettering. Edges at left/right and top/bottom must match naturally. Cold neutral balanced white illumination. Absolutely no cast shadows, highlights, ambient colour, or ambient occlusion baked in. Material fills the canvas all the way to the edge. Constant visible scale. The ground between a flower-pot and the canal. A continuous moist emerald moss carpet broken up by grey-green star lichens, subtle little lime sprouts and hints of water-darkened brown silt. A few delicate tiny leaves in different shapes tucked among a beautifully observed minuscule forest. Broad calm clusters across the tile. No flowers, pebbles, walls or plant pot, no overhead speculative lighting.\n",
+      "prompt_sha256": "02a67e51bed09ce13b2727750066441b55291347616c60436cd016da3512f194",
+      "usage": {
+        "input_tokens": 256,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 256
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3824
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "0edf2b54eafa68623f168c2b7c7d5a8e2240a33046b003d9bc5046272ee37dfb"
+      },
+      "use": "study",
+      "file": "library/moss.jpg",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "bytes": 2655899,
+      "sha256": "2b9e23581086df38c86d6ff9aa7cd5333900874b4656d823d612cd9cc660d47b"
+    },
+    {
+      "key": "glassrain",
+      "title": "窓を伝う雨",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "A single beautifully controlled, seamless tileable material texture to be wrapped over surfaces in an original hand-painted Japanese animated film about a canal town. Fill the ENTIRE image to all four edges. Absolutely flat orthographic field, constant scale and even density, visual continuity top to bottom and left to right. No horizon, scenery, outside objects, corners, borders, hard seams, color bar, letters, labels, watermark or frame. A grayscale HEIGHT MAP, not a photograph. A field of transparent raindrops clinging to dark window glass, represented as smoothly graded grayscale rounded heights on ABSOLUTELY BLACK background. Round droplets in many sizes, sparse clusters, two or three larger drops trail long sinuous fine damp tracks almost vertically across the image, taper along their length. Dark at the edges of a drop and lightest in the center. Rarely pure white. No bright rims or specular reflections. No glazing bar, no windowsill, no scenery, gradients are dark around droplets. Top to bottom gravity, even macro shot. A quiet rain.\n",
+      "prompt_sha256": "834957d7cd1d5488395d533c0b90ccad5ca715cce59de65612b5f598b8788ebe",
+      "usage": {
+        "input_tokens": 219,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 219
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3787
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "00ef1875066d0ac377b9bc7974fb6e4309c58a5f805851febbc4cce129102411"
+      },
+      "use": "study",
+      "file": "library/glassrain.jpg",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "bytes": 564777,
+      "sha256": "bbae786871c375572cf10107251b54bd3be484d9e62cd376238433545eab5fa2"
+    }
+  ]
+}

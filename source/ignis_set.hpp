@@ -73,12 +73,12 @@ struct Lodge {
             }
         }
         int total=0;
-        for(int i=0;i<Count;i++){
+        for(int i=0;i<loom::Azurite;i++){
             if(!mappedCount[i])throw std::runtime_error("Unused Ignis material "+std::to_string(i));
             total+=mappedCount[i];
         }
         printf("IGNIS MATERIALS %d swatches on %d faces, %d standard faces, %d crimson faces\n",
-            Count,total,mappedCount[loom::Standard],mappedCount[Mantel]);
+            int(loom::Azurite),total,mappedCount[loom::Standard],mappedCount[Mantel]);
     }
     void banner(float x,float y,float z,float w,float h,float normal){
         // The crest is sewn into the blue field. The hanging rod and

@@ -1,4 +1,4 @@
-void pennant(V p,V f,float w,float h,Paint m,bool house=false){
+void pennant(V p,V f,float w,float h,Paint m,int house=-1){
         V x=rightOf(f);
         beam(p-x*w*.67f,p+x*w*.67f,.09f,.11f,gold,f);
         standard(p,x,f,w,h,h*.14f,m,true,house);
@@ -120,12 +120,12 @@ void pennant(V p,V f,float w,float h,Paint m,bool house=false){
                 V c=on(door+n*8+f*(i*6.f));
                 if(i==-1||i==2)lantern(c,3.9f);
                 else{
-                    bool house=!style&&!previousTown;
+                    int house=previousTown?-1:style;
                     V peak=c+up(3.63f);
                     rod(c,c+up(3.66f),.078f,iron);
                     // Step the bar out from the mast. A rod on the cloth
                     // plane pierced the crest even with the wind at rest.
-                    if(house){rod(peak,peak+f*.212f,.047f,iron);peak+=f*.212f;}
+                    if(house>=0){rod(peak,peak+f*.212f,.047f,iron);peak+=f*.212f;}
                     pennant(peak,f,1.29f,2.32f,dye,house);
                 }
                 if(i==0||i==2)treeAt(on(c+n*8),R(8,11));

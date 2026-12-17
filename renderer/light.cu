@@ -147,9 +147,9 @@ __device__ __noinline__ void fabric(const Geo& g,Tri& t,V pos,V ray,V& n){
     V h=g.normals[s.a]*x+g.normals[s.b]*y+g.normals[s.c]*z;
     if(dot(h,h)>.02f)n=unit(h);
     if(dot(n,ray)>0)n=-n;
-    if(s.tile==IgnisCourt){
+    if(s.tile>=IgnisCourt){
         // UVs belong to the threads, not the current wind pose.
-        t.mat=loom::encode(loom::Standard,{loom::pack(a.u,a.v),loom::pack(b.u,b.v),loom::pack(c.u,c.v)});
+        t.mat=loom::encode(loom::court(s.tile-IgnisCourt),{loom::pack(a.u,a.v),loom::pack(b.u,b.v),loom::pack(c.u,c.v)});
         return;
     }
     float u=sat(x*a.u+y*b.u+z*c.u),v=sat(x*a.v+y*b.v+z*c.v);
@@ -250,6 +250,7 @@ __device__ __noinline__ float lampOcclusion(const Geo& g,const Film& f,V origin,
     return .76f*(1-smooth(3.4f,5.8f,dist))*(1-smooth(6.f,12.f,range));
 }
 __constant__ squall::Flow gusts;
+#include "air.cuh"
 #include "water.cuh"
 #include "rain.cuh"
 #include "firmament.cuh"
@@ -995,6 +996,20 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
                 if(cycle.enabled)daylight*=cycle.beam;
                 V water=modern?shallowLight(g,f,pos,d,n,t,canalBank(pos),direct?daylight:0.f):V(.005f,.074f,.11f)*(.54f+(direct?.81f*daylight:0.f));
                 result=mix(water,image,fresnel);
+                if(loom::glaze&&modern&&t<65.f){
+                    // Broken strokes pick up the light of the actual reflected
+                    // ray. Never pin a picture of the quay to the moving water.
+                    float a=tau*f.time/6;
+                    float x=.132f*pos.x+.037f*pos.z+.026f*sinf(a+pos.z*.74f);
+                    float z=.21f*pos.z-.047f*pos.x+.034f*cosf(a-pos.x*.91f);
+                    float width=t*len(f.vertical)/f.h*(.22f/fmaxf(.16f,c));
+                    float q=loom::ink(loom::Ripple,x+n.x*.165f,z+n.z*.125f,width);
+                    float wind=gusts.mode==squall::Repeat?1.f:.39f+.84f*gusts.power(pos,f.time,.33f);
+                    float dab=smooth(.114f,.30f,q)*(1-smooth(18,65,t))*wind;
+                    V lit=lo(image,V(1.85f));
+                    V glint=lit*.81f+V(.11f,.334f,.414f)*daylight*(direct?.76f:.32f);
+                    result+=glint*(dab*(.89f-.32f*c));
+                }
                 if(modern)result=result*(1-.43f*wash.shade)+V(.61f,.89f,1)*wash.crest*(.4f+(direct?.42f*daylight:0.f));
                 if(direct&&!cycle.enabled)result+=V(9,6,3)*((1-evening(f.dusk))*powf(sat(dot(rd,f.sun)),650)*through);
                 if(direct&&cycle.enabled){
@@ -1467,54 +1482,7 @@ extern "C" void bindCloth(const Thread *v,int nv,const Stitch *f,int nf,const un
     gpu.ink=device(inkCount(),tex);numThreads=nv;numStitches=nf;
     drapeXYZ=device<V>(nv);drapeN=device<V>(nv);gpu.normals=drapeN;windTime=-1e20f;
 }
-namespace loom {
-static cudaMipmappedArray_t levels[Count]{};
-static cudaTextureObject_t handles[Count]{};
-extern "C" void bindSwatch(int id,int w,int h,const unsigned* data){
-    if(id<0||id>=Count||levels[id])throw std::runtime_error("Duplicate swatch");
-    int count=1;for(int v=max(w,h);v>1;v/=2)++count;
-    auto desc=cudaCreateChannelDesc<uchar4>();
-    check(cudaMallocMipmappedArray(&levels[id],&desc,make_cudaExtent(w,h,0),count));
-    std::vector<uchar4> a(size_t(w)*h);
-    memcpy(a.data(),data,a.size()*4);
-    int x=w,y=h;
-    for(int k=0;k<count;k++){
-        cudaArray_t dst;
-        check(cudaGetMipmappedArrayLevel(&dst,levels[id],k));
-        check(cudaMemcpy2DToArray(dst,0,0,a.data(),x*4,x*4,y,cudaMemcpyHostToDevice));
-        gpuAllocations+=size_t(x)*y*4;
-        if(k+1==count)break;
-        int u=max(1,x/2),v=max(1,y/2);
-        std::vector<uchar4> b(size_t(u)*v);
-        for(int j=0;j<v;j++)for(int i=0;i<u;i++){
-            int r=0,g=0,s=0,n=0;
-            for(int t=j*y/v;t<(j+1)*y/v;t++)for(int l=i*x/u;l<(i+1)*x/u;l++){
-                uchar4 q=a[t*x+l];r+=q.x;g+=q.y;s+=q.z;n++;
-            }
-            b[j*u+i]=make_uchar4((r+n/2)/n,(g+n/2)/n,(s+n/2)/n,255);
-        }
-        a.swap(b);x=u;y=v;
-    }
-    cudaResourceDesc src{};src.resType=cudaResourceTypeMipmappedArray;src.res.mipmap.mipmap=levels[id];
-    cudaTextureDesc params{};
-    params.normalizedCoords=1;
-    params.addressMode[0]=params.addressMode[1]=mapped(id)?cudaAddressModeClamp:cudaAddressModeMirror;
-    params.filterMode=params.mipmapFilterMode=cudaFilterModeLinear;
-    params.readMode=cudaReadModeNormalizedFloat;
-    params.maxMipmapLevelClamp=float(count-1);
-    check(cudaCreateTextureObject(&handles[id],&src,&params,nullptr));
-    Map item{handles[id],float(w),float(h),make_float3(a[0].x/255.f,a[0].y/255.f,a[0].z/255.f)};
-    check(cudaMemcpyToSymbol(library,&item,sizeof(item),sizeof(item)*id));
-    if(id+1==Count)printf("IGNIS %d filtered swatches loaded\n",Count);
-}
-static void dispose(){
-    for(int j=0;j<Count;j++){
-        if(handles[j])cudaDestroyTextureObject(handles[j]);
-        if(levels[j])cudaFreeMipmappedArray(levels[j]);
-        handles[j]=0;levels[j]=nullptr;
-    }
-}
-}
+#include "residency.cuh"
 extern "C" void bindLodge(V origin,V axis){
     float4 basis=make_float4(origin.x,origin.z,axis.x,axis.z);
     check(cudaMemcpyToSymbol(lodgeFrame,&basis,sizeof(basis)));
@@ -1572,6 +1540,7 @@ void release(){
 extern bool detailedMaterials,livedIn,showUpkeep,materialLight,gardenDetail,treeDetail,lampShadows;
 extern squall::Flow weatherAt(float,float);
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality){
+    loom::selectLevels(camera,h,live);
     auto flow=weatherAt(time,dusk);
     static int previousMode=-1;
     if(windTime< -1.e19f||previousMode!=flow.mode){

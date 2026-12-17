@@ -161,6 +161,14 @@ __device__ __noinline__ V sky(V o,V d,const Film& f,bool reflection,float veil){
     V dust=mix(V(.065f,.036f,.164f),V(.027f,.162f,.223f),smooth(.16f,.79f,offset+.15f*u));
     V band=dust*(ribbon*(.24f+1.24f*light)*(.76f+.24f*w));
     band+=V(.34f,.205f,.279f)*(gauss(y/.092f)*light*light*(.16f+.84f*sat(w)));
+    if(loom::glaze){
+        // Use the same rotating basis as the catalogue. Two mirrored spans
+        // close exactly around the sky. The texture contains no star points.
+        V plume=loom::galactic(1+atan2f(u,w)/pi+.18f+.084f*offset,
+            .50f+1.63f*y+.047f*(silk-.5f),fmaxf(len(f.vertical)/f.h,reflection?.0037f:0.f));
+        V filaments=plume*plume*V(.93f,1.017f,1.37f)+plume*V(.124f,.125f,.26f);
+        band=band*.64f+filaments*(1.23f*gauss(y/.237f)*(.68f+.32f*w)*(.57f+.73f*light));
+    }
     band=band*(1-.83f*sat(dirt));
     float elevation=smooth(.024f,.285f,h);
     float veiling=sat(veil*(1.20f-.33f*h)+.34f*expf(-8*h));
@@ -227,6 +235,11 @@ __device__ __noinline__ V disks(V sky,V d,const Film& f,float night,bool reflect
     float basin=fbm(2.19f*u+8.31f,2.41f*v-5.8f);
     float sea=smooth(.47f,.615f,basin+.055f*noise(u*14,v*14));
     float chalk=1-.395f*sea+.16f*(noise(u*29,v*29)-.5f);
+    if(loom::glaze){
+        float mark=loom::ink(loom::Lunar,.5f+.486f*u,.5f-.486f*v,pixel*.53f/radius);
+        chalk=.12f*chalk+.88f*(.62f+2.55f*(mark-.588f));
+        chalk=fminf(1.15f,fmaxf(.185f,chalk));
+    }
     V disk=tint*(chalk*(.42f+.58f*sqrtf(sat(cosine)))*(.71f+1.59f*night));
     float earthlight=(1-a.lit)*.065f;
     V dark=mix(sky,V(.002f,.004f,.014f)+V(.48f,.68f,1.1f)*(earthlight*chalk)+tint*(.026f*strength),night);

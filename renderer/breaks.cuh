@@ -181,6 +181,12 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
     float u=(d.x/(.19f+h)+o.x*.00047f)-(storm.drift+cycle.cirrus)*.00024f;
     float v=d.z/(.19f+h)+o.z*.00047f+float(storm.seed%811);
     float high=fbm(u*2.1f+v*1.7f,v*6.3f+3*noise(u,v)+.61f*noise(5*u,v*7));
+    float skyPixel=fmaxf(len(f.vertical)/f.h,reflection?.003f:0.f);
+    if(loom::glaze&&storm.painted&&storm.humidity>0&&h>.05f&&blue<1){
+        float brush=loom::ink(loom::Cirrus,.50f*u+.16f*v,.42f*v-.08f*u,
+            skyPixel*.49f/((h+.19f)*(h+.19f)));
+        high+=.69f*(brush-.052f);
+    }
     clear=mix(clear,mix(V(.83f,1.07f,1.32f),rim,late)*(.87f-.71f*blue),
         smooth(.54f,.89f,high)*.23f*smooth(.05f,.47f,h)*sat(storm.humidity));
     if(!cycle.enabled)clear+=rim*((1-blue)*(.208f*halo*halo+1.32f*powf(mu,103.f)+16*smooth(.99984f,.999965f,mu)));
@@ -208,7 +214,7 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
     float ds=total/steps;
     V sum=0;
     float tr=1;
-    float tone=0,direct=0,crest=0;
+    float tone=0,direct=0,crest=0,depthMoment=0;
     Bounce bounce{};
     bool moonless=midnight>0&&storm.cloudLight>0;
     float dusk=1-.86f*blue;
@@ -222,6 +228,7 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
         if(moonless){
             float absorb=1-expf(-rho*ds*absorption);
             bounce.sample(p,y,tr*absorb);
+            if(midnight==1)depthMoment+=tr*absorb*(p.y-floorY);
             // Night needs no solar lookups. Use precisely the same
             // transmittance as the day march so stars stay behind the cloud.
             if(midnight==1){tr*=1-absorb;continue;}
@@ -237,6 +244,7 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
             // Group the values after integration. Stepping the individual
             // samples would leave stripes as the eye crosses a march layer.
             float weight=tr*a;
+            depthMoment+=weight*(p.y-floorY);
             tone+=weight*(.41f*top+.41f*scatter+.18f*beam);
             direct+=weight*beam;
             crest+=weight*round*scatter;
@@ -249,9 +257,21 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
         body+=rim*(dusk*(glint+(.63f+.38f*halo)*round*scatter));
         sum+=body*(tr*a);tr*=1-a;
     }
+    // Paint only the visible cloud material, once per ray. Recover its
+    // mean height to carry the brushwork in the advecting weather layer.
+    // No edits to mass(), shadows, evaporation, or star transmittance.
+    float relief=0;
+    if(loom::glaze&&storm.painted&&tr<.99f){
+        float meters=first+depthMoment/((1-tr)*h);
+        V q=o+d*meters;
+        float x=(q.x-storm.drift)/1370.f,z=(q.z-storm.minute*1.5f)/1370.f;
+        float size=skyPixel*meters/(1370.f*fmaxf(.21f,h));
+        float brush=loom::ink(loom::Cumulus,x+.22f*z+hash(storm.seed,19),z-.19f*x+hash(storm.seed,73),size);
+        relief=(brush-.66f)*smooth(.01f,.12f,1-tr)*smooth(.065f,.3f,h);
+    }
     if(storm.painted&&tr<1&&!(moonless&&midnight==1)){
         float opacity=1-tr,inv=1/fmaxf(.0001f,opacity);
-        float key=tone*inv;
+        float key=tone*inv+.38f*relief;
         V deep=mix(V(.046f,.091f,.224f),V(.063f,.041f,.157f),late)*(.95f-.62f*blue);
         V mist=mix(V(.220f,.354f,.719f),V(.395f,.127f,.275f),late)*dusk;
         V ivory=mix(V(1.02f,1.24f,1.52f),V(1.65f,.503f,.294f),late)*dusk;
@@ -277,6 +297,7 @@ __device__ __noinline__ V skyLight(V o,V d,const Film& f,bool reflection){
         V cloud=sum*V(.076f,.282f,.63f)+V(.028f,.110f,.181f)*(direct+.58f*crest);
         sum=mix(sum,cloud+base*(1-tr),midnight);
     }
+    sum=sum*(1+relief*(.59f-.26f*midnight));
     if(cycle.enabled&&cycle.silver>0){
         float face=sat(dot(d,cycle.moon.vector()));
         float edge=tr*(1-tr);

@@ -17,10 +17,10 @@
         }
     }
     float breeze(V p){return p.x*.141f+p.z*.083f+.079f*sinf(p.x*.42f-p.z*.54f);}
-    void standard(V p,V x,V n,float w,float h,float point,Paint m,bool wall,bool house=false){
+    void standard(V p,V x,V n,float w,float h,float point,Paint m,bool wall,int house=-1){
         ++banners;
         int tile=m.albedo.x>m.albedo.z?Madder:m.albedo.y>m.albedo.z?Verdigris:RoyalBlue;
-        if(house)tile=IgnisCourt;
+        if(house>=0)tile=IgnisCourt+house;
         // A wall banner is kept near the masonry. The tips of street flags can lift freely.
         float phase=breeze(p);
         float scale=wall?fminf(.41f,h*.2f):fminf(1.24f,h/1.85f);

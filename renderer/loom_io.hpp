@@ -1,9 +1,10 @@
 #pragma once
+#include <future>
 // Textures are resources in Astrafora.exe. No real-time file IO or dependency
 // on the boot directory. The GLB embeds the very same JPEG bitstreams.
 namespace loom {
 static constexpr const char* names[]={
-    "standard","hearth","rug","chessrug","volume","folio","logbook","notice","sketch","door","oak","walnut","lime","damask","wool","boards","limestone","hide","brick","roof","relief","balcony"
+    "standard","hearth","rug","chessrug","volume","folio","logbook","notice","sketch","door","oak","walnut","lime","damask","wool","boards","limestone","hide","brick","roof","relief","balcony","azurite","chronos"
 };
 static_assert(std::size(names)==Count);
 struct Blob {const unsigned char *data;unsigned bytes;};
@@ -16,7 +17,7 @@ static Blob blob(int id){
     if(!n||!p||!data)throw std::runtime_error("Unreadable Ignis swatch");
     return {data,n};
 }
-extern "C" void bindSwatch(int id,int w,int h,const unsigned* pixels);
+void bindSwatch(int id,int w,int h,const unsigned* pixels);
 static V readSheet(int i,bool upload){
     auto valid=[](HRESULT r){if(FAILED(r))throw std::runtime_error("Ignis WIC decode");};
     ComPtr<IWICImagingFactory> wic;
@@ -44,6 +45,62 @@ static V readSheet(int i,bool upload){
         return hi(V(float(r/t),float(g/t),float(b/t)),V(.09f));
     }
 }
-inline void uploadSheets(){for(int i=0;i<Count;i++)readSheet(i,true);}
+// Cold cuts can need every dorm material at once. Only the CPU mip chains
+// of distinct sheets are built in parallel. All CUDA calls stay on the
+// render thread and happen after joining. No worker lives between frames.
+void warmSheets(const int* ids,int count){
+    if(!count)return;
+    if(count==1){readSheet(ids[0],true);return;}
+    const int workers=count<6?count:6;
+    auto run=[=](int first){
+        for(int i=first;i<count;i+=workers)readSheet(ids[i],true);
+    };
+    std::future<void> tasks[5];
+    for(int i=1;i<workers;i++)tasks[i-1]=std::async(std::launch::async,[=]{
+        if(FAILED(CoInitializeEx(nullptr,COINIT_MULTITHREADED)))throw std::runtime_error("Texture COM");
+        try{run(i);}catch(...){CoUninitialize();throw;}
+        CoUninitialize();
+    });
+    run(0);
+    for(int i=1;i<workers;i++)tasks[i-1].get();
+}
+void stageBounds(int id,V low,V high,float gradient);
+extern "C" void clothBudget(bool reference,bool colour);
+extern "C" size_t clothReport(const char* label);
+inline void uploadSheets(const Mesh& mesh){
+    int ids[Count];
+    for(int i=0;i<Count;i++)ids[i]=i;
+    warmSheets(ids,Count);
+    for(int i=Count;i<Total;i++)readSheet(i,true);
+    // Conservative lower bound on texels covered by one pixel. The material
+    // still uses its original derivatives & tile size in the actual shader.
+    struct Patch {V low=1e10f,high=-1e10f;float gradient=1e10f;};
+    Patch b[Count];
+    auto include=[&](int k,V p){
+        b[k].low=lo(b[k].low,p);b[k].high=hi(b[k].high,p);
+    };
+    for(const Tri& t:mesh.tris)if(t.mat.mode==IgnisSilk){
+        int k=loom::index(t.mat.albedo);
+        if(k>=Count)throw std::runtime_error("Invalid textile slot");
+        include(k,t.a);include(k,t.a+t.e);include(k,t.a+t.f);
+        if(!mapped(k))continue;
+        V uv=decode(t.mat.albedo),a=unpack(uv.x),u=unpack(uv.y)-a,v=unpack(uv.z)-a;
+        V n=cross(t.e,t.f);n=n/fmaxf(dot(n,n),1.e-22f);
+        V du=cross(t.f,n),dv=cross(n,t.e);
+        float size=fmaxf(len(du*u.x+dv*v.x),len(du*u.y+dv*v.y));
+        b[k].gradient=fminf(b[k].gradient,size);
+    }
+    for(const Stitch& face:mesh.seams)if(face.tile>=IgnisCourt){
+        int k=court(face.tile-IgnisCourt);
+        for(int j:{face.a,face.b,face.c})include(k,mesh.threads[j].rest);
+        // 1.29 x 2.32 m, with reserve for stretch and the pointed hem.
+        b[k].gradient=fminf(b[k].gradient,.32f);
+    }
+    for(int k=0;k<Count;k++){
+        auto& item=b[k];
+        if(item.low.x>item.high.x)throw std::runtime_error("Unplaced dorm texture");
+        stageBounds(k,item.low-V(6),item.high+V(6),mapped(k)?item.gradient:density(k));
+    }
+}
 inline V average(int i){return readSheet(i,false);}
 }

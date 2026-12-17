@@ -91,8 +91,23 @@ inline void check(const std::filesystem::path& dir){
         printf("DAYLIGHT %d %d minutes\n",i,minutes);
         require(i==1?minutes>950:i==3?minutes<500:std::abs(minutes-720)<5,"Seasonal daylight");
     }
-    require(street->hands.size()==8,"Clock faces");
+    // Doors, cat and library book share the clock's rigid pose buffer.
+    // Four tower faces and the reception clock must each have two hands.
+    int perFace[5][2]={};
     for(const auto& hand:street->hands){
+        if(hand.door>=0||hand.door==city::ignis::observer||hand.door==city::ignis::libraryCopy)continue;
+        require(hand.door==-1,"Unknown clock pose");
+        require(hand.period==12.f||hand.period==1.f,"Clock period");
+        int side=-1;
+        for(int k=0;k<4;k++)
+            if(dot(hand.normal,city::radial(k*pi/2))>.9999f&&len(city::flat(hand.hub-city::S::clock))<18)side=k;
+        if(dot(hand.normal,-city::ignis::axis)>.9999f&&
+           len(city::flat(hand.hub-city::ignis::datum)-city::ignis::axis*22.838f)<.01f)side=4;
+        if(side<0||hand.end<=hand.first)
+            fprintf(stderr,"Invalid face %d normal %.6f %.6f %.6f hub %.6f %.6f %.6f door %d indices %zu %zu\n",
+                side,hand.normal.x,hand.normal.y,hand.normal.z,hand.hub.x,hand.hub.y,hand.hub.z,hand.door,hand.first,hand.end);
+        require(side>=0&&hand.end>hand.first,"Clock face orientation");
+        ++perFace[side][hand.period==1.f];
         V right=cross(hand.normal,up());
         V rest=up(cosf(hand.initial))+right*sinf(hand.initial);
         for(float h:{0.f,3.25f,6.5f,11.75f,12.f,17.5f,23.996f,24.f}){
@@ -100,6 +115,8 @@ inline void check(const std::filesystem::path& dir){
             require(len(hand.at(h).vector(rest)-(up(cosf(angle))+right*sinf(angle)))<.00003f,"Clock hand");
         }
     }
+    for(const auto& face:perFace)require(face[0]==1&&face[1]==1,"Clock faces");
+    printf("CLOCKCHECK 4 tower faces and reception, 5 hour and 5 minute hands, %zu other poses\n",street->hands.size()-10);
     auto f=at(fullDate,0),n=at(fullDate+lunation/2,0),q=at(fullDate-lunation/4,0);
     require(f.lit>.997f&&n.lit<.003f&&fabsf(q.lit-.5f)<.004f,"Lunar phases");
     require(dot(f.moon.vector(),at(fullDate+1,0).moon.vector())<.991f,"Repeating moon");

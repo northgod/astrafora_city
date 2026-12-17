@@ -101,14 +101,15 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
     };
     std::vector<int> clothIndex(m.threads.size(),-1);
     std::vector<Tri> standards;
-    standards.reserve(std::count_if(m.seams.begin(),m.seams.end(),[](auto& f){return f.tile==IgnisCourt;}));
+    standards.reserve(std::count_if(m.seams.begin(),m.seams.end(),[](auto& f){return f.tile>=IgnisCourt;}));
     for(auto &face:m.seams){
         const auto& t=m.tris[face.tri];
-        if(face.tile==IgnisCourt){
+        if(face.tile>=IgnisCourt){
+            int slot=loom::court(face.tile-IgnisCourt);
             auto uvKey=[&](int j){auto& pt=m.threads[j];return loom::pack(pt.u,pt.v);};
             standards.push_back(t);
-            standards.back().mat=loom::encode(loom::Standard,{uvKey(face.a),uvKey(face.b),uvKey(face.c)});
-            painted[loom::Standard].push_back(&standards.back());
+            standards.back().mat=loom::encode(slot,{uvKey(face.a),uvKey(face.b),uvKey(face.c)});
+            painted[slot].push_back(&standards.back());
             continue;
         }
         for(int k:{face.a,face.b,face.c}){
@@ -183,7 +184,7 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
     offset[0]=size;
     for(int k=0;k<sheets;k++)size=offset[k+1]=(size+bitmaps[k].bytes+3u)&~3u;
     std::ostringstream s;s.precision(9);
-    s<<R"({"asset":{"version":"2.0","generator":"Scarlet Renderer v042"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0,"name":"Astrafora")";
+    s<<R"({"asset":{"version":"2.0","generator":"Scarlet Renderer v043"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0,"name":"Astrafora")";
     if(m.placements){
         s<<R"(,"children":[)";
         for(size_t j=1;j<=m.placements;++j)s<<(j==1?"":",")<<j;
@@ -221,7 +222,7 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
      <<R"({"name":"Garden","doubleSided":true,"alphaMode":"MASK","alphaCutoff":0.5,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":1,"baseColorTexture":{"index":0}}},)"
      <<R"({"name":"Print and textile","doubleSided":true,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":0.88,"baseColorTexture":{"index":1}}})";
     for(int k=0;k<sheets;k++)
-        s<<R"(,{"name":"Ignis / )"<<loom::names[k]<<R"(","doubleSided":true,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":0.82,"baseColorTexture":{"index":)"<<2+k<<"}}}";
+        s<<R"(,{"name":")"<<(k>=loom::Azurite?"Houses / ":"Ignis / ")<<loom::names[k]<<R"(","doubleSided":true,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":0.82,"baseColorTexture":{"index":)"<<2+k<<"}}}";
     s<<R"(],"images":[{"bufferView":4,"mimeType":"image/png"},{"bufferView":5,"mimeType":"image/png"})";
     for(int k=0;k<sheets;k++)s<<R"(,{"bufferView":)"<<6+k<<R"(,"mimeType":"image/jpeg"})";
     s<<R"(],"textures":[{"sampler":0,"source":0},{"sampler":0,"source":1})";
@@ -275,6 +276,6 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
         file.write("\0\0\0",offset[k+1]-offset[k]-bitmaps[k].bytes);
     }
     file.close();
-    printf("GLB Ignis %d JPEG textures, %u bytes including alignment\n",sheets,size-offset[0]);
+    printf("GLB residences %d JPEG textures, %u bytes including alignment\n",sheets,size-offset[0]);
     printf("GLB %u vertices (%zu textured), %u triangles, %u PNG bytes\n",n,uv.size()/2,idx/3,pngBytes+paintBytes);
 }

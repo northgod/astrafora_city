@@ -31,6 +31,14 @@ D float sheenPattern(float a,float b,float t){
     float j=sinf(v*.68f-u*.91f-t*1.04f)+.63f*cosf(u*.94f+t);
     return .76f/(1+54*m*m)+.41f/(1+66*j*j);
 }
+D float waterLace(float x,float z,float time,float footprint){
+    float base=sheenPattern(x,z,time);
+    if(!loom::glaze)return base;
+    float a=tau*time/6;
+    float ripple=loom::ink(loom::Lace,.227f*x+.043f*sinf(z*1.38f+a),
+        .233f*z+.041f*cosf(x*1.51f-a),footprint*.27f);
+    return .51f*base+.78f*smooth(.26f,.96f,ripple);
+}
 D V wetEdge(V color,V p,V n,float t,const Film& f){
     // Wet stone by the pool and a very soft upward glimmer on the arch.
     float y=p.y;
@@ -42,7 +50,7 @@ D V wetEdge(V color,V p,V n,float t,const Film& f){
     color=color*(1-.29f*stain);
     if(river.mode==2&&f.dusk<.94f&&n.y<.62f){
         float area=(1-smooth(2.3f,5.8f,y))*(1-smooth(28,64,t));
-        float ripple=sheenPattern(p.x+.35f*y,p.z+.7f*y,f.time);
+        float ripple=waterLace(p.x+.35f*y,p.z+.7f*y,f.time,t*len(f.vertical)/f.h);
         float v=area*(.012f+.065f*ripple)*(1-f.dusk)*(1-smooth(.74f,.94f,f.dusk))*(.55f+.45f*sat(-n.y));
         color+=V(.39f,.86f,.97f)*v;
     }
@@ -139,7 +147,7 @@ D V shallowLight(const Geo& g,const Film& f,V p,V d,V n,float dist,float bank,fl
         float s=1-smooth(14,32,dist);
         float detail=.61f*noise(q.x*3.4f,q.z*3.4f)+.39f*noise(q.x*8,q.z*8);
         bottom=bottom*(1+s*(detail-.5f)*.94f);
-        if(full&&light>0)bottom=bottom*(1+light*(1.61f*sheenPattern(q.x,q.z,f.time)-.16f));
+        if(full&&light>0)bottom=bottom*(1+light*(1.61f*waterLace(q.x,q.z,f.time,dist*len(f.vertical)/f.h)-.16f));
     }
     V transmission(expf(-1.38f*path),expf(-.68f*path),expf(-.58f*path));
     float dark=smooth(.52f,.94f,f.dusk);
@@ -150,7 +158,7 @@ D V shallowLight(const Geo& g,const Film& f,V p,V d,V n,float dist,float bank,fl
         // texture in the sunlit water and soften the edges of projected shade.
         float fade=1-smooth(23,48,dist);
         float pattern=noise(p.x*.67f-f.time*.17f+n.z,p.z*1.8f+n.x*3);
-        float glimmer=full?sheenPattern(p.x+n.x*1.4f,p.z+n.z*.75f,f.time):.16f;
+        float glimmer=full?waterLace(p.x+n.x*1.4f,p.z+n.z*.75f,f.time,dist*len(f.vertical)/f.h):.16f;
         scatter=scatter*(1+fade*((pattern-.5f)*.29f+(.32f*glimmer-.04f)*light));
         if(full&&!object&&bank>.55f&&f.dusk<.94f){
             V offset=V(-f.sun.x,.01f,-f.sun.z);

@@ -6,9 +6,14 @@
 namespace loom {
 enum Finish : int {
     Standard = 0, Mantel, TealRug, RoseRug, Volume, Folio, Logbook, Notice, Sketch, Door,
-    Oak, Walnut, Lime, Damask, Wool, Boards, Limestone, Hide, Brickwork, TileRoof, Relief, Balcony, End
+    Oak, Walnut, Lime, Damask, Wool, Boards, Limestone, Hide, Brickwork, TileRoof, Relief, Balcony, Azurite, Chronos, End
 };
 constexpr int Count=End-Standard;
+enum Medium:int { Ripple=Count, Cumulus, Nebula, Lunar, Lace, Cirrus, Total };
+HD int court(int style){return style==0?Standard:style==1?Azurite:Chronos;}
+HD float density(int k){
+    return k==Wool?2.4f:k==Hide?2.1f:k==Lime||k==Boards?.36f:k==Brickwork?.72f:.98f;
+}
 static_assert(Count<=64);
 HD int index(V p){return int(p.x*4)+4*int(p.y*4)+16*int(p.z*4);}
 HD V decode(V p){
@@ -19,7 +24,7 @@ HD Paint encode(int k,V a){
     V code(float(k&3),float((k>>2)&3),float(k>>4));
     return Paint((code+lo(hi(a,V(0)),V(1-1.f/4194304)))*.25f,IgnisSilk);
 }
-HD bool mapped(int k){return k<Oak||k==Relief||k==Balcony;}
+HD bool mapped(int k){return k<Oak||k>=Relief&&k<End;}
 HD int response(int k){
     if(k==Relief)return Gilt;
     if(k==Door||k==Oak||k==Walnut||k==Boards)return Wood;
