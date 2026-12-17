@@ -234,7 +234,8 @@ void avenue(){
         seed=16471;surroundings();town();highTown();steps();avenue();townsfolk();extensions();
         if(!previousTown){
             waterfront();
-            ignis::Lodge{*this}.build();
+            ignis::Lodge{*this,staticExport}.build();
+            if(!staticExport)ignis::Observer{*this}.build();
         }
         hashPlain();
         for(int j=0;j<Trades;j++)if(!heroFront[j].width)printf("MISSING SHOP %d\n",j);

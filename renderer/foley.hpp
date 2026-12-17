@@ -88,6 +88,24 @@ struct Clip {
         rub(d,0,.041f,115,850,.12f,.19f);
         rub(d,.1f,.024f,750,4800,.15f,.16f);
     }
+    // Same noise bands and bubble voices as ripple(), on a continuous
+    // bed. Omit the slow swell associated with a boat wake.
+    void spray(Dice& d){
+        constexpr float seconds=1.04f;
+        Band jet(530,3100),fine(2200,8200),deep(180,870);
+        add(0,seconds,[&](float){
+            return .012f*jet(d.noise())+.008f*fine(d.noise())+.0052f*deep(d.noise());
+        });
+        for(int j=0;j<173;j++){
+            float t=d.range(0,.99f),hz=d.range(540,4180),a=d.range(.005f,.026f);
+            tone(t,a,hz,d.range(.0011f,.0047f),-.31f,.00049f);
+            if(j%4==0)rub(d,t,.012f,740,4850,.0011f,.005f);
+        }
+        for(size_t i=0;i<wave.size();i++){
+            float t=i/float(rate);
+            wave[i]*=sinf(pi*sat(t/seconds));
+        }
+    }
     void bracket(Dice& d){
         // Short groan of a swinging shop sign, a slightly slack lower ring.
         float phase=0;
@@ -138,6 +156,7 @@ struct Clip {
 };
 struct Sounds {
     Clip bread[4],cups[4],sparks[10],laps[6],birds[6],cloth,crust[3],sign;
+    Clip jets[8];
     Sounds(){
         // Keep the v031 environment timbres. Start at the random state of
         // the first roll, without building the old twelve shoe clips.
@@ -152,6 +171,8 @@ struct Sounds {
         cloth.rub(d,0,.041f,510,3800,.113f,.111f);
         cloth.rub(d,.22f,.025f,940,6100,.056f,.092f);
         cloth.rub(d,.29f,.046f,150,970,.066f,.052f);
+        Dice water{83177u};
+        for(auto& c:jets)c.spray(water);
     }
 };
 } // namespace lane

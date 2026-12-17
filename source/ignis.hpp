@@ -25,8 +25,44 @@ inline bool reserved(V base,V u,V v){
     }
     return false;
 }
-inline float open[2]{};
+// The same surveyed stones are used by the old long-distance camera and
+// the new walker. Restrict the latter to the tested centre of the street.
+constexpr int entrance=2,doorCount=3;
+inline float open[doorCount]{};
+inline const V spring{-5.15f,0,-8.42f};
+inline const V down=unit(flat(S::stairFoot-S::stairTop)),rail=rightOf(down);
+inline const V post=mix(S::stairTop,S::stairFoot,15.5f/30)+rail*4.49f+up(1.2825f);
+inline bool encounter=false;
+constexpr int observer=-2;
+constexpr float gateWidth=1.899f;
+inline bool gateClear(V p,float a){
+    float t=pi*.5f*a;
+    V d(-cosf(t),0,sinf(t)),r(fabsf(p.x)-gateWidth,0,p.z-12);
+    return len(r-d*std::clamp(dot(r,d),0.f,gateWidth))>.316f;
+}
+inline bool approach(V p){
+    float u=fabsf(p.x),z=p.z;
+    if(z>=10.24f)return u<1.405f&&gateClear(p,open[entrance]);
+    if(z>8.35f)return u<1.403f;
+    if(z> -22.4f){
+        if(u>6.76f||len(flat(p-spring))<2.313f)return false;
+        if(u>4.51f&&z>5.4f)return false;
+        if(u>5.24f&&z> -4.85f&&z<.87f)return false;
+        if(u>4.76f&&z< -14.19f&&z> -19.76f)return false;
+        return true;
+    }
+    V w=world(p);
+    if(nearLine(w,S::ignis,S::stairTop)<3.25f)return true;
+    if(nearLine(w,S::stairTop,S::stairFoot)<3.84f)return true;
+    return nearLine(w,S::stairFoot,S::lane)<1.2f||nearLine(w,S::lane,S::shop)<1.2f||
+           nearLine(w,S::shop,S::bakery)<1.2f;
+}
 inline float floorY(V p){
+    if(p.z<11.79f&&fabsf(p.x)<2.12f&&p.z>8.1f){
+        float stair=hallY-.812f*sat((11.68f-p.z)/3.08f);
+        return fmaxf(stair,terrain.floor(world(p)));
+    }
+    if((p.z<=8.35f&&fabsf(p.x)<7)||p.z< -26)return routeFloor(world(p));
     return p.x>53.6f?hallY+3.6f*sat((p.z-20.1f)/6.2f):hallY;
 }
 inline bool clearOfLeaf(V p,int i,float a){
@@ -37,6 +73,9 @@ inline bool clearOfLeaf(V p,int i,float a){
 // Coordinates below are clearances for the eye centre including a shoulder margin.
 inline bool inside(V p){
     float x=p.x,z=p.z;
+    if(z< -26||(z<12.61f&&fabsf(x)<7))return approach(p);
+    if(z<14.4f&&fabsf(x)<2.34f&&!gateClear(p,open[entrance]))return false;
+    if(z<13.54f&&fabsf(fabsf(x)-3.231f)<.68f)return false;
     auto box=[=](float l,float r,float a,float b){return x>=l&&x<=r&&z>=a&&z<=b;};
     if(z>26.65f&&x>53.6f){
         if(box(53.98f,56.06f,26.65f,52.43f)){
@@ -76,4 +115,5 @@ inline V glide(V eye,V delta){
     return world(p);
 }
 #include "ignis_set.hpp"
+#include "ignis_cat.hpp"
 }

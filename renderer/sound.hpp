@@ -16,7 +16,7 @@ struct Listener {
     // Historical WAV exports keep the v035 source layout and signal path.
     bool citySound=false,bypass=false;
     int study=-1;
-    float manualDoor=-1,dormDoor=0;
+    float manualDoor=-1,dormDoor=0,gate=0;
     unsigned entry=0;
 };
 inline Listener listener(Camera c,const astro::Epoch& sky,bool calendar,float sec){
@@ -170,12 +170,19 @@ struct Returns {
     Wall<2843> west;
     float a=0,b=0,c=0,d=0,delay=680,stone=0,room=0,windL=0,windR=0;
     float stoneGoal=0,roomGoal=0,delayGoal=680;
-    void set(V ear,bool on,bool fresh,float open=0){
+    void set(V ear,bool on,bool fresh,float open=0,float gate=0){
         acoustic::Space space(ear);
         if(open>0){
             V p=city::ignis::local(ear);
             if(p.x>=56.4f&&p.x<62&&p.z>=41.2f&&p.z<48.4f)
                 space.indoors-=.294f*open*(1-smooth(56.4f,60.44f,p.x));
+        }
+        if(gate>0){
+            V p=city::ignis::local(ear);
+            if(fabsf(p.x)<6&&p.z>=12&&p.z<19&&p.y>=20.8f&&p.y<28.1f){
+                float vent=gate*smooth(19,12,p.z)*smooth(5,1.8f,fabsf(p.x));
+                space.vault*=1-.64f*vent;space.indoors*=1-.77f*vent;
+            }
         }
         stoneGoal=on?space.vault:0;roomGoal=on?space.indoors:0;
         if(!stoneGoal&&stone<1.e-7f)stone=0;
@@ -258,6 +265,7 @@ struct Mixer {
     float wind=0,rain=0;
     double previous=-1;
     bool wasOpen=false;
+    float lastGate=0;
     int nextBird=75,nextLap=16,nextSpark=7;
     explicit Mixer(const Sounds& library):bank(library){}
     void play(const Clip& clip,V p,float reach,float gain,int delay=0){
@@ -365,6 +373,27 @@ struct Mixer {
             if(hour>=16&&hour<23&&tick%247==64)
                 play(bank.sparks[(tick/247)%2],city::ignis::world({38.85f,21.36f,5.68f}),4.65f,.328f);
         }
+        // Oak under load, water and two morning perches. Use the common
+        // sound palette without consuming the bakery's random sequence.
+        if(q.citySound&&!previousTown&&fabsf(room.x)<27&&room.z> -43&&room.z<24&&room.y>15&&room.y<31){
+            using namespace city::ignis;
+            if((lastGate<=.075f&&q.gate>.075f)||(lastGate>=.925f&&q.gate<.925f))
+                play(shopSounds.oak,world({q.gate>lastGate?1.83f:-1.83f,22.39f,12}),4.28f,.23f);
+            if(tick%13==0){
+                int i=tick/13;
+                V point=world(spring+disk((i%8+.5f)*tau/8)*1.35f);
+                point.y=city::terrain.floor(world(spring))+.575f;
+                // Overlap eight raised envelopes. Each spout starts a
+                // different variation on the next pass, independent of cuts.
+                int variation=(3*i+5*(i/8))%8;
+                play(bank.jets[variation],point,5.92f,.269f);
+            }
+            if(hour>=5.3&&hour<18.2&&(tick%809==103||tick%809==471)){
+                bool left=tick%809==103;
+                play(bank.birds[left?2:1],world({left?-5.74f:6.62f,23.35f,left?6.89f:-3.15f}),11.12f,.162f*(1-.82f*sat(rainLevel)));
+            }
+        }
+        lastGate=q.gate;
         shopEvents(q);
         if(q.manualDoor<0&&q.citySound&&q.shopAudition&&acoustic::openForService(q.hour)&&tick-visitor==116)
             play(bank.cups[0],acoustic::innerTable(),3.5f,.072f);
@@ -412,7 +441,7 @@ struct Mixer {
         const V furnace=shop.pt(-1.21f,1.4f,-3.86f);
         const V canal=q.citySound?acoustic::ripple():city::S::bridgeS-up(3);
         if(q.citySound){
-            rooms->set(q.camera.eye,propagation,tick==1,q.dormDoor);
+            rooms->set(q.camera.eye,propagation,tick==1,q.dormDoor,q.gate);
             rooms->boundaries(q.camera,propagation,aperture,tick==1);
         }
         ovenShade.aim(q.camera.eye,furnace,aperture,propagation,tick==1);
@@ -435,9 +464,20 @@ struct Mixer {
             auto& v=voices[k];
             if(!v.clip)continue;
             float gain=v.level;
-            if(shopSounds.contains(v.clip))
+            V emitter=city::ignis::local(v.pos);
+            bool hinges=v.clip==&shopSounds.oak&&fabsf(emitter.x)<2&&fabsf(emitter.z-12)<.2f;
+            if(shopSounds.contains(v.clip)&&!hinges)
                 gain*=q.shopAudition?1-smooth(5,14,len(q.camera.eye-v.pos)):0;
             v.shade.aim(q.camera.eye,v.pos,aperture,propagation,v.fresh);
+            if(propagation&&!previousTown&&fabsf(emitter.x)<10&&emitter.z<11.9f&&emitter.z> -14){
+                V p=city::ignis::local(q.camera.eye);
+                if(p.z>=12&&fabsf(p.x)<27&&p.z<24&&p.y>=20.8f&&p.y<28.1f){
+                    float pass=q.gate*smooth(6,1.78f,fabsf(p.x));
+                    v.shade.path.gain*=.071f+.929f*pass;
+                    v.shade.path.cut*=.043f+.957f*pass*pass;
+                    if(v.fresh){v.shade.gain=v.shade.path.gain;v.shade.cut=v.shade.path.cut;}
+                }
+            }
             V audible=v.shade.path.point;
             v.goal=Path::from(q.camera,audible,v.reach,gain);
             if(head)input[k]=head->feed(k,q.camera,audible,v.reach,gain,v.fresh);

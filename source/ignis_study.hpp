@@ -114,15 +114,19 @@ inline const Still views[]={
     {L"pair",{55.203f,26,44.727f},{56.4f,25.937f,46.34f},78,21.5},
     {L"lights",{60.09f,25.78f,43.12f},{56.4f,25.65f,42.88f},71,21.32}
 };
+#include "departure.hpp"
 // Render the same shot at the mixer's native 10 ms cadence. One stream
 // across every doorway preserves the tails. No footsteps on a camera dolly.
-inline void soundTrack(const std::filesystem::path& name){
+inline void soundTrack(const std::filesystem::path& name,bool school=false,int fixedGate=-1){
     if(std::filesystem::exists(name))throw std::runtime_error("Use a new WAV path");
     lane::Sounds bank;lane::Mixer m(bank);
     if(!m.prepareHeadphones())throw std::runtime_error("HRTF unavailable");
-    auto scene=take(0);
+    auto scene=take(0,school?7.35:18.48);
+    float total=fixedGate>=0?12.f:school?morningTime():duration();
+    // Same microphone and event phases. No hinge cue on a stationary door.
+    if(fixedGate>=0)m.lastGate=float(fixedGate);
     daybook::prepare(scene);
-    int count=int(ceilf(duration()*100));
+    int count=int(ceilf(total*100));
     int bytes=count*lane::block*4;
     std::ofstream out(name,std::ios::binary);
     out.exceptions(std::ios::badbit|std::ios::failbit);
@@ -132,14 +136,20 @@ inline void soundTrack(const std::filesystem::path& name){
     int peak=0;
     for(int i=0;i<count;i++){
         float seconds=i*.01f;
-        auto q=lane::listener(tour(seconds),scene.observation,true,scene.time+seconds);
+        auto q=lane::listener(school?morning(seconds):tour(seconds),scene.observation,true,scene.time+seconds);
         q.hour+=seconds/3600.;q.citySound=q.headphones=true;
         q.dormDoor=opening(seconds);
+        if(school)q.gate=gateAt(seconds);
+        if(fixedGate>=0){
+            q.camera=fixedOut({.36f,22.4f,16.63f},{0,22.137f,11.31f},63);
+            q.dormDoor=0;
+            q.gate=float(fixedGate);
+        }
         lane::PCM samples;
         m.render(q,samples);
         for(int j=0;j<lane::block;j++){
             float t=seconds+j/float(lane::rate);
-            float edge=smooth(0,.22f,t)*(1-smooth(duration()-.4f,duration(),t));
+            float edge=smooth(0,.22f,t)*(1-smooth(total-.4f,total,t));
             for(int k:{j*2,j*2+1}){
                 samples[k]=short(std::lround(samples[k]*edge));
                 peak=std::max(peak,abs(int(samples[k])));

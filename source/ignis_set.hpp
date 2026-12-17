@@ -2,6 +2,7 @@
 // Local metres. Keep decorative construction deterministic and isolated from the city RNG.
 struct Lodge {
     Mesh& m;
+    bool exporting=false;
     const Paint ash{0xad7047,Wood},walnut{0x663025,Wood},panel{0x8b4731,Wood},
         plaster{0xffe2b2,Wall},ivory{0xffefcc,Fabric},wine{0x9e2632,Fabric},
         piping{0xe7aa56,Fabric},blue{0x25466a,Glass},linen{0xe0bd94,Fabric},
@@ -493,8 +494,6 @@ struct Lodge {
         }
         for(int s:{-1,1}){
             box(s*3.958f,y+3.65f,12,4.11f,7.3f,.361f,plaster);
-            box(s*.957f,y+1.886f,12,1.91f,3.774f,.275f,panel);
-            box(s*.251f,y+1.673f,12,.086f,.937f,.462f,gold);
             banner(s*3.976f,y+4.346f,12.322f,2.068f,5.442f,1);
             banner(s*3.976f,y+4.346f,11.51f,2.068f,5.442f,-1);
             for(float v:{12.48f,15.48f,18.054f,21.227f,23.421f}){
@@ -763,9 +762,10 @@ struct Lodge {
             beam({s*5.22f,34.73f,10.461f},{0,36.74f,10.461f},.206f,walnut);
         box(0,36.78f,10.452f,3.38f,.22f,.379f,walnut);
     }
+#include "ignis_court.hpp"
     void build(){
         for(int i=0;i<5;i++)residence(i);
-        upper();reception();feast();facade();
+        upper();reception();feast();facade();threshold();court();
         // Envelopes only for the kitchen, training hall and changing rooms.
         for(int i=0;i<2;i++){
             float u=i?-31:30.5f,v=i?-8.5f:-28,w=i?18.f:17.f,d=i?41.f:12.f,h=i?31.7f:26.4f;

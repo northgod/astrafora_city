@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>玄関をひらく朝　｜　アストラフォラ</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f9f0df;--sub:#c1c0b9;--gold:#e7be7b;--rule:#465050;--deep:#0c171d}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.8 "Yu Gothic UI","Meiryo",sans-serif;letter-spacing:.025em}
+main{max-width:1330px;padding:0 5vw 4rem;margin:auto}
+header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+header,footer{font:12px/1.6 Georgia,serif;letter-spacing:.19em;color:var(--gold);border-bottom:1px solid var(--rule);padding:1.3rem 0}
+footer{border:0;border-top:1px solid var(--rule);margin-top:3rem}
+h1,h2,h3{font-family:"Yu Mincho",serif;letter-spacing:.09em;line-height:1.4;font-weight:500;margin:0}
+h1{font-size:clamp(1.75rem,4vw,3.75rem);margin:1.8rem 0 .45rem}
+h2{font-size:clamp(1.3rem,2.6vw,2.15rem);margin-top:.4rem}h3{font-size:1.16rem}
+p{margin:.7rem 0;color:var(--sub)}p.lead{color:#d4d6d3;margin-bottom:1.55rem}
+section{margin-top:3rem;padding-top:1.6rem;border-top:1px solid var(--rule)}
+.num,small{color:var(--gold);font:13px/1.5 Georgia,serif;letter-spacing:.14em}
+figure{margin:0}img,video{display:block;width:100%;background:#071118;aspect-ratio:16/9;object-fit:cover;border-radius:3px}
+figcaption{font-size:.94rem;line-height:1.75;margin:.7rem 0}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;margin:1.6rem 0}
+button,a{color:var(--ink);text-decoration:none}
+button{cursor:pointer;font:inherit;padding:.45rem .85rem;line-height:1.6;letter-spacing:.03em;border-radius:4px;border:1px solid var(--rule);background:#192730}
+button:hover,a:hover{color:var(--gold);border-color:var(--gold)}
+button[aria-pressed=true]{color:#1b2325;background:var(--gold);border-color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+nav,.keys{display:flex;flex-wrap:wrap;gap:.52rem;margin:.85rem 0}
+time{font:14px/1.5 Georgia,serif;font-variant-numeric:tabular-nums;margin-right:.45rem;color:var(--gold)}
+audio{max-width:100%;height:38px}a.file{color:var(--gold);font-size:.94rem}
+kbd{display:inline-block;line-height:1.6;padding:.05rem .5rem;background:#1e313a;border-radius:3px;color:var(--gold);font:14px/1.6 monospace}
+@media(max-width:750px){.row{grid-template-columns:1fr;gap:.9rem;margin:1rem 0}
+body{font-size:15px}nav button{font-size:14px}header{font-size:10px;gap:.5rem}button{padding:.4rem .59rem}
+section{margin-top:1.8rem}.line{gap:.6rem}}
+</style>
+<main>
+<header><span>ASTRAFORA　/　IGNIS</span><span>SCARLET ECHOES　　039</span></header>
+<h1>玄関をひらく朝</h1>
+<p class="lead">午前7時21分。アルの部屋を出て、獅子の旗の下をくぐり、朝の石段へ。</p>
+<video controls id="film" playsinline preload="metadata" src="Morning.mp4" poster="meeting.png" aria-label="私室から石段までの連続試写"></video>
+<nav id="chapters" aria-label="映像の頭出し"></nav>
+<div class="line"><p>約2分4秒　／　毎秒12コマ　／　ヘッドホン推奨</p><a class="file" href="Morning.mp4">映像だけを開く ↗</a></div>
+<section>
+<div class="num">01　/　THE THRESHOLD</div>
+<h2>外の音が入ってくる</h2>
+<p>玄関の内側に、聴き手の位置を固定。扉を閉めたままの朝と、開け放した朝を同じ12秒で聴き比べられます。</p>
+<figure><a id="doorLink" href="shut.png"><img id="door" src="shut.png" alt="内側から見た玄関"></a></figure>
+<div class="line"><div class="keys" id="doors"></div>
+<audio id="room" controls loop preload="metadata" src="pair/closed.wav" aria-label="戸を閉じた時の音"></audio></div>
+<p id="detail" aria-live="polite"></p>
+<div class="row">
+<figure><a href="register.png"><img src="register.png" alt="外出簿と羽根ペン"></a><figcaption>外出簿の片側には、まだ記入できる行がある。</figcaption></figure>
+<figure><a href="steps.png"><img src="steps.png" alt="前庭から見た玄関の石のアーチ"></a><figcaption>玄関下の七段。帰寮すると、奥に赤い旗が見える。</figcaption></figure>
+</div>
+</section>
+<section>
+<div class="num">02　/　THE COURT</div>
+<h2>四人が集まる場所</h2>
+<p>噴水は正面を空けて片側に寄せた。掲示板を見に来た人も、これから出かける人も、ここで顔を合わせられる。</p>
+<a href="meeting.png"><img src="meeting.png" alt="赤い獅子の寮旗と、視線の抜ける前庭"></a>
+<div class="row">
+<figure><a href="basin.png"><img src="basin.png" alt="二段の噴水"></a><figcaption>八つの着水点。ひとつずつずれて広がる波紋。</figcaption></figure>
+<figure><a href="town.png"><img src="town.png" alt="朝の石段"></a><figcaption>前庭の先で道が曲がり、石段の下に通学路が現れる。</figcaption></figure>
+</div>
+<div class="line"><h3>夕暮れの同じ位置から</h3><div class="keys" id="yards"></div></div>
+<a id="yardLink" href="dusk.png"><img id="yard" src="dusk.png" alt="夕空の下で灯るランタン"></a>
+</section>
+<section>
+<div class="num">03　/　THE OBSERVER</div>
+<h2>石段で、目が合う</h2>
+<p>第4話でアルが石段を上るときの一瞬。朝の通学路とは別に呼び出せます。欄干の石の上で、黒猫がこちらを見ています。</p>
+<a id="catLink" href="eyes.png"><img id="cat" src="eyes.png" alt="石段の欄干にいる黒猫"></a>
+<div class="keys" id="cats"></div>
+<p>姿を消す前の一瞬を止めた造形見本です。鈴も、鳴き声も足していません。</p>
+</section>
+<section>
+<h3>市街ビューアーで同じ場所へ</h3>
+<p><kbd>Ctrl + E</kbd> 朝の道を再生　 <kbd>Ctrl + P</kbd> 玄関の内側　 <kbd>Space</kbd> 扉を動かす　 <kbd>Ctrl + Q</kbd> 黒猫と対面</p>
+<p><kbd>WASD</kbd> 歩く　 <kbd>Shift</kbd> 早歩き　 左ドラッグで見回す。石段を下りたら、道の中央を進むと蜂蜜パンの店に着きます。</p>
+</section>
+<footer><span>ASTRAFORA　/　SCARLET RENDERER</span><a href="#film">試写に戻る ↑</a></footer>
+</main>
+<script>
+const by=id=>document.getElementById(id);
+const movie=by("film"), room=by("room");
+function switchTo(id,file) {
+    by(id).src=file+".png";
+    by(id+"Link").href=file+".png";
+}
+function choices(id,items,initial,callback) {
+    const group=by(id);
+    for(const [file,title] of items) {
+        const b=document.createElement("button");
+        b.textContent=title;
+        b.addEventListener("click",()=>{
+            for(const el of group.children)el.setAttribute("aria-pressed",String(el===b));
+            callback(file);
+        });
+        group.append(b);
+    }
+    group.children[initial].click();
+}
+const times=[[0,"アルの部屋"],[18,"階段"],[50,"玄関へ"],[57,"扉が開く"],[67,"噴水"],[101,"石段"]];
+for (const [t,name] of times) {
+    const b=document.createElement("button"),label=document.createElement("time");
+    label.textContent=Math.floor(t/60)+"∶"+String(t%60).padStart(2,"0");
+    b.append(label,name);
+    b.onclick=()=>{ movie.currentTime=t; movie.play(); };
+    by("chapters").append(b);
+}
+room.onplay=()=>movie.pause();
+movie.onplay=()=>room.pause();
+const note={
+    porch_v038:"以前の玄関。扉は壁に固定されていました。",
+    shut:"扉を閉めると、前庭の音は遠のき、広間の反響が残ります。",
+    opening:"開きかけの扉。赤い敷物の上を光が伸びていきます。音の比較は全閉と全開で再生できます。",
+    open:"外の鳥と噴水の音が、広間まで届きます。全閉と全開を切り替えると再生位置を引き継ぎます。"
+};
+choices("doors",[["porch_v038","以前の玄関"],["shut","全閉"],["opening","半開"],["open","全開"]],1,file=>{
+    switchTo("door",file);
+    by("detail").textContent=note[file];
+    const t=room.currentTime, resume=!room.paused;
+    room.hidden=!["shut","open"].includes(file);
+    if(room.hidden) {room.pause();return;}
+    const audio="pair/"+(file==="shut"?"closed":"open")+".wav";
+    room.setAttribute("aria-label",file==="shut"?"扉を閉めた時の音":"扉を開けた時の音");
+    if(room.getAttribute("src")!==audio){
+        room.src=audio;room.currentTime=t;
+        if(resume)room.play().catch(()=>{});
+    }
+});
+choices("yards",[["yard_v038","v038"],["dusk","v039"]],1,id=>switchTo("yard",id));
+choices("cats",[["stone","普段の石段"],["seen","欄干の上"],["eyes","目が合う"],["bell","金の鈴"],["profile","横顔"]],2,id=>switchTo("cat",id));
+</script>
+</html>

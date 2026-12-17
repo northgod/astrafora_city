@@ -382,6 +382,7 @@ __device__ __noinline__ V poolImage(const Geo& g,const Film& f,V pos,V d,V resul
 }
 // Ignis has many pendant lamps. Evaluate just the local pool of light and
 // reflected skylight, not a city-wide list of lights per pixel.
+__constant__ float portalGap;
 __constant__ float4 lodgeFrame; // world origin XZ, transverse unit vector XZ
 __device__ V lodgePoint(V w){
     float x=w.x-lodgeFrame.x,z=w.z-lodgeFrame.y;
@@ -425,7 +426,13 @@ __device__ V lodgeLight(V pos,V normal,float night,float vis,V base,V direct){
         sky=.85f*smooth(44,53,p.z);
     }else if(zone==4){
         q={p.x<0?-2.72f:2.72f,24.77f,p.z<17?14.f:20.f};k=6.2f;
-        sky=.67f*smooth(20,12,p.z);
+        float depth=fmaxf(p.z-12,0.f);
+        float gap=1.89f*(1-cosf(portalGap*pi*.5f));
+        float edge=.06f+.18f*depth;
+        float beam=1-smooth(gap-edge,gap+edge,fabsf(p.x-depth*.185f));
+        float daylight=portalGap*beam*smooth(5.4f,0,depth)*smooth(24.65f,22.8f,p.y);
+        sky=.18f*smooth(20,12,p.z)+daylight*(.45f+sat(n.y));
+        base+=V(1,.79f,.5f)*(1.7f*daylight*sat(n.y)*(1-night));
     }else{
         bool back=p.z>17;float d=back?47.6f/13:34.f/9;
         q={6+d*(.5f+2*roundf(((p.x-6)/d-.5f)*.5f)),23.477f,back?19.5f:13.75f};
@@ -449,6 +456,29 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     }
     float dusk=f.dusk,night=evening(dusk),lantern=lampsOn(dusk);int k=mat.mode;
     const bool sprig=k==Botanical;
+    bool coat=k==ShortFur,basin=k==JetWater;
+    if(coat)k=mat.mode=Plain;
+    if(basin)k=mat.mode=Metal;
+    // Local waves on the upper and lower dishes. Eight impact points
+    // share one radial wave, with a different phase at each spout.
+    float shimmer=0;
+    if(basin&&t<46){
+        V a=lodgePoint(pos)-V(-5.15f,0,-8.42f);
+        float r=sqrtf(a.x*a.x+a.z*a.z);
+        if(mat.albedo.x>.59f){
+            shimmer=.18f+.17f*sinf(29.f*a.y+f.time*16.f);
+        }else if(fabsf(n.y)>.8f){
+            float sector=floorf(atan2f(a.z,a.x)*8/tau);
+            V delta=a-disk((sector+.5f)*tau/8)*1.35f;
+            delta.y=0;
+            float dist=len(delta);
+            float wave=cosf(60.f*dist-11.f*f.time+sector)*smooth(.55f,.028f,dist);
+            float fine=sinf(24*a.x+47*a.z+4.7f*f.time)+sinf(36*a.z-7.9f*f.time);
+            float fade=smooth(46,10,t);
+            n=unit(n+(unit(delta)*(.185f*wave)+V(.031f,0,.039f)*fine)*fade);
+            shimmer=fade*(.13f*fine+.46f*wave+.84f*smooth(.16f,.045f,dist));
+        }
+    }
     int address=lot;
     if(k==Glass)lot=-1;
     if(!f.upkeep||!f.finish||t>=52.f)lot=-1;
@@ -629,6 +659,14 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     float sheen=k==Gilt?.67f:k==Metal?.33f:k==Street?.065f:.012f;
     float spec=powf(sat(dot(n,unit(sun-d))),k==Gilt?64.f:26.f);
     V result=light*color+direct*sheen*spec;
+    if(coat){
+        // A cool, broken edge of sky, without a halo or emissive outline.
+        float edge=1-sat(-dot(n,d));
+        float hair=noise((pos.x+.32f*pos.z)*560,(pos.y-.12f*pos.z)*93);
+        float shape=(.32f+.68f*vis)*(.56f+.44f*n.y)*(.62f+.47f*hair);
+        result+=V(.019f,.024f,.042f)*(shape*(.25f+1.78f*edge*edge)*(1-.82f*night));
+    }
+    if(basin)result=result*(1+shimmer);
     if(storm.clearing&&k==Shingle&&geometric.y>.12f){
         // A narrow pearly band on damp roofs. Wetness is a proxy from the
         // local water stores, independent of the instantaneous rain rate.
@@ -722,7 +760,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
     else{
         Tri tri=g.tris[hit];V pos=origin+d*t,n=unit(cross(tri.e,tri.f));if(dot(n,d)>0)n=-n;
         int lot=readHouse(tri.mat.mode);
-        if(rigged) movingHit=rigged[hit]||tri.mat.mode<0||tri.mat.mode==Stream||tri.mat.mode==Foam;
+        if(rigged) movingHit=rigged[hit]||tri.mat.mode<0||tri.mat.mode==Stream||tri.mat.mode==Foam||tri.mat.mode==JetWater;
         if(storm.air&&rigged&&tri.mat.mode==Street&&t<25.f)movingHit=true;
         if(tri.mat.mode>=PlantCode){
             if(foliage>>24)botanical(tri,foliage,n,tri.mat);
@@ -1244,6 +1282,10 @@ extern "C" void bindLodge(V origin,V axis){
     check(cudaMemcpyToSymbol(lodgeFrame,&basis,sizeof(basis)));
 }
 extern "C" void refreshDoors(){windTime=-1e20f;}
+extern "C" void setPortal(float a){
+    check(cudaMemcpyToSymbol(portalGap,&a,sizeof(a)));
+    refreshDoors();
+}
 extern "C" void bindHearth(V c,V n){gpu.hearth=c;gpu.hearthFacing=n;}
 extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int n,const unsigned *grid,const unsigned *pixels,int amount,int size){
     if(id>=MaxForms&&id<RoomFirst){

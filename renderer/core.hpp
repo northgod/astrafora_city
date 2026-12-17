@@ -40,7 +40,7 @@ HD V rgb(unsigned c){return V(float((c>>16)&255),float((c>>8)&255),float(c&255))
 HD uint32_t scramble(uint32_t x){x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;return x^(x>>16);}
 HD float rnd(uint32_t &s){s=s*1664525u+1013904223u;return (scramble(s)>>8)*5.96046448e-8f;}
 #include "squall.hpp"
-enum Surface:int {Plain,Wall,Stone,Wood,Shingle,Street,Metal,Leaf,Glass,Bulb,Stream,Foam,Fabric,Gilt,Brick,Skin,Marble,Town,Botanical,Textile,TreeBark};
+enum Surface:int {Plain,Wall,Stone,Wood,Shingle,Street,Metal,Leaf,Glass,Bulb,Stream,Foam,Fabric,Gilt,Brick,Skin,Marble,Town,Botanical,Textile,TreeBark,ShortFur,JetWater};
 // Each leaf patch is one parallelogram in the tracer, two triangles in a GLB.
 // Its two edges form the UV and tangent frame. Ordinary geometry stays unchanged.
 constexpr int Card=64, Tile=320, AtlasWidth=Tile*4;

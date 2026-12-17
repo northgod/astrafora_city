@@ -4,7 +4,7 @@
 namespace bake {
 constexpr int trays=4,rolls=9*trays,lower=rolls,jars=lower+21,upper=jars+21,sticks=upper+21,items=sticks+10;
 constexpr int crust=24, mouth=23,oldCuts=items;
-static_assert(crust+rolls<=Card && crust>TreeBark);
+static_assert(crust+rolls<=Card && mouth>JetWater && crust>mouth);
 struct Face {V edge; int index,slot,mode;};
 struct Point {
     float x,y,z;
