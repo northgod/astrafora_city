@@ -1,0 +1,48 @@
+{
+  "service": "ElevenLabs Sound Effects",
+  "collection": "kitchen_v001",
+  "status": "candidates",
+  "in_renderer": false,
+  "clips": [
+    {
+      "name": "銅鍋の煮立ち",
+      "file": "stockpot_01.mp3",
+      "role": "environment",
+      "parameters": {
+        "text": "Very soft simmer of thick vegetable soup inside one large open copper stockpot. Small wet bubbles slowly rise and pop in irregular groups, rounded low blups and tiny quiet pinprick pops. Steady gentle cooking, constant close dry perspective. Isolated liquid only, no fire, utensils, stirring, voices, music or background.",
+        "duration_seconds": 9,
+        "loop": true,
+        "prompt_influence": 0.43,
+        "model_id": "eleven_text_to_sound_v3"
+      },
+      "response": {
+        "code": 200,
+        "request_id": null,
+        "format": "audio/mpeg",
+        "bytes": 145074,
+        "sha256": "a4253570a4fa72dabc996ef043c3fa5a3f1fed5bb8a6e4815589bfa007e9c06c"
+      },
+      "sha256": "a4253570a4fa72dabc996ef043c3fa5a3f1fed5bb8a6e4815589bfa007e9c06c"
+    },
+    {
+      "name": "銅鍋の煮立ち",
+      "file": "stockpot_02.mp3",
+      "role": "environment",
+      "parameters": {
+        "text": "A large pot of thick soup bubbling steadily at a low boil. Clearly audible low glug, bloop-bloop, hollow little groups of round wet popping sounds of mixed sizes. Rich warm liquid resonance. Very close, clean and dry recording of the liquid only. No hissing water, birds, clatter, voices, fire or room tone.",
+        "duration_seconds": 9,
+        "loop": true,
+        "prompt_influence": 0.43,
+        "model_id": "eleven_text_to_sound_v3"
+      },
+      "response": {
+        "code": 200,
+        "request_id": null,
+        "format": "audio/mpeg",
+        "bytes": 145074,
+        "sha256": "7dc8d4f422843b00fdf6cb86146dc78d7937f0bbdd11348d997bb549a42ea547"
+      },
+      "sha256": "7dc8d4f422843b00fdf6cb86146dc78d7937f0bbdd11348d997bb549a42ea547"
+    }
+  ]
+}

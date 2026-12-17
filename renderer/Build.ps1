@@ -79,6 +79,8 @@ try {
     Get-ChildItem -LiteralPath (Join-Path $Project 'resources/air') -File -Filter '*.jpg' | Copy-Item -Destination $build
     Get-ChildItem -LiteralPath (Join-Path $Project 'resources/market') -File -Filter '*.jpg' | Copy-Item -Destination $build
     Get-ChildItem -LiteralPath (Join-Path $Project 'resources/guild') -File -Filter '*.jpg' | Copy-Item -Destination $build
+    Get-ChildItem -LiteralPath (Join-Path $Project 'resources/kitchen') -File -Filter '*.jpg' | Copy-Item -Destination $build
+    Copy-Item -LiteralPath (Join-Path $Project 'resources/sound/kitchen_v001/edits/simmer.pcm') -Destination $build
     & rc.exe /nologo /fo ignis.res ignis.rc
     if ($LASTEXITCODE) { throw 'Ignis texture resources failed.' }
     & cl.exe /nologo /O2 /EHsc /MT /std:c++17 /utf-8 /DNOMINMAX /W3 main.cpp tree.cpp light.obj ignis.res /Fe:Astrafora.exe /link "$physics/AstraWind.lib" "$physics/library/Jolt.lib" "/LIBPATH:$cudaLib" cudart_static.lib user32.lib gdi32.lib windowscodecs.lib ole32.lib avrt.lib /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup

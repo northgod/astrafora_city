@@ -263,6 +263,11 @@ static void selectLevels(Camera cam,int height,bool live){
         }else if(cut==0&&!b.mip[0].bits.empty())std::vector<unsigned char>().swap(b.mip[0].bits);
     }
 }
+extern "C" size_t kitchenReport(int view){
+    const auto& a=shelf[Pantry];const auto& b=shelf[Broth];
+    printf("PANTRY %d GPU %zu full %zu first %d %d\n",view,a.bytes+b.bytes,a.full+b.full,a.first,b.first);
+    return a.bytes+b.bytes;
+}
 extern "C" size_t clothReport(const char* label){
     size_t swatches=0,full=0,air=0,host=0;
     int bins[4]={};

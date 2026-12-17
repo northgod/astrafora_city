@@ -25,6 +25,9 @@ __device__ __noinline__ Paint pigment(const Tri &tri,V p,V n,V ray,float pixel){
     }
     float span=size*pixel/fmaxf(.2f,fabsf(dot(n,ray)));
     float lod=log2f(fmaxf(span,.65f))-(mapped(id)?.65f:.22f);
+    // The gutter is 11 texels. Keep the last levels from sampling the
+    // adjacent recipe on the atlas when the prop is only a few pixels wide.
+    if(id==Pantry||id==Broth)lod=fminf(lod,4.f);
     float4 v=tex2DLod<float4>(tex.handle,coord.x,coord.y,lod-tex.first);
     V tint(v.x,v.y,v.z);
     if(!mapped(id)){
@@ -33,6 +36,11 @@ __device__ __noinline__ Paint pigment(const Tri &tri,V p,V n,V ray,float pixel){
         V dye=V(data.x/fmaxf(tex.mean.x,.09f),data.y/fmaxf(tex.mean.y,.09f),data.z/fmaxf(tex.mean.z,.09f));
         float strength=id==Wool?.84f:id==Lime?1.24f:id==Boards?.68f:id==Oak?.58f:id==Walnut?.48f:.8f;
         tint=lo(hi(mix(data,tint*dye,strength),V(.012f)),V(1));
+    }
+    if(id==Broth)return Paint(tint,Plain);
+    if(id==Pantry){
+        if(coord.x>.668f&&coord.y<.5f)return Paint(tint,Metal);
+        return Paint(tint,coord.y>.5f&&coord.x<.33f?Wood:Plain);
     }
     return Paint(tint,response(id));
 }

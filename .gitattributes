@@ -2,6 +2,7 @@
 *.csv -text
 *.glb binary
 *.wav binary
+*.pcm binary
 *.mp3 binary
 *.png binary
 *.jpg binary

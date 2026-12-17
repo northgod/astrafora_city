@@ -147,6 +147,9 @@ struct Space {
                     indoors=.92f-.68f*hall;clearance=1.23f+2.29f*hall;return;
                 }
             }
+            if(p.x>=22&&p.x<=39&&p.z>=-34&&p.z< -22&&p.y<26.4f){
+                indoors=.88f;vault=.32f;clearance=1.92f;return;
+            }
             if(p.x>=22&&p.x<=41.5f&&p.z>=-22&&p.z<12){
                 float air=1-smooth(38.9f,40.85f,p.x);
                 vault=.79f*air;indoors=.18f*air;clearance=3.72f;return;

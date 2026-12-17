@@ -222,7 +222,7 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
      <<R"({"name":"Garden","doubleSided":true,"alphaMode":"MASK","alphaCutoff":0.5,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":1,"baseColorTexture":{"index":0}}},)"
      <<R"({"name":"Print and textile","doubleSided":true,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":0.88,"baseColorTexture":{"index":1}}})";
     for(int k=0;k<sheets;k++)
-        s<<R"(,{"name":")"<<(k>=loom::Azurite?"Houses / ":"Ignis / ")<<loom::names[k]<<R"(","doubleSided":true,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":0.82,"baseColorTexture":{"index":)"<<2+k<<"}}}";
+        s<<R"(,{"name":")"<<(k>=loom::Pantry?"Kitchen / ":k>=loom::Azurite?"Houses / ":"Ignis / ")<<loom::names[k]<<R"(","doubleSided":true,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":0.82,"baseColorTexture":{"index":)"<<2+k<<"}}}";
     s<<R"(],"images":[{"bufferView":4,"mimeType":"image/png"},{"bufferView":5,"mimeType":"image/png"})";
     for(int k=0;k<sheets;k++)s<<R"(,{"bufferView":)"<<6+k<<R"(,"mimeType":"image/jpeg"})";
     s<<R"(],"textures":[{"sampler":0,"source":0},{"sampler":0,"source":1})";

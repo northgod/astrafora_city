@@ -78,12 +78,15 @@ struct Voice {
     Path goal{};
     bool fresh=true;
     acoustic::Shade shade;
+    bool simmer=false;
     float sample(Stereo& out){
         int n=int(clip->wave.size());
         float x=cursor>=0&&cursor<n?clip->wave[cursor]:0;
         x=shade.process(x);
         if(cursor>=0)ears.apply(x,goal,out);
-        if(++cursor>n+48)clip=nullptr;
+        ++cursor;
+        if(simmer&&cursor==n)cursor=0;
+        else if(cursor>n+48)clip=nullptr;
         return x;
     }
 };
@@ -236,6 +239,17 @@ struct ShopSounds {
         for(short x:samples)out.wave.push_back(x/32768.f);
         return out;
     }
+    static Clip kettle(){
+        auto id=FindResourceW(nullptr,MAKEINTRESOURCEW(363),MAKEINTRESOURCEW(10));
+        if(!id)throw std::runtime_error("Missing simmer");
+        auto pcm=static_cast<const short*>(LockResource(LoadResource(nullptr,id)));
+        int n=int(SizeofResource(nullptr,id)/sizeof(short));
+        if(!pcm||n!=426240)throw std::runtime_error("Kitchen PCM");
+        Clip c;c.wave.reserve(n);
+        for(int i=0;i<n;i++)c.wave.push_back(pcm[i]/32768.f);
+        return c;
+    }
+    Clip broth=kettle();
     Clip bell=mono(shop_pcm::doorbell),oak=mono(shop_pcm::oak),iron=mono(shop_pcm::iron);
     // Night staff move slowly at the hall and let the lighter rear leaf
     // settle quietly. Derive each cue once, never allocate in the audio loop.
@@ -383,6 +397,23 @@ struct Mixer {
         // Use the existing small crockery and embers, only during service.
         // Place sounds at the tables and fire, never attach them to the lens.
         V room=city::ignis::local(q.camera.eye);
+        // A loop keeps its phase on the mixer clock. Crossing the service
+        // threshold changes its level, never restarts it on the first bubble.
+        bool nearRange=q.citySound&&!previousTown&&room.x>=22&&room.x<=39&&
+            room.z> -34&&room.z< -16&&room.y>=20.8f&&room.y<26.4f;
+        float boil=nearRange?loom::busy(float(hour)):0;
+        float level=boil*smooth(-16.f,-21.f,room.z)*(.26f+.74f*smooth(-21.f,-23.6f,room.z));
+        bool playing=false;
+        for(auto& v:voices)if(v.simmer){
+            if(level<=0){v.clip=nullptr;v.simmer=false;continue;}
+            playing=true;v.level=.179f*level;
+        }
+        if(level>0&&!playing)for(auto& v:voices)if(!v.clip){
+            v={&shopSounds.broth,city::ignis::world({30.32f,21.88f,-28.38f}),11.f,.179f*level,(tick%888)*block};
+            v.simmer=true;break;
+        }
+        if(boil>.03f&&(tick%213==53||tick%367==19))
+            play(bank.sparks[(tick/53)%2],city::ignis::world({35.57f,21.96f,-32.07f}),7,.28f*level);
         if(q.citySound&&!previousTown&&room.x>21&&room.x<41&&room.z<12&&room.z> -22&&
            room.y>20.8f&&room.y<32){
             bool meal=(hour>=6&&hour<9)||(hour>=11.5&&hour<14)||(hour>=17.5&&hour<20.5);

@@ -1,0 +1,50 @@
+[
+  {
+    "prompt": "atlas.txt",
+    "source": "originals/provisions.png",
+    "sha256": "d2503ad29cd9a087c886c62fe624cee63f043e1e259c15e8054c16f82dca10a2",
+    "asset": "provisions.jpg",
+    "size": "1920x1280",
+    "asset_sha256": "e6412fb562b49294038619f9e6754eff503408e96a37a33cbe81e5f8d86c38ef",
+    "model": "gpt-image-2.6-sunburst",
+    "quality": "high",
+    "request_id": "req_71978d5a8023494a8d826ad5a597c67f",
+    "usage": {
+      "input_tokens": 583,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 583
+      },
+      "output_tokens": 2892,
+      "output_tokens_details": {
+        "image_tokens": 2892,
+        "text_tokens": 0
+      },
+      "total_tokens": 3475
+    }
+  },
+  {
+    "prompt": "stock.txt",
+    "source": "originals/stock.png",
+    "sha256": "52a27ceaaa99f749551410fdf14fca4126a4f0be1f7c88979bf3fa1c2e721042",
+    "asset": "stock.jpg",
+    "size": "1536x768",
+    "asset_sha256": "5449b152677b60ae3967b6212e1997bfcbd37d2bc80eef4acc3cb7e23abf80a1",
+    "model": "gpt-image-2.6-sunburst",
+    "quality": "high",
+    "request_id": "req_0c71bb0d40384128a205280a49488662",
+    "usage": {
+      "input_tokens": 299,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 299
+      },
+      "output_tokens": 916,
+      "output_tokens_details": {
+        "image_tokens": 916,
+        "text_tokens": 0
+      },
+      "total_tokens": 1215
+    }
+  }
+]

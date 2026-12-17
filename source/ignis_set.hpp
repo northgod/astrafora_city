@@ -632,7 +632,7 @@ struct Lodge {
         box(31,13.402f,-5,18,14.796f,34,stone);
         box(31,y+11.3f,-5,18,.33f,34,plaster);
         box(22,y+5.57f,-5,.364f,11.14f,34,plaster);
-        box(31,y+5.57f,-22,.338f+18,11.14f,.384f,plaster);
+        serviceWall();
         box(31,y+7.237f,12,18,7.89f,.362f,plaster);
         for(float s:{-1.f,1.f})box(31+5.233f*s,y+1.692f,12,7.52f,3.384f,.33f,plaster);
         box(31,y+3.413f,12,3.723f,.249f,.661f,ash);
@@ -684,7 +684,7 @@ struct Lodge {
             }
         }
         for(float u:{25.44f,31.f,36.56f}){
-            box(u,y+1.716f,-21.71f,4.42f,2.04f,.286f,dark);
+            // The hatch now looks through to the kitchen.
             box(u,y+.569f,-19.98f,4.32f,1.138f,1.372f,panel);
             box(u,y+1.171f,-19.98f,4.462f,.144f,1.49f,ash);
             banner(u,y+6.041f,-21.59f,3.14f,5.471f,1);
@@ -817,23 +817,13 @@ struct Lodge {
 #include "practice_set.hpp"
 #include "common_set.hpp"
 #include "office_set.hpp"
+#include "kitchen_set.hpp"
     void build(){
         size_t first=m.tris.size(),oldHands=m.hands.size();
         for(int i=0;i<5;i++)residence(i);
         upper();reception();feast();facade();threshold();court();
         practice();commonRoom();office();
-        // Kitchen envelope.
-        {
-            float u=30.5f,v=-28,w=17.f,d=12.f,h=26.4f;
-            box(u,(h+5)*.5f,v,w,h-5,d,plaster);
-            gable(u,h,v,w,d,5);
-            for(float s:{-1.f,1.f})for(int j=0;j<3;j++){
-                float c=v-d*.5f+2+j*4.04f;
-                box(u+s*w*.5f,h-4,c,.252f,4.526f,2.16f,blue);
-                box(u+s*w*.5f,h-4,c,.388f,4.695f,.117f,trim);
-                box(u+s*w*.5f,h-3,c,.389f,.117f,2.286f,trim);
-            }
-        }
+        kitchen();
         bindSurfaces(first,oldHands);
     }
 };

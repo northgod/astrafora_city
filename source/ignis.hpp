@@ -42,6 +42,7 @@ inline bool gateClear(V p,float a,float span=gateWidth){
 }
 #include "common_plan.hpp"
 #include "office_plan.hpp"
+#include "kitchen_plan.hpp"
 #include "practice_plan.hpp"
 inline bool approach(V p){
     float u=fabsf(p.x),z=p.z;
@@ -61,6 +62,7 @@ inline bool approach(V p){
            nearLine(w,S::shop,S::bakery)<1.2f;
 }
 inline float floorY(V p){
+    if(p.x>=22&&p.x<=39&&p.z<=-22&&p.z>=-34)return hallY;
     if(p.x< -21.88f&&p.x>=-40&&p.z>=-29&&p.z<=16)return hallY+matHeight(p);
     if(p.z<11.79f&&fabsf(p.x)<2.12f&&p.z>8.1f){
         float stair=hallY-.812f*sat((11.68f-p.z)/3.08f);
@@ -76,6 +78,7 @@ inline bool clearOfLeaf(V p,int i,float a){
 }
 // Coordinates below are clearances for the eye centre including a shoulder margin.
 inline bool inside(V p){
+    if(p.x>=22&&p.x<=39&&p.z< -18.22f&&p.z>=-34)return scullery(p);
     float x=p.x,z=p.z;
     if(x>5.31f&&x<15.68f&&z>14.98f&&z<18.53f)return inOffice(p);
     if(x< -5.95f&&x> -22.97f&&z>14.87f&&z<24.02f)return inCommon(p);

@@ -1,0 +1,21 @@
+{
+  "source": "../manifest.json",
+  "format": "WAV PCM24 stereo",
+  "sample_rate": 48000,
+  "clips": [
+    {
+      "file": "simmer.wav",
+      "parent": "stockpot_02.mp3",
+      "gain_db": 13.1587,
+      "loop_crossfade_ms": 120,
+      "samples": 426240,
+      "sha256": "355b4a9990248e45947f77a463baaaeb496c79f9d766b5870a2c1d8fc341780f",
+      "renderer": {
+        "file": "simmer.pcm",
+        "format": "mono s16le",
+        "sha256": "ce4228e1483297dd8e493451764daa1a0af6c7ccd86668495b2d57613a0909a1",
+        "in_renderer": true
+      }
+    }
+  ]
+}

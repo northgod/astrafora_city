@@ -1,14 +1,14 @@
 {
-  "version": "v046",
-  "title": "五本目の鍵",
-  "renderer": "Scarlet Renderer v046",
+  "version": "v047",
+  "title": "一番鍋の朝",
+  "renderer": "Scarlet Renderer v047",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "ddfeb3e3dfa87d066963b68762c80e74e9b65387330e7f6dde2699983ca7e865",
+    "Astrafora.exe": "fa16a11dbcabc7725418e71f60c7449e2af8b7ce75f76c8eb38e353b75547191",
     "phonon.dll": "ca3dbc01dbc24492717011e80f6a51404ca143ae344ca660971d2c983f1e058d",
     "SteamAudio-LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "SteamAudio-THIRDPARTY.md": "a95e143e7d2466e82a28d6680c7287d9fc7d772136c323ab538a6d24472e70f0",
-    "Astrafora.glb": "e861763fd444467e6dc3ac1402f325037d598276c1ef265fc9540264e7941819"
+    "Astrafora.glb": "74b42870b932a70a23d4ba9be3057452d6190ff4bcbd35ebd945ec5bc1808fb1"
   }
 }

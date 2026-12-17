@@ -8,6 +8,14 @@
 
 このフォルダ内の HTML をブラウザーで開きます。サーバーやビルドは不要です。GitHub ではソースが表示されます。Git で取得する場合は専用リポジトリを clone してください。モデル用のソース ZIP からはガイド全体を除外しています。
 
+## 別冊　一番鍋の朝。
+
+**[食堂の奥へ](library/ignis_v047/index.html)**　／　[映像と動く平面図](library/ignis_v047/index.html#walk)　／　[映像・20秒](library/ignis_v047/Hearth.mp4)　／　[設計と検証](../tools/ignis/README.md)　／　[台帳](records/ignis_v047/files.json)
+
+v047。寮母室と同じ朝、二つの銅鍋を回って蜂蜜パンの台へ。三つの配膳口、煮込み鍋と窯を、深夜、仕込み、朝の光で見比べられます。別冊の制作手帖には、同じ視点で撮った改装前の食堂もあります。
+
+撮影原版35点を `masters/ignis_v047/` に収蔵しました。新しい静止画14点と各撮影条件、比較用の旧版3点、映像の冒頭、経路、音声原版、映像です。読者用の22点は Git にも保存します。
+
 ## 別冊　五本目の鍵。
 
 **[夜番の小窓を訪ねる](library/ignis_v046/index.html)**　／　[映像と動く平面図](library/ignis_v046/index.html#walk)　／　[映像・24秒](library/ignis_v046/Watch.mp4)　／　[設計と検証](../tools/ignis/README.md)　／　[台帳](records/ignis_v046/files.json)

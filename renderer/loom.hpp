@@ -6,7 +6,7 @@
 namespace loom {
 enum Finish : int {
     Standard = 0, Mantel, TealRug, RoseRug, Volume, Folio, Logbook, Notice, Sketch, Door,
-    Oak, Walnut, Lime, Damask, Wool, Boards, Limestone, Hide, Brickwork, TileRoof, Relief, Balcony, Azurite, Chronos, End
+    Oak, Walnut, Lime, Damask, Wool, Boards, Limestone, Hide, Brickwork, TileRoof, Relief, Balcony, Azurite, Chronos, Pantry, Broth, End
 };
 constexpr int Count=End-Standard;
 enum Medium:int { Ripple=Count, Cumulus, Nebula, Lunar, Lace, Cirrus,
@@ -14,11 +14,22 @@ enum Medium:int { Ripple=Count, Cumulus, Nebula, Lunar, Lace, Cirrus,
     Trowel, Kiln, Bead, Streak, Drip, Mend, Crack, Soot, LaceEdge,
     Moss, Keelwood, Ashlar, ScaleRoof, Alloy, Amber, Well, Fire, Orbit,
     Herbal, Passage, Cinder, Locks, Phases, Dial, Total };
+// Fire, rising steam, window glow and sound follow one service clock.
+HD float busy(float h){
+    return smooth(3.75f,4.23f,h)*smooth(8.74f,8.0f,h)
+         + smooth(10.15f,11.07f,h)*smooth(13.58f,12.72f,h)
+         + smooth(16.05f,17.36f,h)*smooth(20.12f,19.22f,h);
+}
+// Keep the footprint on the flour board aligned with the baked roll
+// while using a single analytic contact ellipse instead of a shadow mesh.
+HD V bunAt(int j){
+    return V(35.05f+.401f*(j%3)+.027f*sinf(j*11.f),21.806f,-26.806f+.426f*int(j/3)+.025f*cosf(j*7.11f));
+}
 HD int court(int style){return style==0?Standard:style==1?Azurite:Chronos;}
 HD float density(int k){
     return k==Wool?2.4f:k==Hide?2.1f:k==Lime||k==Boards?.36f:k==Brickwork?.72f:.98f;
 }
-static_assert(Count<=64);
+static_assert(Total<=64);
 HD int index(V p){return int(p.x*4)+4*int(p.y*4)+16*int(p.z*4);}
 HD V decode(V p){
     p=p*4;

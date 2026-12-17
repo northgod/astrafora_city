@@ -488,7 +488,47 @@ __device__ V commonCoals(V p,float time){
         V(2.41f,1.42f,.103f)*smooth(.26f,.62f,heat)+
         V(1.19f,1.61f,.68f)*smooth(.78f,1.21f,heat);
 }
+// Restrict steam to the segment before the first hit. Integrate billows
+// analytically along the ray, so the effect is independent of view angle.
+__device__ __noinline__ V stockSteam(V eye,V dir,float end,V color,float seconds){
+    float hot=loom::busy(nocturne::clockFace.sky.hour);
+    if(hot<=.001f)return color;
+    V d=lodgePoint(dir+V(lodgeFrame.x,0,lodgeFrame.y));
+    float density=0;
+    for(int j=0;j<2;j++){
+        V base=V(30.32f+j*1.74f,21.877f,-28.38f)-eye;
+        V sep=base+V(0,.705f,0);
+        float a=dot(sep,d);
+        if(a< -1.13f||a>end+1.14f||dot(sep,sep)-a*a>1.39f)continue;
+        float fade=smooth(10.f,4.f,a);
+        if(fade<=0)continue;
+        int strands=a>5.4f?1:3;
+        for(int i=0;i<strands;i++){
+            float seed=i*2.094f+4.13f*j;
+            for(int k=0;k<6;k++){
+                float phase=fract(k*.1666667f+.126f*seed+seconds*(.374f+.017f*i));
+                float h=phase*1.48f;
+                float t=seconds*2.f-6.19f*phase+seed;
+                float r=.081f+.171f*phase;
+                V b=base+V(.165f*cosf(seed)+.151f*phase+.139f*sinf(t*1.21f),
+                         h,.164f*sinf(seed)+.131f*cosf(t*.89f));
+                float depth=dot(b,d);
+                float q=(dot(b,b)-depth*depth)/(r*r);
+                if(q>=2.89f||depth<0||depth>end+r)continue;
+                float profile=smooth(0,.095f,phase)*smooth(.93f,.17f,phase);
+                float through=smooth(-r,r,end-depth)*smooth(0,.14f,depth);
+                if(through>0){
+                    V e=eye+d*depth;
+                    float curl=noise(e.x*10.f+2.f*sinf(5*e.z+seconds),e.y*5.f-2.2f*seconds+1.6f*e.z);
+                    density+=profile*through*fade*(expf(-1.45f*q)-.015f)*(j?.62f:1.f)*(.14f+1.74f*curl);
+                }
+            }
+        }
+    }
+    return mix(color,V(1.24f,1.11f,.914f),sat(1-expf(-.131f*density*hot)));
+}
 __device__ int lodgeZone(V p){
+    if(lodgeFrame.w!=0&&p.x>21.99f&&p.x<39.01f&&p.z>=-34&&p.z< -22&&p.y>=20.72f&&p.y<=26.32f)return 11;
     if(lodgeFrame.w!=0&&p.x<-5.99f&&p.x>=-39.92f&&p.y>=20.73f){
         if(p.x>=-22.89f&&p.z>15.95f&&p.z<=24.02f&&p.y<25.78f)return 9;
         if(p.z>=12&&p.z<=15.95f&&p.y<25.4f)return 7;
@@ -515,6 +555,42 @@ __device__ V lodgeLight(V pos,V normal,float night,float vis,V base,V direct,V s
     if(!zone)return base;
     V n=lodgePoint(normal+V(lodgeFrame.x,0,lodgeFrame.y)),q;
     float k=2.72f,sky=0;
+    if(zone==11){
+        float heat=loom::busy(nocturne::clockFace.sky.hour);
+        float depth=fminf(p.x-22,39-p.x);
+        float w=p.z+28.f+.27f*depth;
+        float u=fabsf(w-4.f*roundf(w*.25f));
+        float slant=p.y-20.8f+depth*.47f;
+        float skyStrip=smooth(1.42f,.88f,u)*smooth(.023f,.161f,u)*smooth(4.48f,3.81f,slant)*smooth(.81f,1.16f,slant);
+        float high=smooth(7.8f,.22f,depth)*(.28f+.72f*sat(n.y+.43f));
+        V blue=V(.54f,.746f,1.14f)*((.135f+.77f*(1-night))*(.21f+high*(.82f+1.68f*skyStrip)));
+        V burn=V(35.57f,22.09f,-31.982f)-p;
+        V range=V(p.x>31.19f?32.06f:30.32f,21.123f,-27.603f)-p;
+        V pendant=V(30.5f+5.17f*roundf((p.x-30.5f)/5.17f),24.10f,p.z< -27.5f?-30.53f:-24.48f)-p;
+        float coal=2.79f*sat(.18f+dot(n,unit(burn)))/(.64f+dot(burn,burn))+
+            .58f*sat(.28f+dot(n,unit(range)))/(.18f+dot(range,range));
+        float pool=(.24f+.76f*sat(dot(n,unit(pendant))))/(1.5f+dot(pendant,pendant));
+        V candle=V(1,.61f,.308f)*((.15f+3.52f*heat)*pool+.087f*heat);
+        // Window light, counters and the two piers of the range break up
+        // the floor. Falloff is measured from the actual footprints.
+        float shadow=1.f;
+        if(p.y<=20.815f){
+            float x=p.x,z=p.z;
+            float stove=fmaxf(fabsf(x-31.19f)-1.677f,fabsf(z+28.38f)-.702f);
+            float table=fminf(fmaxf(fabsf(x-25.98f)-1.13f,fabsf(z+26.94f)-1.21f),
+               fmaxf(fabsf(x-35.68f)-.98f,fabsf(z+26.54f)-1.12f));
+            float c=fminf(depth-1.04f,fminf(-z-22.05f,z+33.27f));
+            shadow=(.41f+.59f*smooth(-.58f,.72f,table))*(.26f+.74f*smooth(-.08f,.88f,fminf(stove,c)));
+            float tile=fminf(grid(x*1.63f+floorf(z*2.12f)*.5f),grid(z*2.12f));
+            shadow*=.84f+.16f*smooth(.003f,.029f,tile);
+        }
+        float side=sat((p.x-22.42f)/15.75f);
+        blue=blue*(.6f+.7f*side)+V(.038f,.058f,.117f)*heat*(1-.58f*sat(n.y));
+        if(p.y<21.87f)candle=candle*.71f;
+        if(p.y>23.7f)candle=candle*.68f;
+        return shadow*((base-direct)*(.128f+.134f*heat)+direct+(.21f+.79f*vis)*(blue+candle+
+            V(1,.286f,.077f)*(coal*heat*(.61f+.41f*draught(seconds)))+V(.129f,.11f,.092f)*(.04f+heat)));
+    }
     if(zone==6){
         V source=roofSource(p,sunDir);
         float shaft=highLight(source,.175f);
@@ -633,6 +709,14 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     float dusk=f.dusk,night=evening(dusk),lantern=lampsOn(dusk);int k=mat.mode;
     if(k==LeadLight){
         V p=lodgePoint(pos);
+        if(p.z<-22&&p.z>=-34&&p.x>=21.9f&&p.x<=39.1f){
+            float w=p.z+28,y=p.y-22;
+            float mark=fminf(grid(w*2.071f+y*1.73f),grid(w*2.071f-y*1.73f));
+            V glass=mix(V(1.57f,2.15f,2.763f),V(.041f,.124f,.293f),night);
+            if(dot(d,V(lodgeFrame.z,0,lodgeFrame.w))*(p.x-30.5f)<0)
+                glass=mix(glass*.39f,V(1.74f,.543f,.115f),loom::busy(nocturne::clockFace.sky.hour)*night);
+            return glass*(.6f+.15f*y+.22f*noise(w*3,y*8))*(.17f+.83f*smooth(.008f,.031f,mark));
+        }
         if(p.x>9.28f&&p.x<11.51f&&p.z>20.85f&&p.z<21.04f&&p.y>21.7f){
             float x=p.x-10.44f,h=p.y-21.74f;
             float g=noise(p.x*9,p.y*8);
@@ -778,6 +862,20 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         }
     }
     if(k==Bulb){
+        if(lodgeFrame.w!=0&&pos.y>20.82f&&pos.y<26.18f){
+            V p=lodgePoint(pos);
+            if(lodgeZone(p)==11){
+                float heat=loom::busy(nocturne::clockFace.sky.hour);
+                if(mat.albedo.y<.12f){
+                    bool oven=p.z< -31;
+                    float u=oven?p.x-35.57f:(p.x-(p.x>31.19f?32.06f:30.32f))*2.23f;
+                    float v=(p.y-(oven?21.699f:20.946f))*(oven?1.97f:4.12f);
+                    float m=noise(u*7+v*.23f,3*v-3.68f*f.time)+.41f*noise(u*21,8*v-4.91f*f.time)-v;
+                    return V(.019f,.009f,.004f)+heat*(V(2.34f,.286f,.04f)*smooth(-.22f,.24f,m)+V(2.15f,1.21f,.15f)*smooth(.14f,.74f,m));
+                }
+                return color*(.14f+9.72f*heat);
+            }
+        }
         if(mat.albedo.y<.12f&&lodgeFrame.w!=0){
             V p=lodgePoint(pos);
             if(fabsf(p.z-20.05f)<.885f&&fabsf(p.x+7.155f)<.066f&&fabsf(p.y-21.584f)<.63f)
@@ -918,6 +1016,27 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     float sheen=k==Gilt?.67f:k==Metal?.33f:k==Street?.065f:.012f;
     float spec=powf(sat(dot(n,unit(sun-d))),k==Gilt?64.f:26.f);
     V result=light*color+direct*sheen*spec;
+    if(tri.mat.mode==IgnisSilk&&loom::index(tri.mat.albedo)==loom::Broth&&t<7.f){
+        V p=lodgePoint(pos);
+        float hot=loom::busy(nocturne::clockFace.sky.hour)*smooth(7,2,t);
+        float x=(p.x-(p.x<31.19f?30.32f:32.06f)),z=p.z+28.38f;
+        float radius=sqrtf(x*x+z*z);
+        float ring=smooth(.421f,.487f,radius);
+        float wave=noise(x*11+.614f*f.time,z*9+.021f*f.time);
+        float b=x*11,c=z*11;
+        int ix=int(fl(b)),iz=int(fl(c));
+        float seedCell=hash(ix+182,iz);
+        float age=fract(f.time*(.46f+seedCell*.78f)+seedCell*17);
+        float du=fract(b)-.25f-.5f*hash(ix,iz+37),dv=fract(c)-.25f-.5f*hash(ix+45,iz);
+        float r=sqrtf(du*du+dv*dv),arc=sat(.26f+(.7f*du+.73f*dv)/fmaxf(r,.001f));
+        float edge=(.032f+.161f*age)*(.58f+.77f*hash(ix+4,iz+7));
+        float ripple=fabsf(r-edge);
+        float alive=smooth(0,.11f,age)*smooth(.81f,.26f,age)*smooth(.45f,.89f,seedCell);
+        float bubble=alive*smooth(.038f,.008f,ripple)*arc;
+        float liquid=p.x<31.19f?1.f:.45f;
+        result=result*(1-.36f*ring+hot*(.164f*(wave-.5f)-liquid*alive*smooth(edge+.021f,edge,r)*.37f))+
+            V(1,.812f,.536f)*hot*(liquid*(.62f*bubble+.23f*smooth(.698f,.912f,wave))+.066f*ring);
+    }
     if(coat){
         // A cool, broken edge of sky, without a halo or emissive outline.
         float edge=1-sat(-dot(n,d));
@@ -954,6 +1073,40 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     }
     if(response>0)
         result+=surfaceReflection(f,k,n,d,color,gloss,vis,direct,geometric)*response;
+    if(tri.mat.mode==IgnisSilk&&loom::index(tri.mat.albedo)==loom::Pantry&&t<14){
+        V p=lodgePoint(pos);float heat=loom::busy(nocturne::clockFace.sky.hour);
+        if(k==Metal){
+            // Warm strips from the pendants and cool grazing window bars,
+            // reflected along a continuous cylinder across the stockpot facets.
+            V normal=n;
+            if(p.y<22.01f){
+                V xz=unit(V(p.x-(p.x<31.19f?30.32f:32.06f),-.076f,p.z+28.38f));
+                normal=V(xz.x*lodgeFrame.z-xz.z*lodgeFrame.w,xz.y,xz.x*lodgeFrame.w+xz.z*lodgeFrame.z);
+            }
+            V r=reflected(d,normal);
+            float u=dot(r,V(lodgeFrame.z,0,lodgeFrame.w))+.055f*(noise(p.x*60,p.y*46)-.5f);
+            float pan=p.y>22.14f?.43f:1.f;
+            float f1=smooth(.18f,.027f,fabsf(u+.56f))+.25f*smooth(.31f,.063f,fabsf(u-.11f));
+            float f2=smooth(.17f,.033f,fabsf(u-.844f));
+            float soot=p.y>22.14f?1:smooth(21.359f,21.88f,p.y);
+            result=result*V(.78f,.89f,.942f)*(.52f+.48f*soot)+
+                (V(.546f,.271f,.088f)*f1+V(.145f,.238f,.39f)*f2)*pan*(.26f+.74f*soot)*(.14f+.86f*heat);
+        }else if(p.x>34.56f&&p.x<36.29f&&p.z< -25.51f&&p.z> -27.13f){
+            if(p.y<21.808f){
+                int u=int(floorf((p.x-35.05f)/.401f+.5f)),v=int(floorf((p.z+26.806f)/.426f+.5f));
+                int j=v*3+u;
+                if(j!=2&&u>=0&&u<3&&v>=0&&v<3){
+                    V off=p-loom::bunAt(j);
+                    float l=off.x*off.x*31.6f+off.z*off.z*47.5f;
+                    result=result*(.24f+.76f*smooth(.54f,1.58f,l));
+                }
+                result=result*V(.8f,.861f,.89f);
+            }else{
+                float top=smooth(21.811f,21.915f,p.y);
+                result=result*mix(V(.36f,.208f,.163f),V(1.13f,.95f,.83f),top)+V(.097f,.052f,.018f)*top*heat;
+            }
+        }
+    }
     if(cycle.enabled==2&&lantern>0&&fabsf(pos.z-storm.postZ)<4){
         V offset=pos-V(storm.postX,storm.postY-.32f,storm.postZ);
         offset.y*=.76f;
@@ -1139,6 +1292,11 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
     if(storm.air&&!lodgeZone(lodgePoint(origin)))drops=rainfall(origin,d,t,f);
     if(lodgeFrame.w!=0&&fabsf(origin.x-lodgeFrame.x)<40&&fabsf(origin.z-lodgeFrame.y)<50)
         result=loftAir(origin,d,t,result,f);
+    if(lodgeFrame.w!=0&&origin.y>20.71f&&origin.y<26.42f){
+        V o=lodgePoint(origin);
+        if(o.x>20&&o.x<41&&o.z< -18&&o.z> -34)
+            result=stockSteam(o,d,t,result,f.time);
+    }
     if(glass>0)result=mix(result,V(.31f,.217f,.161f),glass);
     return result;
 }
