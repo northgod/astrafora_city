@@ -500,6 +500,8 @@ struct Block:Mesh {
         }
         int trade=merchant?addresses.back().id:-1;
         int lot=keepAddress(p,f,w,h,depth,trade,tenant,wharf);
+        properties[lot].quay=static_cast<signed char>(wharf);
+        properties[lot].pitchMM=static_cast<unsigned short>(pitch*1000.f+.5f);
         if(merchant)properties[lot].leaders=tenant>=0?2:(detail?1:0);
         assignLot(facadeBegin,lot);
     }

@@ -266,6 +266,8 @@ __device__ __noinline__ V windowPane(const Geo& g,const Film& f,V original,V tin
         shine=water*(.11f+.54f*smooth(-.01f,.06f,dy-dx*.21f));
         ax+=water*dx*43;ay+=water*dy*43;
     }
+    if(guild::enabled&&f.finish&&f.upkeep&&f.weathered&&grain>0&&t<13&&storm.air)
+        guild::rainGlass(p,a.x,v,fp,t,lower,seed,f.time,ax,ay,water,shine);
     V perturbed=unit(n+(u*ax+up(ay))*warp);
     V rd=reflected(d,perturbed);
     V street=streetImage(g,f,p,n,rd);
@@ -285,6 +287,8 @@ __device__ __noinline__ V windowPane(const Geo& g,const Film& f,V original,V tin
     float wipe=chamois*grain*(.021f+.018f*noise(x*33,v*33));
     float veil=sat((.02f+.082f*mist)+frost*(.055f+.42f*mist)+wipe+.086f*water);
     V wash=mix(V(.286f,.391f,.472f),V(.296f,.156f,.088f),glow);
+    if(guild::enabled&&f.finish&&f.upkeep&&f.weathered&&!lower&&floor==1&&t<13)
+        guild::lights(h,slot,x,v,width,glow,daylight,fp,t,inside,ratio);
     V result=mix(inside*(.88f-.34f*(1-open)),street*1.46f,sat(ratio+.18f*water+.17f*(1-view)));
     result=mix(result,wash,veil)+V(.74f,.87f,1)*shine;
     result=result*(.83f+.17f*smooth(.002f,.063f,rim));

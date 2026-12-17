@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>窓に星が灯るころ。｜アストラフォラ観光ガイド</title>
+<link rel="stylesheet" href="book.css">
+<script src="book.js" defer></script>
+</head>
+<body>
+<header id="top"><div class="wrap"><a href="../index.html">← 街の図書室</a><span>ASTRAFORA　／　VITRUM</span><a href="../../site/index.html">第一巻へ ↗</a></div></header>
+<main>
+<section class="cover">
+<div class="wrap covergrid">
+<div class="titles">
+<small>アストラフォラ観光ガイド　別冊</small>
+<h1>窓に星が<br>灯るころ<span>。</span></h1>
+<p>計器店に時計を預けて、夕方もう一度来ることにした。戻ってみると、昼には向かいの家を映していた二階の窓に、金色の翼がひらいていた。</p>
+<nav><a href="#compare">写真帖</a><a href="#film">映写室</a><a href="#test">灯りを試す</a><a href="#weaves">素材索引</a></nav>
+</div>
+<figure><img src="after/luminous.webp" width="1280" height="720" alt="計器店の二階。鉄の窓飾りの向こうに金の天球儀と翼が浮かぶ"><figcaption>星の計器店　／　二階の窓</figcaption></figure>
+</div>
+</section>
+<section id="compare" class="wrap chapter">
+<small>01　／　写真帖　　21 の視点</small>
+<h2>ガラスの向こうの一日。</h2>
+<p class="intro">はじめは昼、次は夕方。同じ窓を二度訪れます。写真を左右になぞると、今回の絵をのせる前と後を同じ時刻で比べられます。</p>
+<div class="selectbar">
+<button id="prev" aria-label="前の写真">←</button>
+<select id="view" aria-label="撮影場所を選ぶ">
+<option value="orbit">01　星の計器店　昼</option>
+<option value="luminous">02　星を抱く翼　夕方</option>
+<option value="ember">03　火から咲く薔薇　鍛冶場</option>
+<option value="water">04　水の大窓　商工会</option>
+<option value="stitch">05　白い糸　降る前</option>
+<option value="shower">06　雨粒の向こう　雨の中</option>
+<option value="quiet">07　雨上がりの喫茶店　雨のあと</option>
+<option value="milk">08　薄荷色の壁　白猫喫茶</option>
+<option value="salt">09　窓台の角　鍛冶場</option>
+<option value="minerals">10　花の下　運河</option>
+<option value="patch">11　蜂蜜色の上塗り　パン屋</option>
+<option value="stack">12　煉瓦の肩　煙突</option>
+<option value="scales">13　魚のうろこ　銅葺き</option>
+<option value="berth">14　舟を待つ板　繋ぎ場</option>
+<option value="ledge">15　水際の石　運河</option>
+<option value="honey">16　蜂蜜パンの店　蜜の瓶</option>
+<option value="bindings">17　製本屋の平積み　三冊の本</option>
+<option value="papers">18　水門の仕組み　商工会</option>
+<option value="brass">19　輪をくぐる光　計器店</option>
+<option value="gold">20　月の巡り　飾り台</option>
+<option value="lane">21　見上げた帰り道　通学路</option>
+</select>
+<button id="next" aria-label="次の写真">→</button></div>
+<figure class="pair">
+<div class="stage" style="--edge:32%">
+<img id="today" alt="星の計器店の窓" src="after/orbit.webp">
+<img id="yesterday" alt="筆致を外した計器店の窓" src="before/orbit.webp">
+<div class="rule"></div>
+<input type="range" id="divider" min="0" max="100" value="32" aria-label="左の写真を見せる割合">
+</div>
+<div class="ends"><button id="past">← 筆致なし</button><button id="middle">半分ずつ</button><button id="now">筆致あり →</button></div>
+<figcaption aria-live="polite"><strong id="title"></strong><span id="caption"></span></figcaption>
+</figure>
+<div class="places"><span>寄り道</span><button data-place="luminous">星を抱く翼</button><button data-place="ember">火から咲く薔薇</button><button data-place="water">水の大窓</button><button data-place="shower">雨粒の向こう</button><button data-place="milk">薄荷色の壁</button><button data-place="scales">魚のうろこ</button><button data-place="honey">蜂蜜パンの店</button><button data-place="bindings">製本屋の平積み</button><button data-place="papers">水門の仕組み</button></div>
+</section>
+<section id="film"><div class="wrap chapter">
+<small>02　／　映写室</small><h2>店じまいまで、もう少し。</h2>
+<div class="films">
+<figure><video controls muted loop playsinline preload="metadata" poster="after/bindings.webp" src="Lit.mp4" aria-label="運河の家、白猫喫茶の雨、製本屋の平積み、計器店の窓"></video>
+<figcaption><small>12 秒　／　無声</small><h3>運河の家から計器店まで</h3><p>水辺の壁に近づいて、雨の中を喫茶店へ。製本屋の台に並ぶ三冊を眺めたら、預けた時計を受け取りに。</p></figcaption></figure>
+<figure><img id="reach" src="after/stitch.webp" width="1280" height="720" alt="雨が来る前の白猫喫茶">
+<figcaption><div class="weather" role="group" aria-label="白猫喫茶の窓の天気を選ぶ"><button data-rain="stitch">降る前</button><button data-rain="shower">雨の中</button><button data-rain="quiet">雨上がり</button></div>
+<div aria-live="polite"><h3 id="sky"></h3><p id="damp"></p></div></figcaption></figure>
+</div>
+<p class="legend">白猫喫茶の二階で、空の明るさとカメラを固定しました。雨粒を通った向かいの家の輪郭と、ガラスの向こうのレースを見比べてみてください。</p>
+</div></section>
+<section id="test" class="wrap chapter">
+<small>03　／　工房の窓辺　　12 の試し絵</small>
+<h2>灯りを、反対の手に。</h2>
+<p class="intro">次の舞台に使えそうな手仕事を集めました。まずは封蝋の鍵に光を当ててみてください。灯りを動かすと、同じ絵の左右で影が入れ替わります。</p>
+<div class="bench">
+<figure><div id="tray" class="trial">
+<svg viewBox="0 0 512 512" id="model" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="specTitle">
+<defs>
+<filter id="cast" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512" color-interpolation-filters="sRGB">
+<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .333 .333 .334 0 0" result="height"/>
+<feGaussianBlur in="height" stdDeviation=".95" result="smooth"/>
+<feDiffuseLighting in="smooth" lighting-color="#dc513c" surfaceScale="14" diffuseConstant="1.08" result="lit"><feDistantLight azimuth="155" elevation="33"/></feDiffuseLighting>
+<feSpecularLighting lighting-color="#ffdb94" in="smooth" surfaceScale="14" specularConstant=".42" specularExponent="15" result="spec"><feDistantLight azimuth="155" elevation="33"/></feSpecularLighting>
+<feComposite in="lit" in2="spec" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="both"/>
+<feComponentTransfer in="height" result="mask"><feFuncA type="linear" slope="16" intercept="-.36"/></feComponentTransfer>
+<feComposite in="both" in2="mask" operator="in"/>
+</filter>
+</defs>
+<image id="casting" width="512" height="512" filter="url(#cast)" href="patterns/waxpress.webp"/>
+</svg>
+<div id="swatch" hidden></div><div id="falloff" hidden></div>
+</div></figure>
+<div class="controls">
+<label for="sample">工房の引き出し</label>
+<select id="sample"><option value="71">鍵と鈴の封蝋</option><option value="66">天井の花飾り</option><option value="60">青花の受け皿</option><option value="61">小鳥の暖炉タイル</option><option value="62">籐の網代</option><option value="63">茜色の刺繍</option><option value="64">草花の版木壁紙</option><option value="65">翼果の象嵌</option><option value="67">羽根の透かし紙</option><option value="68">釣鐘草と蔦</option><option value="69">川岸の細草</option><option value="70">梟の羽根</option></select>
+<div aria-live="polite"><h3 id="specTitle"></h3><p id="specText"></p></div>
+<label for="azimuth">光を当てる位置</label><input type="range" id="azimuth" min="0" max="100" value="18">
+<div class="ends"><button id="left">左から</button><button id="neutral">中央</button><button id="right">右から</button></div>
+<button class="plain" id="original">原画を開く　↗</button></div>
+</div>
+<aside>封蝋と天井飾りでは、絵の明るさを高さとして陰影を計算します。ほかの十枚は平面に光を重ねた配色と柄の試し見です。いずれも工房の見本です。寮母室に置く品物や、紋章・図面の設定はまだ決めていません。</aside>
+</section>
+<section class="wrap chapter" id="weaves"><small>04　／　美術の見本帖</small>
+<h2>街を彩る七十二枚。</h2>
+<p class="intro">旗の刺繍から星間の塵まで。本編で使える六十枚と、工房の十二枚がそろいました。絵を選ぶと、使い道と大きな見本が開きます。</p>
+<div class="tabs" role="group" aria-label="用途で絞り込む"><button data-group="-1">すべて</button><button data-group="0">生地と紋章</button><button data-group="1">木・石・革</button><button data-group="2">手入れと風雨</button><button data-group="3">紙・本・金工</button><button data-group="4">光・空・水</button><button data-group="5">室内と自然の見本</button></div>
+<div class="search"><input type="search" id="query" aria-label="絵の名前や場所で探す" placeholder="「窓」「計器店」「封蝋」など"><output id="total" aria-live="polite"></output></div>
+<div class="shelf" id="catalog"></div><p id="empty" hidden>見つかりませんでした。分類を「すべて」に戻すか、短い言葉で探してみてください。</p>
+<aside>美術の見本として、使用する大きさに調整した素材を収めました。白黒の絵は汚れの濃さや糸の透け方、表面の傾きなどを決めます。本や窓、掲示板の図柄は、この街の暮らしを描くための美術案です。</aside>
+</section>
+</main>
+<dialog aria-labelledby="tileName"><form method="dialog"><button aria-label="見本を閉じる">×</button></form><img id="piece" alt=""><div><small id="dimensions"></small><h3 id="tileName"></h3><p id="tileInfo"></p></div></dialog>
+<footer><div class="wrap"><a href="../market_v044/index.html">← 前の別冊　雨のあと、靴のあと。</a><a href="#top">表紙へ ↑</a></div></footer>
+</body></html>

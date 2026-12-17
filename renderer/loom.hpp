@@ -10,7 +10,10 @@ enum Finish : int {
 };
 constexpr int Count=End-Standard;
 enum Medium:int { Ripple=Count, Cumulus, Nebula, Lunar, Lace, Cirrus,
-    MarketOak, MarketSett, MarketSalt, MarketGrit, MarketScuff, MarketDrop, Total };
+    MarketOak, MarketSett, MarketSalt, MarketGrit, MarketScuff, MarketDrop,
+    Trowel, Kiln, Bead, Streak, Drip, Mend, Crack, Soot, LaceEdge,
+    Moss, Keelwood, Ashlar, ScaleRoof, Alloy, Amber, Well, Fire, Orbit,
+    Herbal, Passage, Cinder, Locks, Phases, Dial, Total };
 HD int court(int style){return style==0?Standard:style==1?Azurite:Chronos;}
 HD float density(int k){
     return k==Wool?2.4f:k==Hide?2.1f:k==Lime||k==Boards?.36f:k==Brickwork?.72f:.98f;

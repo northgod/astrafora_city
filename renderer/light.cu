@@ -351,6 +351,7 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
 }
 #include "upkeep.cuh"
 #include "market.cuh"
+#include "guild.cuh"
 #include "materials.cuh"
 #include "reflections.cuh"
 #include "oven.cuh"
@@ -688,6 +689,14 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     }
     if(bake::now.enabled&&address==bake::site.address&&t<12&&(k==Wood||k==Metal||k==Wall))
         color=bake::counter(color,localHouse(houseData[address],pos),k,geometric,t*len(f.vertical)/f.h);
+    if(guild::enabled&&f.finish&&f.upkeep&&f.weathered&&!secondary&&t<13&&k!=Glass){
+        float fp=t*len(f.vertical)/(f.h*sqrtf(fmaxf(.086f,fabsf(dot(geometric,d)))));
+        if(fp<.015f){
+            if(lot>=0&&houseData[lot].trade>=-1)
+                color=guild::surface(lot,k,pos,geometric,color,n,gloss,fp,t);
+            else if(k==Plain)color=guild::books(pos,geometric,color,gloss,fp,t);
+        }
+    }
     if(k==Town&&fabsf(n.y)<.16f){
         // Timber frames and glazed bays on the simple houses outside the hero streets.
         float x=dot(pos,V(n.z,0,-n.x)), y=pos.y;

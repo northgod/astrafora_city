@@ -6,7 +6,9 @@ struct Upkeep {
     float width,height,depth;
     float use,care,age,lot;
     int trade; // -1 private home, -2 distant massing, otherwise shop index
-    int leaders=0; // 0 absent, 1 right side, 2 both sides
+    unsigned char leaders=0; // 0 absent, 1 right side, 2 both sides
+    signed char quay=-1;
+    unsigned short pitchMM=0; // rise from the header, in mm
 };
 extern "C" void bindUpkeep(const Upkeep*,int);
 // Tagged, static triangles occupy a reserved part of the negative mode space.

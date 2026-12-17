@@ -13,6 +13,11 @@ struct Sheet {
     size_t bytes=0,full=0;
 };
 static Sheet shelf[Total];
+static bool greyscale(int id){return id>=Count&&id!=Nebula&&id<Moss;}
+static bool bordered(int id){
+    return mapped(id)||id==Lunar||id==MarketScuff||id==MarketDrop||
+           (id>=Drip&&id<=Soot)||id>=Well;
+}
 static bool ready=false,pinned=false;
 static int applied=-1;
 static bool colour=true;
@@ -31,7 +36,7 @@ static void resident(int id,int first){
     if(first<0||count<1)throw std::runtime_error("Invalid resident level");
     drop(b);
     const auto& lead=b.mip[first];
-    bool grey=id>=Count&&id!=Nebula;
+    bool grey=greyscale(id);
     auto desc=grey?cudaCreateChannelDesc<unsigned char>():cudaCreateChannelDesc<uchar4>();
     check(cudaMallocMipmappedArray(&b.device,&desc,make_cudaExtent(lead.w,lead.h,0),count));
     for(int k=0;k<count;k++){
@@ -48,7 +53,8 @@ static void resident(int id,int first){
     src.res.mipmap.mipmap=b.device;
     cudaTextureDesc params{};
     params.normalizedCoords=1;
-    params.addressMode[0]=params.addressMode[1]=mapped(id)||id==Lunar||id>=MarketScuff?cudaAddressModeClamp:cudaAddressModeMirror;
+    params.addressMode[0]=params.addressMode[1]=bordered(id)?cudaAddressModeClamp:cudaAddressModeMirror;
+    if(id==ScaleRoof)params.addressMode[1]=cudaAddressModeWrap;
     params.filterMode=params.mipmapFilterMode=cudaFilterModeLinear;
     params.readMode=cudaReadModeNormalizedFloat;
     params.maxMipmapLevelClamp=float(count-1);
@@ -68,7 +74,7 @@ void bindSwatch(int id,int w,int h,const unsigned* data){
             throw std::runtime_error("Duplicate sheet or bad dimensions");
         b.mip.clear();b.full=0;
     }
-    const int lanes=id>=Count&&id!=Nebula?1:4;
+    const int lanes=greyscale(id)?1:4;
     std::vector<unsigned char> a(size_t(w)*h*lanes);
     if(lanes==4)memcpy(a.data(),data,a.size());
     else for(size_t i=0;i<a.size();i++)a[i]=static_cast<unsigned char>(data[i]&255);
@@ -110,27 +116,65 @@ void warmSheets(const int* ids,int count);
 // and retain to 24 m to avoid oscillation across the same street corner.
 struct BlockBounds { V low,high; };
 static std::vector<BlockBounds> markets;
+// 0 includes all the detailed facades, 1 is for the quays, 2..10 are the
+// named shops. A rare book should not cost a full sheet at every counter.
+struct District {BlockBounds box;int area;};
+static std::vector<District> district;
+static bool elaborate=true;
+static int appliedGuild=-1;
+extern "C" void useGuild(bool value){elaborate=value;}
+extern "C" size_t guildReport(int capture){
+    size_t gpu=0,host=0,full=0;
+    int sharp=0;
+    for(int i=Trowel;i<Total;i++){
+        auto& b=shelf[i];gpu+=b.bytes;full+=b.full;
+        for(auto& m:b.mip)host+=m.bits.size();
+        sharp+=b.first==0;
+    }
+    printf("GUILD %d GPU %zu full %zu host %zu sharp %d\n",capture,gpu,full,host,sharp);
+    return gpu;
+}
+static int areaFor(int i){
+    if(i>=Moss&&i<=ScaleRoof)return 1;
+    if(i==Amber)return 2;
+    if(i==LaceEdge)return 3;
+    if(i==Fire)return 4;
+    if(i==Well||i==Locks)return 5;
+    if(i>=Herbal&&i<=Cinder)return 7;
+    if(i==Orbit||i==Dial||i==Phases)return 10;
+    return 0;
+}
 static bool painting=true,stocked=false;
 static int appliedMarket=-1;
 static float approach=0;
 extern "C" void useStreetPigments(bool value){painting=value;}
 static void shopBounds(const Upkeep* data,int count){
-    markets.clear();
+    markets.clear();district.clear();
+    int binder=-1;
     int drains=0;
     auto magnitude=[](V a){return V(fabsf(a.x),fabsf(a.y),fabsf(a.z));};
     for(int i=0;i<count;i++){
-        auto& h=data[i];if(h.trade<0)continue;
+        auto& h=data[i];if(h.trade< -1)continue;
         V right(-h.f.z,0,h.f.x);
+        float top=h.height+.001f*h.pitchMM;
+        V mid=h.p+h.f*(1.6f-.5f*h.depth)+up(.5f*top);
+        V pad=magnitude(right)*(.5f*h.width+.91f)+magnitude(h.f)*(.5f*h.depth+2.63f)+up(.5f*top+1.7f);
+        int area=h.quay>=0?1:h.leaders==2?2+h.trade:0;
+        district.push_back({{mid-pad,mid+pad},area});
+        if(area==7)binder=i;
+        if(h.trade<0)continue;
         V c=h.p+h.f*3.1f+up(.5f*h.height);
         V extent=magnitude(right)*(.5f*h.width+1.1f)+magnitude(h.f)*3.7f+up(h.height*.5f+1.1f);
         markets.push_back({c-extent,c+extent});
         drains+=h.leaders;
     }
+    check(cudaMemcpyToSymbol(guild::bookshop,&binder,sizeof(binder)));
+    printf("FACADE %zu buildings, bindery %d\n",district.size(),binder);
     printf("MARKET pigment %zu addresses %d leaders\n",markets.size(),drains);
 }
 extern "C" size_t marketReport(int capture){
     size_t gpu=0,host=0,full=0;
-    for(int i=MarketOak;i<Total;i++){
+    for(int i=MarketOak;i<Trowel;i++){
         gpu+=shelf[i].bytes;full+=shelf[i].full;
         for(auto& m:shelf[i].mip)host+=m.bits.size();
     }
@@ -159,6 +203,17 @@ static void selectLevels(Camera cam,int height,bool live){
     if(appliedMarket!=show){
         check(cudaMemcpyToSymbol(market::enabled,&show,sizeof(show)));appliedMarket=show;
     }
+    float nearest[11];for(float& r:nearest)r=1.e18f;
+    for(const auto& zone:district){
+        V d=hi(hi(zone.box.low-cam.eye,cam.eye-zone.box.high),V(0));
+        float r=dot(d,d);
+        nearest[0]=fminf(nearest[0],r);
+        nearest[zone.area]=fminf(nearest[zone.area],r);
+    }
+    int detail=elaborate&&(pinned||nearest[0]<17*17);
+    if(appliedGuild!=detail){
+        check(cudaMemcpyToSymbol(guild::enabled,&detail,sizeof(detail)));appliedGuild=detail;
+    }
     float spans[Count];
     for(int i=0;i<Count;i++){
         auto& b=shelf[i];
@@ -178,19 +233,26 @@ static void selectLevels(Camera cam,int height,bool live){
         if(missing||early){requested[needed++]=i;prefetched=true;}
         cuts[i]=cut;spans[i]=span;
     }
+    int cutsLocal[Total];
     for(int i=MarketOak;i<Total;i++){
         auto& b=shelf[i];
+        float distance=i<Trowel?approach:sqrtf(nearest[areaFor(i)]);
+        // Walking needs hysteresis. A still should have the same residency
+        // for a given lens regardless of the route used to get there.
+        bool active=i<Trowel?stocked:pinned||distance<(live&&b.first==0?23.f:16.f);
+        cutsLocal[i]=active?0:3;
         if(b.mip.front().bits.empty()&&b.first!=0&&
-           (stocked||(live&&!prefetched&&approach<29.f))){
+           (active||(live&&!prefetched&&distance<29.f))){
             requested[needed++]=i;prefetched=true;
         }
     }
     warmSheets(requested,needed);
     for(int i=MarketOak;i<Total;i++){
-        auto& b=shelf[i];resident(i,stocked?0:3);
-        if(!stocked&&approach>32.f){
+        auto& b=shelf[i];resident(i,cutsLocal[i]);
+        bool cold=i<Trowel?approach>32.f:nearest[areaFor(i)]>32*32;
+        if(cutsLocal[i]!=0&&cold){
             for(int k=0;k<3;k++)if(!b.mip[k].bits.empty())std::vector<unsigned char>().swap(b.mip[k].bits);
-        }else if(stocked&&!b.mip[0].bits.empty())std::vector<unsigned char>().swap(b.mip[0].bits);
+        }else if(!cutsLocal[i]&&!b.mip[0].bits.empty())std::vector<unsigned char>().swap(b.mip[0].bits);
     }
     for(int i=0;i<Count;i++){
         auto& b=shelf[i];
@@ -224,6 +286,8 @@ static void dispose(){
     }
     if(ready){int off=0;check(cudaMemcpyToSymbol(glaze,&off,sizeof(off)));}
     if(appliedMarket>=0){int off=0;check(cudaMemcpyToSymbol(market::enabled,&off,sizeof(off)));}
+    if(appliedGuild>=0){int off=0;check(cudaMemcpyToSymbol(guild::enabled,&off,sizeof(off)));}
+    appliedGuild=-1;elaborate=true;district.clear();
     appliedMarket=-1;painting=true;stocked=false;markets.clear();
     applied=-1;ready=false;edits=0;traffic=0;
 }

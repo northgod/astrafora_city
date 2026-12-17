@@ -8,6 +8,14 @@
 
 このフォルダ内の HTML をブラウザーで開きます。サーバーやビルドは不要です。GitHub ではソースが表示されます。Git で取得する場合は専用リポジトリを clone してください。モデル用のソース ZIP からはガイド全体を除外しています。
 
+## 別冊　窓に星が灯るころ。
+
+**[星の計器店を訪ねる](library/guild_v045/index.html)**　／　[映像・12秒](library/guild_v045/Lit.mp4)　／　[灯りを試す](library/guild_v045/index.html#test)　／　[72枚の索引](library/guild_v045/index.html#weaves)　／　[実装と検証](../resources/guild/README.md)　／　[台帳](records/guild_v045/files.json)
+
+v045。21組の写真の左は同じ版で今回の筆致を外した状態です。商工会の掲示板を6枚の図に合わせて組み直した変更は両側に共通。計器店の昼と夕方、白猫喫茶の窓の雨、運河からの眺めを収録しました。工房では封蝋と天井飾りの凹凸、ほかの10枚は平面上の色と柄を試せます。
+
+`masters/guild_v045/` に今回生成した20枚の原画と記録、比較写真と再撮影用の条件、動画、遠近の検査に使った33地点の写真を保存。再利用した16枚の元資料は前の別冊に保存したままです。素材索引では以前の別冊の見本と各版のリソースを参照します。
+
 ## 別冊　雨のあと、靴のあと。
 
 **[商店街の写真帖を開く](library/market_v044/index.html)**　／　[パン屋の軒先・12秒](library/market_v044/Steps.mp4)　／　[素材と検証](../resources/market/README.md)　／　[台帳](records/market_v044/files.json)

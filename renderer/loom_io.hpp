@@ -69,6 +69,8 @@ extern "C" void clothBudget(bool reference,bool colour);
 extern "C" size_t clothReport(const char* label);
 extern "C" size_t marketReport(int capture);
 extern "C" void useStreetPigments(bool value);
+extern "C" void useGuild(bool value);
+extern "C" size_t guildReport(int capture);
 inline void uploadSheets(const Mesh& mesh){
     int ids[Count];
     for(int i=0;i<Count;i++)ids[i]=i;

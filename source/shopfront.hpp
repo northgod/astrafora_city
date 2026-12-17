@@ -318,9 +318,11 @@ void shopfront(const Front& m,float h,float pitch,float depth,int anchor,bool de
         boxAt(2.76f,1.705f,.497f,2.466f,1.973f,.223f,frame);
         boxAt(2.76f,1.705f,.62f,2.256f,1.789f,.063f,oak);
         for(int i=0;i<6;++i){
-            float u=2.036f+(i%3)*.728f,y=1.375f+(i/3)*.737f+R(-.068f,.055f);
+            float u=2.036f+(i%3)*.728f,y=1.375f+(i/3)*.737f;
+            // Six leaves carry one diagram. Keep the original RNG sequence
+            // while removing the raised strokes that would obscure it.
+            advance(7);
             boxAt(u,y,.66f,.579f,.681f,.019f,i%3?cream:trim);
-            for(int l=0;l<6;l++)boxAt(u,y+.171f-.067f*l,.678f,R(.253f,.461f),.016f,.016f,dark);
             rod(a(u+.16f,y-.173f,.682f),a(u+.16f,y-.173f,.694f),.065f,Paint(0xa32b33),10);
         }
         counter(-.294f,2.539f,1.082f,1.22f,.872f);

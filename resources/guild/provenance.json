@@ -1,0 +1,1005 @@
+{
+  "version": "v045",
+  "sheets": [
+    {
+      "key": "trowel",
+      "title": "こて跡の重なる漆喰",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original material sheet for the Scarlet Echoes project, an atmospheric hand-painted Japanese theatrical animation in a north European canal city. Exquisite hand-painted gouache and fine mineral pigments, artistic economy and contrast, no digital noise. Flat orthographic texture, even lighting, NO shaded edges, perspective, objects, scenes, borders, captions, lettering, diagonal cast shadows, grid or collage. A single channel grayscale material mask, no chroma. Seamless field of softly aged hand-trowelled limewash. Think of a real arm sweeping a steel trowel across a two-metre part of a plaster wall, leaving flat irregular faceted islands, a few darker pores at the edges, some brighter areas where the painter smoothed it a second time. Middle gray with distinct tonal steps around 45-65 percent grey. Small, almost invisible touches of the tip of the brush. Leave some areas completely quiet. No bricks, no cracks. Fills the frame.\n",
+      "prompt_sha256": "a25a32d70463059103dcac177e7a0bef8cb767a59c14b2ee80a2e6dc571bd700",
+      "usage": {
+        "input_tokens": 200,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 200
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3768
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "b770f68805d9048052483175838245afbb42414bd31a1173b9de52caeae4a32f"
+      },
+      "use": "runtime",
+      "file": "trowel.jpg",
+      "pixels": [
+        1024,
+        1024
+      ],
+      "bytes": 301573,
+      "sha256": "15ec856542b10994bec19606c6596c6e39c19dc48c4c63bbfd0dae47c00eb018"
+    },
+    {
+      "key": "clayface",
+      "title": "窯で焼いた瓦の粒",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original material sheet for the Scarlet Echoes project, an atmospheric hand-painted Japanese theatrical animation in a north European canal city. Exquisite hand-painted gouache and fine mineral pigments, artistic economy and contrast, no digital noise. Flat orthographic texture, even lighting, NO shaded edges, perspective, objects, scenes, borders, captions, lettering, diagonal cast shadows, grid or collage. A single channel grayscale material mask, no chroma. A full frame diffuse tileable swatch of fired clay, 45cm across, the surface of one tile from a steep Flemish roof. Silvery grey ground (50%) marked with scattered small dark pits, pinholes and a few larger stone flecks, faded horizontal kiln blushes and quiet chalky mineral bloom at the bottom edge. Delicate bristly painterly strokes. No pattern of tiles, no grid, no boundaries.\n",
+      "prompt_sha256": "3c72e8dacf0074798732ef944eb54fa8915ed718ab71f5890ea73b9b94656d78",
+      "usage": {
+        "input_tokens": 183,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 183
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3751
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "b7c91a1c36c44df00e616a75386920ff08e92bef8c784812dddbdf6498f15222"
+      },
+      "use": "runtime",
+      "file": "clayface.jpg",
+      "pixels": [
+        768,
+        768
+      ],
+      "bytes": 209349,
+      "sha256": "766ebdf93fc5eedf9bd86b8293e1bbac0cc5ea1b953bde945a2b93823eda2ba5"
+    },
+    {
+      "key": "drizzle",
+      "title": "窓にとどまる粒",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original material sheet for the Scarlet Echoes project, an atmospheric hand-painted Japanese theatrical animation in a north European canal city. Exquisite hand-painted gouache and fine mineral pigments, artistic economy and contrast, no digital noise. Flat orthographic texture, even lighting, NO shaded edges, perspective, objects, scenes, borders, captions, lettering, diagonal cast shadows, grid or collage. A single channel grayscale material mask, no chroma. Solid black field. White isolated positive height map of fine rain beads left on the surface of a window. Hundreds of individual small irregular oval white dots, sparsely clustered. Few larger elongated pearls and 5 or 6 fine, wavering, running parallel vertical filaments less than 2 pixels wide breaking into beads. Vary sizes subtly; the largest raindrop only 24 pixels wide. Dots have smooth rounded greyscale height from gray edge to white centre, no outlines or specular reflections. Flat pure black behind. No horizon. A matte for compositing.\n",
+      "prompt_sha256": "d74fcff8291153d5837c5c0bbcaf270c74d2f38b1fb9303fc3a400f034846238",
+      "usage": {
+        "input_tokens": 211,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 211
+        },
+        "output_tokens": 2223,
+        "output_tokens_details": {
+          "image_tokens": 2223,
+          "text_tokens": 0
+        },
+        "total_tokens": 2434
+      },
+      "source_png": {
+        "size": [
+          1536,
+          2048
+        ],
+        "sha256": "ca332cd1a13fdfb103e04f1f86a6c08a3ba5f0a301b625b2307243e3e00ac7d4"
+      },
+      "use": "runtime",
+      "file": "drizzle.jpg",
+      "pixels": [
+        768,
+        1024
+      ],
+      "bytes": 128227,
+      "sha256": "3b1b606c3f60f44894786ffdac4850a49c0cc5032f2a48174c9757ff3238a42c"
+    },
+    {
+      "key": "glassrain",
+      "title": "雨粒の通り道",
+      "prior_release": "v043",
+      "original": "resources/air/library/glassrain.jpg",
+      "original_sha256": "bbae786871c375572cf10107251b54bd3be484d9e62cd376238433545eab5fa2",
+      "use": "runtime",
+      "file": "glassrain.jpg",
+      "pixels": [
+        768,
+        768
+      ],
+      "bytes": 92030,
+      "sha256": "cfdeea4275200c3573ad286cbbb2034564c6003f9eb3484e630ab66d41920187"
+    },
+    {
+      "key": "sillwash",
+      "title": "窓下の雨垂れ",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original material sheet for the Scarlet Echoes project, an atmospheric hand-painted Japanese theatrical animation in a north European canal city. Exquisite hand-painted gouache and fine mineral pigments, artistic economy and contrast, no digital noise. Flat orthographic texture, even lighting, NO shaded edges, perspective, objects, scenes, borders, captions, lettering, diagonal cast shadows, grid or collage. A single channel grayscale material mask, no chroma. A precipitation mask. Solid velvet BLACK background. From the top at 8% down a collection of delicate WHITE vertical water stains, like the marks on chalk plaster just underneath the chipped lip of an old window sill. A short cluster of streaks descending from x=35%, narrow and bright. Several softer, hazy, translucent watercolour blots and diffuse deposits running down in long uneven fingers. Dry brush, feathering and tide lines. The longest single trickle reaches almost to the bottom. Keep 14% pure black margin left and right. No window, no sill, no wall texture, no bright horizontal lines. Pure black negative space dominates.\n",
+      "prompt_sha256": "ab3c81f44f04d0176d0ff36da2e72b3d3644e70f5e26f027988a4ce21e5da704",
+      "usage": {
+        "input_tokens": 226,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 226
+        },
+        "output_tokens": 1712,
+        "output_tokens_details": {
+          "image_tokens": 1712,
+          "text_tokens": 0
+        },
+        "total_tokens": 1938
+      },
+      "source_png": {
+        "size": [
+          1280,
+          1920
+        ],
+        "sha256": "80671c1ab461b63b5a60973ea19c2ecedb78a16dfd372c26af436f547bed0b49"
+      },
+      "use": "runtime",
+      "file": "sillwash.jpg",
+      "pixels": [
+        640,
+        960
+      ],
+      "bytes": 70148,
+      "sha256": "690c39c67a66021b293824ba3471e0a7d35bc424264d1a51e74020d372f024c3"
+    },
+    {
+      "key": "repairs",
+      "title": "上塗りの端",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original material sheet for the Scarlet Echoes project, an atmospheric hand-painted Japanese theatrical animation in a north European canal city. Exquisite hand-painted gouache and fine mineral pigments, artistic economy and contrast, no digital noise. Flat orthographic texture, even lighting, NO shaded edges, perspective, objects, scenes, borders, captions, lettering, diagonal cast shadows, grid or collage. A single channel grayscale material mask, no chroma. A solitary plasterer's repair mask: black field, ONE irregular oblong island of white limewash where a damaged wall has been patched with a palette knife, taking up 68% of image width, centered. Slightly frayed angular hand-trowelled outline with imperfect overlaps of light and dark dabs. Hairline chips exposing black underlayer and darker sections. Soft broken gray underpainting extends a little beyond. Mostly opaque warm-white shape with interesting ragged bristly edges, seamless pure black margin on every side.\n",
+      "prompt_sha256": "04d6921559e4f19cfa97c333c246d72bb7ea89bca0345fdd295480c605334170",
+      "usage": {
+        "input_tokens": 199,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 199
+        },
+        "output_tokens": 2223,
+        "output_tokens_details": {
+          "image_tokens": 2223,
+          "text_tokens": 0
+        },
+        "total_tokens": 2422
+      },
+      "source_png": {
+        "size": [
+          2048,
+          1536
+        ],
+        "sha256": "52d0a37b286f9356524430ed44713cffa5cbeb38d0b1fbdde3d502e26a3794fd"
+      },
+      "use": "runtime",
+      "file": "repairs.jpg",
+      "pixels": [
+        896,
+        672
+      ],
+      "bytes": 143487,
+      "sha256": "4d1d36e6c074ffc2244417b7d3377b7d0f66573a885ae6a040c298458afdc5fc"
+    },
+    {
+      "key": "fissure",
+      "title": "枝分かれするひび",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original material sheet for the Scarlet Echoes project, an atmospheric hand-painted Japanese theatrical animation in a north European canal city. Exquisite hand-painted gouache and fine mineral pigments, artistic economy and contrast, no digital noise. Flat orthographic texture, even lighting, NO shaded edges, perspective, objects, scenes, borders, captions, lettering, diagonal cast shadows, grid or collage. A single channel grayscale material mask, no chroma. Deep black field with a single WHITE old hairline crack in aged stucco beginning near top centre, splitting in two very fine jagged slowly diverging lines heading downward, vein-like branches weaving as they die out into black. Here and there a little plaster has spalled at the branches, making a few tiny chalk flecks. Crisp white lines vary in width 1-8px. Elegant visual economy. NO lightning, NO glow, NO web, NO texture in black background. 12% black margin on all sides.\n",
+      "prompt_sha256": "833761badfb7e49abc39c773665963778646160f76a87e9a9b2e012ad3fba4ec",
+      "usage": {
+        "input_tokens": 200,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 200
+        },
+        "output_tokens": 2223,
+        "output_tokens_details": {
+          "image_tokens": 2223,
+          "text_tokens": 0
+        },
+        "total_tokens": 2423
+      },
+      "source_png": {
+        "size": [
+          1536,
+          2048
+        ],
+        "sha256": "f40eaa7059b49860c26eee023e175fdcea0e508cd2f9d2aa24100dcb123ced46"
+      },
+      "use": "runtime",
+      "file": "fissure.jpg",
+      "pixels": [
+        768,
+        1024
+      ],
+      "bytes": 46433,
+      "sha256": "151524ea8e8f84b08a7571433493346ece601f8d3e82dcc775ac246ccd131a82"
+    },
+    {
+      "key": "hearthsmoke",
+      "title": "煙突の煤",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original material sheet for the Scarlet Echoes project, an atmospheric hand-painted Japanese theatrical animation in a north European canal city. Exquisite hand-painted gouache and fine mineral pigments, artistic economy and contrast, no digital noise. Flat orthographic texture, even lighting, NO shaded edges, perspective, objects, scenes, borders, captions, lettering, diagonal cast shadows, grid or collage. A single channel grayscale material mask, no chroma. Weathered chimney soot as a positive white on black print. Opaque white powder accumulates along the upper edge of the image and fades into a long dirty uneven downward taper of light-grey stippled dry soot, fingers and painterly washes. Several sharply defined bright grains. Fades to pitch black at bottom. Thin black margin at left and right. No smoke forms, no fire, no objects and no chimney. Aim for settled carbon dust repeatedly washed down a wall over many years.\n",
+      "prompt_sha256": "fbb3596d744e89472aafc50dc28ed384cc0095c144c48f0bd73a34f707aa5f1b",
+      "usage": {
+        "input_tokens": 191,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 191
+        },
+        "output_tokens": 2223,
+        "output_tokens_details": {
+          "image_tokens": 2223,
+          "text_tokens": 0
+        },
+        "total_tokens": 2414
+      },
+      "source_png": {
+        "size": [
+          1536,
+          2048
+        ],
+        "sha256": "81c944bd11a0fe1ed4187b722bd5ef7ab4e58d643bde97348b49188f0200e1c8"
+      },
+      "use": "runtime",
+      "file": "hearthsmoke.jpg",
+      "pixels": [
+        576,
+        768
+      ],
+      "bytes": 157225,
+      "sha256": "a9610adf7c62631c811262ce3a62742e153bdffd43a367bba6208556d65cd575"
+    },
+    {
+      "key": "lacework",
+      "title": "鈴蘭と鳥のボビンレース",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original material sheet for the Scarlet Echoes project, an atmospheric hand-painted Japanese theatrical animation in a north European canal city. Exquisite hand-painted gouache and fine mineral pigments, artistic economy and contrast, no digital noise. Flat orthographic texture, even lighting, NO shaded edges, perspective, objects, scenes, borders, captions, lettering, diagonal cast shadows, grid or collage. A single channel grayscale material mask, no chroma. Horizontal seamlessly repeating northern bobbin lace edge on velvet black, mid-century fantasy medieval world. Cream-white cotton threads create an exquisite hand-worked valance of six repeating large scallops with swallows, flowering harebells and subtle six-pointed stars. Top edge is a continuous narrow white cord, a diamond net veiling the top quarter. Designed lower edge cut out as six hanging scallop shapes against black with small tassels. Black background showing through generous openwork eyelets and voids. Black empty margin at bottom only. True front view, textile stencil, no backdrop.\n",
+      "prompt_sha256": "d5b18259ef5d2df284f789173f66d44c8dcd2736d5c692e8a6fc0161e898109b",
+      "usage": {
+        "input_tokens": 210,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 210
+        },
+        "output_tokens": 1180,
+        "output_tokens_details": {
+          "image_tokens": 1180,
+          "text_tokens": 0
+        },
+        "total_tokens": 1390
+      },
+      "source_png": {
+        "size": [
+          2048,
+          1024
+        ],
+        "sha256": "63854070b7a67e8891168bd989603aeafbe3455229cc246620384691d0061afa"
+      },
+      "use": "runtime",
+      "file": "lacework.jpg",
+      "pixels": [
+        1024,
+        512
+      ],
+      "bytes": 203649,
+      "sha256": "dad5c8567301d4a98098220a354bcb36db59f340224c627f6e374a6650389d69"
+    },
+    {
+      "key": "moss",
+      "title": "水際の苔",
+      "prior_release": "v043",
+      "original": "resources/air/library/moss.jpg",
+      "original_sha256": "2b9e23581086df38c86d6ff9aa7cd5333900874b4656d823d612cd9cc660d47b",
+      "use": "runtime",
+      "file": "moss.jpg",
+      "pixels": [
+        640,
+        640
+      ],
+      "bytes": 315321,
+      "sha256": "6cb9448d26c458bdfde89fd1c01e7759eb9435090d0d79e5db2f677d3864421c"
+    },
+    {
+      "key": "keel",
+      "title": "桟橋の塗り板",
+      "prior_release": "v043",
+      "original": "resources/air/library/keel.jpg",
+      "original_sha256": "a2f30261e11155a7a9228c5acc8356c028b316b2c588ac32fb7f5148247c5ac6",
+      "use": "runtime",
+      "file": "keel.jpg",
+      "pixels": [
+        640,
+        640
+      ],
+      "bytes": 305593,
+      "sha256": "d4dee9373cfc6a6a160238de8c9d6c6ccb56300acb7a25a109cc2bd18999e75e"
+    },
+    {
+      "key": "embankment",
+      "title": "河岸の積み石",
+      "prior_release": "v043",
+      "original": "resources/air/library/embankment.jpg",
+      "original_sha256": "618b3d3187875e6354c7df1a95b826778e39c2d825b4f2909418d39256f3b308",
+      "use": "runtime",
+      "file": "embankment.jpg",
+      "pixels": [
+        768,
+        768
+      ],
+      "bytes": 273348,
+      "sha256": "1aa9234866eaf544ecfdcae76b9a2214b8e7f801c571e5df92575a943cb4f581"
+    },
+    {
+      "key": "verdigris",
+      "title": "緑青の魚鱗葺き",
+      "prior_release": "v043",
+      "original": "resources/air/library/verdigris.jpg",
+      "original_sha256": "f9d5fa975d3266a33dadb3e372b45758a7f338b484d8f47688a3b006fffa7b6e",
+      "use": "runtime",
+      "file": "verdigris.jpg",
+      "pixels": [
+        768,
+        768
+      ],
+      "bytes": 339442,
+      "sha256": "26be3040650951885bc6053d51e2f71d3a1b50a363af809e72f7f994efff1c16"
+    },
+    {
+      "key": "tarnish",
+      "title": "くすんだ真鍮",
+      "prior_release": "v043",
+      "original": "resources/air/library/tarnish.jpg",
+      "original_sha256": "61a0955d005f3113e8fdf3cd72d30706ed12e51af490ffbc6a44515d1ff22127",
+      "use": "runtime",
+      "file": "tarnish.jpg",
+      "pixels": [
+        512,
+        512
+      ],
+      "bytes": 165235,
+      "sha256": "bbd1da284537e03bd7179fb19d6dda75ef939a92ea1ccb09800ed3434865e0ab"
+    },
+    {
+      "key": "baker",
+      "title": "蜜の瓶の包み",
+      "prior_release": "v043",
+      "original": "resources/air/library/baker.jpg",
+      "original_sha256": "cbb91e21046cbbfa20fbbb63840127e2a0a06b1e8a14e16cb98a03a55cbd309a",
+      "use": "runtime",
+      "file": "baker.jpg",
+      "pixels": [
+        640,
+        640
+      ],
+      "bytes": 418207,
+      "sha256": "cb9f925c8024869b0ac319933e31b57470ea5d4021f8d6c6232647e96f62c0a1"
+    },
+    {
+      "key": "fountain",
+      "title": "水の大窓",
+      "prior_release": "v043",
+      "original": "resources/air/library/fountain.jpg",
+      "original_sha256": "b53b1ae0806d5ab4d9f6ed2405aa543a56a1721e4fdfa398240bc3f629607c10",
+      "use": "runtime",
+      "file": "fountain.jpg",
+      "pixels": [
+        640,
+        1280
+      ],
+      "bytes": 1334906,
+      "sha256": "37626f8da995bb66b93521cb4eab2456f5607f485d1449ae2f6720a1293d0f44"
+    },
+    {
+      "key": "ember",
+      "title": "火から咲く薔薇",
+      "prior_release": "v043",
+      "original": "resources/air/library/ember.jpg",
+      "original_sha256": "e71c9a2ec2bf38b74224e46f69a062486c09ed8af157a1d85d178731c4fb19bc",
+      "use": "runtime",
+      "file": "ember.jpg",
+      "pixels": [
+        640,
+        1280
+      ],
+      "bytes": 1200976,
+      "sha256": "94dfaba8ee05112db527764fa2ac084ad5a34e2e456cc41892c54f72e8514d40"
+    },
+    {
+      "key": "armillary",
+      "title": "星を抱く翼",
+      "prior_release": "v043",
+      "original": "resources/air/library/armillary.jpg",
+      "original_sha256": "ea3d17706c0a92b2d6e0c3889c631f132a5c228c2957ffbdad633de46bc0fc95",
+      "use": "runtime",
+      "file": "armillary.jpg",
+      "pixels": [
+        640,
+        1280
+      ],
+      "bytes": 1124238,
+      "sha256": "769af1c4d7e5b77db4501ba51c25b561f750b43f01575905d779c1c6133b8a8e"
+    },
+    {
+      "key": "greenhouse",
+      "title": "温室の本",
+      "prior_release": "v043",
+      "original": "resources/air/library/greenhouse.jpg",
+      "original_sha256": "180ea0564b23d7628d87476179dc000b5e17493e7019a926ff4c691484f23d50",
+      "use": "runtime",
+      "file": "greenhouse.jpg",
+      "pixels": [
+        480,
+        640
+      ],
+      "bytes": 423803,
+      "sha256": "94bf3f2ada30c0699d909a856b982bea582c87f7bd006dbd390705dcdcddd962"
+    },
+    {
+      "key": "tides",
+      "title": "舟路の本",
+      "prior_release": "v043",
+      "original": "resources/air/library/tides.jpg",
+      "original_sha256": "a7b898ce67b79ff15bc41cf162aeb3998892b48ecf8ac066768871ca7886badd",
+      "use": "runtime",
+      "file": "tides.jpg",
+      "pixels": [
+        480,
+        640
+      ],
+      "bytes": 397578,
+      "sha256": "a61ebe1353d140ef36915b8451ba4d92f15c3767426870ea25fe0ce49a6d8ac3"
+    },
+    {
+      "key": "cinders",
+      "title": "火の本",
+      "prior_release": "v043",
+      "original": "resources/air/library/cinders.jpg",
+      "original_sha256": "1f60b8cd09a6bd1a2bbe8f1a44a35c2672eef4d7ea61ade306ea7fd028bf666f",
+      "use": "runtime",
+      "file": "cinders.jpg",
+      "pixels": [
+        480,
+        640
+      ],
+      "bytes": 371010,
+      "sha256": "b47ae2025684e8068bc07b843239b3460819d5dd74da80dc14fd2ffcde0fef0a"
+    },
+    {
+      "key": "erhne",
+      "title": "水門の仕組み",
+      "prior_release": "v043",
+      "original": "resources/air/library/erhne.jpg",
+      "original_sha256": "4fe7130fe1e4f9952a8a55d6b53491a8d3317d3d7ec911e1bee1f86f402ba97e",
+      "use": "runtime",
+      "file": "erhne.jpg",
+      "pixels": [
+        768,
+        576
+      ],
+      "bytes": 490363,
+      "sha256": "88059c9b5d8e7caf56b137b64a44996531abc34ccbb14ce072bb5d47cca72296"
+    },
+    {
+      "key": "eclipse",
+      "title": "月の観測図",
+      "prior_release": "v043",
+      "original": "resources/air/library/eclipse.jpg",
+      "original_sha256": "f3421a481679c4f421e600a82b3581330a3884dfc81614541838a7c3284acd52",
+      "use": "runtime",
+      "file": "eclipse.jpg",
+      "pixels": [
+        768,
+        576
+      ],
+      "bytes": 546680,
+      "sha256": "357a70ceeb860d15cc8a1ad2774d607713ebbad25f4dcef37a1517420897b395"
+    },
+    {
+      "key": "astrolabe",
+      "title": "星図盤",
+      "prior_release": "v043",
+      "original": "resources/air/library/astrolabe.jpg",
+      "original_sha256": "89e48827e2e51f06104bd8b8fc10a3a8f56740f897efc7151c3e4d3b25b52f48",
+      "use": "runtime",
+      "file": "astrolabe.jpg",
+      "pixels": [
+        640,
+        640
+      ],
+      "bytes": 479121,
+      "sha256": "91c3b89503214702fe25e3b4384efc4a89860af067b2a9766610b3fb22b61a75"
+    },
+    {
+      "key": "willowware",
+      "title": "青花の受け皿",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Original standalone 2D printable ornament designed for a northern European canal city of magic in an exceptionally detailed Japanese theatrical animation. Orthographic, precisely squared-up, entire artwork to all four edges, wonderful confident gouache, tiny engraved pen touches, quiet spaces. This is the print itself. No objects, text or lettering, no mat, no product photography, no perspective, no cast shadows, no lighting gradient. A single round blue and white underglaze ceramic tranfer pattern for a saucer. All four corners pure warm porcelain white. Slender cobalt blue circular rim with an intertwined vine of small blue blossoms. A few golden-yellow accents, two tiny swallows. In the centre just one small flower, broad calm ivory ring around it. Elegant Delft brush discipline, natural uneven brush edges.\n",
+      "prompt_sha256": "bc2c8abda38a1f98918d8698c77133c848d366246ed1f8221359d46712564f72",
+      "usage": {
+        "input_tokens": 165,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 165
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3733
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "bb02687d86b7cf6bc4aec3f51f78016a79f4e8bc73ff2a40315f0d6b85fc8d02"
+      },
+      "use": "sample",
+      "file": "samples/willowware.jpg",
+      "pixels": [
+        1536,
+        1536
+      ],
+      "bytes": 1061906,
+      "sha256": "59c094e73028fbf75da98d5273342d37d1be54c0e15437c357f1cdba33ea1f2b"
+    },
+    {
+      "key": "nighttiles",
+      "title": "小鳥の暖炉タイル",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Original standalone 2D printable ornament designed for a northern European canal city of magic in an exceptionally detailed Japanese theatrical animation. Orthographic, precisely squared-up, entire artwork to all four edges, wonderful confident gouache, tiny engraved pen touches, quiet spaces. This is the print itself. No objects, text or lettering, no mat, no product photography, no perspective, no cast shadows, no lighting gradient. One square hand-painted fireplace tile, large scale border of Delft blue flowers with a tiny ember-red heart and brass dots, ivory crackle glaze with fine crazing. One graceful finch sitting in a wild rose bush looking up at a single four-point star. Corners meet when repeated, one tile only. Design reaches every edge, light and warm.\n",
+      "prompt_sha256": "6094da43df2f5d9626c1b5af67af9ed3e60e740f6bc5acb644f52669fb7efec3",
+      "usage": {
+        "input_tokens": 159,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 159
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3727
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "1b023e221cf025d647bf58a3ac0ac03fb23e7411583fc2053f55ad9ba266537e"
+      },
+      "use": "sample",
+      "file": "samples/nighttiles.jpg",
+      "pixels": [
+        1536,
+        1536
+      ],
+      "bytes": 2376480,
+      "sha256": "d7a614dbf104e194833de2d4c8c1c2c24434fa57fff6bef83b05ea5b9ad7f2ba"
+    },
+    {
+      "key": "reedseat",
+      "title": "籐の網代",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original material sheet for the Scarlet Echoes project, an atmospheric hand-painted Japanese theatrical animation in a north European canal city. Exquisite hand-painted gouache and fine mineral pigments, artistic economy and contrast, no digital noise. Flat orthographic texture, even lighting, NO shaded edges, perspective, objects, scenes, borders, captions, lettering, diagonal cast shadows, grid or collage. Seamless close surface of real hand woven honey-gold French cane webbing, octagonal open holes exposing pure black behind, thin overlapping reeds in diagonal and perpendicular rows. Sixteen openings across. Brushwork in warm toasted shades with material fibres. No chair, rods, wood frame, only the flat webbing.\n",
+      "prompt_sha256": "04677fb498528a84c1eb55de7787193e28671859e667b5dc6b07f0dc4ce0e747",
+      "usage": {
+        "input_tokens": 146,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 146
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3714
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "5cbd545f11c8d8c7062d8e1c0d9493337f08d369edaf2eb2b1cbe765e09bdba7"
+      },
+      "use": "sample",
+      "file": "samples/reedseat.jpg",
+      "pixels": [
+        1280,
+        1280
+      ],
+      "bytes": 1515065,
+      "sha256": "2ffebd70698ff61c7cfe89343dcedf61563f5e29112f8a79b71fd912f62c4d22"
+    },
+    {
+      "key": "cinna",
+      "title": "茜色の刺繍",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original material sheet for the Scarlet Echoes project, an atmospheric hand-painted Japanese theatrical animation in a north European canal city. Exquisite hand-painted gouache and fine mineral pigments, artistic economy and contrast, no digital noise. Flat orthographic texture, even lighting, NO shaded edges, perspective, objects, scenes, borders, captions, lettering, diagonal cast shadows, grid or collage. Seamless, restrained small-scale pattern for a 19th-century embroidered furnishing fabric. Soft dusty cinnabar red wool ground with fine cross-weave texture. Hand-drawn curling golden wheat and small ivory stitches, tiny dark moss leaves and forget-me-nots in regular staggered repeats. Nine motifs across. Spacious. Continuous across all borders. No curtains or folds.\n",
+      "prompt_sha256": "b0155e576649feafe0dec8241d5d0704d8809f00cb6f1a51550de9c0652ae579",
+      "usage": {
+        "input_tokens": 156,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 156
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3724
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "ccc85ef508a26a539676a75f2477a2fc1e408584cc461cfa31886fb135955995"
+      },
+      "use": "sample",
+      "file": "samples/cinna.jpg",
+      "pixels": [
+        1280,
+        1280
+      ],
+      "bytes": 1251151,
+      "sha256": "4a9525852f7048fce3becbd2383b17f8a35e537c9d53f071c844d3a87cef6983"
+    },
+    {
+      "key": "hallpaper",
+      "title": "草花の版木壁紙",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original material sheet for the Scarlet Echoes project, an atmospheric hand-painted Japanese theatrical animation in a north European canal city. Exquisite hand-painted gouache and fine mineral pigments, artistic economy and contrast, no digital noise. Flat orthographic texture, even lighting, NO shaded edges, perspective, objects, scenes, borders, captions, lettering, diagonal cast shadows, grid or collage. Seamless Victorian woodblock wallpaper, restful muted sage-green ground, narrow vertical sprigs of masterwort and pale cream and faded blue-bluebell garlands flowing and weaving, four repeats lined up horizontally, tiny ochre dots, ink misregistration, aged hand-printed paper. Fine, graceful and subtle. Seamless borders, no shadow or large contrast.\n",
+      "prompt_sha256": "10de58aa83c6424e4b7dc57e5e9783f24adc60e2a87c80e02128f5d6ceffbd97",
+      "usage": {
+        "input_tokens": 154,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 154
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3722
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "d38f20d68a47fbcc1ae646a0f1c2cbea270f5c963dc6c627c94e86a52e953abb"
+      },
+      "use": "sample",
+      "file": "samples/hallpaper.jpg",
+      "pixels": [
+        1536,
+        1536
+      ],
+      "bytes": 1583243,
+      "sha256": "9ee2bc7ad4a8295b80a67b0d6e0764170b25188bb7bf1eaa7df648e0018107b0"
+    },
+    {
+      "key": "marquetry",
+      "title": "翼果の象嵌",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Original standalone 2D printable ornament designed for a northern European canal city of magic in an exceptionally detailed Japanese theatrical animation. Orthographic, precisely squared-up, entire artwork to all four edges, wonderful confident gouache, tiny engraved pen touches, quiet spaces. This is the print itself. No objects, text or lettering, no mat, no product photography, no perspective, no cast shadows, no lighting gradient. A narrow rectangular horizontal decorative panel for the front of a drawer. On softly figured dark walnut a continuous inlaid ornamental band of pale boxwood and red pearwood. A winged seed at centre, symmetrical acanthus scrolls and very thin gold inlay. Inset double fillet corners, generous negative space, warm dark wood fills frame. No drawer hardware or furniture, only the inlay.\n",
+      "prompt_sha256": "852d3bb35ad7abe605dc43e36002e634c7c235254fad6e34615d9cd1c08746e3",
+      "usage": {
+        "input_tokens": 169,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 169
+        },
+        "output_tokens": 1180,
+        "output_tokens_details": {
+          "image_tokens": 1180,
+          "text_tokens": 0
+        },
+        "total_tokens": 1349
+      },
+      "source_png": {
+        "size": [
+          2048,
+          1024
+        ],
+        "sha256": "78459631ef2a7cefba10168c6e5b47f98c53b61228bbdc578a221a93557d0a67"
+      },
+      "use": "sample",
+      "file": "samples/marquetry.jpg",
+      "pixels": [
+        1536,
+        768
+      ],
+      "bytes": 787482,
+      "sha256": "9a1f6344a14588d01fbc03b4f8d60917e385c4ffe94bd5b9b7429d7e0156853a"
+    },
+    {
+      "key": "rosework",
+      "title": "天井の花飾り",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original material sheet for the Scarlet Echoes project, an atmospheric hand-painted Japanese theatrical animation in a north European canal city. Exquisite hand-painted gouache and fine mineral pigments, artistic economy and contrast, no digital noise. Flat orthographic texture, even lighting, NO shaded edges, perspective, objects, scenes, borders, captions, lettering, diagonal cast shadows, grid or collage. Pure gray-scale height map for an ornamental relief. One circular Victorian ceiling rose in the exact centre. Perfect radial hand-carved acanthus leaves, 12 pale petals, tiny 6-pointed star in centre. Each convex form is smoothly modelled in height, white tops, deepest points black. Background is flat pure black up to every edge with a small margin around circle. No shadows or directional lighting.\n",
+      "prompt_sha256": "055c4eaae21482e9cc22a3d2479779899ff325915183da8224f8e27fcccedcbe",
+      "usage": {
+        "input_tokens": 166,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 166
+        },
+        "output_tokens": 3568,
+        "output_tokens_details": {
+          "image_tokens": 3568,
+          "text_tokens": 0
+        },
+        "total_tokens": 3734
+      },
+      "source_png": {
+        "size": [
+          2048,
+          2048
+        ],
+        "sha256": "1ff65561ee54edf25ef4a662f8dca34e857bff9ae574c82a16c3b9a758230e7d"
+      },
+      "use": "sample",
+      "file": "samples/rosework.jpg",
+      "pixels": [
+        1536,
+        1536
+      ],
+      "bytes": 586542,
+      "sha256": "d74b94324216cdea6b4b9efbd49e4d04f8804a2d7e2bcaddd554558394f75e99"
+    },
+    {
+      "key": "ragpaper",
+      "title": "羽根の透かし紙",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original material sheet for the Scarlet Echoes project, an atmospheric hand-painted Japanese theatrical animation in a north European canal city. Exquisite hand-painted gouache and fine mineral pigments, artistic economy and contrast, no digital noise. Flat orthographic texture, even lighting, NO shaded edges, perspective, objects, scenes, borders, captions, lettering, diagonal cast shadows, grid or collage. Warm blank laid writing paper in ivory and flax, fine vertical chain lines, silver flecks of straw, a sparse translucent pattern of fine pale flecks and slight brown aging at the corners. Very faint watermark of a feather surrounded by three tiny stars in the lower right quadrant. Quiet plain empty centre to typeset over. No edges to the sheet.\n",
+      "prompt_sha256": "a33c0dd92ca9b060ebf9d30b7164b4154676315c2fe93fb61c176e373f7e34b5",
+      "usage": {
+        "input_tokens": 153,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 153
+        },
+        "output_tokens": 2223,
+        "output_tokens_details": {
+          "image_tokens": 2223,
+          "text_tokens": 0
+        },
+        "total_tokens": 2376
+      },
+      "source_png": {
+        "size": [
+          2048,
+          1536
+        ],
+        "sha256": "167eba432b6cf5804b287b08e6ce8c1e77813ceb1c0cc26b2312db9597fab3d4"
+      },
+      "use": "sample",
+      "file": "samples/ragpaper.jpg",
+      "pixels": [
+        1536,
+        1152
+      ],
+      "bytes": 669139,
+      "sha256": "9e9d88714badd43049bcad534717fa154ad7d91ad6dc03d1c0d187a4f15d7eed"
+    },
+    {
+      "key": "cutwillow",
+      "title": "釣鐘草と蔦",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Original standalone 2D printable ornament designed for a northern European canal city of magic in an exceptionally detailed Japanese theatrical animation. Orthographic, precisely squared-up, entire artwork to all four edges, wonderful confident gouache, tiny engraved pen touches, quiet spaces. This is the print itself. No objects, text or lettering, no mat, no product photography, no perspective, no cast shadows, no lighting gradient. A single delicate trailing spray of European ivy and tiny pale blue campanula flowers cascading from just above the top edge against pure solid BLACK. Slender forked brown branches, irregular branching three and five lobed green leaves turning freely, cool shadows, gold-tipped new growth, open gaps show black, tapered off to thin dangling stems. Isolate this cutout spray, leave 8 percent black margin on both sides and bottom. Strictly flat black background, no floor, no vase or wall.\n",
+      "prompt_sha256": "e6f8e913edde0a7af4e74460071387f41eb45c324a1f9d2ae1151b9aa7c98e12",
+      "usage": {
+        "input_tokens": 189,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 189
+        },
+        "output_tokens": 2223,
+        "output_tokens_details": {
+          "image_tokens": 2223,
+          "text_tokens": 0
+        },
+        "total_tokens": 2412
+      },
+      "source_png": {
+        "size": [
+          1536,
+          2048
+        ],
+        "sha256": "9f7955e865b97e20881d46357daad25d6287d571191cee8ec509e3fb68d7acaa"
+      },
+      "use": "sample",
+      "file": "samples/cutwillow.jpg",
+      "pixels": [
+        1152,
+        1536
+      ],
+      "bytes": 456600,
+      "sha256": "cece0c1bee707a9f8f6cfe0fe4757b343881a4218a202eb019e8fa3371483e19"
+    },
+    {
+      "key": "bankgrass",
+      "title": "川岸の細草",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Original standalone 2D printable ornament designed for a northern European canal city of magic in an exceptionally detailed Japanese theatrical animation. Orthographic, precisely squared-up, entire artwork to all four edges, wonderful confident gouache, tiny engraved pen touches, quiet spaces. This is the print itself. No objects, text or lettering, no mat, no product photography, no perspective, no cast shadows, no lighting gradient. Wide isolated clump of slender wild tufted seed grasses and a few tiny white flowers for a damp riverside. Pure BLACK background. Long tapering blades start along bottom edge, leave air and black space between them. Some pointed leaves, golden oats, sedge and moss. Delicate cheerful spring greens. No earth, sky, no ground. Top and side black margins.\n",
+      "prompt_sha256": "de414e39ecb62cf8e07e081e54c4016f22e516de6c1f6a50732d0212e181653e",
+      "usage": {
+        "input_tokens": 164,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 164
+        },
+        "output_tokens": 1180,
+        "output_tokens_details": {
+          "image_tokens": 1180,
+          "text_tokens": 0
+        },
+        "total_tokens": 1344
+      },
+      "source_png": {
+        "size": [
+          2048,
+          1024
+        ],
+        "sha256": "c17514ef26246e0d83fd489449804d850804ac3f66ef297e66b0f342d114f279"
+      },
+      "use": "sample",
+      "file": "samples/bankgrass.jpg",
+      "pixels": [
+        1536,
+        768
+      ],
+      "bytes": 703132,
+      "sha256": "4c39b6478b2321eb73b856950445954c857f8fd8f86817394d6131d8668625d5"
+    },
+    {
+      "key": "feather",
+      "title": "梟の羽根",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "Original standalone 2D printable ornament designed for a northern European canal city of magic in an exceptionally detailed Japanese theatrical animation. Orthographic, precisely squared-up, entire artwork to all four edges, wonderful confident gouache, tiny engraved pen touches, quiet spaces. This is the print itself. No objects, text or lettering, no mat, no product photography, no perspective, no cast shadows, no lighting gradient. Ivory cream field, in the very centre a single richly painted, outstretched barred barn owl flight feather seen exactly from above, going from left to right, warm sienna and charcoal bands, very fine parallel barbs and pale golden quill, fine brushed gouache. Enough empty paper to see its silhouette. No bird, no writing.\n",
+      "prompt_sha256": "e77beb34e88e4b05906b7aa98058a855e69fb7baf9ebc7af972a2744823ab51d",
+      "usage": {
+        "input_tokens": 157,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 157
+        },
+        "output_tokens": 1180,
+        "output_tokens_details": {
+          "image_tokens": 1180,
+          "text_tokens": 0
+        },
+        "total_tokens": 1337
+      },
+      "source_png": {
+        "size": [
+          2048,
+          1024
+        ],
+        "sha256": "e917a990e4e848b0e0bb33c76bd85e3e93d9d6fb9703a8c4c4cc57e7696f8714"
+      },
+      "use": "sample",
+      "file": "samples/feather.jpg",
+      "pixels": [
+        1536,
+        768
+      ],
+      "bytes": 715598,
+      "sha256": "400f42dbeb34da79087741aa571cf126cf0890e26bfd3c578d0a7b593aaf2fc3"
+    },
+    {
+      "key": "waxpress",
+      "title": "鍵と鈴の封蝋",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "operation": "images/generations",
+      "references": [],
+      "prompt": "One original material sheet for the Scarlet Echoes project, an atmospheric hand-painted Japanese theatrical animation in a north European canal city. Exquisite hand-painted gouache and fine mineral pigments, artistic economy and contrast, no digital noise. Flat orthographic texture, even lighting, NO shaded edges, perspective, objects, scenes, borders, captions, lettering, diagonal cast shadows, grid or collage. Grayscale sculpted height map of one small wax impression, pure black background. A round gently irregular puddle of pressed wax with tiny splashes connected at its edge. Stamped in it a delicate house key tied to a tiny bell by a ribbon, framed by a single thin rope circle. Raised areas WHITE, sunken areas dark gray, bevelled shapes, no light or shadows or photographic wax, a clean height map as in a sculpting program. No letters.\n",
+      "prompt_sha256": "10256fb4afa42c7a6c45cd76debad5fdfa14098ba9f1dbdfccd42bfbf4af2b12",
+      "usage": {
+        "input_tokens": 178,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 178
+        },
+        "output_tokens": 2511,
+        "output_tokens_details": {
+          "image_tokens": 2511,
+          "text_tokens": 0
+        },
+        "total_tokens": 2689
+      },
+      "source_png": {
+        "size": [
+          1536,
+          1536
+        ],
+        "sha256": "f7bb913fae39dd88fbcc1a23612cf630b986bbaee91981ed0891e4a3e8a32610"
+      },
+      "use": "sample",
+      "file": "samples/waxpress.jpg",
+      "pixels": [
+        1280,
+        1280
+      ],
+      "bytes": 310430,
+      "sha256": "4ea2d084664c99d242a5de693c56ba61e85017b7efb40e517aff052ac548c5ee"
+    }
+  ]
+}
