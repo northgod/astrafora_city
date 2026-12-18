@@ -1,14 +1,18 @@
 {
-  "version": "v050",
-  "title": "筆の跡、暮らしの跡",
-  "renderer": "Scarlet Renderer v050",
+  "version": "v051",
+  "title": "原画と街の質感",
+  "renderer": "Scarlet Renderer v051",
   "coordinates": "v001",
   "sha256": {
     "resources/coordinates.json": "7ee508a7a3bc99d8dcecf760dd81f134185a20f21b6465bbc2f6b190b30fbe34",
-    "Astrafora.exe": "246cce5537145564de20368e3be8fcb325320e4fce0fe74792a0bc9798bc0bee",
+    "Astrafora.exe": "f5a1e88ba5a00062466bfbbea7d3065f2000aa026626dd7d9ccb53f39d57271c",
     "phonon.dll": "ca3dbc01dbc24492717011e80f6a51404ca143ae344ca660971d2c983f1e058d",
     "SteamAudio-LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "SteamAudio-THIRDPARTY.md": "a95e143e7d2466e82a28d6680c7287d9fc7d772136c323ab538a6d24472e70f0",
     "Astrafora.glb": "8680b9748ff1b153c8da3ebf2f81bb52f27e1aa076d103a6b23a59e3b944aff5"
+  },
+  "swatches": {
+    "mode": "mixed",
+    "library": "git"
   }
 }

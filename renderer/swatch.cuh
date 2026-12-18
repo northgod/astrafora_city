@@ -6,7 +6,9 @@ __constant__ int active;
 D float4 fetch(int id,float u,float v,float dx){
     auto m=loom::library[id];
     if(!m.handle)return make_float4(0,0,0,0);
-    return tex2DLod<float4>(m.handle,u,v,loom::level(m,dx,dx));
+    float4 c=tex2DLod<float4>(m.handle,u,v,loom::level(m,dx,dx));
+    if(m.opaque)c.w=1.f; // BC7 endpoint quantization can otherwise turn 255 into 254.
+    return c;
 }
 D V rgbAt(float4 c){return V(c.x,c.y,c.z);}
 D V paint(int id,V base,float u,float v,float dx,float amount){

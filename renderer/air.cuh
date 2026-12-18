@@ -2,7 +2,7 @@
 // The three residences share a sampler. Atmospheric light masks only need
 // one byte per texel, except for the three-colour dust in the galactic band.
 namespace loom {
-struct Map {cudaTextureObject_t handle;float w,h;float3 mean;int first;};
+struct Map {cudaTextureObject_t handle;float w,h;float3 mean;int first;int opaque;};
 __constant__ Map library[sw::End];
 __constant__ int glaze;
 D float level(Map m,float du,float dv){

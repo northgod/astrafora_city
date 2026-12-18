@@ -49,7 +49,8 @@ static void apply(Camera cam,bool all=false,bool live=false){
             use=true;prefetched=true;
         }
         need[i-First]=use;
-        if(use&&b.mip.empty())ids[n++]=i;
+        // The host mip list is released immediately after a successful upload.
+        if(use&&!b.device&&b.mip.empty())ids[n++]=i;
         if(!use&&b.device){
             drop(b);b=Sheet{};
             Map blank{};check(cudaMemcpyToSymbol(library,&blank,sizeof(blank),sizeof(blank)*i));

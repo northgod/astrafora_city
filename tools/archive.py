@@ -21,9 +21,62 @@ def digest(data):
     return sha256(data).hexdigest()
 
 
+CATALOG = "resources/weaves_v001/provenance.json"
+
+
+def verify_library(commit):
+    """Verify the tagged master pixels before omitting them from a snapshot."""
+    expected = {}
+    for folder in ("resources/weaves_v001", "resources/kitchen"):
+        rows = json.loads(git("show", f"{commit}:{folder}/provenance.json"))
+        if not rows:
+            raise ValueError("Empty master catalog: " + folder)
+        for row in rows:
+            name = row["source"]
+            if not re.fullmatch(r"originals/[A-Za-z0-9_-]+\.png", name):
+                raise ValueError("Unexpected master path: " + name)
+            key = f"{commit}:{folder}/{name}"
+            if key in expected:
+                raise ValueError("Duplicate master: " + key)
+            expected[key] = row["sha256"]
+    # Stream one Git blob at a time. Never read the working copy in its place.
+    with subprocess.Popen(["git", "cat-file", "--batch"], cwd=ROOT,
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+        for key, sha in expected.items():
+            proc.stdin.write((key+"\n").encode())
+            proc.stdin.flush()
+            header = proc.stdout.readline().split()
+            if len(header) != 3 or header[1] != b"blob":
+                raise ValueError("Missing Git master: " + key)
+            data = proc.stdout.read(int(header[2]))
+            if proc.stdout.read(1) != b"\n" or digest(data) != sha:
+                raise ValueError("Master SHA-256 mismatch: " + key)
+        proc.stdin.close()
+        if proc.wait():
+            raise ValueError("Git library verification failed")
+    return len(expected)
+
+
+def source_zip(commit, embedded):
+    # Only opt-in snapshots omit the development library. Plain Git archives,
+    # earlier releases and unrelated resources retain their original contents.
+    args = ["archive", "--format=zip", commit]
+    if embedded:
+        def children(tree):
+            return git("ls-tree", "--name-only", "-z", tree).decode().split("\0")[:-1]
+        roots = [n for n in children(commit) if n != "resources"]
+        resources = ["resources/"+n for n in children(commit+":resources") if n not in ("weaves_v001", "kitchen")]
+        resources.extend("resources/kitchen/"+n for n in children(commit+":resources/kitchen")
+                         if n != "originals")
+        args.extend(["--", *roots, *resources, CATALOG])
+    return git(*args)
+
+
 def tagged_files(tag):
     commit = git("rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}").strip()
-    with ZipFile(BytesIO(git("archive", "--format=zip", commit.decode()))) as source:
+    meta = json.loads(git("show", commit.decode()+":release.json"))
+    embedded = meta.get("swatches", {}).get("library") == "git"
+    with ZipFile(BytesIO(source_zip(commit.decode(), embedded))) as source:
         files = {n: source.read(n) for n in source.namelist() if not n.endswith("/")}
         stamp = source.getinfo("release.json").date_time
     if any(n.startswith(("tmp/", "archive/", "/")) or ".." in n.split("/") for n in files):
@@ -72,6 +125,11 @@ def pack(tag, viewer, mesh, stage=None):
 
     commit, files, stamp = tagged_files(tag)
     release = json.loads(files["release.json"])
+    if release.get("swatches", {}).get("library") == "git":
+        from swatch_bundle import restore
+        total = verify_library(commit.decode())
+        print(f"Verified {total} PNG masters in Git")
+        restore(viewer, release, files[CATALOG])
     for name in runtime_files(release["sha256"]):
         path = {"Astrafora.exe": viewer, "Astrafora.glb": mesh}.get(name, viewer.parent / name)
         data = path.read_bytes()

@@ -1,7 +1,9 @@
 [CmdletBinding()]
 param(
   [ValidatePattern('^build_r[0-9]{2,3}$')][string]$Run,
-  [string]$LocalArchive
+  [string]$LocalArchive,
+  [ValidateSet('Auto','Standard','Mixed','BC7','Restore')][string]$TextureMode='Auto',
+  [string]$TexturePython
 )
 
 $ErrorActionPreference = 'Stop'
@@ -42,7 +44,7 @@ if (Test-Path -LiteralPath $fetch) {
         throw 'Incomplete Jolt cache in tmp/jolt_r01.'
     }
 }
-& "$engine/Build.ps1" -Project $project -Coordinates $coordinates -Run $Run
+& "$engine/Build.ps1" -Project $project -Coordinates $coordinates -Run $Run -TextureMode $TextureMode -TexturePython $TexturePython
 $exe = Join-Path $work "$Run/Astrafora.exe"
 if (!(Test-Path -LiteralPath $exe)) { $exe = Join-Path $work "$Run/Canal.exe" }
 if (!(Test-Path -LiteralPath $exe)) { throw 'Build did not produce a viewer.' }

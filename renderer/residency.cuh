@@ -2,7 +2,7 @@
 // Decode from the embedded JPEG on approach. Identical box filters keep
 // the texel values invariant when a level moves in or out of device memory.
 namespace loom {
-struct Level {int w,h; std::vector<unsigned char> bits;};
+struct Level {int w,h; std::vector<unsigned char> bits;const unsigned char* blocks=nullptr;};
 struct Sheet {
     std::vector<Level> mip;
     cudaMipmappedArray_t device=nullptr;
@@ -11,8 +11,34 @@ struct Sheet {
     V lower,upper;
     float density=0;
     size_t bytes=0,full=0;
+    int codec=0;
+    float3 originalMean{};
+    bool opaque=false;
 };
 static Sheet shelf[sw::End];
+// Block pointers reference immutable RCDATA for the lifetime of the module.
+void bindBlocks(int id,const unsigned char* data,size_t bytes){
+    if(id<Total||id>=sw::End||bytes<12||data[5]<9||data[5]>10||data[7]!=0)
+        throw std::runtime_error("Invalid swatch header");
+    const int source=sw::sourceId(id);
+    const bool alpha=sw::black(source)||sw::cutout(source);
+    if(data[6]!=int(alpha)||(data[4]!=7&&(alpha||data[4]!=1)))
+        throw std::runtime_error("Swatch format mismatch");
+    auto& b=shelf[id];
+    if(b.device||!b.mip.empty())throw std::runtime_error("Duplicate compressed swatch");
+    b.codec=data[4];b.opaque=!alpha;
+    b.originalMean=make_float3(data[8]/255.f,data[9]/255.f,data[10]/255.f);
+    size_t offset=12;
+    for(int side=1<<data[5];side;side/=2){
+        const size_t blocks=(side+3)/4;
+        size_t size=blocks*blocks*(b.codec==1?8:16);
+        if(size>bytes-offset)throw std::runtime_error("Incomplete BC levels");
+        b.mip.push_back({side,side,{},data+offset});
+        offset+=size;
+    }
+    if(offset!=bytes)throw std::runtime_error("Unexpected swatch length");
+    b.full=bytes-12;
+}
 static bool greyscale(int id){return id>=Count&&id!=Nebula&&id<Moss;}
 static bool bordered(int id){
     if(id>=Total)return !sw::tiled(sw::sourceId(id));
@@ -39,14 +65,17 @@ static void resident(int id,int first){
     const auto& lead=b.mip[first];
     bool grey=greyscale(id);
     auto desc=grey?cudaCreateChannelDesc<unsigned char>():cudaCreateChannelDesc<uchar4>();
+    if(b.codec==7)desc=cudaCreateChannelDesc<cudaChannelFormatKindUnsignedBlockCompressed7>();
+    if(b.codec==1)desc=cudaCreateChannelDesc<cudaChannelFormatKindUnsignedBlockCompressed1>();
     check(cudaMallocMipmappedArray(&b.device,&desc,make_cudaExtent(lead.w,lead.h,0),count));
     for(int k=0;k<count;k++){
         const auto& m=b.mip[first+k];
         cudaArray_t dst;
         check(cudaGetMipmappedArrayLevel(&dst,b.device,k));
-        size_t row=size_t(m.w)*(grey?1:4);
-        check(cudaMemcpy2DToArray(dst,0,0,m.bits.data(),row,row,m.h,cudaMemcpyHostToDevice));
-        b.bytes+=row*m.h;
+        size_t row=b.codec?((m.w+3)/4)*(b.codec==1?8:16):size_t(m.w)*(grey?1:4);
+        size_t rows=b.codec?(m.h+3)/4:m.h;
+        check(cudaMemcpy2DToArray(dst,0,0,b.codec?m.blocks:m.bits.data(),row,row,rows,cudaMemcpyHostToDevice));
+        b.bytes+=row*rows;
     }
     gpuAllocations+=b.bytes;
     cudaResourceDesc src{};
@@ -62,8 +91,8 @@ static void resident(int id,int first){
     check(cudaCreateTextureObject(&b.sampler,&src,&params,nullptr));
     auto& a=b.mip.front();
     const auto& base=b.mip.back().bits;
-    float3 mean=grey?make_float3(0,0,0):make_float3(base[0]/255.f,base[1]/255.f,base[2]/255.f);
-    Map item{b.sampler,float(a.w),float(a.h),mean,first};
+    float3 mean=b.codec?b.originalMean:grey?make_float3(0,0,0):make_float3(base[0]/255.f,base[1]/255.f,base[2]/255.f);
+    Map item{b.sampler,float(a.w),float(a.h),mean,first,int(b.opaque)};
     check(cudaMemcpyToSymbol(library,&item,sizeof(item),sizeof(item)*id));
     b.first=first;edits++;traffic+=b.bytes;
 }

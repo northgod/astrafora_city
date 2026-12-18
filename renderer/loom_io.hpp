@@ -18,12 +18,18 @@ static Blob blob(int id){
     return {data,n};
 }
 void bindSwatch(int id,int w,int h,const unsigned* pixels);
+void bindBlocks(int id,const unsigned char* data,size_t bytes);
 static V readSheet(int i,bool upload){
+    Blob src=blob(i);
+    if(i>=Total&&src.bytes>=4&&!memcmp(src.data,"ASW1",4)){
+        if(!upload)throw std::runtime_error("Compressed swatches are viewer-only");
+        bindBlocks(i,src.data,src.bytes);
+        return V();
+    }
     auto valid=[](HRESULT r){if(FAILED(r))throw std::runtime_error("Ignis WIC decode");};
     ComPtr<IWICImagingFactory> wic;
     valid(CoCreateInstance(CLSID_WICImagingFactory,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&wic)));
     {
-        Blob src=blob(i);
         ComPtr<IWICStream> stream;
         ComPtr<IWICBitmapDecoder> decoder;
         ComPtr<IWICBitmapFrameDecode> frame;
