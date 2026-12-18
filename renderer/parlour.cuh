@@ -111,6 +111,24 @@ __device__ __noinline__ bool shade(const Geo& g,const Film& f,V o,V r,V& col){
     diffuse=diffuse*V(cavity,cavity,cavity*.84f+.16f);
     if(q.z>4.67f)diffuse=diffuse*mix(V(1),V(.54f,.61f,.8f),smooth(4.67f,5.33f,q.z));
     if(k==Gilt)base=base*.65f;
+    if(sw::active&&t<6&&q.y>.968f&&q.y<1.22f&&(k==Tea||k==Marble)){
+        bool atCounter=q.z>3.45f;
+        int j=q.x<0?0:q.x<2.49f?1:2;
+        float cx=j==0?-1.21f:j==1?1.25f:3.68f;
+        float side=q.x<cx?-1.f:1.f;
+        V c=atCounter?V(q.x< -1.5f?-1.925f:-1.09f,1.074f,3.73f):V(cx+.453f*side,.974f,j==1?1.675f+.052f*side:1.855f+.052f*side);
+        float scale=atCounter?.88f:1.f;
+        V local=(q-c)/scale;
+        float fp=t/(f.h*scale*fmaxf(.2f,fabsf(dot(r,n))))*len(f.vertical);
+        if(k==Tea)base=sw::enamel(sw::coffee,base,.5f+local.x*5,.5f+local.z*5,5*fp,.86f);
+        else if(local.y>.048f&&local.y<.126f&&fabsf(local.x)<.065f&&fabsf(local.z)<.11f&&fabsf(n.z)>.68f){
+            float u=local.x*(local.z>0?1:-1)*3.42f+.25f+(j==1?.5f:0);
+            float v=(.09f-local.y)*4.75f+.25f+(side>0?.5f:0);
+            float4 art=sw::fetch(sw::cats,u,v,fp*4.75f);
+            V dye=hi(V(0),sw::rgbAt(art)-V(.48f,.455f,.38f))*1.96f;
+            base=mix(base,lo(dye*dye,V(1)),art.w*smooth(.007f,.0014f,fp));
+        }
+    }
     if(k==Tea){
         V mirror=reflected(unit(r),n);
         sparkle+=V(.49f,.31f,.134f)*smooth(.4f,.77f,-mirror.z)*(.6f+.37f*sinf(q.x*32+q.z*8));

@@ -39,6 +39,19 @@ __device__ __noinline__ Paint pigment(const Tri &tri,V p,V n,V ray,float pixel){
     }
     if(id==Broth)return Paint(tint,Plain);
     if(id==Pantry){
+        if(sw::active&&coord.y>.5f){
+            float u=(fract(coord.x*3)-.018f)/.964f,v=(coord.y*2-1.018f)/.964f;
+            float dx=span/596.f,w=smooth(.03f,.008f,dx);
+            if(coord.x>.667f)tint=sw::paint(sw::plate,tint,u,v,dx,w*.92f);
+            else if(coord.x<.333f&&lodgePoint(p).x>34.f){
+                // Flour is a scattering of pale particles. The dark carrier
+                // in the artwork must never be printed onto the board.
+                float4 dust=sw::fetch(sw::breadflour,u,v,dx);
+                tint=mix(tint,V(.996f,.959f,.872f),w*.58f*sat(dust.x));
+            }
+            else if(coord.x>.334f&&coord.x<.666f&&lodgePoint(p).x>34.f)
+                tint=sw::paint(sw::banneton,tint,u,v,dx,w*.39f);
+        }
         if(coord.x>.668f&&coord.y<.5f)return Paint(tint,Metal);
         return Paint(tint,coord.y>.5f&&coord.x<.33f?Wood:Plain);
     }

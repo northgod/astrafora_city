@@ -71,6 +71,12 @@ __device__ __noinline__ V colour(const Geo& g,const Film& f,V p,V d,Hit h,float 
         blade.kind==1?mix(V(.66f,.251f,.008f),V(1.12f,.736f,.053f),seed):
         blade.kind==2?mix(V(.225f,.045f,.017f),V(.72f,.206f,.037f),seed):
         mix(V(.238f,.233f,.027f),V(.865f,.63f,.146f),seed);
+    if(sw::active&&t<6&&v>0){
+        float u=.25f+(blade.key&1)*.5f+h.u*.39f;
+        float y=.42f+((blade.key>>1)&1)*.5f-v*.35f;
+        float4 c=sw::fetch(sw::fall,u,y,t*len(f.vertical)/(f.h*.21f));
+        pigment=mix(pigment,sw::rgbAt(c)*sw::rgbAt(c),.52f*c.w*smooth(6,2,t));
+    }
     float spots=smooth(.73f,.974f,dye);
     pigment=mix(pigment,V(.167f,.043f,.013f),spots*.79f);
     float mid=1-smooth(.003f,.013f,x);

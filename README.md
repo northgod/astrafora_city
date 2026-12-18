@@ -1,6 +1,36 @@
-# 学園都市アストラフォラ　v049「六人の仕事台」
+# 学園都市アストラフォラ　v050「筆の跡、暮らしの跡」
 
 『緋色の魔法遣い』の街を、石橋を渡る通学路から城外まで撮影できる3D制作プロジェクトです。建物の手入れ、運河の反射、朝霧や布の動きは専用ビューアーで確認できます。
+
+## v050　筆の跡、暮らしの跡
+
+起動時から新しい質感が有効です。厨房は `--chop`、商店街は `--market` で入れます。**Ctrl + M** で同じカメラのまま追加素材を入切できます。パン台に残った打ち粉、談話室の本の背、喫茶店の猫の絵と周囲の剥げを見比べてください。器や看板の輪郭、金具、風による揺れは元の造形を使います。静止 GLB と環境音は v049 と同一です。
+
+[素材見本帳 01](resources/weaves_v001/index.html) の120枚をビューアーに内蔵。69枚に使用先を割り当て、残る51枚は未建造の場所などに備え、差し替え用に収録しました。配置先と素材の ID は次の通りです。
+
+<details><summary>差し替え先の ID 一覧</summary>
+
+- 厨房（18枚）　`beech` `huck` `scullery` `iron` `tin` `quarry` `drain` `endgrain` `plate` `crock` `cloth` `breadflour` `preserve` `cork` `lidmarks` `crate` `banneton` `basin`
+- 寮内（14枚）　`lockplate` `blotter` `lamp` `ledger` `vellum` `spines` `rush` `wainscot` `ticking` `coverlet` `sewing` `baize` `post` `parquet`
+- 商店街・運河（25枚）　`ochre` `rose` `woad` `daub` `halftimber` `shingle` `dockwood` `potsalt` `lead` `oilcloth` `scaleiron` `ring` `soil` `flood` `coffee` `cats` `sign_loaf` `sign_miru` `sign_anvil` `sign_scales` `sign_stew` `sign_folio` `sign_vial` `sign_petals` `sign_astral`
+- 植栽（12枚）　`bark` `alder_bark` `plane_bark` `linden` `plane` `oakleaf` `alder` `fall` `ivy` `poppy` `violet` `daisy`
+
+</details>
+
+`--swatch 使用先ID 素材ID` を先頭につけると、その起動中だけ使用先の UV に別の絵を載せられます。元画像に変更はありません。抜き絵と地模様など、縦横比や用途が違う素材同士では絵が伸びたり切れたりします。出力先には未使用の名前を指定してください。
+
+```powershell
+./Astrafora.exe --chop
+./Astrafora.exe --swatch beech baize --chop
+./Astrafora.exe --swatch sign_loaf pole --still 73 800 4 .39 tmp/pole_r01.png
+./Astrafora.exe --swatchproof tmp/swatches_r01.png
+./Astrafora.exe --swatchpairs 1280 12 tmp/pairs_r01
+./Astrafora.exe --swatchbench tmp/bench_r01
+```
+
+ビルド時は Python 3 と ImageMagick 7（`magick`）を PATH に通します。`renderer/Build.ps1` から `tools/bake_swatches.py` を呼び、描画用素材の SHA-256 を見本帳の台帳と照合し、512 または 1024 px に縮小して埋め込みます。原画は保持します。実行時は場所と距離で読み込みを絞り、画面上の大きさに応じて縮小画像を使います。
+
+検証端末は RTX 4060 Laptop GPU。960×540 のプレビューで各条件の最初の5フレームを除いた29フレームを計測。追加素材を切った状態から入れた状態への描画時間の中央値は、厨房全景で 4.521 → 4.626 ms、パン屋の看板で 6.943 → 7.005 ms、喫茶店のカップで 6.099 → 6.235 ms。初回の展開や移動時の読み込み時間を含みません。追加画像の GPU 使用量は厨房で約 99 MiB、商店街で約 93 MiB、高台の遠景で 0。30構図の比較では高台の画像が全画素一致し、厨房10構図でも自動読み込みと全読込の画像が一致しました。
 
 ## アストラフォラ観光ガイド
 

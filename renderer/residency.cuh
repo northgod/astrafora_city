@@ -12,9 +12,10 @@ struct Sheet {
     float density=0;
     size_t bytes=0,full=0;
 };
-static Sheet shelf[Total];
+static Sheet shelf[sw::End];
 static bool greyscale(int id){return id>=Count&&id!=Nebula&&id<Moss;}
 static bool bordered(int id){
+    if(id>=Total)return !sw::tiled(sw::sourceId(id));
     return mapped(id)||id==Lunar||id==MarketScuff||id==MarketDrop||
            (id>=Drip&&id<=Soot)||id>=Well;
 }
@@ -67,7 +68,7 @@ static void resident(int id,int first){
     b.first=first;edits++;traffic+=b.bytes;
 }
 void bindSwatch(int id,int w,int h,const unsigned* data){
-    if(id<0||id>=Total)throw std::runtime_error("Invalid texture ID");
+    if(id<0||id>=sw::End)throw std::runtime_error("Invalid texture ID");
     auto& b=shelf[id];
     if(!b.mip.empty()){
         if((id>=Count&&id<MarketOak)||!b.mip[0].bits.empty()||b.mip[0].w!=w||b.mip[0].h!=h)
@@ -78,6 +79,15 @@ void bindSwatch(int id,int w,int h,const unsigned* data){
     std::vector<unsigned char> a(size_t(w)*h*lanes);
     if(lanes==4)memcpy(a.data(),data,a.size());
     else for(size_t i=0;i<a.size();i++)a[i]=static_cast<unsigned char>(data[i]&255);
+    if(id>=Total){
+        int src=sw::sourceId(id);
+        bool mask=sw::black(src),cut=sw::cutout(src);
+        for(size_t i=0;i<a.size();i+=4){
+            int alpha=cut?a[i+3]:mask?int(255*smooth(.022f,.15f,max(a[i],max(a[i+1],a[i+2]))/255.f)):255;
+            a[i+3]=static_cast<unsigned char>(alpha);
+            if(cut||mask)for(int k=0;k<3;k++)a[i+k]=static_cast<unsigned char>((a[i+k]*alpha+127)/255);
+        }
+    }
     int x=w,y=h;
     for(;;){
         b.full+=a.size();

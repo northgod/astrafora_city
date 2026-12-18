@@ -60,6 +60,7 @@ struct Paint{
 };
 struct Tri {V a,e,f;Paint mat;};
 #include "loom.hpp"
+#include "swatches.hpp"
 #include "bakehouse.hpp"
 #include "upkeep.hpp"
 struct Node {V low;int start;V high;int count;};

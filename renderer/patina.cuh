@@ -167,6 +167,14 @@ __device__ __noinline__ V contactFinish(int k,V base,V p,V n,float seam,float fp
         float dx=fmaxf(0,x),dz=fmaxf(0,z);
         float edge=bed?sqrtf(dx*dx+dz*dz)+fminf(0,fmaxf(x,z)):sqrtf(q.x*q.x+q.z*q.z)-m.rx;
         float seed=hash(int(fl(m.p.x*8)),int(fl(m.p.z*8)));
+        if(sw::active&&pot&&range<10){
+            float w=sw::fade(range,fp);
+            if(street&&fabsf(q.y)<.065f&&edge>-.05f&&edge<.48f*m.rx){
+                float u=.288f/fmaxf(.05f,m.rx);
+                V dirt=sw::enamel(sw::ring,V(1),.5f+q.x*u,.5f+q.z*u,fp*u,w);
+                out=out*mix(V(1),dirt,.69f);
+            }
+        }
         if(pot&&(k==Brick||k==Marble)&&q.y>=0){
             float size=m.rx/.24f;
             float y=q.y/size;
@@ -176,6 +184,7 @@ __device__ __noinline__ V contactFinish(int k,V base,V p,V n,float seam,float fp
                 float grain=noise(152*p.x,152*p.z)-.5f;
                 float soil=1-smooth(.327f,.356f+fp,r+.011f*grain);
                 V earth=V(.109f,.053f,.025f)*(.48f+.47f*fbm(16*p.x,16*p.z)+.38f*grain);
+                if(sw::active&&range<10)earth=sw::enamel(sw::soil,earth,p.x*3,p.z*3,fp*3,.78f*sw::fade(range,fp));
                 float rim=smooth(.327f,.345f,r)*(1-smooth(.347f,.362f,r));
                 gloss*=1-.94f*soil*fade;
                 return mix(base,mix(base*(1-.39f*rim),earth,soil),fade);
@@ -191,7 +200,10 @@ __device__ __noinline__ V contactFinish(int k,V base,V p,V n,float seam,float fp
             if(k==Brick&&!street&&y<.58f&&fabsf(edge-.26f*q.y)<.035f*size){
                 V clayN=unit(mix(n,unit(radial-up(.26f)),.86f)+up(.046f*cosf(y*255)));
                 normal=unit(mix(normal,clayN,fade));
-                gloss=.036f;return mix(base,earthenware(p,q.y/size,fp,seed),fade);
+                V clay=earthenware(p,q.y/size,fp,seed);
+                if(sw::active&&range<10)
+                    clay=sw::grain(sw::potsalt,clay,(q.x+q.z)*2.4f,-q.y*2.4f,fp*2.4f,.8f*sw::fade(range,fp));
+                gloss=.036f;return mix(base,clay,fade);
             }
         }
         if(!street&&(!bed||k!=Stone||fabsf(edge)>.035f))continue;

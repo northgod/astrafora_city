@@ -61,3 +61,4 @@
 361 RCDATA "provisions.jpg"
 362 RCDATA "stock.jpg"
 363 RCDATA "simmer.pcm"
+#include "swatches.rc"

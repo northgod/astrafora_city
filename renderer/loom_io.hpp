@@ -9,7 +9,7 @@ static constexpr const char* names[]={
 static_assert(std::size(names)==Count);
 struct Blob {const unsigned char *data;unsigned bytes;};
 static Blob blob(int id){
-    HRSRC entry=FindResourceW(nullptr,MAKEINTRESOURCEW(id<Pantry?301+id:id<Count?361+id-Pantry:325+id-Count),MAKEINTRESOURCEW(10));
+    HRSRC entry=FindResourceW(nullptr,MAKEINTRESOURCEW(id>=Total?500+sw::sourceId(id)-Total:id<Pantry?301+id:id<Count?361+id-Pantry:325+id-Count),MAKEINTRESOURCEW(10));
     if(!entry)throw std::runtime_error("Missing Ignis swatch");
     auto p=LoadResource(nullptr,entry);
     auto n=SizeofResource(nullptr,entry);

@@ -38,10 +38,12 @@ $nvcc = (Get-Command nvcc.exe).Source
 $cudaLib = Join-Path (Split-Path (Split-Path $nvcc)) 'lib\x64'
 if (Test-Path -LiteralPath $build) { throw 'Choose a new run number.' }
 New-Item -ItemType Directory -Path $build | Out-Null
-foreach ($name in @('light.cu','loom.hpp','loom.cuh','air.cuh','residency.cuh','market.cuh','guild.cuh','loom_io.hpp','squall.hpp','bakehouse.hpp','oven.cuh','rain.hpp','rain.cuh','drift.hpp','drift.cuh','eaves.hpp','eaves.cuh','plant_light.cuh','window.cuh','parlour.cuh','water.cuh','atmosphere.cuh','breaks.cuh','firmament.cuh','sidereal.hpp','orbits.hpp','materials.cuh','reflections.cuh','patina.cuh','wear.hpp','upkeep.hpp','upkeep.cuh','core.hpp','tree.cpp')) {
+foreach ($name in @('light.cu','swatch.cuh','swatch_host.cuh','swatch_surface.cuh','loom.hpp','loom.cuh','air.cuh','residency.cuh','market.cuh','guild.cuh','loom_io.hpp','squall.hpp','bakehouse.hpp','oven.cuh','rain.hpp','rain.cuh','drift.hpp','drift.cuh','eaves.hpp','eaves.cuh','plant_light.cuh','window.cuh','parlour.cuh','water.cuh','atmosphere.cuh','breaks.cuh','firmament.cuh','sidereal.hpp','orbits.hpp','materials.cuh','reflections.cuh','patina.cuh','wear.hpp','upkeep.hpp','upkeep.cuh','core.hpp','tree.cpp')) {
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Physics/Wind.h') -Destination $build
+& python -B -X utf8 (Join-Path $Project 'tools/bake_swatches.py') $build
+if ($LASTEXITCODE) { throw 'Swatch staging failed.' }
 if (!$KernelOnly) {
   foreach ($name in @('main.cpp','folio.hpp','market_study.hpp','guild_study.hpp','gust_study.hpp','footway.hpp','foley.hpp','spatial.hpp','spatial_study.hpp','acoustics.hpp','echo_study.hpp','sound.hpp','sound_study.hpp','audio_device.hpp','baking.hpp','bakery_study.hpp','weather.hpp','forecast.hpp','watch_study.hpp','windfall.hpp','drift_study.hpp','showers.hpp','eaves_study.hpp','clearing_study.hpp','sunbreak_study.hpp','night_study.hpp','observatory.hpp','day_study.hpp','rain_study.hpp','export.hpp','avenue.hpp','window_study.hpp','flex.hpp','breeze.hpp','ink.hpp','playback.hpp','twilight.hpp','study.hpp','aging.hpp','house_study.hpp','preview_check.hpp')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build }
   Get-ChildItem -LiteralPath (Join-Path $Project 'source') -Filter '*.hpp' -File | Copy-Item -Destination $build
@@ -63,6 +65,7 @@ try {
   $hash += (Get-FileHash 'air.cuh').Hash + (Get-FileHash 'residency.cuh').Hash + (Get-FileHash 'market.cuh').Hash + (Get-FileHash 'guild.cuh').Hash
   $hash += (Get-FileHash 'loom.hpp').Hash + (Get-FileHash 'loom.cuh').Hash
   $hash += (Get-FileHash 'bakehouse.hpp').Hash + (Get-FileHash 'oven.cuh').Hash
+  foreach ($extra in 'swatches.hpp','swatch.cuh','swatch_host.cuh','swatch_surface.cuh') { $hash += (Get-FileHash $extra).Hash }
   $cache = Get-ChildItem -LiteralPath $work -Directory -Filter 'build_r*' | Where-Object {
      (Test-Path -LiteralPath (Join-Path $_.FullName 'kernel.hash')) -and
      ((Get-Content -LiteralPath (Join-Path $_.FullName 'kernel.hash') -Raw).Trim() -eq $hash)

@@ -116,12 +116,18 @@ D V dye(const Geo &g,int tile,float u,float v,float footprint){
     V a=dyeBilinear(g.ink,tile,u,v,level);
     return level==0&&m==0?a:mix(a,dyeBilinear(g.ink,tile,u,v,min(level+1,InkLevels-1)),m-level);
 }
+#include "air.cuh"
+#include "swatch.cuh"
 #include "patina.cuh"
 __device__ __noinline__ V boardInk(const Geo &g,const Tri& p,V pos,V ray,int tile){
     V local=toLocal(p,pos-p.a);
     float u=.5f+(local.z>0?local.x:-local.x);
     float angle=fmaxf(.18f,fabsf(dot(ray,facing(p))));
-    return dye(g,tile,u,.5f-local.y,len(pos-g.eye)/(g.lens*p.f.x*angle));
+    float distance=len(pos-g.eye),dx=distance/(g.lens*p.f.x*angle);
+    V base=dye(g,tile,u,.5f-local.y,dx);
+    if(sw::active&&unsigned(tile)<BladeCount&&distance<11.f)
+        base=sw::signFace(tile,base,u,.5f-local.y,dx,distance);
+    return base;
 }
 D void carved(Tri &p,V d,unsigned face,V &n,const Geo& g,V pos,bool weathered){
     const Tri &s=catalog[p.mat.mode-Panel].tri[face-1];
@@ -161,6 +167,10 @@ __device__ __noinline__ void fabric(const Geo& g,Tri& t,V pos,V ray,V& n){
     float yarn=(.49f+.51f*sinf(u*232.f)*sinf(v*453.f));
     float close=1.f-smooth(.0015f,.0055f,footprint);
     float strand=.953f+close*(.023f-.06f*yarn)+.055f*(noise(u*66,v*99)-.5f);
+    if(sw::active&&s.tile==Duck&&footprint<.012f){
+        V c=sw::grain(sw::oilcloth,V(1),u,v,footprint,smooth(.012f,.002f,footprint)*.49f);
+        dyeColor=dyeColor*c;
+    }
     t.mat=Paint(t.mat.albedo*dyeColor*strand,Textile);
 }
 #include "plant_light.cuh"
@@ -250,7 +260,6 @@ __device__ __noinline__ float lampOcclusion(const Geo& g,const Film& f,V origin,
     return .76f*(1-smooth(3.4f,5.8f,dist))*(1-smooth(6.f,12.f,range));
 }
 __constant__ squall::Flow gusts;
-#include "air.cuh"
 #include "water.cuh"
 #include "rain.cuh"
 #include "firmament.cuh"
@@ -438,6 +447,7 @@ __device__ V reedMat(V p,float footprint){
     return mix(tint,V(.64f,.392f,.122f),paint*(.9f-.14f*worn))*shade;
 }
 #include "loom.cuh"
+#include "swatch_surface.cuh"
 // Integrate a soft oblique shaft only across the part of the ray inside
 // the room. Small particles are fixed to world planes and drift with time.
 __device__ V loftAir(V origin,V dir,float hit,V result,const Film& f){
@@ -823,6 +833,11 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     }
     if(k>=bake::crust&&k<bake::crust+bake::rolls)
         color=bake::honey(k-bake::crust,pos,n,gloss,t*len(f.vertical)/f.h);
+    if(sw::active&&f.finish&&!secondary&&t<12.f&&!sprig){
+        float fp=t*len(f.vertical)/(f.h*fmaxf(.2f,fabsf(dot(geometric,d))));
+        int id=tri.mat.mode==IgnisSilk?loom::index(tri.mat.albedo):-1;
+        color=sw::detail(tri,pos,geometric,color,k,textile,id,lot,fp,t);
+    }
     FilmWater film{};
     if(storm.air&&k==Street&&geometric.y>.82f&&!secondary&&t<75.f){
         film=waterOnRoad(samplePos,n,t);
@@ -1749,7 +1764,9 @@ extern "C" void bindCloth(const Thread *v,int nv,const Stitch *f,int nf,const un
     drapeXYZ=device<V>(nv);drapeN=device<V>(nv);gpu.normals=drapeN;windTime=-1e20f;
 }
 #include "residency.cuh"
+#include "swatch_host.cuh"
 extern "C" void bindLodge(V origin,V axis,V a,V b){
+    sw::origin=origin;sw::right=axis;
     float4 tables=make_float4(a.x,a.z,b.x,b.z);
     check(cudaMemcpyToSymbol(lodgeTables,&tables,sizeof(tables)));
     float4 basis=make_float4(origin.x,origin.z,axis.x,axis.z);
@@ -1777,7 +1794,8 @@ extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int 
     check(cudaMemcpyToSymbol(catalog,&books[id],sizeof(Pattern),sizeof(Pattern)*id));
 }
 void release(){
-    loom::dispose();
+    loom::dispose();sw::previous=-1;sw::on=true;sw::inUse=0;
+    int noLayers=0;check(cudaMemcpyToSymbol(sw::active,&noLayers,sizeof(noLayers)));
     cudaFree(bake::saved);bake::saved=nullptr;
     nocturne::close();
     breaks::close();
@@ -1809,6 +1827,7 @@ extern bool detailedMaterials,livedIn,showUpkeep,materialLight,gardenDetail,tree
 extern squall::Flow weatherAt(float,float);
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality){
     loom::selectLevels(camera,h,live);
+    if(loom::ready)sw::apply(camera,false,live);
     auto flow=weatherAt(time,dusk);
     static int previousMode=-1;
     if(windTime< -1.e19f||previousMode!=flow.mode){

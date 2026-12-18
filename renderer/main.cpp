@@ -18,6 +18,10 @@ using namespace std::chrono;
 extern "C" void bindHearth(V,V);
 extern "C" void bindLodge(V,V,V,V);
 #include "loom_io.hpp"
+extern "C" bool swatchSlot(int);
+extern "C" void swatchMode(bool);
+extern "C" size_t swatchBytes();
+extern "C" void swatchProof(unsigned*,int);
 extern "C" void refreshDoors();
 extern "C" void setPortal(float a);
 extern "C" void upload(const Tri*,int,const Node*,int,const Lamp*,int,const unsigned*,const MovingPart*,int);
@@ -274,6 +278,7 @@ struct Editor{
         streetPigment=!streetPigment;loom::useStreetPigments(streetPigment);
         dirty=refresh=true;status=streetPigment?L"商店街の筆致あり":L"商店街の筆致なし";
     }
+    bool extraPaint=true;
     bool paintedAir=true;
     void enterPlate(int view){
         static const wchar_t* title[]={L"水の銀糸",L"灯影",L"石橋の空",L"夕雲",L"星の川",L"月の海",
@@ -960,6 +965,11 @@ struct Editor{
         if(msg==WM_KEYDOWN&&!(lp&0x40000000)){
             if(wp==VK_ESCAPE)quit=true;
             if(!previousTown&&(GetKeyState(VK_CONTROL)&0x8000)){
+                if(wp=='M'){
+                    extraPaint=!extraPaint;swatchMode(extraPaint);
+                    status=extraPaint?L"近景の素材あり":L"近景の素材なし";
+                    dirty=refresh=true;samples=0;return 0;
+                }
                 if(wp=='D'||(!(GetKeyState(VK_SHIFT)&0x8000)&&wp>=VK_F5&&wp<=VK_F12)){
                     int view=wp=='D'?0:1+int(wp-VK_F5);
                     if(inKitchen&&view==8&&kitchenStop>=8&&kitchenStop<11)view=kitchenStop+1;
@@ -1670,8 +1680,61 @@ static void auditCloth(const Mesh &mesh){
 #include "preview_check.hpp"
 // Each else-if consumes a nesting level on MSVC. Keep the newer
 // commands apart from the legacy dispatch and its final usage error.
+// Compare the two finishes inside one process, at the same clock, wind and lens.
+static void swatchPairs(int width,int spp,const std::filesystem::path& dir,bool bench){
+    using namespace city::ignis;
+    avenue::output(width,spp,dir);
+    const int height=width*9/16;
+    auto pair=[&](std::wstring name,rain::Take frame,Camera lens){
+        frame.camera=lens;daybook::prepare(frame);rain::skyClock=frame.observation;
+        std::vector<unsigned> pixels(width*height);
+        for(int pass=0;pass<2;pass++){
+            swatchMode(pass!=0);
+            if(!bench){
+                shoot(lens,width,height,spp,frame.dusk,frame.time,(dir/(name+(pass?L"_new.png":L"_old.png"))).wstring());
+            }else{
+                std::vector<double> ms;
+                for(int i=-5;i<29;i++){
+                    auto start=steady_clock::now();
+                    draw(lens,width,height,frame.dusk,frame.time+(i+5)/24.f,0,true,pixels.data());
+                    if(i>=0)ms.push_back(millis(start));
+                }
+                std::sort(ms.begin(),ms.end());
+                printf("SWATCH %ls %d median %.3f p95 %.3f ms bytes %zu\n",name.c_str(),pass,ms[14],ms[27],swatchBytes());
+            }
+        }
+    };
+    for(int i:{29,4,12,14,17,19,5,15,10,0}){
+        if(!bench||i==4||i==19||i==29)pair(kitchenViews[i].name,take(0,kitchenViews[i].hour),kitchenStill(i));
+    }
+    if(!bench){
+        for(int i:{6,7})pair(dutyViews[i].name,take(0,dutyViews[i].hour),dutyStill(i));
+        pair(L"spices",take(0,7.1),fixedOut({28.027f,22.46f,-32.36f},{28.31f,22.39f,-33.2f},47));
+        pair(L"shelf",take(0,8.4),fixedOut({-21.1f,22.34f,18.15f},{-21.97f,22.27f,18.88f},47));
+        pair(L"bed",take(0,8),fixedOut({59.59f,26.01f,43.57f},{60.43f,25.03f,41.99f},53));
+    }
+    auto morning=pavement::shot(0);
+    for(int i=0;i<9;i++)if(!bench||!i)pair(L"sign"+std::to_wstring(i),morning,city::shots[72+i].camera);
+    auto room=rooms::cafe();
+    pair(L"cup",morning,{room.world({-1.59f,1.205f,1.192f}),room.world({-1.66f,1.064f,1.8f}),42});
+    pair(L"flower",morning,flowerStudy(false));
+    pair(L"street",morning,pavement::lens(11));
+    if(!bench){
+        pair(L"dusk",pavement::shot(11),pavement::lens(11));
+        pair(L"signnight",pavement::shot(11),city::shots[72].camera);
+    }
+    pair(L"far",morning,fixedOut({-9.21f,92.59f,-111.21f},{0,23.55f,28.2f},58));
+    swatchMode(true);
+}
 static bool runRecentStudies(const std::wstring& mode,int argc,wchar_t** argv){
-    if((mode==L"--kitchen"||mode==L"--pot"||mode==L"--firstbatch"||mode==L"--cold"||mode==L"--drain"||mode==L"--chop")&&argc==2&&!previousTown){
+    if(mode==L"--swatchpairs"&&argc==5&&!previousTown)swatchPairs(_wtoi(argv[2]),_wtoi(argv[3]),argv[4],false);
+    else if(mode==L"--swatchbench"&&argc==3&&!previousTown)swatchPairs(960,4,argv[2],true);
+    else if(mode==L"--swatchproof"&&argc==3&&!previousTown){
+        constexpr int edge=256;std::vector<unsigned> data(edge*edge*120);
+        swatchProof(data.data(),edge);
+        png(argv[2],12*edge,10*edge,data.data());
+    }
+    else if((mode==L"--kitchen"||mode==L"--pot"||mode==L"--firstbatch"||mode==L"--cold"||mode==L"--drain"||mode==L"--chop")&&argc==2&&!previousTown){
         Editor viewer;viewer.onLaunch=mode==L"--kitchen"?23:mode==L"--pot"?25:mode==L"--firstbatch"?26:mode==L"--cold"?27:mode==L"--chop"?32:28;viewer.run(false);
     }
     else if((mode==L"--kitchenquick"||mode==L"--kitchenfilm")&&argc==5&&!previousTown)
@@ -1714,6 +1777,20 @@ int wmain(int argc,wchar_t** argv){
                 --argc;++argv;
             }
         }
+        // Audition any of the 120 sheets on a live surface, without
+        // changing files, the baked UVs, or the material's light response.
+        if(argc>1&&std::wstring(argv[1])==L"--swatch"){
+            if(argc<5||previousTown)throw std::runtime_error("--swatch target source --view");
+            for(int i=sw::First;i<sw::End;i++){
+                std::string name=sw::names[i-sw::First];
+                std::wstring key(name.begin(),name.end());
+                if(argv[2]==key)sw::target=i;
+                if(argv[3]==key)sw::choice=i;
+            }
+            if(sw::choice<0||!swatchSlot(sw::target))
+                throw std::runtime_error("Unknown or unplaced swatch target, or unknown source");
+            argc-=3;argv+=3;
+        }
         if(argc>1&&std::wstring(argv[1])==L"--benches"){
             using namespace city::ignis;
             if(argc<3||previousTown)throw std::runtime_error("--benches pair|apart|row");
@@ -1725,6 +1802,8 @@ int wmain(int argc,wchar_t** argv){
             selectBenchCameras();
         }
         std::wstring mode=argc>1?argv[1]:L"--view";
+        if(sw::target>=0&&(mode==L"--swatchproof"||mode==L"--glb"))
+            throw std::runtime_error("Use swatch overrides for rendered views only");
         city::Block cityMesh;cityMesh.staticExport=mode==L"--glb";cityMesh.construct();city::shopShots();city::details();
         city::reportHomes();
         if(!previousTown)lane::acoustic::town.build();

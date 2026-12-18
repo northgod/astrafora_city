@@ -3,7 +3,7 @@
 // one byte per texel, except for the three-colour dust in the galactic band.
 namespace loom {
 struct Map {cudaTextureObject_t handle;float w,h;float3 mean;int first;};
-__constant__ Map library[Total];
+__constant__ Map library[sw::End];
 __constant__ int glaze;
 D float level(Map m,float du,float dv){
     return log2f(fmaxf(1,fmaxf(m.w*du,m.h*dv)));
