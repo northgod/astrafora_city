@@ -102,6 +102,7 @@ struct Pose {
     V pivot,offset,x,y,z;
     int lamp=-1;
     V light;
+    bool hidden=false; // visibility-only props collapse to each triangle's own origin
     HD V vector(V d)const{return x*d.x+y*d.y+z*d.z;}
     HD V point(V p)const{return pivot+offset+vector(p-pivot);}
     HD V unrotate(V d)const{return V(dot(x,d),dot(y,d),dot(z,d));}
@@ -254,6 +255,7 @@ struct Mesh {
         V hub,normal;
         float initial,period,depth;
         int door=-1;
+        bool visibilityOnly=false;
         Pose at(float hour,float aperture=0)const{
             if(door>=0){
                 float a=aperture*pi*.5f;

@@ -395,6 +395,7 @@ __device__ __noinline__ V poolImage(const Geo& g,const Film& f,V pos,V d,V resul
 // reflected skylight, not a city-wide list of lights per pixel.
 __constant__ float portalGap;
 __constant__ float4 lodgeFrame; // world origin XZ, transverse unit vector XZ
+__constant__ float4 lodgeTables; // actual centres of the two standard benches
 __device__ V lodgePoint(V w){
     float x=w.x-lodgeFrame.x,z=w.z-lodgeFrame.y;
     return {x*lodgeFrame.z+z*lodgeFrame.w,w.y,z*lodgeFrame.z-x*lodgeFrame.w};
@@ -496,7 +497,7 @@ __device__ __noinline__ V stockSteam(V eye,V dir,float end,V color,float seconds
     V d=lodgePoint(dir+V(lodgeFrame.x,0,lodgeFrame.y));
     float density=0;
     for(int j=0;j<2;j++){
-        V base=V(30.32f+j*1.74f,21.877f,loom::hearthZ)-eye;
+        V base=V(30.32f+j*1.74f,loom::stockSurface,loom::hearthZ)-eye;
         V sep=base+V(0,.705f,0);
         float a=dot(sep,d);
         if(a< -1.13f||a>end+1.14f||dot(sep,sep)-a*a>1.39f)continue;
@@ -577,9 +578,9 @@ __device__ V lodgeLight(V pos,V normal,float night,float vis,V base,V direct,V s
         if(p.y<=20.815f){
             float x=p.x,z=p.z;
             float stove=fmaxf(fabsf(x-31.19f)-1.677f,fabsf(z-loom::hearthZ)-.702f);
-            float table=fminf(fmaxf(fabsf(x-26.87f)-1.62f,fabsf(z+29.13f)-.77f),
-               fmaxf(fabsf(x-35.68f)-.98f,fabsf(z+27.89f)-1.12f));
-            table=fminf(table,fmaxf(fabsf(x-31.25f)-2.14f,fabsf(z+26.24f)-.68f));
+            float table=fmaxf(fabsf(x-35.68f)-.98f,fabsf(z+27.89f)-1.12f);
+            table=fminf(table,fmaxf(fabsf(x-lodgeTables.x)-loom::benchW*.5f,fabsf(z-lodgeTables.y)-loom::benchD*.5f));
+            table=fminf(table,fmaxf(fabsf(x-lodgeTables.z)-loom::benchW*.5f,fabsf(z-lodgeTables.w)-loom::benchD*.5f));
             float c=fminf(depth-1.04f,fminf(-z-22.05f,z+33.27f));
             shadow=(.41f+.59f*smooth(-.58f,.72f,table))*(.26f+.74f*smooth(-.08f,.88f,fminf(stove,c)));
             if(loom::toGully(z)>.128f){
@@ -872,7 +873,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
                 if(mat.albedo.y<.12f){
                     bool oven=p.x>33.6f;
                     float u=oven?p.x-35.57f:(p.x-(p.x>31.19f?32.06f:30.32f))*2.23f;
-                    float v=(p.y-(oven?21.699f:20.946f))*(oven?1.97f:4.12f);
+                    float v=(p.y-(oven?21.699f:20.908f))*(oven?1.97f:4.12f);
                     float m=noise(u*7+v*.23f,3*v-3.68f*f.time)+.41f*noise(u*21,8*v-4.91f*f.time)-v;
                     return V(.019f,.009f,.004f)+heat*(V(2.34f,.286f,.04f)*smooth(-.22f,.24f,m)+V(2.15f,1.21f,.15f)*smooth(.14f,.74f,m));
                 }
@@ -1044,7 +1045,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         float hot=loom::busy(nocturne::clockFace.sky.hour)*smooth(7,2,t);
         float x=(p.x-(p.x<31.19f?30.32f:32.06f)),z=p.z-loom::hearthZ;
         float radius=sqrtf(x*x+z*z);
-        float ring=smooth(.421f,.487f,radius);
+        float ring=smooth(loom::stockRadius-.066f,loom::stockRadius,radius);
         float wave=noise(x*11+.614f*f.time,z*9+.021f*f.time);
         float b=x*11,c=z*11;
         int ix=int(fl(b)),iz=int(fl(c));
@@ -1102,8 +1103,8 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
             // Warm strips from the pendants and cool grazing window bars,
             // reflected along a continuous cylinder across the stockpot facets.
             V normal=n;
-            if(p.y<22.01f){
-                V xz=unit(V(p.x-(p.x<31.19f?30.32f:32.06f),-.076f,p.z-loom::hearthZ));
+            if(p.y<22.14f&&fabsf(p.z-loom::hearthZ)<.51f){
+                V xz=unit(V(p.x-(p.x<31.19f?30.32f:32.06f),0,p.z-loom::hearthZ));
                 normal=V(xz.x*lodgeFrame.z-xz.z*lodgeFrame.w,xz.y,xz.x*lodgeFrame.w+xz.z*lodgeFrame.z);
             }
             V r=reflected(d,normal);
@@ -1111,7 +1112,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
             float pan=p.y>22.14f?.43f:1.f;
             float f1=smooth(.18f,.027f,fabsf(u+.56f))+.25f*smooth(.31f,.063f,fabsf(u-.11f));
             float f2=smooth(.17f,.033f,fabsf(u-.844f));
-            float soot=p.y>22.14f?1:smooth(21.359f,21.88f,p.y);
+            float soot=p.y>22.14f?1:smooth(21.30f,21.72f,p.y);
             result=result*V(.78f,.89f,.942f)*(.52f+.48f*soot)+
                 (V(.546f,.271f,.088f)*f1+V(.145f,.238f,.39f)*f2)*pan*(.26f+.74f*soot)*(.14f+.86f*heat);
         }else if(p.x>34.56f&&p.x<36.29f&&p.z< -26.86f&&p.z> -28.48f){
@@ -1497,6 +1498,7 @@ __global__ void articulate(Tri *mesh,Lamp *lamps,const MovingPart *parts,int n,c
     if(i>=n)return;
     auto &part=parts[i];auto &p=poses[part.rig];
     Tri &tri=mesh[part.index];
+    if(p.hidden){tri.a=part.a;tri.e=tri.f=V();return;}
     tri.a=p.point(part.a);
     if(tri.mat.mode>=Panel&&tri.mat.mode<PlantCode){
         // Only shop signs pivot about their own horizontal axis.
@@ -1747,7 +1749,9 @@ extern "C" void bindCloth(const Thread *v,int nv,const Stitch *f,int nf,const un
     drapeXYZ=device<V>(nv);drapeN=device<V>(nv);gpu.normals=drapeN;windTime=-1e20f;
 }
 #include "residency.cuh"
-extern "C" void bindLodge(V origin,V axis){
+extern "C" void bindLodge(V origin,V axis,V a,V b){
+    float4 tables=make_float4(a.x,a.z,b.x,b.z);
+    check(cudaMemcpyToSymbol(lodgeTables,&tables,sizeof(tables)));
     float4 basis=make_float4(origin.x,origin.z,axis.x,axis.z);
     check(cudaMemcpyToSymbol(lodgeFrame,&basis,sizeof(basis)));
 }

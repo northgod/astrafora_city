@@ -15,6 +15,9 @@ enum Medium:int { Ripple=Count, Cumulus, Nebula, Lunar, Lace, Cirrus,
     Moss, Keelwood, Ashlar, ScaleRoof, Alloy, Amber, Well, Fire, Orbit,
     Herbal, Passage, Cinder, Locks, Phases, Dial, Total };
 constexpr float hearthZ=-32.68f, frontGully=-24.55f, backGully=-30.65f;
+constexpr float benchW=4.28f,benchD=1.36f;
+constexpr float stockBase=.52f,stockDepth=.76f,stockRadius=.44f,stockFill=.60f;
+constexpr float stockSurface=20.8f+stockBase+stockFill;
 HD float toGully(float z){return fminf(fabsf(z-frontGully),fabsf(z-backGully));}
 // Fire, rising steam, window glow and sound follow one service clock.
 HD float busy(float h){

@@ -8,6 +8,14 @@
 
 このフォルダ内の HTML をブラウザーで開きます。サーバーやビルドは不要です。GitHub ではソースが表示されます。Git で取得する場合は専用リポジトリを clone してください。モデル用のソース ZIP からはガイド全体を除外しています。
 
+## 別冊　六人の仕事台。
+
+**[三通りの並べ方を見る](library/ignis_v049/index.html#layout)**　／　[配置の比較写真](library/ignis_v049/arrangements.jpg)　／　[映像と動く平面図](library/ignis_v049/index.html#walk)　／　[映像・20秒](library/ignis_v049/pair/Tables.mp4)　／　[設計と検証](../tools/ignis/README.md)　／　[台帳](records/ignis_v049/files.json)
+
+v049。まな板を片付けて、同じ二台の上で盛り付けが始まります。普段は長辺を合わせ、掃除のときは離し、大きな行事には長い一列に。スープと粥の寸胴も前号の鍋と比較できます。
+
+原版245点を `masters/ignis_v049/` に収蔵。各配置の静止画30点と撮影条件、経路、通常配置の映像・音声・冒頭画像、比較用の一台試作59点を含みます。読者用は81点。通常は `pair/`、掃除は `apart/`、一列は `row/` に収めています。号の直下にある個別の撮影画像は一台試作です。v048の比較写真は前号のWebPを参照します。
+
 ## 別冊　水を掃く朝。
 
 **[厨房の足もとへ](library/ignis_v048/index.html)**　／　[映像と動く平面図](library/ignis_v048/index.html#walk)　／　[映像・20秒](library/ignis_v048/Apron.mp4)　／　[設計と検証](../tools/ignis/README.md)　／　[台帳](records/ignis_v048/files.json)

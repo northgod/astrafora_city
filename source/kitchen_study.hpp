@@ -1,15 +1,16 @@
 #pragma once
 // Same summer morning as the office. The last stop is on the bakery aisle.
 constexpr float breakfastTime=20.f;
-inline const TeaKey breakfastWalk[]={
+inline TeaKey breakfastWalk[]={
     {0,{28.22f,22.4f,-15.82f},{30.85f,22.32f,-21.91f},72},
     {2.1f,{28.22f,22.4f,-18.46f},{28.32f,22.47f,-22.42f},72},
     {4.5f,{28.22f,22.4f,-21.63f},{28.78f,22.22f,-25.27f},76},
-    {6.55f,{28.22f,22.4f,-24.38f},{30.66f,21.94f,-26.56f},75},
-    {8.36f,{28.48f,22.4f,-26.55f},{30.43f,22.12f,-30.48f},72},
-    {10.48f,{29.81f,22.4f,-29.32f},{30.29f,22.15f,-32.68f},65},
-    {12.42f,{30.25f,22.4f,-31.22f},{30.32f,21.93f,-32.66f},56},
-    {14.24f,{31.88f,22.4f,-31.24f},{32.054f,21.96f,-32.67f},59},
+    {6.55f,{27.72f,22.4f,-24.6f},{29.18f,21.79f,-27.13f},75},
+    {8.2f,{26.18f,22.4f,-26.39f},{28.24f,21.87f,-27.64f},73},
+    {9.55f,{25.96f,22.4f,-28.75f},{29.52f,22.03f,-29.7f},72},
+    {10.92f,{27.95f,22.4f,-30.13f},{30.32f,22.12f,-32.68f},65},
+    {12.72f,{30.25f,22.4f,-31.24f},{30.32f,21.96f,-32.66f},56},
+    {14.24f,{31.88f,22.4f,-31.24f},{32.054f,21.99f,-32.67f},59},
     {15.6f,{33.21f,22.4f,-30.95f},{35.45f,22.01f,-32.09f},72},
     {16.96f,{33.97f,22.4f,-29.78f},{35.69f,22.19f,-29.09f},71},
     {18.6f,{34.18f,22.4f,-28.02f},{35.55f,21.94f,-27.91f},56},
@@ -20,13 +21,13 @@ inline Camera breakfastCamera(float t){
     cam.eye.y=floorY(local(cam.eye))+1.6f;
     return cam;
 }
-inline const Still kitchenViews[]={
+inline Still kitchenViews[]={
     {L"pass",{28.22f,22.4f,-15.82f},{30.85f,22.32f,-21.91f},72,beforeDawn},
     {L"hearth",{28.34f,22.4f,-24.58f},{31.67f,22.26f,-28.53f},75,beforeDawn},
     {L"broth",{30.201f,22.56f,-31.91f},{30.31f,21.917f,-32.759f},57,beforeDawn},
     {L"oats",{32.205f,22.599f,-31.98f},{32.072f,21.846f,-32.7f},55,beforeDawn},
     {L"loaves",{34.22f,22.401f,-27.58f},{35.432f,21.878f,-27.736f},57,beforeDawn},
-    {L"prep",{28.89f,22.56f,-28.67f},{27.12f,21.826f,-28.98f},69,6.45},
+    {L"prep",{28.46f,22.67f,-25.03f},{29.19f,21.78f,-26.89f},64,beforeDawn},
     {L"oven",{33.63f,22.4f,-29.21f},{35.62f,22.278f,-32.286f},68,beforeDawn},
     {L"tray",{30.85f,22.48f,-20.24f},{31,21.89f,-22.054f},63,6.25},
     {L"day",{28.34f,22.4f,-24.58f},{31.67f,22.26f,-28.53f},75,7.02},
@@ -38,13 +39,38 @@ inline const Still kitchenViews[]={
     {L"drain",{29.26f,21.27f,-29.77f},{30.598f,20.784f,-30.71f},57,7.25},
     {L"sink",{24.59f,22.43f,-30.75f},{22.72f,21.79f,-28.59f},76,7.1},
     {L"return",{23.89f,22.38f,-26.04f},{23.38f,21.94f,-23.12f},78,7.6},
-    {L"finish",{31.03f,22.48f,-28.34f},{31.32f,22.02f,-25.79f},77,6.9},
+    {L"finish",{31.03f,22.55f,-30.10f},{30.64f,21.91f,-27.47f},77,6.9},
     {L"exchange",{29.78f,22.35f,-24.02f},{31.09f,21.94f,-21.65f},68,6.8},
     {L"workroom",{24.91f,22.57f,-27.21f},{31.5f,22.05f,-29.99f},83,6.7},
     {L"grate",{27.68f,21.18f,-23.92f},{27.509f,20.786f,-24.55f},57,6.9},
     {L"turn",{34.02f,22.46f,-29.91f},{27.21f,21.89f,-25.61f},78,6.6},
-    {L"brush",{24.68f,21.53f,-28.66f},{22.58f,21.09f,-27.55f},56,6.83}
+    {L"brush",{24.68f,21.53f,-28.66f},{22.58f,21.09f,-27.55f},56,6.83},
+    {L"chop",{25.33f,22.82f,-29.54f},{30.22f,21.83f,-27.39f},71,beforeDawn},
+    {L"reset",{25.33f,22.82f,-29.54f},{30.22f,21.83f,-27.39f},71,5.6},
+    {L"serve",{25.33f,22.82f,-29.54f},{30.22f,21.83f,-27.39f},71,6.9},
+    {L"tap",{30.03f,21.87f,-31.21f},{30.21f,21.59f,-32.23f},59,7.15},
+    {L"line",{33.99f,22.59f,-25.26f},{29.12f,21.97f,-28.55f},79,6.7},
+    {L"bench",{26.22f,24.65f,-31.32f},{29.82f,21.34f,-27.78f},85,5.6},
+    {L"joint",{26.94f,21.79f,-27.69f},{28.57f,21.56f,-27.64f},59,5.6}
 };
+inline void selectBenchCameras(){
+    if(layout==BenchLayout::Apart){
+        kitchenViews[14].eye.z=-30.13f;
+        kitchenViews[5].look.z=-26.12f;
+    }
+    if(layout!=BenchLayout::Row)return;
+    kitchenViews[29].eye={24.11f,21.88f,-27.28f};
+    kitchenViews[29].look={25.44f,21.56f,-28.03f};
+    kitchenViews[5].look={28.34f,21.8f,-28.f};
+    kitchenViews[19].eye.x=24.02f;
+    kitchenViews[22].eye.x=24.04f;
+    // Clear the arch before swinging around the bread end of the banquet run.
+    breakfastWalk[2].eye.x=28.03f;
+    breakfastWalk[3]={6.20f,{29.1f,22.4f,-24.45f},{30.74f,21.87f,-27.82f},75};
+    breakfastWalk[4]={8.24f,{32.88f,22.4f,-25.55f},{31.87f,21.9f,-28.16f},73};
+    breakfastWalk[5]={9.55f,{34.17f,22.4f,-27.97f},{31.1f,21.98f,-29.96f},72};
+    breakfastWalk[6]={10.92f,{32.91f,22.4f,-30.44f},{30.32f,22.12f,-32.68f},65};
+}
 inline Camera kitchenStill(int i){
     const auto& a=kitchenViews[i];return fixedOut(a.eye,a.look,a.lens);
 }
@@ -147,9 +173,16 @@ inline void checkKitchen(const Mesh& mesh){
             a=b;
         }
     };
-    walk({{28.22f,0,-18},{28.22f,0,-27.54f},{24,0,-27.54f},{24,0,-31.23f},{30.32f,0,-31.23f},{30.32f,0,-27.6f}});
+    if(layout==BenchLayout::Row){
+        walk({{28.22f,0,-18},{28.22f,0,-26.89f},{24,0,-26.89f},{24,0,-31.23f},{30.32f,0,-31.23f},{30.32f,0,-29.45f}});
+        walk({{30.32f,0,-29.45f},{34,0,-29.45f},{34,0,-26.81f},{27.88f,0,-26.81f},{27.88f,0,-24.42f},{36.56f,0,-24.42f}});
+    }else{
+        walk({{28.22f,0,-18},{28.22f,0,-25.01f},{26.52f,0,-25.01f},{26.52f,0,-27.54f},{24,0,-27.54f},{24,0,-31.23f},{30.32f,0,-31.23f},{30.32f,0,-30.22f}});
+        walk({{30.32f,0,-30.22f},{26.7f,0,-30.22f},{26.7f,0,-25.06f},{31,0,-25.06f},{36.56f,0,-24.42f}});
+        if(layout==BenchLayout::Apart)walk({{27.5f,0,-27.65f},{33.34f,0,-27.65f}});
+    }
     walk({{36,0,-29.87f},{34,0,-29.87f},{34,0,-24.02f},{25.85f,0,-24.02f},{25.85f,0,-23.43f}});
-    walk({{23.77f,0,-23.48f},{23.77f,0,-27.28f},{26.36f,0,-27.28f},{26.36f,0,-25.64f}});
+    walk({{23.77f,0,-23.48f},{23.77f,0,-26.92f},{26.21f,0,-26.92f},{26.21f,0,-25.64f}});
     for(float g:{loom::frontGully,loom::backGully})for(float s:{-1.f,1.f}){
         float last=washFloor(g);
         for(int j=1;j<=23;j++){
@@ -162,6 +195,16 @@ inline void checkKitchen(const Mesh& mesh){
         }
     }
     printf("SCULLERY delivery, stove, hatch, return and 92 floor probes checked\n");
+    for(int i=0;i<2;i++)for(int station=-1;station<=1;station++){
+        V c=benchCentre(i);
+        float x=c.x+station*1.31f;
+        V p(x,22.4f,c.z+1.21f*(i?-1.f:1.f));
+        if(!inside(p)||step(p,{x,22.4f,c.z}))bad("bench",p);
+    }
+    if(tablePhase(beforeDawn)!=chopping||tablePhase(5.6f)!=cleared||tablePhase(6.9f)!=plating||
+       tablePhase(2)!=cleared||tablePhase(10)!=chopping||tablePhase(12)!=plating||
+       tablePhase(16)!=chopping||tablePhase(18)!=plating||tablePhase(21)!=cleared)bad("shift",prev);
+    printf("BENCHES 2 x 4.28 x 1.36 m / six positions / 3 shifts / %.1f L to liquid surface per pot\n",pi*loom::stockRadius*loom::stockRadius*loom::stockFill*1000);
     if(loom::busy(2)!=0||loom::busy(float(beforeDawn))<.99f||loom::busy(23)!=0)bad("heat",prev);
     printf("BREAKFAST 1201 probes, %.3fm, max direction delta %.4f, %d errors\n",distance,turn,errors);
     if(errors||turn>.075f)throw std::runtime_error("Breakfast route");

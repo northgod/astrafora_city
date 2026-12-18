@@ -16,7 +16,7 @@ using namespace std::chrono;
 #include "playback.hpp"
 #include "twilight.hpp"
 extern "C" void bindHearth(V,V);
-extern "C" void bindLodge(V,V);
+extern "C" void bindLodge(V,V,V,V);
 #include "loom_io.hpp"
 extern "C" void refreshDoors();
 extern "C" void setPortal(float a);
@@ -38,7 +38,10 @@ extern "C" const Pose *evaluateStreet(float t,float hour){
             pose={h.hub,up(city::ignis::encounter?0:-5.f),side(),up(),along()};
         else if(h.door==city::ignis::libraryCopy)
             pose={h.hub,up(city::ignis::borrowed?0:-4.f),side(),up(),along()};
-        else pose=h.at(hour,h.door<0?0:city::ignis::open[h.door]);
+        else if(h.visibilityOnly){
+            pose={V(),V(),side(),up(),along()};
+            pose.hidden=city::ignis::tablePhase(hour)!=h.door;
+        }else pose=h.at(hour,h.door<0?0:city::ignis::open[h.door]);
     }
     return streetPoses.data();
 }
@@ -49,7 +52,7 @@ void startup(const Mesh& mesh){
     upload(mesh.tris.data(),int(mesh.tris.size()),mesh.tree.data(),int(mesh.tree.size()),mesh.lamps.data(),int(mesh.lamps.size()),mesh.atlas.data(),mesh.parts.data(),int(mesh.parts.size()));
     garden::upload(mesh);
     if(!previousTown)rooms::prepare(false);
-    if(!previousTown){bindLodge(city::ignis::datum,city::ignis::across);loom::uploadSheets(mesh);}
+    if(!previousTown){bindLodge(city::ignis::datum,city::ignis::across,city::ignis::benchCentre(0),city::ignis::benchCentre(1));loom::uploadSheets(mesh);}
     if(!previousTown){
         city::honeyShop.address=city::shopLots[city::Bakery];
         bake::bind(city::honeyShop,mesh.shopFaces.data(),int(mesh.shopFaces.size()));
@@ -283,9 +286,11 @@ struct Editor{
         restore(city::ignis::swatchTake(view,0));
         breeze=true;status=title[view];refresh=true;
     }
+    int kitchenStop=0;
     void enterKitchen(int view){
         using namespace city::ignis;
-        const int stops[]={0,1,12,8,9,14,15,16,17};
+        const int stops[]={0,1,12,8,9,14,15,16,17,23,24,25,26};
+        kitchenStop=view;
         int k=stops[view];
         auto a=city::ignis::take(0,kitchenViews[k].hour);
         a.camera=view?kitchenStill(k):breakfastCamera(0);
@@ -293,7 +298,11 @@ struct Editor{
         dorm=inKitchen=true;listeningPost=-1;stroll=view?-1.f:0.f;
         refreshDoors();if(!listen)headphones=true;
         listen=breeze=true;daySpeed=3;
-        status=L"厨房　Ctrl+D 朝食　Ctrl+F5 仕込み　Ctrl+F6 銅鍋　Ctrl+F7 朝　Ctrl+F8 深夜　F9〜12 (Ctrl) 排水溝・流し・返却・仕上げ";
+        status=L"厨房　Ctrl+D 朝食　Ctrl+F5 仕込み　F6 寸胴と注ぎ口　F7 朝　F8 深夜　F9〜11 排水溝・流し・返却　Ctrl+F12 作業台";
+        if(view>=8&&view<=11){
+            const wchar_t* stage[]={L"配膳口へ",L"04:21 仕込み",L"05:36 片付けのあと",L"06:54 盛り付け"};
+            status=std::wstring(stage[view-8])+L"　Ctrl+F12 次の場面";
+        }
         refresh=true;
     }
     void enterDuty(int view){
@@ -952,7 +961,10 @@ struct Editor{
             if(wp==VK_ESCAPE)quit=true;
             if(!previousTown&&(GetKeyState(VK_CONTROL)&0x8000)){
                 if(wp=='D'||(!(GetKeyState(VK_SHIFT)&0x8000)&&wp>=VK_F5&&wp<=VK_F12)){
-                    enterKitchen(wp=='D'?0:1+int(wp-VK_F5));return 0;
+                    int view=wp=='D'?0:1+int(wp-VK_F5);
+                    if(inKitchen&&view==8&&kitchenStop>=8&&kitchenStop<11)view=kitchenStop+1;
+                    if(inKitchen&&view==2&&kitchenStop==2)view=12;
+                    enterKitchen(view);return 0;
                 }
                 if(wp=='Y'||(!(GetKeyState(VK_SHIFT)&0x8000)&&wp>=VK_F1&&wp<=VK_F4)){
                     enterDuty(wp=='Y'?0:1+int(wp-VK_F1));return 0;
@@ -1554,13 +1566,13 @@ struct Editor{
                         if(lounging||dorm)throw std::runtime_error("Lounge exit");
                         enterKitchen(0);
                         if(!inKitchen||!dorm||stroll!=0)throw std::runtime_error("Kitchen walk");
-                        for(int i=1;i<=8;i++){
+                        for(int i=1;i<=12;i++){
                             enterKitchen(i);
                             if(!city::ignis::inside(city::ignis::local(cam.eye)))throw std::runtime_error("Kitchen stop");
                         }
                         enterDuty(0);
                         if(inKitchen)throw std::runtime_error("Kitchen leave");
-                        printf("IGNIS kitchen and eight viewpoints PASS\n");
+                        printf("IGNIS kitchen and twelve viewpoints PASS\n");
                         if(!onDuty||!dorm||stroll!=0)throw std::runtime_error("Duty route");
                         for(int i=1;i<=4;i++){
                             enterDuty(i);
@@ -1659,8 +1671,8 @@ static void auditCloth(const Mesh &mesh){
 // Each else-if consumes a nesting level on MSVC. Keep the newer
 // commands apart from the legacy dispatch and its final usage error.
 static bool runRecentStudies(const std::wstring& mode,int argc,wchar_t** argv){
-    if((mode==L"--kitchen"||mode==L"--pot"||mode==L"--firstbatch"||mode==L"--cold"||mode==L"--drain")&&argc==2&&!previousTown){
-        Editor viewer;viewer.onLaunch=mode==L"--kitchen"?23:mode==L"--pot"?25:mode==L"--firstbatch"?26:mode==L"--cold"?27:28;viewer.run(false);
+    if((mode==L"--kitchen"||mode==L"--pot"||mode==L"--firstbatch"||mode==L"--cold"||mode==L"--drain"||mode==L"--chop")&&argc==2&&!previousTown){
+        Editor viewer;viewer.onLaunch=mode==L"--kitchen"?23:mode==L"--pot"?25:mode==L"--firstbatch"?26:mode==L"--cold"?27:mode==L"--chop"?32:28;viewer.run(false);
     }
     else if((mode==L"--kitchenquick"||mode==L"--kitchenfilm")&&argc==5&&!previousTown)
         city::ignis::breakfastFilm(_wtoi(argv[2]),_wtoi(argv[3]),argv[4],mode==L"--kitchenfilm");
@@ -1701,6 +1713,16 @@ int wmain(int argc,wchar_t** argv){
                 detailMode=policy==L"--solid"?Solid:policy==L"--flat"?Flat:Adaptive;
                 --argc;++argv;
             }
+        }
+        if(argc>1&&std::wstring(argv[1])==L"--benches"){
+            using namespace city::ignis;
+            if(argc<3||previousTown)throw std::runtime_error("--benches pair|apart|row");
+            std::wstring variant=argv[2];
+            if(variant==L"apart")layout=BenchLayout::Apart;
+            else if(variant==L"row")layout=BenchLayout::Row;
+            else if(variant!=L"pair")throw std::runtime_error("--benches pair|apart|row");
+            argc-=2;argv+=2;
+            selectBenchCameras();
         }
         std::wstring mode=argc>1?argv[1]:L"--view";
         city::Block cityMesh;cityMesh.staticExport=mode==L"--glb";cityMesh.construct();city::shopShots();city::details();
@@ -2174,7 +2196,7 @@ int wmain(int argc,wchar_t** argv){
             for(int j=0;j<city::shotCount;j++){
                 shoot(city::shots[j].camera,w,w*9/16,spp,(float)_wtof(argv[4]),0,(std::filesystem::path(argv[5])/(std::to_wstring(j+1)+L".png")).wstring());
             }
-        }else throw std::runtime_error("Usage: --kitchen | --pot | --firstbatch | --cold | --drain | --kitchenquick/--kitchenfilm width spp new-folder | --kitchenwav output.wav | --kitchencheck | --kitchenbudget new-folder | --duty | --matron | --register | --nightwindow | --dutyquick/--dutyfilm width spp new-folder | --dutywav output.wav | --dutycheck | --craft | --craftcheck new-folder | --craftbook/--craftpairs/--craftfilm width spp new-folder | --hues | --huebook/--huepairs/--huefilm/--tiercheck width spp new-folder | --weave | --weavequick/--weavefilm width spp new-folder | --lounge | --lobbydoor | --loungeview | --promise | --hearth | --loungecheck | --loungequick/--loungepreview/--loungefilm width spp folder | --loungewav output.wav | --practice | --junction | --mirror | --reverse | --volume | --practicecheck | --practicequick/--practicefilm/--practicepreview width spp folder | --practicewav output.wav | --morning | --porch | --encounter | --departurecheck | --departurequick/--departurefilm/--departurepreview width spp folder | --departurewav output.wav | --porchpair new-folder | --ignis | --ignischeck | --ignisquick/--ignisfilm/--ignispreview width spp folder | --igniswav output.wav | --visitcheck | --visitwav new-folder | --visitfilm/--visitquick width spp new-folder | --echocheck | --echoes new-folder | --echofilm/--echoquick width spp new-folder | --gustcheck new-folder | --gustfilm mode frames-per-shot width spp new-folder | --headcheck | --headphones new-folder | --soundcheck | --sound new-folder | --walkfilm/--walkquick width spp new-folder | --bakebook/--bakequick/--bakefilm width spp new-folder | --bakecheck new-folder | --bakebench | --bakeplay frames | --watchbench | --watchcheck new-folder | --watchplay frames | --watchbook/--watchquick width spp new-folder | --watchfilm view frames width spp new-folder | --day day hour camera | --dayplay frames | --daybook/--dayquick width spp new-folder | --daycheck new-folder | --dayfilm view frames width spp new-folder | --almanac/--astroquick width spp new-folder | --astrocheck new-folder | --astrobench | --astroplay frames | --astrofilm/--skywatch frames width spp new-folder | --observe day hour [star-id] | --nightclouds/--cloudquick width spp new-folder | --cloudfilm/--hillwatch frames width spp new-folder | --cloudplay frames | --cloudbench | --stars/--starquick width spp new-folder | --starfilm/--starwatch frames width spp new-folder | --starreport | --starcheck new-folder | --starplay frames | --starbench | --night seed moisture minute | --sunbreaks/--sunquick width spp new-folder | --sunfilm/--drywatch frames width spp new-folder | --sunreport | --suncheck new-folder | --sunbench | --sunplay frames | --skies/--skyquick width spp new-folder | --skyplay frames | --skybench | --skyreport | --skycheck new-folder | --skyfilm/--cloudwatch frames width spp new-folder | --eaves/--eavequick width spp new-folder | --eavefilm/--dripwatch frames width spp new-folder | --eavecheck new-folder | --eaveplay frames | --eavebench | --eavereport | --fallen/--fallquick width spp new-folder | --leafwind/--leafwatch frames width spp new-folder | --fallcheck new-folder | --fallplay frames | --fallbench | --doorways new.csv | --sky seed moisture minute | --recall file.rain | --rainshot file.rain width spp new.png | --rain/--rainquick width spp new-folder | --shower frames width spp new-folder | --rainplay frames | --raincheck new-folder | --rainbench | [--solid|--v004|--legacy|--flat] --view | --market | --marketbook/--marketpairs/--marketfilm width spp new-folder | --marketcheck new-folder | --hues | --huebench | --huebook/--huepairs/--huefilm/--tiercheck width spp new-folder | --housebook | --homes/--fronts width spp folder | --housebench | --keepers frames-per-shot width spp folder | --patina/--detail width spp folder | --traces frames-per-shot width spp folder | --wearbench | --finishbench | --surfaces/--finish/--airtest width spp folder | --stones frames-per-shot width spp folder | --weather width spp folder | --lowlands frames-per-shot width spp folder | --windows/--panes width spp new-folder | --lamplight frames width spp new-folder | --windowplay frames | --windowbench | --sway frames width spp new-folder | --swayplay frames | --trees width spp new-folder | --treewalk frames-per-short-shot width spp new-folder | --treebench | --treeplay frames | --plantlight width spp new-folder | --plantwalk frames width spp new-folder | --plantbench | --materials width spp new-folder | --materialbench | --stability new-folder | --session preset oldWater frames | --waterbench | --proof folder | --river frames-per-shot width spp folder | --study water width spp folder | --ink output.png | --cycle/--lockoff width spp folder | --tideviews width spp folder | --tide/--breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
+        }else throw std::runtime_error("Usage: --kitchen | --pot | --firstbatch | --cold | --drain | --chop | --kitchenquick/--kitchenfilm width spp new-folder | --kitchenwav output.wav | --kitchencheck | --kitchenbudget new-folder | --duty | --matron | --register | --nightwindow | --dutyquick/--dutyfilm width spp new-folder | --dutywav output.wav | --dutycheck | --craft | --craftcheck new-folder | --craftbook/--craftpairs/--craftfilm width spp new-folder | --hues | --huebook/--huepairs/--huefilm/--tiercheck width spp new-folder | --weave | --weavequick/--weavefilm width spp new-folder | --lounge | --lobbydoor | --loungeview | --promise | --hearth | --loungecheck | --loungequick/--loungepreview/--loungefilm width spp folder | --loungewav output.wav | --practice | --junction | --mirror | --reverse | --volume | --practicecheck | --practicequick/--practicefilm/--practicepreview width spp folder | --practicewav output.wav | --morning | --porch | --encounter | --departurecheck | --departurequick/--departurefilm/--departurepreview width spp folder | --departurewav output.wav | --porchpair new-folder | --ignis | --ignischeck | --ignisquick/--ignisfilm/--ignispreview width spp folder | --igniswav output.wav | --visitcheck | --visitwav new-folder | --visitfilm/--visitquick width spp new-folder | --echocheck | --echoes new-folder | --echofilm/--echoquick width spp new-folder | --gustcheck new-folder | --gustfilm mode frames-per-shot width spp new-folder | --headcheck | --headphones new-folder | --soundcheck | --sound new-folder | --walkfilm/--walkquick width spp new-folder | --bakebook/--bakequick/--bakefilm width spp new-folder | --bakecheck new-folder | --bakebench | --bakeplay frames | --watchbench | --watchcheck new-folder | --watchplay frames | --watchbook/--watchquick width spp new-folder | --watchfilm view frames width spp new-folder | --day day hour camera | --dayplay frames | --daybook/--dayquick width spp new-folder | --daycheck new-folder | --dayfilm view frames width spp new-folder | --almanac/--astroquick width spp new-folder | --astrocheck new-folder | --astrobench | --astroplay frames | --astrofilm/--skywatch frames width spp new-folder | --observe day hour [star-id] | --nightclouds/--cloudquick width spp new-folder | --cloudfilm/--hillwatch frames width spp new-folder | --cloudplay frames | --cloudbench | --stars/--starquick width spp new-folder | --starfilm/--starwatch frames width spp new-folder | --starreport | --starcheck new-folder | --starplay frames | --starbench | --night seed moisture minute | --sunbreaks/--sunquick width spp new-folder | --sunfilm/--drywatch frames width spp new-folder | --sunreport | --suncheck new-folder | --sunbench | --sunplay frames | --skies/--skyquick width spp new-folder | --skyplay frames | --skybench | --skyreport | --skycheck new-folder | --skyfilm/--cloudwatch frames width spp new-folder | --eaves/--eavequick width spp new-folder | --eavefilm/--dripwatch frames width spp new-folder | --eavecheck new-folder | --eaveplay frames | --eavebench | --eavereport | --fallen/--fallquick width spp new-folder | --leafwind/--leafwatch frames width spp new-folder | --fallcheck new-folder | --fallplay frames | --fallbench | --doorways new.csv | --sky seed moisture minute | --recall file.rain | --rainshot file.rain width spp new.png | --rain/--rainquick width spp new-folder | --shower frames width spp new-folder | --rainplay frames | --raincheck new-folder | --rainbench | [--solid|--v004|--legacy|--flat] --view | --market | --marketbook/--marketpairs/--marketfilm width spp new-folder | --marketcheck new-folder | --hues | --huebench | --huebook/--huepairs/--huefilm/--tiercheck width spp new-folder | --housebook | --homes/--fronts width spp folder | --housebench | --keepers frames-per-shot width spp folder | --patina/--detail width spp folder | --traces frames-per-shot width spp folder | --wearbench | --finishbench | --surfaces/--finish/--airtest width spp folder | --stones frames-per-shot width spp folder | --weather width spp folder | --lowlands frames-per-shot width spp folder | --windows/--panes width spp new-folder | --lamplight frames width spp new-folder | --windowplay frames | --windowbench | --sway frames width spp new-folder | --swayplay frames | --trees width spp new-folder | --treewalk frames-per-short-shot width spp new-folder | --treebench | --treeplay frames | --plantlight width spp new-folder | --plantwalk frames width spp new-folder | --plantbench | --materials width spp new-folder | --materialbench | --stability new-folder | --session preset oldWater frames | --waterbench | --proof folder | --river frames-per-shot width spp folder | --study water width spp folder | --ink output.png | --cycle/--lockoff width spp folder | --tideviews width spp folder | --tide/--breeze frames-per-shot width spp folder | --cloth width spp folder | --shops width spp folder | --stone width spp folder | --compare | --windbench | --profile | --atlas output.png | --grove width spp folder | --bench | --budget | --addresses | --smoke | --check | --glb file.glb | --reel/--garden/--ornaments/--parade frames-per-shot width spp folder | --still camera width spp dusk file.png | --sheet width spp dusk folder | --travel frames width spp dusk folder");
     }catch(const std::exception& ex){
         if(argc==1)MessageBoxA(nullptr,ex.what(),"Scarlet Renderer",MB_ICONERROR);
         fprintf(stderr,"Scarlet: %s\n",ex.what());ret=1;

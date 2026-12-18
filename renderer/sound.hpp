@@ -409,7 +409,7 @@ struct Mixer {
             playing=true;v.level=.179f*level;
         }
         if(level>0&&!playing)for(auto& v:voices)if(!v.clip){
-            v={&shopSounds.broth,city::ignis::world({30.32f,21.88f,loom::hearthZ}),11.f,.179f*level,(tick%888)*block};
+            v={&shopSounds.broth,city::ignis::world({30.32f,loom::stockSurface,loom::hearthZ}),11.f,.179f*level,(tick%888)*block};
             v.simmer=true;break;
         }
         if(boil>.03f&&(tick%213==53||tick%367==19))

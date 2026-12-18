@@ -357,9 +357,11 @@ void Mesh::build(bool decorate){
             for(size_t j=0;j<hands.size();++j){
                 const auto& hand=hands[j];
                 for(size_t k=hand.first;k<hand.end;++k){
-                    int index=owner.at(k);which[index]=int(j);
+                    int index=owner.at(k);
+                    // Static props appearing by time of day never leave their rest bounds.
+                    if(!hand.visibilityOnly)which[index]=int(j);
                     const auto& t=tris[index];
-                    for(V p:{t.a,t.a+t.e,t.a+t.f})
+                    if(!hand.visibilityOnly)for(V p:{t.a,t.a+t.e,t.a+t.f})
                         if(len(p-hand.hub)+hand.depth>=9.5f)throw std::runtime_error("Clock swept bounds");
                     parts.push_back({t.a,t.e,t.f,index,int(rigs.size()+j)});
                 }
