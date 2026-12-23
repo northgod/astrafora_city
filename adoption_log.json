@@ -1,0 +1,320 @@
+[
+ {
+  "date": "2026-12-19",
+  "from": "tmp/gallery_art_r01/hall_cycle_v001.png",
+  "to": "resources/kitchen/originals/hall_cycle_v001.png",
+  "sha256": "e87d56c153ed7bd5ceaf09b68fbf01f9f41bf83bbdd82645ac25f7a8e99f9576",
+  "bytes": 3447614,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂の柱間に掛ける寮の連作。厨房の蜂蜜パンから夜空まで、画布六面を一枚に収める。",
+  "prompt": "採用記録/resources__kitchen__originals__hall_cycle_v001.png/prompt.txt",
+  "records": [
+   "採用記録/resources__kitchen__originals__hall_cycle_v001.png/hall_cycle_v001_request.json",
+   "採用記録/resources__kitchen__originals__hall_cycle_v001.png/hall_cycle_v001_response.json"
+  ]
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/gallery_art_r01/homeward_v001.png",
+  "to": "resources/kitchen/originals/homeward_v001.png",
+  "sha256": "4330d20a328aa18dd0004aa4e8e7ff02f1eafcb40be81819724bbb34a781fe2f",
+  "bytes": 3425779,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂の入口上に掛ける、灯りを携えて橋を渡る寮生と高台の学園の横長画。",
+  "prompt": "採用記録/resources__kitchen__originals__homeward_v001.png/prompt.txt",
+  "records": [
+   "採用記録/resources__kitchen__originals__homeward_v001.png/homeward_v001_request.json",
+   "採用記録/resources__kitchen__originals__homeward_v001.png/homeward_v001_response.json"
+  ]
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/terrace_audio_r01/watcher.mp3",
+  "to": "resources/sound/terrace_v001/watcher.mp3",
+  "sha256": "4376e88efc8bf0e34df31f8ab6f4180555b752584f059a3326e62936be72ddd6",
+  "bytes": 28046,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "第5話バルコニー用。低い猫の一声と余韻のある柱時計の打音の試聴済み原音",
+  "prompt": "採用記録/resources__sound__terrace_v001__watcher.mp3/prompt.txt",
+  "records": [
+   "採用記録/resources__sound__terrace_v001__watcher.mp3/watcher_request.json",
+   "採用記録/resources__sound__terrace_v001__watcher.mp3/watcher_response.json"
+  ]
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/terrace_audio_r01/hour.mp3",
+  "to": "resources/sound/terrace_v001/hour.mp3",
+  "sha256": "261a80c44445ecee5c63c038b2ddd0da493f9310c345a086424541c11e81dc81",
+  "bytes": 71514,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "第5話バルコニー用。低い猫の一声と余韻のある柱時計の打音の試聴済み原音",
+  "prompt": "採用記録/resources__sound__terrace_v001__hour.mp3/prompt.txt",
+  "records": [
+   "採用記録/resources__sound__terrace_v001__hour.mp3/hour_request.json",
+   "採用記録/resources__sound__terrace_v001__hour.mp3/hour_response.json"
+  ]
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/terrace_audio_r01/manifest.json",
+  "to": "resources/sound/terrace_v001/manifest.json",
+  "sha256": "7328755e9ab9f80047c378a1d1585fa9516562ccd680843d613f063727b81c9f",
+  "bytes": 1967,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "収録した原音に対応する制作記録と試聴済みの48kHz編集素材。生成内容はmanifestと原音の記録を参照",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/terrace_audio_r01/index.json",
+  "to": "resources/sound/terrace_v001/edits/index.json",
+  "sha256": "8cb45f25984afddb177e2e61e25b74b793fe20ecf0ba60bfad2b99fde65f005c",
+  "bytes": 869,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "収録した原音に対応する制作記録と試聴済みの48kHz編集素材。生成内容はmanifestと原音の記録を参照",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/terrace_audio_r01/watcher.wav",
+  "to": "resources/sound/terrace_v001/edits/watcher.wav",
+  "sha256": "77cd95fc5fc8f78ceff36623eb4e27e897312de71bb7b01b249b8e84114af368",
+  "bytes": 328364,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "収録した原音に対応する制作記録と試聴済みの48kHz編集素材。生成内容はmanifestと原音の記録を参照",
+  "prompt": null,
+  "records": [
+   "採用記録/resources__sound__terrace_v001__edits__watcher.wav/watcher_request.json",
+   "採用記録/resources__sound__terrace_v001__edits__watcher.wav/watcher_response.json"
+  ]
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/terrace_audio_r01/hour.wav",
+  "to": "resources/sound/terrace_v001/edits/hour.wav",
+  "sha256": "a81a520aba09876579b108bf3aa9edca1065c79e0b2eec4fe3da1cab48064a38",
+  "bytes": 1111724,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "収録した原音に対応する制作記録と試聴済みの48kHz編集素材。生成内容はmanifestと原音の記録を参照",
+  "prompt": null,
+  "records": [
+   "採用記録/resources__sound__terrace_v001__edits__hour.wav/hour_request.json",
+   "採用記録/resources__sound__terrace_v001__edits__hour.wav/hour_response.json"
+  ]
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/welcome.png",
+  "to": "guide/masters/ignis_hall_v001/welcome.png",
+  "sha256": "c9dee7003f78beec2e355484d341bf0351a21b724fccf4a5874424bf8cb9899a",
+  "bytes": 2022377,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の撮影原版。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/welcome.webp",
+  "to": "guide/library/ignis_hall_v001/welcome.webp",
+  "sha256": "8f76d145ce1b0da54b6cd59100a54a06f93d24767c8ebe25daa981aef85b8d85",
+  "bytes": 255906,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の閲覧用画像。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/everyday.png",
+  "to": "guide/masters/ignis_hall_v001/everyday.png",
+  "sha256": "a8475716a9a0b31bd5aa147876528964ba2831a202a0eb2f5d8e1d799d843749",
+  "bytes": 1985820,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の撮影原版。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/everyday.webp",
+  "to": "guide/library/ignis_hall_v001/everyday.webp",
+  "sha256": "292a398c837641bbca9bab526747a7b8a09daa5765e919a8a3ec4c7b6c96140f",
+  "bytes": 243238,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の閲覧用画像。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/star.png",
+  "to": "guide/masters/ignis_hall_v001/star.png",
+  "sha256": "70abbe20d5e65c3bc73c92e83015f719924977c49afadcb6ce4f8f15fe06fdec",
+  "bytes": 1467410,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の撮影原版。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/star.webp",
+  "to": "guide/library/ignis_hall_v001/star.webp",
+  "sha256": "0b8ab04579c6d5e4425ff56aa6010ebc5d61d21b7e66b5663b69d0b88117767a",
+  "bytes": 140874,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の閲覧用画像。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/morning.png",
+  "to": "guide/masters/ignis_hall_v001/morning.png",
+  "sha256": "db5b32e222ea785e9e76551688c10b34b065cb948bc22109e6e811a227f9b66a",
+  "bytes": 1472934,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の撮影原版。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/morning.webp",
+  "to": "guide/library/ignis_hall_v001/morning.webp",
+  "sha256": "e4cb48f8f24589e6f9405dff2f500db1f0593aa2d26a1f4050dfb62f92a459a1",
+  "bytes": 141220,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の閲覧用画像。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/lanterns.png",
+  "to": "guide/masters/ignis_hall_v001/lanterns.png",
+  "sha256": "7c841d566338e7dc3a30c2963d8a9a8ee3d37f1d4027c5001dd1643bc382add9",
+  "bytes": 1779650,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の撮影原版。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/lanterns.webp",
+  "to": "guide/library/ignis_hall_v001/lanterns.webp",
+  "sha256": "331e7859d3915acdb3ed0c356796c62106fbdd40296b3ac89b8aec76aee74743",
+  "bytes": 139344,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の閲覧用画像。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/midnight.png",
+  "to": "guide/masters/ignis_hall_v001/midnight.png",
+  "sha256": "ea63709ecd7822ac0219a6da1682d06bb87a6375dd42df192262cdd58e8e3e77",
+  "bytes": 1658238,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の撮影原版。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/midnight.webp",
+  "to": "guide/library/ignis_hall_v001/midnight.webp",
+  "sha256": "b21e2aef77bd0d88c5d8aa41cfc168fbf60fdb4b05a346c3bab799b87ae6b912",
+  "bytes": 116488,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の閲覧用画像。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/empty.png",
+  "to": "guide/masters/ignis_hall_v001/empty.png",
+  "sha256": "3bf4faa5d51717f73e9d230bdf40113e1f1161d308cda165182aaa5cbef78024",
+  "bytes": 1646725,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の撮影原版。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/empty.webp",
+  "to": "guide/library/ignis_hall_v001/empty.webp",
+  "sha256": "1fa8499c629d018c83eee2dd996ee4bd43749663bebea79af685dbd8d7c92dd7",
+  "bytes": 112584,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の閲覧用画像。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/breakfast.png",
+  "to": "guide/masters/ignis_hall_v001/breakfast.png",
+  "sha256": "0817de7527f2a603c13b3a2e8d9bb457dcb994c928963a0f3e5dc494950b7e64",
+  "bytes": 2218039,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の撮影原版。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/breakfast.webp",
+  "to": "guide/library/ignis_hall_v001/breakfast.webp",
+  "sha256": "794ba846b0485c4603c2301e840c5c94123a7f628e6cd5f9f6d2c28e689e9242",
+  "bytes": 317100,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の閲覧用画像。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ },
+ {
+  "date": "2026-12-19",
+  "from": "tmp/guide_hall_r01/cover.webp",
+  "to": "guide/library/ignis_hall_v001/cover.webp",
+  "sha256": "6cc628d35e7aef88f1d46b6f3920ab5b8396256f132a90f013f4185bebfbfea4",
+  "bytes": 23238,
+  "replaced": null,
+  "decided_by": "ai",
+  "reason": "食堂完成の合意後に市街レンダラーで撮り下ろしたガイド別冊の閲覧用画像。生成プロンプトなし",
+  "prompt": null,
+  "records": []
+ }
+]

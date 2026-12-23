@@ -15,7 +15,7 @@ D V longSide(V a,V b){
 D bool dressed(int k){
     return k==Street||k==Stone||k==Brick||k==Wood||k==Wall||k==Shingle||k==Marble;
 }
-struct Finish { V paint, normal; float shine; float seam=0; };
+struct Finish { V paint, normal; float shine; float seam=0,repair=0; };
 
 __device__ __noinline__ Finish dressedBlock(int k,V dye,V p,V n,float fp,float dusk,int lot,float distance,float response){
     bool road=k==Street,brick=k==Brick,tile=k==Shingle;
@@ -97,9 +97,37 @@ __device__ __noinline__ Finish dressedBlock(int k,V dye,V p,V n,float fp,float d
     }
     if(damp>0)mineral=mix(mineral,V(.048f,.104f,.082f)*(.643f+.5f*value+.13f*large),damp*(.57f+.32f*moss));
     if(tile&&lot>=0)mineral=mendRoof(mineral,lot,p-tangent*(hu*w)-bit*(hv*h),n,row,col,fp,distance);
+    // Preserve each existing stone and its mortar. Only its crown loses
+    // tooth, darkens less in the damp and picks up a grazing reflection.
+    float polish=0;
+    if(road&&path&&oldCourse.footfall>0&&fabsf(p.x-oldCourse.courtX)<11&&fabsf(p.z-oldCourse.courtZ)<11){
+        float a=p.x-oldCourse.courtX,b=p.z-oldCourse.courtZ;
+        float u=a*oldCourse.courtDX+b*oldCourse.courtDZ,v=b*oldCourse.courtDX-a*oldCourse.courtDZ;
+        if(fabsf(u)<6.05f&&v> -7.27f&&v<5.32f){
+            float r=oldChannel::craft::traffic(u+.29f*large,v+.184f*flake);
+            float feet=oldCourse.footfall*sat(r*(.78f+.46f*value+.23f*large)+.34f*r*(wash-.5f));
+            // Chalky flecks remain on the high spots. An isolated new sett
+            // interrupts the patina, and grit gathers where a sole won't fit.
+            float high=smooth(.64f,1.48f+aa,rim+.13f*large);
+            float spare=1-smooth(.91f,.963f,value);
+            polish=feet*high*full*spare;
+            float stain=sat(.37f+.54f*wash+.24f*large+.21f*grain);
+            float fringe=smooth(3.3f,5.72f,fabsf(u))+smooth(2.6f,5.1f,v);
+            float dampEdge=sat(fringe)*sat(1-feet*1.5f)*stain;
+            mineral=mineral*(1-.23f*dampEdge);
+            mineral=mix(mineral,mineral*V(1.02f,.99f,.89f)+V(.451f,.379f,.259f)*(.81f+.32f*stain),polish);
+            cut=unit(mix(cut,n,polish*.87f));
+            seam=mix(seam,V(.055f,.083f,.032f),dampEdge*smooth(.42f,.79f,stain));
+            seam=mix(seam,dye*.48f,feet*.88f);
+            face=smooth(.14f-aa-.08f*feet,.76f+aa-.19f*feet,rim);
+        }
+    }
     V colOut=mix(seam,mineral*(1+roll*relief*.16f),face);
     colOut=mix(mineral*.888f,colOut,full);
-    return {colOut,cut,(wet+(road?.10f:.02f))*(.22f+face*.78f),(1-face)*full};
+    // Select repairs from the same row, stone and bevel as the original
+    // dressed face. A replacement must never cross a mortar joint.
+    float repair=(value>.53f&&value<.579f)?face*full:0.f;
+    return {colOut,cut,(wet+(road?.10f:.02f))*(.22f+face*.78f)+polish*.57f,(1-face)*full,repair};
 }
 
 // Lime pigment, pores and mineral streaks break up the broad facades. The
@@ -142,7 +170,7 @@ __device__ __noinline__ Finish rubbed(int k,V dye,V p,V n,V axis,float fp){
     return {pigment,unit(n+(tx*(.103f*flour+.082f*pores)+ty*(.10f*grain+.053f*pores))*sparse),k==Marble?.14f:.008f};
 }
 
-D V streetFinish(const Tri& tri,Paint mat,V p,V& n,V d,const Film& f,float distance,float& gloss,int lot,float response){
+D V streetFinish(const Tri& tri,Paint mat,V p,V& n,V d,const Film& f,float distance,float& gloss,int lot,float response,float &repair,float &seam){
     int k=mat.mode;
     float blend=1-smooth(24.f,72.f,distance);
     if(k==Gilt&&f.weathered&&f.finish&&distance<24){
@@ -160,6 +188,8 @@ D V streetFinish(const Tri& tri,Paint mat,V p,V& n,V d,const Film& f,float dista
         detail.paint=contactFinish(k,detail.paint,p,n,detail.seam,footprint,detail.shine,detail.normal,distance,f.garden);
     if(market::enabled&&k==Street&&n.y>.82f&&f.upkeep&&f.weathered&&distance<13&&footprint<.015f)
         detail.paint=market::paving(detail.paint,p,detail.seam,footprint,distance,detail.normal,detail.shine);
+    repair=detail.repair*blend;
+    seam=detail.seam*blend;
     gloss=detail.shine*blend;
     if(blend>=1){n=detail.normal;return detail.paint;}
     V plain=textureAt(mat,p,n,distance);

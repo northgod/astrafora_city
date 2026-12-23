@@ -8,9 +8,53 @@ inline V local(V w){V d=w-datum;return {dot(d,across),d.y,dot(d,axis)};}
 constexpr float hallY=20.8f,roomY=24.4f,bay=3.6f,firstBay=26.8f;
 constexpr float bedroom(int i){return firstBay+bay*(4.5f+i);}
 constexpr float hinge(int i){return bedroom(i)-.7f;}
-constexpr float columns[]={25.6f,31,36.4f},rows[]={-10.5f,2.3f};
+namespace dining=loom::dining;
+constexpr float columns[]={dining::centre-dining::pitch,dining::centre,dining::centre+dining::pitch};
+constexpr float rows[]={dining::rear,dining::front};
+// Atlas order is fixed. Offsets and sight sizes are in metres. Keep the
+// moulding strength independent of picture size, like a cut-down timber rail.
+enum class FrameTrim { Wood, Inlay, Stars };
+struct HallPicture {
+    int pierBay;
+    float offset,height,width,rail;
+    FrameTrim trim;
+    constexpr float z()const{return dining::firstWindow+pierBay*dining::bayStep+offset;}
+    constexpr float halfWidth()const{return .5f*width+(trim==FrameTrim::Stars?.228f:.214f)*rail;}
+};
+inline constexpr HallPicture hallPictures[]={
+    // At the serving end, align the wheat with the basket of bread.
+    {1,-.77f,4.36f,1.24f,.56f,FrameTrim::Inlay}, // baker
+    {1, .86f,4.08f, .74f,.36f,FrameTrim::Wood},  // mill
+    // Unhung bays 2 and 5 leave open plaster either side of these two solos.
+    {3,-.07f,4.80f,1.91f,.81f,FrameTrim::Inlay}, // lilies
+    // The stargazer looks up towards the smaller instrument at her left.
+    {6,-.96f,4.88f, .87f,.41f,FrameTrim::Wood},  // armillary
+    {4, .15f,4.19f,1.15f,.46f,FrameTrim::Wood},  // canal
+    {6, .72f,4.18f,1.22f,.57f,FrameTrim::Stars}  // evening star
+};
+constexpr float seatStep=.65f, tableLength=16*seatStep;
+constexpr int seatKey(int table,int place,float sign){return (place*17+table*13+(sign<0?9:0))%33;}
+constexpr float seatOffset(int k){return .828f+.008f*(k%11)+(k%7==0?.219f:0);}
+constexpr float seatZ(float row,int j){return row+(j-7.5f)*seatStep;}
+// The first evening of chapter 5 is a separate set dressing, chosen before meshing.
+inline bool welcome=false;
+// Chapter 16 is a separate dressing. The everyday bench remains free.
+inline bool expedition=false;
+constexpr int diningService=-7;
+// Four sets of cut flowers share the two stoneware jugs. A still export
+// represents the autumn dinner. Live takes follow the same calendar as the sky.
+constexpr int mantelBoughs(int season){return -8-season;}
+constexpr bool isMantel(int group){return group<=mantelBoughs(0)&&group>=mantelBoughs(3);}
+constexpr bool mealTime(double h){
+    return (h>=6&&h<9)||(h>=11.5f&&h<14)||(h>=17.5f&&h<20.5f);
+}
+constexpr bool diningNow(double h,bool party){
+    return party ? h>=17.5f&&h<20.5f : mealTime(h);
+}
 struct Wing {float x,z;};
-constexpr Wing wings[]={{-57,-16},{-26,24},{0,25},{30,24},{55,-10.4f}};
+constexpr Wing wing(int i){return {loom::waterworks::axisX(i),loom::waterworks::gableZ(i)};}
+constexpr Wing wings[]={wing(0),wing(1),wing(2),wing(3),wing(4)};
+static_assert(std::size(wings)==loom::waterworks::wingCount);
 // Reserve just the actual intersecting background plots. Do not perturb
 // the procedural RNG of the next lot, nor the addresses on the high street.
 inline bool reserved(V base,V u,V v){
@@ -27,9 +71,12 @@ inline bool reserved(V base,V u,V v){
 }
 // The same surveyed stones are used by the old long-distance camera and
 // the new walker. Restrict the latter to the tested centre of the street.
-constexpr int entrance=2,studio=3,commonDoor=4,officeEntry=5,officeExit=6,doorCount=7;
+constexpr int entrance=2,studio=3,commonDoor=4,officeEntry=5,officeExit=6,terraceDoor=7,doorCount=8;
 inline float open[doorCount]{};
+#include "terrace_plan.hpp"
 inline const V spring{-5.15f,0,-8.42f};
+#include "arrival_plan.hpp"
+#include "wash_plan.hpp"
 inline const V down=unit(flat(S::stairFoot-S::stairTop)),rail=rightOf(down);
 inline const V post=mix(S::stairTop,S::stairFoot,15.5f/30)+rail*4.49f+up(1.2825f);
 inline bool encounter=false;
@@ -46,6 +93,7 @@ inline bool gateClear(V p,float a,float span=gateWidth){
 #include "practice_plan.hpp"
 inline bool approach(V p){
     float u=fabsf(p.x),z=p.z;
+    if(u>=6.76f&&z> -22.4f&&z<8.35f)return arrival::underCover(p);
     if(z>=10.24f)return u<1.405f&&gateClear(p,open[entrance]);
     if(z>8.35f)return u<1.403f;
     if(z> -22.4f){
@@ -68,8 +116,19 @@ inline float floorY(V p){
         float stair=hallY-.812f*sat((11.68f-p.z)/3.08f);
         return fmaxf(stair,terrain.floor(world(p)));
     }
-    if((p.z<=8.35f&&fabsf(p.x)<7)||p.z< -26)return routeFloor(world(p));
-    return p.x>53.6f?hallY+3.6f*sat((p.z-20.1f)/6.2f):hallY;
+    if(p.z<=8.35f&&fabsf(p.x)<21.6f){
+        float x=fabsf(p.x),h=routeFloor(world(p));
+        if(x>=arrival::lawnEdge&&x<=arrival::lawnBack&&fabsf(p.z-arrival::shortcut(x))<.55f)
+            return h+arrival::grassHeight(x,p.z);
+        return h+.022f*smooth(arrival::roseRadius*1.109f,arrival::roseRadius,len(flat(p)-arrival::meetingPoint));
+    }
+    if(p.z< -26)return routeFloor(world(p));
+    int i=loom::waterworks::nearestWing(p.x);
+    V q=loom::waterworks::drawing(p,i);
+    if(baths::footprint(q))return baths::floorAt(q);
+    if(i!=loom::waterworks::east&&fabsf(q.x-55)<1.53f&&q.z>=17.6f&&q.z<53.65f)
+        return hallY+loom::waterworks::stairRise(q.z);
+    return p.x>53.6f?hallY+loom::waterworks::stairRise(p.z):hallY;
 }
 inline bool clearOfLeaf(V p,int i,float a){
     float t=a*pi*.5f;
@@ -78,8 +137,13 @@ inline bool clearOfLeaf(V p,int i,float a){
 }
 // Coordinates below are clearances for the eye centre including a shoulder margin.
 inline bool inside(V p){
+    int wingId=loom::waterworks::nearestWing(p.x);
+    V q=loom::waterworks::drawing(p,wingId);
+    if(baths::footprint(q))return (wingId==loom::waterworks::east||loom::waterworks::level(p.y)>0)&&baths::walk(q);
+    if(wingId!=loom::waterworks::east&&baths::approachBay(p,q,wingId))return true;
     if(p.x>=22&&p.x<=39&&p.z< -18.22f&&p.z>=-34)return scullery(p);
     float x=p.x,z=p.z;
+    if(fabsf(x)<21.6f&&fabsf(x)>=6.76f&&z> -22.4f&&z<8.35f)return approach(p);
     if(x>5.31f&&x<15.68f&&z>14.98f&&z<18.53f)return inOffice(p);
     if(x< -5.95f&&x> -22.97f&&z>14.87f&&z<24.02f)return inCommon(p);
     if(x< -5.15f&&x>=-40&&z>=-29&&z<16&&(x< -21.9f||z>=12.62f))
@@ -107,10 +171,12 @@ inline bool inside(V p){
         return false;
     }
     if(box(54.07f,55.93f,18.5f,26.8f)||box(5,54.9f,18.53f,20.47f))return true;
-    if(box(-5.2f,6,12.61f,23.36f))return !(x< -3.25f&&z>15);
+    if(box(-5.2f,6,12.61f,23.36f))return arrival::inHall(p);
     if(box(5,39.4f,12.56f,14.98f)||box(29.85f,32.15f,11.17f,12.9f))return true;
-    if(box(39.26f,40.58f,.61f,2.39f)||box(40.47f,42.6f,-3.6f,4.6f))return true;
-    if(!box(22.67f,39.26f,-18.23f,11.44f)||box(38.21f,40,4.42f,7.91f))return false;
+    if(box(39.26f,40.58f,dining::doorZ-.85f,dining::doorZ+.85f)||box(40.47f,42.6f,-3.6f,4.6f))
+        return terrace::clear(p,open[terraceDoor]);
+    if(!box(22.67f,39.26f,-18.23f,11.44f))return false;
+    if(x>dining::slabX-.32f&&fabsf(z-dining::fireZ)<dining::slabHalf+.32f)return false;
     for(float u:columns)for(float w:rows)
         if(fabsf(x-u)<1.54f&&fabsf(z-w)<5.5f)return false;
     return true;
@@ -128,4 +194,5 @@ inline V glide(V eye,V delta){
 }
 #include "ignis_set.hpp"
 #include "ignis_cat.hpp"
+#include "terrace_cat.hpp"
 }

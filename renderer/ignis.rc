@@ -61,4 +61,41 @@
 361 RCDATA "provisions.jpg"
 362 RCDATA "stock.jpg"
 363 RCDATA "simmer.pcm"
+364 RCDATA "hall_cycle_v001.jpg"
+365 RCDATA "homeward_v001.jpg"
+366 RCDATA "watcher.pcm"
+367 RCDATA "hour.pcm"
+368 RCDATA "fortis_v001.png"
+369 RCDATA "ignis_windrose_v001.png"
+370 RCDATA "ignis_passage_v001.png"
+371 RCDATA "ignis_clover_v001.png"
+372 RCDATA "voices.pcm"
+750 RCDATA "island.bin"
+751 RCDATA "falls.pcm"
+752 RCDATA "boil.pcm"
 #include "swatches.rc"
+
+#pragma code_page(65001)
+#include <winres.h>
+700 DIALOGEX 0,0,296,205
+STYLE DS_SETFONT | DS_CENTER | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "アストラフォラ　街の歳月"
+FONT 10, "Yu Gothic UI"
+BEGIN
+    LTEXT "街並みと川底の経過年数", -1, 14,11,168,15
+    EDITTEXT 701,194,8,57,17,ES_NUMBER | ES_RIGHT | ES_AUTOHSCROLL | WS_TABSTOP
+    LTEXT "年", -1,257,11,20,14
+    PUSHBUTTON "0 年",710,14,34,49,20
+    PUSHBUTTON "5 年",711,69,34,49,20
+    PUSHBUTTON "30 年",712,124,34,49,20
+    PUSHBUTTON "100 年",713,179,34,49,20
+    PUSHBUTTON "1,000 年",714,234,34,49,20
+    LTEXT "",703,14,61,268,15
+    LTEXT "出発地点",-1,14,86,55,13
+    COMBOBOX 702,76,82,207,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "水車への分水",-1,14,114,61,13
+    COMBOBOX 704,76,110,207,75,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "分水は全期間共通。Ctrl + Shift + Z で年代を変更。",-1,14,141,270,15
+    PUSHBUTTON "閉じる",IDCANCEL,125,170,64,22
+    DEFPUSHBUTTON "街を開く",IDOK,197,170,86,22
+END

@@ -1,0 +1,25 @@
+{
+  "service": "ElevenLabs Sound Effects",
+  "collection": "boil_v001",
+  "in_renderer": true,
+  "clips": [
+    {
+      "name": "運河の捕食音",
+      "file": "strike.mp3",
+      "role": "environment",
+      "parameters": {
+        "text": "One startled predatory fish strikes the surface of a quiet freshwater canal, a sudden crisp wet tail slap with a short hollow gulp underneath and fine scattered droplets pattering back into still water. Close natural outdoor recording of just that single quick splash. Silence before and after. No waves, birds, wind, voices or music.",
+        "model_id": "eleven_text_to_sound_v3",
+        "duration_seconds": 2.0,
+        "prompt_influence": 0.42
+      },
+      "response": {
+        "requested_at": "2026-12-21T11:36:17.059308+00:00",
+        "status": 200,
+        "request_id": null,
+        "content_type": "audio/mpeg",
+        "bytes": 33061
+      }
+    }
+  ]
+}

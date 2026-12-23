@@ -1,0 +1,27 @@
+{
+  "service": "ElevenLabs Sound Effects",
+  "collection": "west_v001",
+  "status": "in_renderer",
+  "in_renderer": true,
+  "clips": [
+    {
+      "name": "西取水口の落水",
+      "file": "weir.mp3",
+      "role": "environment",
+      "parameters": {
+        "model_id": "eleven_text_to_sound_v3",
+        "duration_seconds": 15,
+        "prompt_influence": 0.39,
+        "text": "Continuous close field recording at the foot of a low stone canal weir outdoors. A broad heavy sheet of river water spills half a metre into a pool. A full low rolling rush under bright irregular splashes and little pockets of churning frothy bubbles. Even flow from start to finish. Water alone, no voices, birds, wind or music."
+      },
+      "response": {
+        "status": 200,
+        "request_id": null,
+        "requested_at": "2026-12-20T11:26:31.308106+00:00",
+        "content_type": "audio/mpeg",
+        "bytes": 241205,
+        "sha256": "cd6ffeaa66eecb41d44933324b0c5502a80402ec777ba63928841311f89804a2"
+      }
+    }
+  ]
+}

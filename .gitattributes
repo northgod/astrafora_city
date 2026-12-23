@@ -14,3 +14,4 @@
 # Model-only ZIP snapshots use git archive.
 /guide export-ignore
 /tools/guide export-ignore
+/ecology export-ignore

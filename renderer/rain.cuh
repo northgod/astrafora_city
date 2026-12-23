@@ -171,6 +171,7 @@ __device__ __noinline__ V rainfall(V o,V d,float limit,const Film& f){
             if(q<.082f){
                 V p=o+d*s;float v=rain::alongStreet(p);
                 float roof=v>-5&&v<36&&p.y<9.4f&&fabsf(rain::across(p))<7.4f?rain::awning(rain::across(p),v):0;
+                if(underArcade(p,lean,sideways))roof=1;
                 light+=(1-roof)*(1-smooth(.012f,.082f,q))*(1-smooth(.12f,1,off/width))*(.42f+.58f*h)*(1-smooth(7,16,s));
             }
         }

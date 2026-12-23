@@ -108,6 +108,17 @@ void pennant(V p,V f,float w,float h,Paint m,int house=-1){
         for(int j=1;j<=5;j++)rect(p+up(.51f-.1f*j)+f*(.4f*j),f,4.61f+.23f*j,.174f,.5f,trim);
     }
     void residence(V door,V towards,Paint dye,Paint roof,int style){
+        if((style==1||style==2)&&!previousTown){
+            // The two original courts each consumed four trees and fourteen beds.
+            // Keep the gardens further down the route on the old layout stream.
+            for(int i=0;i<2;i++){
+                advance(2*(1+9*(3+22*11)));
+                for(int j=0;j<7;j++){advance(1);oldSpray(99,3);}
+            }
+            if(style==1)azurite::Court<Block>{*this}.build();
+            else chronos::Works<Block>{*this}.build();
+            return;
+        }
         V f=unit(flat(towards-door)),x=rightOf(f),base=door-f*14;
         if(style||previousTown){
             hall(base,f,53,14,3,roof,dye);
@@ -131,8 +142,21 @@ void pennant(V p,V f,float w,float h,Paint m,int house=-1){
                 if(i==0||i==2)treeAt(on(c+n*8),R(8,11));
             }
             for(int j=-2;j<5;j++){
-                V b=on(door+n*(j%2==0?11.f:12.f)+f*(j*3.5f));
-                leaves(b+up(.46f),V(1.57f,.46f,1.68f),99,3);
+                if(!style&&!previousTown){
+                    // One original seed per bed. Leave sky between the islands,
+                    // especially at bench height and along the diagonal walk.
+                    constexpr float sites[][4]={
+                        {10.68f,7.04f,1.54f,.38f},{15.36f,7.38f,1.22f,.31f},
+                        {10.12f,.31f,1.36f,.35f},{14.01f,-3.75f,1.48f,.41f},
+                        {10.52f,-7.07f,1.56f,.31f},{13.43f,-14.3f,1.23f,.36f},
+                        {9.52f,-17.88f,1.36f,.27f}};
+                    auto& a=sites[j+2];
+                    V b=on(door+n*a[0]-f*a[1]);
+                    leaves(b+up(a[3]+.077f),V(a[2],a[3],1.16f),99,3);
+                }else{
+                    V b=on(door+n*(j%2==0?11.f:12.f)+f*(j*3.5f));
+                    leaves(b+up(.46f),V(1.57f,.46f,1.68f),99,3);
+                }
             }
         }
         if(style==2){
@@ -200,7 +224,8 @@ void pennant(V p,V f,float w,float h,Paint m,int house=-1){
         }
     }
     void highTown(){
-        tower();hall(S::civic-N*10,-N,95,42,6,slate,azure);
+        if(previousTown){tower();hall(S::civic-N*10,-N,95,42,6,slate,azure);}
+        else meridian::Close<Block>{*this}.build();
         hall(S::council-N*12,-N,109,46,5,slate,crimson);
         church(S::sanctuary-N*28,-N,71,62);
         portal(S::gate,-N,17,17,azure,true);

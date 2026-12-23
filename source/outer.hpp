@@ -45,7 +45,7 @@ int lots=0, alongRoad=0;
             }
         }
     }
-    void farHome(V base,V f,float w,float d,float h,bool noble){
+    void farHome(V base,V f,float w,float d,float h,bool noble,int era=0,int* replacement=nullptr){
         // Only 16 triangles per massing. A real gable casts shadows on the neighbouring block.
         size_t shell=tris.size();
         ++lots;
@@ -53,9 +53,16 @@ int lots=0, alongRoad=0;
         const unsigned roofs[]={0xa35137,0x823626,0xb55c3a,0x7e3b30,0x553b3d,0x425071,0xa9563e};
         const unsigned colors[]={0xd1a367,0xeecfa4,0xb88068,0xded9c1,0x92aba1,0xbd967d};
         Paint wall(colors[pick(6)],Town),roof(roofs[pick(7)],Shingle);
+        if(era==2)roof=Paint(pick(3)?0x884633:0x544440,Shingle)*R(.74f,1.26f);
+        if(era==4)wall=Paint(pick(3)?0xb87c53:0x88a29b,Town);
+        if(era==5)roof=Paint(pick(4)?0xa24a30:0x664636,Shingle)*R(.77f,1.23f);
+        if(era==6&&pick(3)==0)roof=slate;
         if(noble){wall=Paint(0xe0d3c0,Town);roof=slate*R(.74f,1.21f);}
         V top=a+up(w*R(.38f,.64f)),y=up(h+6);
         if(!previousTown&&ignis::reserved(base,x,z)){--lots;return;}
+        // Retain the four original lot addresses and the town's random sequence.
+        // Their detailed sheds are assigned to these lots after the other streets.
+        if(replacement){*replacement=keepAddress(base,f,w,h,d,-2,-1,-1,noble);return;}
         for(float g:{-1.f,1.f}){
             V m=a+z*g;
             quad(m-x,m+x,m+x-y,m-x-y,wall);
@@ -68,7 +75,9 @@ int lots=0, alongRoad=0;
     void riverWall(V a,V b,float level){
         quad(a,b,flat(b)+up(level-.54f),flat(a)+up(level-.54f),stone);
     }
+    #include "island_blocks.hpp"
     void land(){
+        if(!previousTown){islandLand();return;}
         auto &g=terrain;
         for(int i=0;i<Terrain::count;i++)for(int j=0;j<g.nr-1;j++){
             float r=(g.rings[j+1]+g.rings[j])*.5f;
@@ -104,11 +113,12 @@ int lots=0, alongRoad=0;
             quad(a-x+up(.015f),a+x+up(.015f),b+x+up(.015f),b-x+up(.015f),water);
         }
     }
-    void bridge(V a,V b,float width,float y,float depth,bool lamps=true){
+    void bridge(V a,V b,float width,float y,float depth,bool lamps=true,bool caps=true){
         V f=unit(flat(b-a)),x=rightOf(f),p=(a+b)/2;float l=len(flat(b-a));
         p=flat(p)+up(y);
         rect(p-up(.53f),f,width,1.06f,l,Paint(0xd2b898,Street));
         int spans=std::max(1,int(roundf(l/19)));
+        if(!previousTown&&spans%2==0)++spans;
         for(int j=1;j<spans;j++){
             V q=p+f*(l*j/spans-l/2);
             rect(q-up(depth*.5f),f,width+.6f,depth,2.8f,stone);
@@ -121,7 +131,7 @@ int lots=0, alongRoad=0;
                 V c=q+f*(l*j/spans-l/2);
                 rect(c+up(.74f),f,1.15f,1.54f,1.15f,trim);
                 if(lamps&&j%2==0)lantern(c+up(1.42f),3.28f,false);
-                if(!lamps&&j%2==0)rod(c+up(1.42f),c+up(3.8f),.76f,slate,5,.01f);
+                if(caps&&!lamps&&j%2==0)rod(c+up(1.42f),c+up(3.8f),.76f,slate,5,.01f);
             }
         }
     }
@@ -131,6 +141,8 @@ int lots=0, alongRoad=0;
         if(trimTop)rect(p+up(h-.62f),rightOf(unit(v)),len(v)+.28f,.86f,4.1f,pale);
     }
     void surroundings(){
+        if(!previousTown)islandWalls();
+        else{
         for(int k=0;k<16;k++){
             V v=radial(tau*k/16);
             auto r=[&](float n){return flat(S::clock)+v*n;};
@@ -157,12 +169,16 @@ int lots=0, alongRoad=0;
             for(int i=0;i<320;i++){
                 float t=tau*i/320;V a=on(flat(S::clock)+radial(t)*r),b=on(flat(S::clock)+radial(t+tau/320)*r);
                 if(i%20==0||i%20==19||nearest((a+b)/2)<22||sq(a-S::quad)<210*210)continue;
+                if(!ring&&!previousTown&&meridian::hallLot((a+b)*.5f))continue;
                 parapet(a,b,ring?5.4f:7.5f);
                 if(i%10==0){rod(a-up(4),a+up(10),4.2f,stone,8);rod(a+up(10),a+up(23),4.9f,slate,8,.03f);}
             }
         }
+        }
         for(int j=0;j<193;j++){
-            float a=tau*j/193;V p=flat(S::clock)+radial(a)*R(3860,5820);
+            float a=tau*j/193;
+            float dist=previousTown?R(3860,5820):R(4640,6270)+360*sinf(a*5);
+            V p=flat(S::clock)+radial(a)*dist;
             float z=R(134,506);Paint rock(pick(2)?0x557172:0x617677);
             // Break up the perfectly conical silhouette at the low horizon.
             float radius=R(550,1260);
@@ -179,7 +195,7 @@ int lots=0, alongRoad=0;
                 triangle(ridge(k,2),ridge(k+1,2),peak,rock);
             }
         }
-        rod(flat(S::annex)-up(40),S::annex-up(1),184,stone,24,142);
+        if(previousTown)rod(flat(S::annex)-up(40),S::annex-up(1),184,stone,24,142);
         church(S::annex,-N,68,58);
         for(int i=-2;i<=2;i++)if(i){V a=S::annex+E*(i*54.f);spire(a,50+R(0,20),10);rect(a+up(16),-N,46,36,74,ashlar);}
     }
@@ -192,6 +208,7 @@ int lots=0, alongRoad=0;
         return nearest(p)<30;
     }
     void town(){
+        if(!previousTown){islandTown();return;}
         for(float r=164;r<1650;r+=26){
             if(fabsf(r-S::radius)<30)continue;
             int n=int(tau*r/17);float phase=R(0,1);

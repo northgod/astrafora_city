@@ -2,8 +2,14 @@
 param([Parameter(Mandatory)][string]$Project,[string]$LocalArchive)
 $ErrorActionPreference='Stop'
 if($LocalArchive){$LocalArchive=(Resolve-Path -LiteralPath $LocalArchive).ProviderPath}
-$work=(Resolve-Path -LiteralPath $Project).ProviderPath
-$folder=New-Item -ItemType Directory -Path (Join-Path $work 'tmp/jolt_r01')
+$library=Join-Path (Resolve-Path -LiteralPath $Project).ProviderPath 'Lib'
+if (!(Test-Path -LiteralPath $library)) {
+  New-Item -ItemType Directory -Path $library | Out-Null
+}
+if ((Get-Item -LiteralPath $library -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+  throw 'Expected a local Lib directory.'
+}
+$folder=New-Item -ItemType Directory -Path (Join-Path $library 'jolt_r01')
 Push-Location $folder.FullName
 try {
   $url='https://codeload.github.com/jrouwe/JoltPhysics/tar.gz/cf16769bb0ede9c45d57d06068ff0689e9702f5c'

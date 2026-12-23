@@ -72,7 +72,8 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
         }
         if(t.mat.mode>=Card||t.mat.mode<0)continue;
         if(ids.size()>32000)ids.clear();
-        uint32_t col=tint(t.mat.albedo);
+        // The live stream material carries a flow vector instead of a colour.
+        uint32_t col=tint(t.mat.mode==Stream&&t.mat.albedo.y>.99f?rgb(0x195966):t.mat.albedo);
         for(V p:{t.a,t.a+t.e,t.a+t.f}){
             auto id=ids.emplace(Key{p,col},uint32_t(vertices.size()));
             if(id.second)vertex(0,p,col);
@@ -96,6 +97,10 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
     uint32_t n1=uint32_t(vertices.size()),i1=uint32_t(indices.size());
     // One vertex per physical cloth sample, preserving the UVs used at t=0.
     auto mapInk=[&](int tile,float u,float v){
+        if(tile==White)u=v=.043f;
+        else if(loftSheet(tile)){
+            V p=loftPrint(tile,u,v);tile=White;u=p.x;v=p.y;
+        }
         uv.push_back(((tile%4)*InkTile+.5f+u*(InkTile-1))/InkSide);
         uv.push_back(((tile/4)*InkTile+.5f+v*(InkTile-1))/InkSide);
     };
@@ -116,7 +121,9 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
             if(clothIndex[k]<0){
                 auto &v=m.threads[k];
                 clothIndex[k]=int(vertices.size()-n1);
-                vertex(2,windPoint(v,0,winds),tint(t.mat.albedo));
+                V tinting=t.mat.albedo;
+                if(loftSheet(face.tile))tinting=mix(tinting,V(.97f),loftPrint(face.tile,v.u,v.v).z*.95f);
+                vertex(2,windPoint(v,0,winds),tint(tinting));
                 mapInk(face.tile,v.u,v.v);
             }
             indices.push_back(clothIndex[k]);
@@ -222,9 +229,10 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
      <<R"({"name":"Garden","doubleSided":true,"alphaMode":"MASK","alphaCutoff":0.5,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":1,"baseColorTexture":{"index":0}}},)"
      <<R"({"name":"Print and textile","doubleSided":true,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":0.88,"baseColorTexture":{"index":1}}})";
     for(int k=0;k<sheets;k++)
-        s<<R"(,{"name":")"<<(k>=loom::Pantry?"Kitchen / ":k>=loom::Azurite?"Houses / ":"Ignis / ")<<loom::names[k]<<R"(","doubleSided":true,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":0.82,"baseColorTexture":{"index":)"<<2+k<<"}}}";
+        s<<R"(,{"name":")"<<(k>=loom::Fortis?"Ignis / ":k>=loom::HallCycle?"Dining / ":k>=loom::Pantry?"Kitchen / ":k>=loom::Azurite?"Houses / ":"Ignis / ")<<loom::names[k]<<R"(","doubleSided":true,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":0.82,"baseColorTexture":{"index":)"<<2+k<<"}}}";
     s<<R"(],"images":[{"bufferView":4,"mimeType":"image/png"},{"bufferView":5,"mimeType":"image/png"})";
-    for(int k=0;k<sheets;k++)s<<R"(,{"bufferView":)"<<6+k<<R"(,"mimeType":"image/jpeg"})";
+    for(int k=0;k<sheets;k++)s<<R"(,{"bufferView":)"<<6+k<<R"(,"mimeType":")"
+        <<(k>=loom::Fortis?"image/png":"image/jpeg")<<R"("})";
     s<<R"(],"textures":[{"sampler":0,"source":0},{"sampler":0,"source":1})";
     for(int k=0;k<sheets;k++)s<<R"(,{"sampler":)"<<(loom::mapped(k)?1:2)<<R"(,"source":)"<<2+k<<"}";
     s<<R"(],"samplers":[{"magFilter":9729,"minFilter":9729,"wrapS":33071,"wrapT":33071},)"
@@ -276,6 +284,6 @@ void exportGLB(const Mesh& m,const std::filesystem::path& path){
         file.write("\0\0\0",offset[k+1]-offset[k]-bitmaps[k].bytes);
     }
     file.close();
-    printf("GLB residences %d JPEG textures, %u bytes including alignment\n",sheets,size-offset[0]);
+    printf("GLB residences %d textures, %u bytes including alignment\n",sheets,size-offset[0]);
     printf("GLB %u vertices (%zu textured), %u triangles, %u PNG bytes\n",n,uv.size()/2,idx/3,pngBytes+paintBytes);
 }

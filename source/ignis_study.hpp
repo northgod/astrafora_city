@@ -4,8 +4,8 @@
 namespace city::ignis {
 inline const V path[]={
     {59.72f,0,42.8f},{55,0,42.8f},{55,0,19.5f},{0,0,19.5f},
-    {0,0,13.8f},{31,0,13.8f},{31,0,9.46f},{38.87f,0,9.46f},
-    {38.87f,0,8.37f},{38,0,7.96f},{38,0,1.5f},{42,0,1.5f}};
+    {0,0,13.8f},{31,0,13.8f},{31,0,9.46f},{37.53f,0,9.46f},
+    {38.48f,0,8.16f},{38.48f,0,1.5f},{42,0,1.5f}};
 inline float distance(){
     float d=0;for(int i=1;i<int(std::size(path));i++)d+=len(path[i]-path[i-1]);
     return d;
@@ -43,16 +43,37 @@ inline Camera tour(float seconds){
 inline float opening(float seconds){
     return smooth(start+.46f,start+1.46f,seconds)*(1-smooth(start+4.78f,start+5.98f,seconds));
 }
+inline float terraceApproach(float t){
+    float remaining=distance()-(t-start)*pace;
+    return smooth(6.f,3.55f,remaining);
+}
 inline rain::Take take(float seconds,double hour=18.48){
     auto a=bakery::shot(0,hour+seconds/3600.);
     a.camera=tour(seconds);a.time+=seconds;
     return a;
 }
-inline void checkWalk(const Mesh& mesh){
+// In the test process the CPU BVH initially holds all movable triangles
+// at rest. Its extended bounds cover the same range of motion as the GPU.
+inline void poseTerrace(Mesh& mesh,float opening,float seconds=-1){
+    open[terraceDoor]=opening;
+    terrace::Gait gait(seconds);
+    for(const auto& part:mesh.parts){
+        if(part.rig<int(mesh.rigs.size()))continue;
+        const auto& h=mesh.hands.at(part.rig-mesh.rigs.size());
+        if(h.door!=terraceDoor&&(h.door>terrace::firstPart||h.door<=terrace::firstPart-terrace::count))continue;
+        auto pose=h.door==terraceDoor?h.at(0,opening):gait.part[terrace::firstPart-h.door];
+        auto& tri=mesh.tris.at(part.index);
+        tri.a=pose.point(part.a);
+        tri.e=pose.hidden?V():pose.vector(part.e);
+        tri.f=pose.hidden?V():pose.vector(part.f);
+    }
+}
+inline void checkWalk(Mesh& mesh){
     auto require=[](bool ok,const char* what){if(!ok)throw std::runtime_error(what);};
     float e=0;
     for(int step=0;step<=int(duration()*60);step++){
         float t=step/60.f;open[0]=opening(t);
+        open[terraceDoor]=terraceApproach(t);
         auto c=tour(t);V p=local(c.eye);
         if(!inside(p))printf("blocked at %.3f s: %.4f %.4f %.4f\n",t,p.x,p.y,p.z);
         require(inside(p),"Path blocked");
@@ -68,6 +89,7 @@ inline void checkWalk(const Mesh& mesh){
         require(local(a).x>58.98f&&len(glide(a,-across*4)-c)<.003f,"Door return");
         require(local(glide(a,across*6)).x<61.6f,"Furniture clearance");
     }
+    open[terraceDoor]=1;
     for(int s:{1,-1}){
         V eye=world(eyeAt(s==1?0:distance()));
         for(int j=1;j<int(std::size(path));j++){
@@ -76,10 +98,10 @@ inline void checkWalk(const Mesh& mesh){
             require(len(flat(local(eye))-path[i])<.007f,"Out and back");
         }
     }
-    open[0]=open[1]=0;
+    open[0]=open[1]=open[terraceDoor]=0;
     require(!inside({31,22.4f,-10.5f})&&!inside({43.1f,22.4f,1.5f}),"Furniture or rail");
-    // Trace rays against the same surface mesh as the renderer. The CPU BVH
-    // stores closed leaves. Test their two states separately above.
+    // The terrace is fully open when the walk reaches the threshold.
+    poseTerrace(mesh,1);
     int probes=0;
     for(float d=0;d<distance();d+=.125f){
         V p=eyeAt(d),a=world(p);
@@ -91,6 +113,7 @@ inline void checkWalk(const Mesh& mesh){
         require(floor&&head,"Walk intersects rendered mesh");
         ++probes;
     }
+    poseTerrace(mesh,0);
     printf("IGNIS: %d rendered floor and headroom probes\n",probes);
     printf("IGNIS: %d rooms, 2 furnished, %d places, %.2f m in %.2f s, height error %.6f m, return OK\n",
            int(std::size(wings))*4*26,int(std::size(columns)*std::size(rows))*32,distance(),duration(),e);
@@ -105,7 +128,7 @@ inline const Still views[]={
     {L"gallery",{51.3f,22.4f,19.285f},{36,22.56f,19.89f},66,17.5},
     {L"reception",{3.88f,22.4f,13.52f},{-1.21f,23.58f,21},73,18.48},
     {L"supper",{31,22.48f,10.79f},{31.6f,23.987f,-6.71f},74,18.48},
-    {L"hearth",{35.66f,22.68f,9.982f},{38.9f,22.57f,5.99f},66,19.42},
+    {L"hearth",{35.66f,22.48f,8.25f},{dining::flameX,23.05f,dining::fireZ},66,19.42},
     {L"balcony",{42,22.4f,1.458f},{42.17f,22.77f,.458f},67,18.55},
     {L"courtyard",{.57f,21.7f,-19.6f},{.4f,28.153f,12.44f},69,16.75},
     {L"ignis",{-9.21f,92.59f,-111.21f},{0,23.55f,28.2f},58,8.11},
@@ -120,9 +143,14 @@ inline const Still views[]={
 #include "textile_study.hpp"
 #include "office_study.hpp"
 #include "kitchen_study.hpp"
+#include "refectory_study.hpp"
+#include "interior_study.hpp"
+#include "terrace_study.hpp"
+#include "arrival_study.hpp"
+#include "wash_study.hpp"
 // Render the same shot at the mixer's native 10 ms cadence. One stream
 // across every doorway preserves the tails. No footsteps on a camera dolly.
-inline void soundTrack(const std::filesystem::path& name,bool school=false,int fixedGate=-1,bool rehearsal=false,bool lounge=false,bool duty=false,bool kitchen=false){
+inline void soundTrack(const std::filesystem::path& name,bool school=false,int fixedGate=-1,bool rehearsal=false,bool lounge=false,bool duty=false,bool kitchen=false,bool balcony=false){
     if(std::filesystem::exists(name))throw std::runtime_error("Use a new WAV path");
     lane::Sounds bank;lane::Mixer m(bank);
     if(!m.prepareHeadphones())throw std::runtime_error("HRTF unavailable");
@@ -130,6 +158,7 @@ inline void soundTrack(const std::filesystem::path& name,bool school=false,int f
     float total=fixedGate>=0?12.f:kitchen?breakfastTime:duty?dutyTime:lounge?commonTime:rehearsal?practiceTime():school?morningTime():duration();
     // Same microphone and event phases. No hinge cue on a stationary door.
     if(fixedGate>=0)m.lastGate=float(fixedGate);
+    if(balcony){scene=terrace::shot(0);total=terrace::duration;}
     daybook::prepare(scene);
     int count=int(ceilf(total*100));
     int bytes=count*lane::block*4;
@@ -141,9 +170,14 @@ inline void soundTrack(const std::filesystem::path& name,bool school=false,int f
     int peak=0;
     for(int i=0;i<count;i++){
         float seconds=i*.01f;
-        auto q=lane::listener(kitchen?breakfastCamera(seconds):duty?dutyCamera(seconds):lounge?commonCamera(seconds):rehearsal?practiceCamera(seconds):school?morning(seconds):tour(seconds),scene.observation,true,scene.time+seconds);
+        auto q=lane::listener(balcony?terrace::camera(seconds):kitchen?breakfastCamera(seconds):duty?dutyCamera(seconds):lounge?commonCamera(seconds):rehearsal?practiceCamera(seconds):school?morning(seconds):tour(seconds),scene.observation,true,scene.time+seconds);
         q.hour+=seconds/3600.;q.citySound=q.headphones=true;
         q.dormDoor=(kitchen||lounge||duty)?0:opening(seconds);
+        if(balcony){
+            q.dormDoor=0;
+            q.terraceDoor=terrace::openingAt(seconds);q.meeting=seconds;
+        }else if(!(kitchen||lounge||duty||school||rehearsal)&&fixedGate<0)
+            q.terraceDoor=terraceApproach(seconds);
         if(duty){q.officeFront=dutyOpening(officeEntry,seconds);q.officeRear=dutyOpening(officeExit,seconds);}
         if(lounge)q.commonLeaf=commonOpening(seconds);
         if(school)q.gate=gateAt(seconds);
@@ -167,6 +201,10 @@ inline void soundTrack(const std::filesystem::path& name,bool school=false,int f
     }
     out.close();
     if(peak<120||peak>32700)throw std::runtime_error("Check dorm recording level");
+    if(balcony){
+        if(m.calls!=1||m.tolls!=terrace::strikes)throw std::runtime_error("Terrace cue count");
+        printf("TERRACE one call and %d chimes\n",m.tolls);
+    }
     printf("IGNIS 48 kHz HRTF: %d blocks, peak %.5f\n",count,peak/32768.f);
 }
 inline void film(int w,int spp,const std::filesystem::path& dir,bool quick,int fps){
@@ -179,6 +217,7 @@ inline void film(int w,int spp,const std::filesystem::path& dir,bool quick,int f
         if(quick||i==0)daybook::prepare(a);
         rain::skyClock=a.observation;
         open[0]=quick?(i+1==n?1.f:0.f):opening(t);
+        open[terraceDoor]=quick?0.f:terraceApproach(t);
         open[1]=quick&&i+2==n?1.f:0.f;
         if(quick)refreshDoors();
         std::wstring name=quick?views[i].name:std::to_wstring(i);

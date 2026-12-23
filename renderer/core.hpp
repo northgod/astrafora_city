@@ -40,8 +40,78 @@ HD V rgb(unsigned c){return V(float((c>>16)&255),float((c>>8)&255),float(c&255))
 HD uint32_t scramble(uint32_t x){x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;return x^(x>>16);}
 HD float rnd(uint32_t &s){s=s*1664525u+1013904223u;return (scramble(s)>>8)*5.96046448e-8f;}
 #include "squall.hpp"
+// Principal crossing waves. Rendering and floating tackle share these phases;
+// the latter follows elevation and the former follows the surface gradient.
+namespace rippleField {
+HD float primary(V p,float t){return p.x*1.93f+p.z*3.76f-2.094395f*t;}
+HD float secondary(V p,float t){return p.z*5.72f-p.x*3.23f+3.141593f*t+.78f*sinf(p.x*.74f+t);}
+HD float curl(V p,float t){return p.x*.92f+p.z*.73f-t*2.094395f;}
+constexpr float learnerDelay=12.85f;
+HD float biteTime(float t){return t-43.f*floorf(t/43.f)-8.32f;}
+HD float nibble(float t){
+    float s=biteTime(t);
+    return .51f*smooth(.25f,.02f,fabsf(s))+.99f*smooth(.39f,.076f,fabsf(s-.81f));
+}
+}
+// West of the city: local x is downstream, z points to the keeper's bank.
+// Normalised current strength, not a velocity solve. The stone stair and the
+// upstream pair of piles shelter a pocket on the edge of the sluice jet.
+namespace riverLife {
+HD float shelter(float x,float z){
+    float seam=10.46f-.15f*(x-9.f)+.19f*sinf(.98f*x);
+    float bank=smooth(seam-1.05f,seam+1.63f,z);
+    float stair=smooth(6.2f,9.2f,x)*smooth(10.88f,12.37f,z);
+    float lee=smooth(9.95f,10.58f,x)*smooth(16.9f,14.85f,x)*
+              smooth(1.64f,.27f,fabsf(z-11.32f));
+    return sat(fmaxf(bank*.88f,stair)+lee*.36f);
+}
+HD float pool(float x,float z,float dist){
+    return smooth(4.4f,7.51f,x)*smooth(17.68f,15.2f,x)*smooth(5.15f,7.23f,z)*
+           smooth(15.66f,15.25f,z)*smooth(23.f,12.f,dist);
+}
+// A shallow gravel bar below the middle brace. The bottom feeders hold
+// just above its crest. Taper into the deeper channel before the hook.
+HD float gravel(float x,float z){
+    return smooth(10.21f,11.25f,x)*smooth(14.43f,13.18f,x)*
+           smooth(9.27f,10.04f,z)*smooth(11.74f,11.18f,z);
+}
+constexpr float gravelDepth=.545f;
+// 37 m down the mill race, its eight-metre return meets the pond on
+// the +L axis. Spread sideways and turn towards +D as the jet slows.
+constexpr float outletX=326.f,outletZ=-23.16f;
+HD float outfall(float x,float z){
+    if(x<314||x>340||z< -43||z>4)return 0;
+    float reach=fmaxf(z-outletZ,0.f);
+    float axis=x-outletX-.12f*reach;
+    float width=3.96f+.135f*reach;
+    return smooth(-43,-39,z)*smooth(27.f,4.f,reach)*smooth(width,.36f*width,fabsf(axis));
+}
+// The survey and the underwater pigment must follow the same dredge lane.
+HD float dredgeOffset(float x,float z){
+    return z-51.9f-.113f*(x-267)-.135f*sinf(x*1.13f)-.19f*sinf(x*.45f);
+}
+HD float dredged(float x,float offset){
+    return smooth(239,248,x)*smooth(295,284,x)*smooth(4.52f,3.19f,fabsf(offset));
+}
+// Three sediment stores in metres. Shelter and the shape of the old cut
+// determine how much of each store can collect here. Keep the fry bar clear.
+HD V siltWeights(float x,float z,float millFlow){
+    if(x<4||x>364)return {};
+    float pocket=smooth(5,10,x)*smooth(21,15,x)*smooth(4,7,z)*smooth(9.1f,7.9f,z);
+    float bend=smooth(38,87,x)*smooth(179,101,x)*smooth(11,2,fabsf(z+6));
+    float fan=smooth(200,222,x)*smooth(271,228,x)*smooth(23,4,fabsf(z+16-.38f*(x-206)));
+    float pond=smooth(202,254,x)*smooth(364,312,x)*(1-.81f*millFlow*outfall(x,z));
+    float lane=dredged(x,dredgeOffset(x,z));
+    float ripple=.5f+.3f*sinf(1.26f*z+.71f*x)+.2f*cosf(2.51f*z-.39f*x);
+    return {(.71f*pocket+.88f*bend+fan)*(.78f+.22f*ripple),
+            lane*(.82f+.18f*ripple),pond*(1-lane)*(.45f+.55f*ripple)};
+}
+constexpr float riseX=11.42f,riseZ=8.66f;
+HD float feeding(float t){return t-31.f*floorf((t+10.f)/31.f)-10.25f;}
+}
 enum Surface:int {Plain,Wall,Stone,Wood,Shingle,Street,Metal,Leaf,Glass,Bulb,Stream,Foam,Fabric,Gilt,Brick,Skin,Marble,Town,Botanical,Textile,TreeBark,ShortFur,JetWater,
-    RegisterPage,LookingGlass=60,RushMat,LeadLight,IgnisSilk};
+    RegisterPage,CivicBlock,CivicCarving,CivicStep,CivicLapis,RiverBed,RiverRock,RiverFlank,WelsHide,BleakHide,StickleHide,CanalSilt,PackedEarth,Coke,LookingGlass=60,RushMat,LeadLight,IgnisSilk};
+HD bool visitorSkin(int mode){return mode>=WelsHide&&mode<=StickleHide;}
 static_assert(IgnisSilk<64);
 // Each leaf patch is one parallelogram in the tracer, two triangles in a GLB.
 // Its two edges form the UV and tangent frame. Ordinary geometry stays unchanged.
@@ -58,7 +128,11 @@ struct Paint{
     HD Paint(unsigned c=0,int m=Plain):albedo(rgb(c)),mode(m){}
     HD Paint operator*(float t)const{return Paint(albedo*t,mode);}
 };
+// Thin clear glass. Red 31 selects the existing two-pane camera ray.
+// Only these sheets pass sunlight between the solid glazing bars.
+constexpr unsigned clearSash=0x1f95af;
 struct Tri {V a,e,f;Paint mat;};
+struct BedHeight {int face;float a,e,f;};
 #include "loom.hpp"
 #include "swatches.hpp"
 #include "bakehouse.hpp"
@@ -125,6 +199,20 @@ HD V toWorld(const Tri& b,V p){
 constexpr int InkBase=32, InkTile=384, InkSide=InkTile*4, InkLevels=6;
 constexpr int RoyalBlue=9, Madder=10, Verdigris=11, Duck=12, Valance=13, Streamer=14, White=15;
 constexpr int IgnisCourt=16; // separate mip chain, never an ink-atlas cell
+// One existing ink cell, shared by the two cuts. Plain swatches use the
+// untouched white corner. These IDs are thread UV layouts, not tile offsets.
+constexpr int LoftJib=-1,LoftSquare=-2;
+HD bool loftSheet(int id){return id==LoftJib||id==LoftSquare;}
+HD V loftPrint(int id,float u,float v){
+    bool jib=id==LoftJib;
+    // Flatten the tapered bolt before printing. A circle in raw UV space
+    // would be squeezed at the head. UVs follow the fibres through each gust.
+    float x=jib?9.43f*u*(.22f+.78f*v)-2.61f:8.19f*u*(.81f+.19f*v)-3.66f;
+    float y=(jib?8.024f:6.078f)*v+.25f*sinf(pi*u)*v-(jib?3.85f:2.59f);
+    float inv=jib?1.f/4.47f:1.f/3.98f;
+    x*=inv;y*=inv;
+    return {sat(.5f+x),sat(.5f+y),smooth(.369f,.325f,sqrtf(x*x+y*y))};
+}
 HD int inkCount(){
     int sum=0;
     for(int level=0;level<InkLevels;level++){int n=InkSide>>level;sum+=n*n;}
@@ -188,10 +276,38 @@ inline V motionMargin(const Thread& a){
 }
 #endif
 struct Camera {V eye,look;float fov;};
+// Present only on interactive preview draws. A capture, offline study or
+// reference render has no deadline and always resolves everything in full.
+struct FocusFrame {
+    V ahead{};
+    float textureMs=2,weatherMs=4;
+    int waiting=0,promoted=0,forecastSteps=0;
+    bool predicting=false,weatherPending=false,reused=false;
+};
 // Balanced preview integrates this many views of a stationary camera.
 // The next frame measures the fixed ray. Later frames reuse the difference.
 constexpr int ViewSamples=16;
-struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live,finish,weathered,upkeep,materialLight,garden,windows;};
+// Time in seconds from the first surface break. Directions are horizontal
+// world vectors. Both the mixer and the tracer sample the same event.
+namespace feedingRun {
+struct Strike {
+    V p,forward,current;
+    float age,power;
+    unsigned seed;
+};
+constexpr int visible=4;
+struct Frame {int count=0; Strike events[visible]{};};
+}
+namespace lockWater {
+    constexpr float inlet=-12.f,outlet=22.65f,half=5.95f,start=-42.f,end=60.f;
+}
+struct Film {V eye,forward,right,vertical,sun;float dusk,time;int w,h,sample,live,finish,weathered,upkeep,materialLight,garden,windows,settledDust;
+    int showerWing=-1;unsigned showerMask=0;float showerAge[4]{};
+    float immersion=0;
+    feedingRun::Frame strikes;
+    V lockOrigin{},lockAxis{},lockRun{};
+    V yardWater{},yardAxis{},yardSteam{},yardHeat{};
+};
 struct Geo {const Tri *tris;const Node *tree;const Lamp *lights;int lightCount;const unsigned *atlas; V eye; float lens; int quality; V hearth,hearthFacing;
     const unsigned short* ink; const Thread *threads; const Stitch *seams; const V *normals;
     float gardenScale,crownScale; int lampShadows;};
@@ -249,6 +365,7 @@ struct Mesh {
     }
     std::vector<Rig> rigs;
     std::vector<MovingPart> parts;
+    std::vector<int> bedFaces; // survey order -> BVH order, for infrequent waterway edits
     // Keep the clock separate from the wind rigs. The eight hand poses
     // follow the wind poses in the same GPU buffer.
     struct Hand {
@@ -257,6 +374,10 @@ struct Mesh {
         float initial,period,depth;
         int door=-1;
         bool visibilityOnly=false;
+        // Small gestures stay near their own triangles. Do not enclose
+        // the whole figure in the swept sphere of a clock hand.
+        float travel=0;
+        int colony=-1;
         Pose at(float hour,float aperture=0)const{
             if(door>=0){
                 float a=aperture*pi*.5f;
@@ -374,6 +495,6 @@ inline Form forms[MaxForms];
 inline int formCount=0,detailMode=Adaptive;
 inline bool legacyScene=false,previousTown=false;
 void startup(const Mesh& mesh);
-void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality=detailMode);
+void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality=detailMode,FocusFrame* focus=nullptr);
 void release();
 #endif

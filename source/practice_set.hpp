@@ -7,13 +7,20 @@
     void passage(){
         float y=hallY;
         box(-31,13.395f,13.99f,18,14.81f,4.02f,stone);
-        box(-31,22.783f,15.97f,18,3.971f,.267f,dove);
-        box(-39.81f,22.76f,14,.32f,4.182f,4.2f,dove);
+        // From the training passage, straight on to A and right towards B.
+        box(-33.55f,22.783f,15.97f,12.9f,3.971f,.267f,dove);
+        box(-23.55f,22.783f,15.97f,3.1f,3.971f,.267f,dove);
+        box(-26.1f,24.16f,15.97f,2,1.22f,.267f,dove);
+        for(float s:{-1.f,1.f})box(-39.81f,22.76f,14+s*1.659f,.32f,4.182f,.882f,dove);
+        box(-39.81f,24.194f,14,.32f,1.314f,2.438f,dove);
         box(-31,24.905f,14,18,.238f,4.173f,truss);
         gable(-31,25.07f,14.16f,18,3.74f,1.35f);
         banner(-31,22.86f,15.516f,1.59f,2.537f,-1);
-        box(-31,21.172f,15.686f,17.779f,.771f,.34f,walnut);
-        box(-31,21.599f,15.639f,17.791f,.089f,.453f,ash);
+        for(float a:{-39.89f,-25.1f}){
+            float b=a<-30?-27.1f:-22.11f;
+            box((a+b)*.5f,21.172f,15.686f,b-a,.771f,.34f,walnut);
+            box((a+b)*.5f,21.599f,15.639f,b-a,.089f,.453f,ash);
+        }
         for(float x:{-32.454f,-29.546f})lamp(x,23.316f,15.209f,1.462f);
         carpet(-21.52f,y,14.044f,30.74f,1.72f,green);
         for(float s:{-1.f,1.f}){
@@ -46,11 +53,11 @@
                 if(j%2)flowers({a+.414f,21.57f,12.393f},false);
             }
         }
-        for(float x:{-9.89f,-19.65f,-26.45f,-36.4f}){
+        for(float x:{-9.89f,-19.65f,-28.15f,-36.4f}){
             banner(x,22.921f,15.516f,1.37f,2.472f,-1);
             box(x,21.332f,15.637f,1.73f,1.083f,.26f,walnut);
         }
-        for(float x:{-37.82f,-35.72f,-26.31f,-24.21f}){
+        for(float x:{-37.82f,-35.72f,-28.19f,-23.81f}){
             box(x,21.114f,15.492f,1.945f,.645f,.597f,panel);
             box(x,21.452f,15.476f,2,.112f,.683f,ash);
             for(int i=-1;i<=1;i++){
@@ -58,7 +65,7 @@
                 box(x+i*.613f,21.246f,15.12f,.109f,.031f,.043f,brass);
             }
         }
-        pot(-38.93f,hallY,13.15f);
+        pot(-38.93f,hallY,12.69f);
     }
     void hallDoor(){
         float x=practiceX,y=hallY;

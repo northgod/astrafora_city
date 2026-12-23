@@ -1,9 +1,18 @@
 #include "core.hpp"
+extern "C" float westImmersion(V);
+extern "C" void lockFrame(V&,V&,V&);
+extern "C" void canalStrikes(V,float,feedingRun::Frame*);
+extern "C" void yardFrame(Film&,float);
+extern "C" double fishMoment();
+#include "cut_flow.hpp"
 #include "wear.hpp"
 #include <cuda_runtime.h>
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include <algorithm>
+#include <chrono>
+#include <future>
 #define D __device__ __forceinline__
 D float fl(float a){return floorf(a);}
 D float fract(float a){return a-fl(a);}
@@ -162,7 +171,17 @@ __device__ __noinline__ void fabric(const Geo& g,Tri& t,V pos,V ray,V& n){
     float pixels=len(pos-g.eye)/g.lens;
     float du=fabsf(b.u-a.u)+fabsf(c.u-a.u),dv=fabsf(b.v-a.v)+fabsf(c.v-a.v);
     float footprint=pixels*fmaxf(du,dv)/fmaxf(.02f,fminf(len(t.e),len(t.f)));
-    V dyeColor=dye(g,s.tile,u,v,footprint);
+    V dyeColor(1);
+    if(loftSheet(s.tile)){
+        V uv=loftPrint(s.tile,u,v);
+        // A light undercoat keeps the print legible on the madder cloth.
+        // Only sample inside the uncut square. Its rim is unprinted.
+        if(fabsf(uv.x-.5f)<.48f&&fabsf(uv.y-.5f)<.48f){
+            float screen=pixels*(s.tile==LoftJib?.224f:.251f);
+            dyeColor=dye(g,White,uv.x,uv.y,screen/fmaxf(.39f,fabsf(dot(ray,n))));
+            t.mat.albedo=mix(t.mat.albedo,V(.97f),uv.z*.95f);
+        }
+    }else if(s.tile!=White)dyeColor=dye(g,s.tile,u,v,footprint);
     // Yarn follows the moving UVs. Fade the fine weave before it can alias.
     float yarn=(.49f+.51f*sinf(u*232.f)*sinf(v*453.f));
     float close=1.f-smooth(.0015f,.0055f,footprint);
@@ -174,7 +193,8 @@ __device__ __noinline__ void fabric(const Geo& g,Tri& t,V pos,V ray,V& n){
     t.mat=Paint(t.mat.albedo*dyeColor*strand,Textile);
 }
 #include "plant_light.cuh"
-D int trace(const Geo& geo,V a,V d,float& t,bool any=false,unsigned *botany=nullptr){
+template<bool architecture=false>
+D int trace(const Geo& geo,V a,V d,float& t,bool any=false,unsigned *botany=nullptr,const unsigned char* temporary=nullptr){
     V inv(1.f/(fabsf(d.x)<1e-11f?1e-11f:d.x),1.f/(fabsf(d.y)<1e-11f?1e-11f:d.y),1.f/(fabsf(d.z)<1e-11f?1e-11f:d.z));
     int stack[48],sp=0,id=0,hit=-1;
     for(;;){
@@ -183,6 +203,9 @@ D int trace(const Geo& geo,V a,V d,float& t,bool any=false,unsigned *botany=null
             for(int k=n.start;k<n.start+n.count;k++){
                 const Tri& b=geo.tris[k];
                 int mode=b.mat.mode;
+                if constexpr(architecture){
+                    if(temporary[k]||(mode<0&&!hasHouse(mode))||mode>=Card||mode==Fabric||mode==Skin)continue;
+                }
                 if(mode>=PlantCode){
                     const Plant& plant=gardenPlants[plantIndex(mode)];
                     if(useModel(geo,plant)){
@@ -218,6 +241,10 @@ D int trace(const Geo& geo,V a,V d,float& t,bool any=false,unsigned *botany=null
                 if(v>=0&&(b.mat.mode>=Card?v:v+u)<=1){
                     float dist=dot(p,b.f)/det;
                     if(dist>.00045f&&dist<t){
+                        if(any&&mode==LeadLight){
+                            V delta=b.mat.albedo-rgb(clearSash);
+                            if(dot(delta,delta)<1.e-8f)continue;
+                        }
                         unsigned texel=0;
                         if(b.mat.mode>=Card){
                             texel=atlasSample(geo.atlas,mode,u,v);
@@ -261,6 +288,7 @@ __device__ __noinline__ float lampOcclusion(const Geo& g,const Film& f,V origin,
 }
 __constant__ squall::Flow gusts;
 #include "water.cuh"
+__device__ bool underArcade(V p,float lean,float sideways);
 #include "rain.cuh"
 #include "firmament.cuh"
 #include "atmosphere.cuh"
@@ -404,10 +432,72 @@ __device__ __noinline__ V poolImage(const Geo& g,const Film& f,V pos,V d,V resul
 // reflected skylight, not a city-wide list of lights per pixel.
 __constant__ float portalGap;
 __constant__ float4 lodgeFrame; // world origin XZ, transverse unit vector XZ
+__constant__ float4 bookFrame;
+__constant__ float bookFloor;
+__constant__ float4 craftFrame;
+__constant__ float craftFloor;
+__device__ V craftPoint(V w){
+    float x=w.x-craftFrame.x,z=w.z-craftFrame.y;
+    return {x*craftFrame.z+z*craftFrame.w,w.y-craftFloor,z*craftFrame.z-x*craftFrame.w};
+}
+__device__ bool inShop(V p){
+    return p.z>9.98f&&p.z<24.02f&&p.y>-.025f&&p.y<4.81f&&fabsf(p.x)<7.12f;
+}
 __constant__ float4 lodgeTables; // actual centres of the two standard benches
+static bool firstEvening=false;
+constexpr int sparkCount=33;
+__constant__ float4 greeting[sparkCount];
+__constant__ int celebrate;
+__constant__ float terraceOpen;
+__device__ float hallLights(float h){
+    // The welcome supper runs up to the clock strike. Allow time to clear up.
+    return smooth(5.3f,6.f,h)*(celebrate?smooth(23.5f,23.f,h):smooth(22.3f,20.5f,h));
+}
 __device__ V lodgePoint(V w){
     float x=w.x-lodgeFrame.x,z=w.z-lodgeFrame.y;
     return {x*lodgeFrame.z+z*lodgeFrame.w,w.y,z*lodgeFrame.z-x*lodgeFrame.w};
+}
+__device__ V bookPoint(V w){
+    float x=w.x-bookFrame.x,z=w.z-bookFrame.y;
+    return {x*bookFrame.z+z*bookFrame.w,w.y-bookFloor,z*bookFrame.z-x*bookFrame.w};
+}
+__device__ bool readingRoom(V p){
+    return fabsf(p.x)<7.04f&&p.z>12.01f&&p.z<27.01f&&p.y>=-.016f&&p.y<14.45f;
+}
+__device__ float studyTime(){
+    if(nocturne::clockFace.sky.enabled!=2)return 1;
+    float h=nocturne::clockFace.sky.hour;
+    return smooth(5.46f,6.18f,h)*smooth(23.06f,22.12f,h);
+}
+// A little borrowed daylight from the high windows. Account for the
+// five local lamps here instead of charging every pixel in the city.
+__device__ __noinline__ V readingLight(V p,V normal,V light,float night,float lamps,float vis){
+    V n(normal.x*bookFrame.z+normal.z*bookFrame.w,normal.y,normal.z*bookFrame.z-normal.x*bookFrame.w);
+    float x=fabsf(p.x);
+    float sky=sat(.46f+.46f*n.y+.31f*n.z);
+    float reach=smooth(20,27,p.z)+smooth(19,12,p.z);
+    float falloff=.66f+.34f*vis;
+    light+=mix(V(1.16f,.889f,.612f),V(.65f,.84f,1.15f),reach)*
+        ((.186f+.33f*reach)*(.46f+sky)*(1-night)*falloff);
+    float hours=studyTime();
+    if(hours>0){
+        V a=V(0,3.12f,20)-p;
+        V b=V(copysignf(4.25f,p.x),1.115f,p.z<20?14.02f:24.21f)-p;
+        float pool=(.26f+sat(dot(n,unit(a))))*9.6f/(1+dot(a,a));
+        pool+=(.14f+sat(dot(n,unit(b))))*.68f/(.135f+dot(b,b));
+        float edge=smooth(4,6.48f,x)*smooth(4.6f,3.1f,p.y);
+        float bay=p.z-19.97f-3.52f*roundf((p.z-19.97f)/3.52f);
+        pool+=edge*(.17f+.59f/(1+bay*bay+1.42f*(p.y-2.6f)*(p.y-2.6f)));
+        light+=V(1,.487f,.186f)*((.165f+.84f*lamps)*hours*pool*(.22f+.78f*vis));
+    }
+    return light;
+}
+__device__ bool underArcade(V p,float lean,float sideways){
+    using namespace loom::arcade;
+    if(lodgeFrame.w==0||p.y>=top||p.y<18||fabsf(p.x-lodgeFrame.x)>40||fabsf(p.z-lodgeFrame.y)>40)return false;
+    // Follow a streak back upwind. Rain can still blow in at the edges.
+    float h=top-p.y;
+    return covered(lodgePoint(p+V(lean*h,h,sideways*h)));
 }
 // The three panes of the roof read as one long light well from the
 // mat. Project the timber dividers in the same frame as the floor.
@@ -427,7 +517,7 @@ __device__ float highLight(V q,float softness){
         (.45f+.55f*smooth(.015f,.115f+softness,x));
 }
 __device__ float amberHour(float dusk){return smooth(.32f,.68f,dusk);}
-__device__ V reedMat(V p,float footprint){
+__device__ V reedMat(V p,float footprint,bool age){
     float u=p.x+31,v=p.z+2.5f;
     // Staggered bundles, turned at the seams. Fade the fibres at their
     // projected width so the weave cannot swim in the broad master shot.
@@ -444,10 +534,26 @@ __device__ V reedMat(V p,float footprint){
     float edge=fminf(6.3f-fabsf(u),9-fabsf(v));
     float paint=fmaxf(smooth(.055f,.021f,fabsf(ring-1.024f)),smooth(.154f,.107f,edge));
     paint=fmaxf(paint,smooth(.085f,.025f,fabsf(u)+fabsf(fabsf(v)-3.9f)));
+    if(age&&ring<1.53f&&footprint<.046f){
+        // Students turn towards the other circle. Most weight falls on
+        // the planted foot and on two arcs of the painted circumference.
+        float x=v>0?u:-u,z=fabsf(v)-3.9f;
+        float weave=noise(19.f*x,91.f*z)*.44f+noise(x*8.f,z*9.7f)*.56f;
+        float load=smooth(.86f,.18f,fabsf(x-.086f))*smooth(.71f,.11f,fabsf(z+.23f));
+        float slide=smooth(.27f,.051f,fabsf(ring-1.024f))*smooth(.87f,.21f,fabsf(x+.13f));
+        float wear=sat(load+slide)*smooth(.046f,.014f,footprint);
+        paint*=1-wear*smooth(.27f,.71f,weave)*.94f;
+        float pivot=sqrtf((x-.194f)*(x-.194f)+(z+.217f)*(z+.217f));
+        float turn=smooth(.085f,.029f,fabsf(pivot-.283f))*smooth(.31f,-.062f,x);
+        tint=mix(tint,V(.476f,.369f,.151f),wear*(.18f+.45f*turn+.34f*smooth(.38f,.91f,weave)));
+    }
     return mix(tint,V(.64f,.392f,.122f),paint*(.9f-.14f*worn))*shade;
 }
 #include "loom.cuh"
+#include "housekeeping.cuh"
 #include "swatch_surface.cuh"
+#include "bookseller.cuh"
+#include "bookcourt.cuh"
 // Integrate a soft oblique shaft only across the part of the ray inside
 // the room. Small particles are fixed to world planes and drift with time.
 __device__ V loftAir(V origin,V dir,float hit,V result,const Film& f){
@@ -501,13 +607,13 @@ __device__ V commonCoals(V p,float time){
 }
 // Restrict steam to the segment before the first hit. Integrate billows
 // analytically along the ray, so the effect is independent of view angle.
-__device__ __noinline__ V stockSteam(V eye,V dir,float end,V color,float seconds){
-    float hot=loom::busy(nocturne::clockFace.sky.hour);
+__device__ __noinline__ V stockSteam(V eye,V dir,float end,V color,float seconds,bool breakfast=false){
+    float hot=breakfast?.86f:loom::busy(nocturne::clockFace.sky.hour);
     if(hot<=.001f)return color;
-    V d=lodgePoint(dir+V(lodgeFrame.x,0,lodgeFrame.y));
+    V d=breakfast?dir:lodgePoint(dir+V(lodgeFrame.x,0,lodgeFrame.y));
     float density=0;
-    for(int j=0;j<2;j++){
-        V base=V(30.32f+j*1.74f,loom::stockSurface,loom::hearthZ)-eye;
+    for(int j=0;j<(breakfast?1:2);j++){
+        V base=breakfast?-eye:V(30.32f+j*1.74f,loom::stockSurface,loom::hearthZ)-eye;
         V sep=base+V(0,.705f,0);
         float a=dot(sep,d);
         if(a< -1.13f||a>end+1.14f||dot(sep,sep)-a*a>1.39f)continue;
@@ -538,7 +644,11 @@ __device__ __noinline__ V stockSteam(V eye,V dir,float end,V color,float seconds
     }
     return mix(color,V(1.24f,1.11f,.914f),sat(1-expf(-.131f*density*hot)));
 }
+#include "wash.cuh"
 __device__ int lodgeZone(V p){
+    if(lodgeFrame.w!=0&&loom::waterworks::insideBay(p))return 12;
+    if(lodgeFrame.w!=0&&loom::waterworks::newStair(p))return 3;
+    if(lodgeFrame.w!=0&&loom::waterworks::newHall(p))return 13;
     if(lodgeFrame.w!=0&&p.x>21.99f&&p.x<39.01f&&p.z>=-34&&p.z< -22&&p.y>=20.72f&&p.y<=26.32f)return 11;
     if(lodgeFrame.w!=0&&p.x<-5.99f&&p.x>=-39.92f&&p.y>=20.73f){
         if(p.x>=-22.89f&&p.z>15.95f&&p.z<=24.02f&&p.y<25.78f)return 9;
@@ -559,13 +669,254 @@ __device__ int lodgeZone(V p){
         (p.x<40&&p.z>11.98f&&p.z<15.65f)))return 5;
     return 0;
 }
+// Brushwork follows the curvature of the welcome cloth. Seven glyphs share
+// one flat ink mask. At long range the cut edge is filtered to the pixel size.
+__device__ __noinline__ V welcomePrint(V p,V linen,float footprint){
+    float u=31-p.x,v=p.y-24.986f-.038f*u*u;
+    int i=int(roundf(u/.918f))+3;
+    if(i<0||i>6){
+        float star=fabsf(fabsf(u)-3.41f)+.64f*fabsf(v)+1.81f*fminf(fabsf(fabsf(u)-3.41f),fabsf(v));
+        return mix(linen,V(.795f,.303f,.045f),smooth(.248f,.197f,star));
+    }
+    float x=u-(i-3)*.918f-.051f*v+.017f*sinf(i*3.21f+6*v);
+    float y=v+.043f*sinf(i*4.31f)-.022f*sinf(6*x);
+    auto stroke=[&](float a,float b,float c,float d){
+        float s=c-a,t=d-b;
+        float h=sat(((x-a)*s+(y-b)*t)/(s*s+t*t));
+        float l=x-a-s*h,m=y-b-t*h;
+        return sqrtf(l*l+m*m);
+    };
+    float mark;
+    if(i==0){
+        float a=fabsf(x);x=a;
+        mark=fminf(stroke(.33f,.411f,.171f,-.395f),stroke(.171f,-.395f,0,.076f));
+    }else if(i==3||i==4){
+        mark=fabsf(sqrtf(x*x+.538f*y*y)-.293f);
+        if(i==3&&x>0)mark=fmaxf(mark,.237f-fabsf(y));
+    }else if(i==5){
+        x=fabsf(x);
+        mark=fminf(stroke(.321f,-.39f,.3f,.397f),stroke(.3f,.397f,0,-.11f));
+    }else{
+        mark=fminf(stroke(-.254f,.388f,-.268f,-.393f),stroke(-.268f,-.393f,.29f,-.407f));
+        if(i!=2)mark=fminf(mark,fminf(stroke(-.261f,.388f,.297f,.407f),stroke(-.255f,0,.214f,.031f)));
+    }
+    float w=.065f+.008f*sinf(x*14+v*3+i);
+    float blur=fminf(.051f,.002f+footprint*.39f);
+    return mix(linen,linen*V(.438f,.036f,.054f),smooth(w+blur,w-blur,mark));
+}
+__device__ __noinline__ V diningStone(V p,V stone,float footprint){
+    // Staggered ashlar, with two dark courses flanking each serving aisle.
+    float z=(p.z+5)*1.914f,x=p.x*1.351f+.5f*fmodf(fabsf(floorf(z)),2.f);
+    float joint=fminf(grid(x)*.74f,grid(z)*.522f);
+    float wear=noise(p.x*2.37f,p.z*2.39f);
+    float value=.39f+.23f*hash(int(floorf(x)),int(floorf(z)))+.098f*wear;
+    float aisle=fabsf(fabsf(p.x-loom::dining::centre)-.5f*loom::dining::pitch);
+    float stripe=fabsf(aisle-.784f);
+    V glaze=mix(V(.91f,.89f,.98f),V(.477f,.339f,.31f),smooth(.113f,.086f,stripe));
+    // Wear follows both lines to supper, with a lighter crossing and the
+    // narrower way back to the dish drop. Let the aisle borders end at the turns.
+    float run=smooth(-18.45f,-16.1f,p.z)*smooth(9.2f,7.55f,p.z);
+    float crosswalk=smooth(1.26f,.34f,fabsf(p.z-loom::dining::crossZ));
+    glaze=mix(V(.91f,.89f,.98f),glaze,run*(1-.76f*crosswalk));
+    float walked=run*fmaxf(smooth(1.12f,.21f,aisle),.78f*crosswalk);
+    walked=fmaxf(walked,.72f*smooth(.92f,.24f,fabsf(p.x-23.51f))*smooth(7.9f,-3.f,p.z));
+    value+=walked*(.053f+.051f*wear);
+    float grout=smooth(.009f+footprint,.002f-footprint,joint);
+    return stone*glaze*(value*(1-.653f*grout*smooth(.088f,.024f,footprint)));
+}
+// Material of the actual tabletop. Widths are metres. As each groove gets
+// smaller than a pixel, keep the integrated coverage and then let it disappear.
+__device__ __noinline__ V refectoryOak(V p,V oak,float pixel){
+    using namespace loom::dining;
+    float x=p.x-tableAxis(p.x),z=p.z-tableRow(p.z),u=fabsf(x);
+    if(u<.173f||u>.557f||fabsf(z)>5.201f||pixel>.014f)return oak;
+    float fade=smooth(.014f,.0036f,pixel);
+    float seat=(z/.65f)+7.5f,slot=roundf(seat);
+    float seed=fract((p.x>centre?17:3)+tableAxis(p.x)*.328f+tableRow(p.z)*.495f+slot*.391f+(x>0?.417f:0));
+    float v=(seat-slot)*.65f;
+    float grain=noise(p.x*137.f,p.z*33.f);
+    // Repeated wiping exposes the lighter heart of the wood under the wrists.
+    float polish=smooth(.346f,.053f,fabsf(v+.104f*seed))*smooth(.368f,.552f,u+.028f*grain);
+    oak=oak*mix(V(1),V(1.24f,1.34f,1.36f),polish*fade*(.27f+.67f*seed));
+    if(seed>.72f){
+        float a=u-.297f+.044f*(seed-.8f),b=v+(x>0?-.219f:.197f);
+        float r=sqrtf(a*a+b*b);
+        float stain=smooth(.0042f+pixel,.0004f,fabsf(r-.043f+.0016f*grain));
+        oak=oak*(1-.26f*fade*stain*smooth(-.034f,.021f,b+.82f*a+.045f*(grain-.5f)));
+    }
+    if(fabsf(p.x-writingX)>.102f||fabsf(p.z-writingZ)>.36f)return oak;
+    float a=p.x-writingX,b=p.z-writingZ;
+    a+=.0013f*(noise(a*34,b*38)-.5f);
+    b+=.0017f*(noise(a*44,b*33)-.5f);
+    float w=fmaxf(.00039f,.56f*pixel);
+    auto line=[&](float distance,float radius){
+        return sat((radius+w-distance)/(2*w))-sat((radius-w-distance)/(2*w));
+    };
+    // Eight uneven compass points, a trial arc and a nick from the compass
+    // tip. The second circle stops where the oak has been sanded down.
+    auto score=[&](float A,float B){
+        float h=fabsf(A-.12f*B),k=fabsf(B+.12f*A);
+        float r=sqrtf(A*A+B*B);
+        float major=.185f*fmaxf(h,k)+fminf(h,k)-.0133f;
+        float minor=.29f*(h+k)+fabsf(h-k)-.0211f;
+        float mark=fminf(fabsf(fminf(major,.7071f*minor)),fabsf(r-.0085f));
+        mark=fminf(mark,fabsf(r-.058f-.0009f*grain));
+        if(B+.4f*A>-.035f)mark=fminf(mark,fabsf(r-.064f+.0013f*grain));
+        // Three little phases like the printed calendar on the pin rail.
+        float i=roundf(B/.06f);
+        if(fabsf(i)==2.f){
+            float t=B-i*.06f,q=A+.019f,r0=sqrtf(q*q+t*t)-.019f;
+            float m=t-.008f*(i>0?1.f:-1.f);
+            float r1=sqrtf((q-.005f)*(q-.005f)+m*m)-.0175f;
+            mark=fminf(mark,fabsf(fmaxf(r0,-r1)));
+        }
+        // Five short practice cuts, four of them crossed through. Leave
+        // the scoring faint where the boards have been planed and re-oiled.
+        float k0=roundf((B-.235f+.16f*A)/.018f);
+        if(fabsf(k0)<2.5f&&fabsf(A-.017f+.003f*k0)<.023f+.002f*k0)
+            mark=fminf(mark,fabsf(B-.235f+(.11f-.053f*k0)*A-.018f*k0));
+        if(fabsf(B-.226f)<.037f)mark=fminf(mark,fabsf(A-.013f-.41f*(B-.226f)));
+        return mark;
+    };
+    float wear=fade*(.56f+.44f*grain)*smooth(.003f,.046f,fabsf(b+.39f*a+.04f)+.013f);
+    float radius=.00106f+grain*.00059f;
+    float cut=line(score(a,b),radius);
+    float lip=line(score(a-.0014f,b+.0012f),radius);
+    return oak*(1.f+.65f*lip*(1-cut)*wear-.88f*cut*wear);
+}
+// A thin shadow from the reveal, the dark contact of a saucer, a trace of
+// water outside it. Only the flat stone receives the wash. Avoid extra rays.
+__device__ __noinline__ V sillFinish(V p,V colour,float t){
+    using namespace loom::dining;
+    float amount=smooth(8.f,3.f,t);
+    for(int i=0;i<planterCount;i++){
+        Planter pot=planter(i);
+        float z=p.z-(firstWindow+bayStep*pot.bay+pot.z);
+        if(fabsf(z)>.31f)continue;
+        float x=(p.x-pot.x)/pot.size;
+        z/=pot.size;
+        float r=sqrtf(x*x+z*z),h=(p.y-ledgeY)/pot.size;
+        if(fabsf(h)<.0003f){
+            float s=x+.089f;
+            float ambient=.53f*smooth(.169f,.105f,r)+.23f*smooth(.057f,.009f,.44f*s*s+z*z);
+            float dirt=noise(82*x,82*z);
+            float tide=smooth(.013f,.002f,fabsf(r-.158f+.018f*(dirt-.5f)))*smooth(.14f,-.12f,z+x*.34f);
+            colour=colour*mix(V(1),V(1,.87f,.74f)*(1-ambient-.20f*tide),amount*smooth(.34f,.174f,r));
+        }else if(h>0&&h<.204f&&r<.145f){
+            // Flecked glaze, a darker water line and the shadow under the lip.
+            float speckle=noise((x+z)*176.f,h*203.f);
+            float edge=smooth(.026f,0.f,fabsf(h-.166f));
+            float foot=smooth(.082f,.027f,h);
+            float value=1.f-.19f*edge-.31f*foot+.16f*(speckle-.5f);
+            if(pot.glaze==0&&h>.052f&&h<.138f){
+                // A band of small hand-painted stars in cream slip.
+                float u=fract(atan2f(x,z)*(14.f/tau)+.5f)-.5f,v=(h-.096f)*14;
+                float stamp=fabsf(u)+.68f*fabsf(v)+1.89f*fminf(fabsf(u),fabsf(v));
+                colour=mix(colour,V(.89f,.694f,.358f),.79f*amount*smooth(.253f,.15f,stamp));
+            }
+            colour=colour*(1+(value-1)*amount);
+        }
+    }
+    return colour;
+}
+__device__ __noinline__ float pinShadow(V p){
+    using namespace loom::dining;
+    float x=p.x-noticeX,y=p.y-noticeY;
+    float v=1.f;
+    for(int i=0;i<3;i++){
+        Slip note=slip(i);
+        float a=x-note.offset+.012f,b=y-.193f+.021f;
+        float u=a*cosf(note.angle)+b*sinf(note.angle);
+        float h=a*sinf(note.angle)-b*cosf(note.angle);
+        float e=fmaxf(fabsf(u)-note.width*.5f,fabsf(h-note.width*.589f)-note.width*.685f);
+        v*=1-.54f*smooth(.016f,-.008f,e);
+    }
+    return v;
+}
+// Same 4.25 m bays as the tracery. Project soft shapes rather than extra
+// shadow rays per pane. At the terrace the lower doors can open.
+__device__ __noinline__ V diningLight(V p,V n,float night,float vis,V base,V direct,float dusk,float seconds){
+    float h=p.y-20.8f,d=fmaxf(0.f,40-p.x),hour=nocturne::clockFace.sky.hour;
+    float amber=amberHour(dusk),day=1-night;
+    float occupied=hallLights(hour);
+    float fire=smooth(15.95f,16.35f,hour)*smooth(23.f,22.45f,hour);
+    float u=loom::dining::tableAxis(p.x),v=loom::dining::tableRow(p.z);
+    float x=fabsf(p.x-u),z=fabsf(p.z-v);
+    float table=smooth(1.59f,.94f,x)*smooth(5.66f,4.98f,z);
+    float shade=1-smooth(.94f,.014f,h)*table*(.62f+.29f*smooth(1.12f,.38f,x));
+    float wall=smooth(0.f,1.35f,fminf(fminf(d,p.x-22),fminf(p.z+22,12-p.z)));
+    float ao=(.21f+.79f*vis)*shade*(.72f+.28f*fmaxf(wall,smooth(0,2,h)));
+    float shift=.38f-.073f*(hour-13.f);
+    float t=p.z-loom::dining::firstWindow+d*shift,b=roundf(t/loom::dining::bayStep),r=fabsf(t-loom::dining::bayStep*b);
+    float a=h+d*(.64f-.30f*amber);
+    float blur=.04f+.024f*d;
+    float sky=b==loom::dining::fireBay||b<0||b>7?0.f:smooth(1.62f+blur,1.53f-blur,r)*
+        smooth(7.83f+blur,7.46f-blur,a+r*1.07f);
+    if(b!=loom::dining::terraceBay)sky*=smooth(.97f-blur,1.04f+blur,a)*
+        (.31f+.69f*smooth(.012f,.088f+blur*.45f,fabsf(r-.538f))*smooth(.03f,.086f+blur,fabsf(a-3.94f)));
+    if(b==loom::dining::terraceBay&&a<3.f)sky*=mix(V(.18f+.5f*smooth(.86f,.97f,a)),V(1),terraceOpen).x;
+    float beam=sky*sat(.07f+.94f*n.x+.54f*n.y+shift*n.z)*smooth(18.f,1.f,d);
+    float fill=smooth(19.f,0.f,d)*(.28f+.72f*sat(n.x+.41f*n.y+.23f));
+    V glow=mix(V(1.18f,1.08f,.879f),V(1.69f,.74f,.291f),amber);
+    V window=glow*(day*beam*1.88f)+mix(V(.284f,.389f,.62f),glow*.53f,day)*(.125f+.91f*day)*fill;
+    V hearth=V(loom::dining::grateX,21.48f,loom::dining::fireZ)-p;
+    V warm=V(1,.341f,.083f)*((.26f+sat(dot(n,unit(hearth))))*fire*draught(seconds)*4.12f/(.97f+dot(hearth,hearth)));
+    V candle=V(u,22.102f,v+3.24f*roundf((p.z-v)/3.24f))-p;
+    V ring=V(31,25.935f,-17.75f+8.5f*roundf((p.z+17.75f)/8.5f))-p;
+    V torch=V(p.x<31?22.74f:39.26f,24.62f,-17.75f+4.25f*roundf((p.z+17.75f)/4.25f))-p;
+    float pass=u<31?loom::dining::passI:u>31?loom::dining::passIII:loom::dining::passII;
+    V hatch=V(pass,23.23f,-20.72f)-p;
+    auto pool=[&](V ray,float power){return power*(.16f+.84f*sat(.13f+dot(n,unit(ray))))/(1.25f+dot(ray,ray));};
+    float light=pool(ring,11.2f)+pool(torch,4.46f)+pool(hatch,5.32f)+
+        table*1.08f*sat(.28f+dot(n,unit(candle)))/(.52f+4.17f*dot(candle,candle));
+    if(p.z>5.f){
+        V arch=V(31,20.8f+2.964f,11.26f)-p,arm(loom::dining::doorLampOffset,0,0);
+        light+=smooth(5.f,8.f,p.z)*(pool(arch-arm,2.23f)+pool(arch+arm,2.23f));
+    }
+    warm+=V(1,.547f,.219f)*((.033f+.97f*occupied)*(.089f+light*.861f));
+    float upper=smooth(4.12f,10.95f,h);
+    return (direct+(base-direct)*(.108f+.087f*day)+ao*(window+warm+V(.035f,.046f,.079f)))*(1-.405f*upper);
+}
+__device__ float porterWatch(){
+    // At the end of the evening the porter puts out the high pendants.
+    // The clock sconces and the lamp over the key tray remain in use.
+    if(nocturne::clockFace.sky.enabled!=2)return 0.f;
+    float h=nocturne::clockFace.sky.hour;
+    return smooth(22.12f,22.75f,h)+smooth(5.62f,5.12f,h);
+}
 __device__ V lodgeLight(V pos,V normal,float night,float vis,V base,V direct,V sunDir,float dusk,float seconds){
-    if(pos.y<20.73f||pos.y>36.36f||fabsf(pos.x-lodgeFrame.x)>87||fabsf(pos.z-lodgeFrame.y)>89)return base;
+    if(pos.y<loom::waterworks::works-.06f||pos.y>36.36f||fabsf(pos.x-lodgeFrame.x)>101||fabsf(pos.z-lodgeFrame.y)>101)return base;
     V p=lodgePoint(pos);
+    int wing=loom::waterworks::bayWing(p);
+    if(lodgeFrame.w!=0&&wing>=0)return cistern::light(loom::waterworks::drawing(p,wing),normal,night,vis,wing,sunDir);
+    if(night>.001f&&lodgeFrame.w!=0&&p.y<loom::arcade::soffit+.015f&&
+       fabsf(fabsf(p.x)-loom::arcade::lane)<3.9f&&fabsf(p.x)<21.97f&&p.z>-24.f&&p.z<9.f){
+        using namespace loom::arcade;
+        float t=(p.z-first-.5f*pitch)/(2*pitch);
+        float z=first+pitch*(.5f+2*fminf(float(bays/2-1),fmaxf(0.f,roundf(t))));
+        V ray=V(copysignf(lane,p.x),lanternY,z)-p;
+        V n=lodgePoint(normal+V(lodgeFrame.x,0,lodgeFrame.y));
+        float reach=smooth(3.9f,1.41f,fabsf(ray.x))*smooth(pitch,1.3f,fabsf(ray.z));
+        float falloff=(.19f+.81f*sat(.15f+dot(n,unit(ray))))/(1.52f+dot(ray,ray));
+        base+=V(1,.493f,.169f)*(7.8f*night*reach*falloff*(.38f+.62f*vis));
+    }
+    if(pos.y<20.73f)return base;
     int zone=lodgeZone(p);
+    if(p.x>40.12f&&p.x<43.68f&&p.z> -4.3f&&p.z<5.42f&&p.y<24.6f){
+        // Reflected supper light through the lattice, silver skylight on the coping.
+        V toDoor=V(40.f,22.27f,loom::dining::doorZ)-p;
+        float a=dot(normal,V(lodgeFrame.z,0,lodgeFrame.w));
+        float reach=smooth(3.4f,1.04f,fabsf(toDoor.z)*(.9f-.16f*toDoor.x));
+        float light=hallLights(nocturne::clockFace.sky.hour)*(.23f+.77f*terraceOpen);
+        float slope=sat(.32f-.72f*a+.52f*normal.y);
+        V wash=V(1,.466f,.174f)*((.06f+.94f*reach)*light*slope*4.6f/(2.5f+dot(toDoor,toDoor)));
+        V silver=V(.16f,.265f,.55f)*(.28f+.81f*sat(normal.y+.31f*a));
+        return base+night*(wash+silver*(.29f+.71f*vis));
+    }
     if(!zone)return base;
     V n=lodgePoint(normal+V(lodgeFrame.x,0,lodgeFrame.y)),q;
-    float k=2.72f,sky=0;
+    float k=2.72f,sky=0,watch=0;
+    V late{};
     if(zone==11){
         float heat=loom::busy(nocturne::clockFace.sky.hour);
         float depth=fminf(p.x-22,39-p.x);
@@ -667,23 +1018,27 @@ __device__ V lodgeLight(V pos,V normal,float night,float vis,V base,V direct,V s
         q={p.x<-31?-35.1f:-27.f,23.99f,-22.65f};
         sky=.24f;k=5.65f;
     }else if(zone==1){
-        q={31,25.52f,-17.75f+8.5f*roundf((p.z+17.75f)/8.5f)};
-        k=14.f;sky=smooth(23,40,p.x)*(.37f+.63f*sat(n.x+.3f));
-        float u=31+5.4f*roundf((p.x-31)/5.4f),v=p.z< -4.1f?-10.5f:2.3f;
-        V c=V(u,22.14f,v+3.24f*roundf((p.z-v)/3.24f))-p;
-        if(fabsf(c.x)<1.52f&&fabsf(v-p.z)<5.3f)
-            base+=V(.346f,.159f,.057f)*(sat(.22f+dot(n,unit(c)))/(1+dot(c,c)*3));
-        V hearth=V(38.54f,21.48f,5.68f)-p;
-        base+=V(1,.304f,.068f)*(2.42f*sat(.31f+dot(n,unit(hearth)))/(1+dot(hearth,hearth)));
+        return diningLight(p,n,night,vis,base,direct,dusk,seconds);
     }else if(zone==2){
         q={59.12f,27.04f,p.z<44.8f?43.f:46.6f};
         sky=smooth(56,62,p.x)*(.26f+.74f*sat(.3f+n.x));
     }else if(zone==3){
-        q={55,27.12f,28.6f+7.2f*roundf((p.z-28.6f)/7.2f)};
-        if(p.z<25)q=V(55,25.62f,22.57f);
-        sky=.85f*smooth(44,53,p.z);
+        int i=loom::waterworks::nearestWing(p.x);
+        V u=loom::waterworks::drawing(p,i);
+        q={55,27.12f,28.6f+7.2f*roundf((u.z-28.6f)/7.2f)};
+        if(u.z<25)q=V(55,25.62f,22.57f);
+        q=loom::waterworks::place(q,i);
+        sky=.85f*smooth(44,53,u.z);
+    }else if(zone==13){
+        using namespace loom::waterworks;
+        int i=nearestWing(p.x);
+        float z=gableZ(i)+4.6f;
+        if(p.x< -39.5f)q=V(-42.4f+4.8f*roundf((p.x+42.4f)/4.8f),23.48f,14);
+        else if(i==2&&p.z<29.3f)q=V(-2.5f,23.48f,26.7f);
+        else q=V(axisX(i),23.48f,z+5.4f*roundf((p.z-z)/5.4f));
+        k=4.15f;sky=.168f;
     }else if(zone==4){
-        q={p.x<0?-2.72f:2.72f,24.77f,p.z<17?14.f:20.f};k=6.2f;
+        q={p.x<0?-3.77f:3.77f,24.91f,p.z<17?14.f:20.f};k=6.2f;
         float depth=fmaxf(p.z-12,0.f);
         float gap=1.89f*(1-cosf(portalGap*pi*.5f));
         float edge=.06f+.18f*depth;
@@ -691,6 +1046,27 @@ __device__ V lodgeLight(V pos,V normal,float night,float vis,V base,V direct,V s
         float daylight=portalGap*beam*smooth(5.4f,0,depth)*smooth(24.65f,22.8f,p.y);
         sky=.18f*smooth(20,12,p.z)+daylight*(.45f+sat(n.y));
         base+=V(1,.79f,.5f)*(1.7f*daylight*sat(n.y)*(1-night));
+        // The two small wall lamps flank the clock. The door transom and
+        // these lamps give the eye sockets a little light even at curfew.
+        float x=fabsf(p.x);
+        V arm=V(x-1.74f,p.y-24.15f,p.z-22.91f);
+        float dial=smooth(2.5f,.38f,x)*smooth(22.1f,23.65f,p.z);
+        float fan=smooth(2.76f,.62f,x)*smooth(24.2f,26.1f,p.y)*smooth(21.f,23.55f,p.z);
+        base+=V(1,.55f,.229f)*((.45f+night*.56f)/(.55f+dot(arm,arm))+.24f*dial);
+        base+=V(.95f,.93f,1.06f)*(fan*(.59f-.36f*night)*sat(.37f-n.z));
+        // Brass key tray and receipt book leave a narrow working pool.
+        V desk=p-V(-4.34f,22.59f,17.99f);
+        base+=V(.94f,.546f,.261f)*(.45f*sat(.41f+dot(n,unit(-desk)))/(.29f+dot(desk,desk)));
+        watch=porterWatch();
+        if(watch>0){
+            V hush=V(.049f,.073f,.162f)*(.42f+.58f*vis)*(.8f+.38f*sat(n.y));
+            float sconces=2.66f*(.28f+.72f*sat(.26f+dot(n,unit(V(p.x<0?arm.x:-arm.x,-arm.y,-arm.z)))))
+                         /(.82f+dot(arm,arm));
+            float wick=1.32f*(.21f+.79f*sat(.37f+dot(n,unit(-desk))))/(.544f+dot(desk,desk));
+            V pool=V(1,.488f,.19f)*(sconces+wick+.174f*dial)+V(.218f,.175f,.148f)*fan;
+            late=hush+pool*(.47f+.53f*vis)+direct;
+            if(watch>=1.f)return late;
+        }
     }else{
         bool back=p.z>17;float d=back?47.6f/13:34.f/9;
         q={6+d*(.5f+2*roundf(((p.x-6)/d-.5f)*.5f)),23.477f,back?19.5f:13.75f};
@@ -705,13 +1081,122 @@ __device__ V lodgeLight(V pos,V normal,float night,float vis,V base,V direct,V s
     }
     V d=q-p;
     float l=k*(.18f+.82f*sat(dot(n,unit(d))))/(1.25f+dot(d,d));
-    return (base-direct)*.49f+direct+(.3f+.7f*vis)*
+    V lit=(base-direct)*.49f+direct+(.3f+.7f*vis)*
         (V(1,.49f,.203f)*(l+.142f)+V(.43f,.661f,1)*(.033f+sky*(.461f-.35f*night)));
+    return watch>0?mix(lit,late,watch):lit;
 }
 
-D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint32_t& seed,bool secondary,int lot,bool cachedAO=false){
+// Crown of indigo glass, green foot, honey-coloured mouth-blown rondel.
+// The opaque cat is set in front of the rondel in the geometry.
+// Leaded lozenges at the civic terrace. Suppress the fine lead seams
+// below pixel size and keep their average transmission in long shots.
+#include "civic_age.cuh"
+#include "city_age.cuh"
+__device__ V civicGlass(V p,float night,float pixel){
+    float x=dot(p,astro::north()+astro::east()),y=p.y;
+    float u=x*.916f+y*.597f,v=x*.916f-y*.597f;
+    float fine=1-smooth(.13f,.69f,pixel);
+    float gridline=fminf(grid(u),grid(v));
+    float lead=.89f+fine*(smooth(.013f,.036f+.29f*pixel,gridline)-.89f);
+    float fleck=.5f+fine*(noise(floorf(u)*7,floorf(v)*5)-.5f);
+    V sky=mix(V(.011f,.062f,.135f),V(.115f,.38f,.555f),fleck);
+    V amber=mix(V(1.94f,.682f,.197f),V(.456f,.31f,.282f),fleck);
+    return mix(sky,sky*.067f+amber*(studyTime()*.826f),night)*(.13f+.87f*lead);
+}
+__device__ V moonGlass(V p,float night,float dusk){
+    float x=p.x,y=p.y-8.47f,r=sqrtf(x*x+y*y);
+    float a=atan2f(y,x),u=x*1.086f+y*1.327f,v=x*1.086f-y*1.327f;
+    float lead=fminf(grid(u),grid(v)),fleck=noise(floorf(u)*5,floorf(v)*7);
+    V sun=V(3.27f,1.98f,.623f);
+    V glass=mix(V(.043f,1.1f,.42f),V(.033f,.314f,1.419f),smooth(-1.65f,3.64f,y));
+    glass=mix(glass,sun,.28f*fleck*fleck);
+    if(r<1.68f){
+        glass=mix(V(.22f,1.59f,1.19f),V(3.57f,2.61f,1.34f),smooth(-.35f,.31f,y));
+        lead=fminf(grid(a*8/pi)*r,fabsf(r-1.37f));
+        if(r<1.132f){glass=V(3.73f,2.91f,1.49f);lead=.5f;}
+        else if(r<1.37f)glass=glass*(1.06f+.35f*cosf(16*a));
+    }else if(r<1.841f||fabsf(x)>2.f||fabsf(y+3.15f)<.093f)glass=sun;
+    else if((fabsf(x)+.37f*fabsf(y-2.54f))<.214f||
+            fabsf(fabsf(x)-1.43f)+.43f*fabsf(y+2.21f)<.162f){glass=sun*1.7f;lead=.5f;}
+    float hammer=.855f+.18f*noise(x*13,y*19)+.12f*noise(x*51,y*37);
+    float lit=(1-night)*(.69f+.25f*amberHour(dusk))+night*(.034f+.63f*studyTime());
+    return glass*(hammer*lit*(.036f+.964f*smooth(.012f,.041f,lead)));
+}
+__constant__ float4 westFrame;
+__constant__ float4 loftFrame,loftReach,loftPosts;
+__constant__ float4 raceFrame;
+__constant__ float3 innBase,innAxis;
+__constant__ float4 dyeFrame;
+__constant__ float dyeBase;
+// A dark splash line outlasts a high flow. Moss takes root higher in the
+// broken joints on the protected face, below the swept stone tread.
+D V weirStain(V p,V colour,float distance){
+    V down(westFrame.z,0,westFrame.w),q=p-V(westFrame.x,0,westFrame.y);
+    float x=dot(q,down),z=q.z*down.x-q.x*down.z;
+    if(z<9.f||x<3.5f||x>17.2f||z>15.72f)return colour;
+    float shade=riverLife::shelter(x,z);
+    float wall=x+.83f*z;
+    float broad=fbm(2.75f*wall,p.y*6.7f);
+    float grain=noise(58*wall,46*p.y);
+    float patch=fbm(wall*13,p.y*16)+.28f*(grain-.5f);
+    float border=p.y-.249f-.16f*(broad-.45f)-.083f*(patch-.5f);
+    float wet=smooth(.29f,.018f,border);
+    float mat=smooth(.52f,.71f,.58f*broad+.42f*patch+.15f*shade-.54f*border);
+    float fade=smooth(1.1f,.73f,p.y)*smooth(34,18,distance);
+    V green=mix(rgb(0x304229),rgb(0x9bac43),sat(.73f*patch+.72f*grain-.22f));
+    return mix(colour,mix(colour*V(.43f,.61f,.53f),green,mat),fade*sat(wet+mat));
+}
+D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint32_t& seed,bool secondary,int lot,int hit,bool cachedAO=false){
     Paint mat=tri.mat;
-    if(mat.mode==IgnisSilk)mat=loom::pigment(tri,pos,n,d,t*len(f.vertical)/f.h);
+    if(f.weathered&&raceFrame.w&&t<36&&mat.mode==Wood&&fabsf(pos.x-raceFrame.x)<5&&fabsf(pos.z-raceFrame.y)<5){
+        V p=pos-V(raceFrame.x,0,raceFrame.y);
+        float x=p.x*westFrame.z+p.z*westFrame.w,z=p.z*westFrame.z-p.x*westFrame.w;
+        if(fabsf(x)<4.05f&&fabsf(z)<1.4f){
+            // Boards darken at immersion. The ascending side drains slowly;
+            // only the blade tips get wet. The dab follows timber rotation.
+            float y=pos.y-3.97f,r=sqrtf(x*x+y*y);
+            float age=atan2f(x,-y);if(age<0)age+=tau;
+            float fiber=z*16+1.6f*sinf(z*41);
+            float boundary=r+.077f*noise(fiber,r*6);
+            float damp=smooth(3.34f,3.88f,boundary)*sat(.29f+.85f*raceFrame.z*expf(-age*.72f));
+            mat.albedo=mat.albedo*mix(V(1),V(.42f,.52f,.57f),damp);
+        }
+    }
+    // Use the first pan as a datum. The mill can be stopped without cooling
+    // the dyers' fires or moving their stains back to the grain cart.
+    if(f.weathered&&raceFrame.w&&t<36&&(mat.mode==Plain||mat.mode==Street)&&
+       fabsf(pos.x-dyeFrame.x)<14&&fabsf(pos.z-dyeFrame.y)<14){
+        V p=pos-V(dyeFrame.x,dyeBase,dyeFrame.y);
+        float x=p.x*dyeFrame.z+p.z*dyeFrame.w,z=p.z*dyeFrame.z-p.x*dyeFrame.w;
+        if(mat.mode==Plain&&x> -1.18f&&x<8.44f&&fabsf(p.y-1.385f)<.003f){
+            float u=x-roundf(x/3.64f)*3.64f;
+            float v=z,r=sqrtf(u*u+v*v);
+            if(r<1.05f){
+                float sw=sin(15*r+2.2f*u-1.14f*f.time)+.34f*cosf(v*41+u*17+.84f*f.time);
+                float fleck=noise(16*u+sw,14*v+sin(f.time*.74f));
+                float rim=smooth(.88f,1.05f,r)*smooth(.26f,.72f,fleck);
+                mat.albedo=mix(mat.albedo*(.76f+.14f*sw+.22f*fleck),V(.92f,.75f,.49f),rim*.62f);
+                mat.albedo+=V(.41f,.44f,.54f)*(.27f*powf(sat(.68f*sw+.21f),8)+.11f);
+            }
+        }
+        if(mat.mode==Street&&n.y>.6f&&x> -2.64f&&x<12.34f&&z> -2.62f&&z<2.13f){
+            float vat=fminf(2,fmaxf(0,roundf(x/3.64f))),u=x-vat*3.64f;
+            float run=u-.36f*sinf(z*4.5f+vat);
+            float wick=noise(4*x,7*z)*.45f+.55f*noise(23*x,z*22);
+            float wet=smooth(1.68f,.42f,fabsf(run)+.44f*wick)*smooth(-2.48f,-1.34f,z);
+            float worn=wet*smooth(.33f,.72f,wick)*smooth(28,11,t);
+            V shade=vat<.5f?V(.32f,.47f,.79f):vat<1.5f?V(.77f,.27f,.26f):V(.91f,.56f,.29f);
+            mat.albedo=mat.albedo*mix(V(1),shade,worn*.85f);
+        }
+    }
+    if(f.weathered&&mat.mode==Stone&&pos.y<1.1f&&t<34&&westFrame.x!=0&&
+       fabsf(pos.x-westFrame.x)<26&&fabsf(pos.z-westFrame.y)<26)
+        mat.albedo=weirStain(pos,mat.albedo,t);
+    int historic=mat.mode;
+    if(historic>=CivicBlock&&historic<=CivicLapis)
+        mat.mode=historic==CivicCarving?Marble:historic==CivicLapis?Plain:Stone;
+    if(mat.mode==IgnisSilk)mat=loom::pigment(tri,pos,n,d,t*len(f.vertical)/f.h,f.finish&&f.weathered);
+    else if(visitorSkin(mat.mode))mat=Paint(scaleColour(tri,pos,t*len(f.vertical)/f.h),Plain);
     V geometric=n;float gloss=0;
     if(mat.mode==TreeBark){
         mat.mode=Wood;
@@ -722,7 +1207,32 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     }
     float dusk=f.dusk,night=evening(dusk),lantern=lampsOn(dusk);int k=mat.mode;
     if(k==LeadLight){
+        if(fabsf(mat.albedo.x-32.f/255)<.0001f)return moonGlass(craftPoint(pos),night,dusk);
+        if(fabsf(mat.albedo.x-33.f/255)<.0001f)return mix(V(1.65f,1.477f,1.09f),V(2.52f,1.435f,.515f),night);
+        if(fabsf(mat.albedo.x-34.f/255)<.0001f)return civicGlass(pos,night,t*len(f.vertical)/f.h);
+        if(fabsf(mat.albedo.x-35.f/255)<.0001f)return V(.013f,.069f,.172f)*(1+.11f*night);
+        if(fabsf(mat.albedo.x-36.f/255)<.0001f)return mix(V(2.3f,1.416f,.351f),V(1.2f,.611f,.18f),night);
+        if(fabsf(mat.albedo.x-37.f/255)<.0001f)return mix(V(1.52f,.734f,.145f),V(.364f,.116f,.013f),night);
         V p=lodgePoint(pos);
+        if(lodgeZone(p)==12)return cistern::glass(loom::waterworks::drawing(p,loom::waterworks::nearestWing(p.x)),night);
+        if(lodgeZone(p)==1&&p.x>39.9f){
+            float u=p.z+19.875f;
+            u-=4.25f*roundf(u/4.25f);
+            float y=p.y-20.8f;
+            float v=y-6.83f,r=sqrtf(u*u+v*v);
+            float line=fminf(grid(u*1.94f+y*1.55f),grid(u*1.94f-y*1.55f));
+            V gold=V(2.97f,1.474f,.581f),sky=mix(V(1.74f,2.21f,2.58f),gold,amberHour(dusk));
+            V pane=mix(sky,V(.028f,.091f,.282f),night)*(.51f+.122f*y+.22f*noise(p.z*8,y*6));
+            float low=smooth(6.21f,1.07f,y);
+            pane=pane*.78f+V(1.21f,.524f,.237f)*low*(night*(1-night)*3.47f);
+            if(fabsf(u)>1.424f||r<.56f||y>6.108f||fabsf(y-3.91f)<.16f){
+                float k=cosf(8*atan2f(v,u));
+                bool ruby=r<.5f?k>0:cosf(u*11+y*7)>0;
+                pane=(ruby?V(1.91f,.185f,.083f):V(.166f,.593f,1.14f))*(1-.904f*night);
+                if(r<.199f||fabsf(r-.443f)<.052f||fabsf(y-3.91f)<.109f)pane=gold*(1-.83f*night);
+            }
+            return pane*(.086f+.914f*smooth(.009f,.033f,line));
+        }
         if(p.z<-22&&p.z>=-34&&p.x>=21.9f&&p.x<=39.1f){
             float w=p.z+28,y=p.y-22;
             float mark=fminf(grid(w*2.071f+y*1.73f),grid(w*2.071f-y*1.73f));
@@ -761,7 +1271,7 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     if(k==RushMat||k==LookingGlass||k==RegisterPage)k=mat.mode=Plain;
     const bool sprig=k==Botanical;
     bool coat=k==ShortFur,basin=k==JetWater;
-    if(coat)k=mat.mode=Plain;
+    if(coat||k==PackedEarth||k==Coke)k=mat.mode=Plain;
     if(basin)k=mat.mode=Metal;
     // Local waves on the upper and lower dishes. Eight impact points
     // share one radial wave, with a different phase at each spout.
@@ -777,13 +1287,19 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
             delta.y=0;
             float dist=len(delta);
             float wave=cosf(60.f*dist-11.f*f.time+sector)*smooth(.55f,.028f,dist);
-            float fine=sinf(24*a.x+47*a.z+4.7f*f.time)+sinf(36*a.z-7.9f*f.time);
-            float fade=smooth(46,10,t);
+            float fine=sinf(16*a.x+21*a.z+2.7f*f.time+2*noise(a.x*3,a.z*7))
+                +.78f*sinf(23*a.z-3.4f*f.time+3*sinf(4*a.x));
+            float fade=smooth(40,7,t);
             n=unit(n+(unit(delta)*(.185f*wave)+V(.031f,0,.039f)*fine)*fade);
-            shimmer=fade*(.13f*fine+.46f*wave+.84f*smooth(.16f,.045f,dist));
+            float impact=smooth(.153f,.025f,dist);
+            float fizz=smooth(.58f,.86f,noise(delta.x*83+sector,delta.z*77+f.time*6));
+            shimmer=fade*(.06f*fine+.37f*wave+(.71f+1.81f*fizz)*impact);
         }
     }
     int address=lot;
+    bool dryShelf=bookseller::inside(pos);
+    int bookRoom=booklight::room(pos);
+    if(dryShelf||bookRoom>=0)lot=-1;
     if(k==Glass)lot=-1;
     if(!f.upkeep||!f.finish||t>=52.f)lot=-1;
     float response=0;
@@ -792,8 +1308,37 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     V samplePos=pos;float wear=0;
     if(storm.air&&k==Street&&geometric.y>.82f&&!secondary&&t<35)
         samplePos=roadRelief(pos,d,t,wear);
-    V color=(sprig||k==Textile)?mat.albedo*mat.albedo:streetFinish(tri,mat,samplePos,n,d,f,t,gloss,lot,response);
-    if(textile==RushMat)color=reedMat(lodgePoint(pos),t*len(f.vertical)/(f.h*fmaxf(.19f,fabsf(dot(n,d)))));
+    float repair=0,seam=0;
+    V color=(sprig||k==Textile)?mat.albedo*mat.albedo:streetFinish(tri,mat,samplePos,n,d,f,t,gloss,lot,response,repair,seam);
+    if(historic>=CivicBlock&&historic<=CivicLapis&&f.finish&&f.weathered&&t<280.f&&!secondary)
+        color=civicStone(historic,color,pos,geometric,n,gloss,repair,seam,t,t*len(f.vertical)/(f.h*fmaxf(.18f,fabsf(dot(d,geometric)))));
+    if(textile==RushMat)color=reedMat(lodgePoint(pos),t*len(f.vertical)/(f.h*fmaxf(.19f,fabsf(dot(n,d)))),f.finish&&f.weathered);
+    // Compacted yard soil. Suppress grit first as pixel footprints grow,
+    // keeping only the broad changes of tone in the long shot.
+    if(textile==PackedEarth&&f.finish&&t<94.f){
+        float plane=t*len(f.vertical)/(f.h*fmaxf(.14f,fabsf(dot(n,d))));
+        float scale=smooth(.056f,.006f,plane);
+        float earth=noise(pos.x*.87f,pos.z*.87f);
+        float marks=noise(pos.x*2.01f+earth,pos.z*4.7f);
+        float chips=noise(pos.x*19.f+marks,pos.z*23.f-earth);
+        float grains=noise(pos.x*73.f,pos.z*70.f);
+        float value=.41f*(earth-.5f)+.31f*(marks-.5f)+scale*(.51f*(chips-.5f)+.49f*(grains-.5f));
+        color=color*(1+value*smooth(94,48,t));
+        // Wet margin measured across and along the trough. Fade through
+        // irregular saturated earth without a decal edge or a raised plane.
+        V rel=pos-f.yardWater;
+        float along=dot(rel,f.yardAxis),across=rel.x*f.yardAxis.z-rel.z*f.yardAxis.x;
+        float edge=fmaxf(fabsf(across)-1.58f,0.f);
+        float reach=along*along*.86f+edge*edge*.67f+earth*.63f+marks*.42f+chips*.17f;
+        float wet=smooth(2.91f,.95f,reach);
+        color=color*mix(V(1.f),V(.47f,.4f,.36f),wet);
+        gloss+=wet*.041f;
+        n=unit(n+V(chips-.5f,0,grains-.5f)*(.17f*scale));
+    }
+    if(k==Metal&&f.finish&&f.weathered&&t<9.f&&lodgeFrame.w!=0&&pos.y>21.f&&pos.y<22.15f){
+        V p=lodgePoint(pos);
+        if(lodgeZone(p)==6)color=ignisAge::rackGuard(p,color,t*len(f.vertical)/(f.h*fmaxf(.19f,fabsf(dot(n,d)))));
+    }
     if(textile==RegisterPage){
         V p=lodgePoint(pos);
         float u=fabsf(p.x-10.38f),v=p.z-17.385f;
@@ -837,6 +1382,31 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         float fp=t*len(f.vertical)/(f.h*fmaxf(.2f,fabsf(dot(geometric,d))));
         int id=tri.mat.mode==IgnisSilk?loom::index(tri.mat.albedo):-1;
         color=sw::detail(tri,pos,geometric,color,k,textile,id,lot,fp,t);
+        if(k==Fabric&&id<0&&(bookseller::nearShop(pos)||bookRoom==2))
+            color=bookseller::binding(tri,pos,color,fp,t);
+    }
+    // Ink and floor joints overlay the resolved Ignis weave at every LOD.
+    if(lodgeFrame.w!=0&&t<8.f&&pos.y>loom::dining::ledgeY-.001f&&pos.y<loom::dining::ledgeY+.205f){
+        V p=lodgePoint(pos);
+        if(p.x>39.434f&&p.x<39.839f&&p.z>-12.f&&p.z<6.5f)color=sillFinish(p,color,t);
+    }
+    if(lodgeFrame.w!=0&&t<7.f&&fabsf(pos.y-loom::dining::noticeY)<.28f){
+        V p=lodgePoint(pos);
+        if(fabsf(p.x-loom::dining::noticeX)<.95f&&fabsf(p.z-11.5925f)<.0004f)color=color*pinShadow(p);
+    }
+    if(k==Wood&&lodgeFrame.w!=0&&t<6.f&&geometric.y>.95f&&
+       fabsf(pos.y-loom::dining::trestleTop)<.00025f){
+        V p=lodgePoint(pos);
+        if(lodgeZone(p)==1)color=refectoryOak(p,color,t*len(f.vertical)/(f.h*fmaxf(.16f,fabsf(d.y))));
+    }
+    if(lodgeFrame.w!=0&&fabsf(pos.y-20.8f)<.003f&&n.y>.9f){
+        V p=lodgePoint(pos);
+        if(lodgeZone(p)==1)color=diningStone(p,color,t*len(f.vertical)/(f.h*fmaxf(.19f,fabsf(dot(n,d)))));
+    }
+    if(celebrate&&pos.y>24.242f&&pos.y<26.289f){
+        V p=lodgePoint(pos);
+        if(fabsf(p.z+20.197f)<.052f&&fabsf(p.x-31)<3.78f)
+            color=welcomePrint(p,color,t*len(f.vertical)/f.h);
     }
     FilmWater film{};
     if(storm.air&&k==Street&&geometric.y>.82f&&!secondary&&t<75.f){
@@ -863,8 +1433,19 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         if(fp<.015f){
             if(lot>=0&&houseData[lot].trade>=-1)
                 color=guild::surface(lot,k,pos,geometric,color,n,gloss,fp,t);
-            else if(k==Plain)color=guild::books(pos,geometric,color,gloss,fp,t);
+            else if(k==Plain&&!bookseller::bounds.w)color=guild::books(pos,geometric,color,gloss,fp,t);
         }
+    }
+    if(k==Plain&&!dryShelf&&guild::enabled&&f.finish&&!secondary&&t<18&&bookseller::nearShop(pos)){
+        float fp=t*len(f.vertical)/(f.h*fmaxf(.29f,fabsf(dot(geometric,d))));
+        color=bookseller::display(pos,color,fp,t,gloss);
+    }
+    if(dryShelf&&k==Wood&&f.finish&&f.weathered&&geometric.y>.9f)
+        color=bookseller::wear(color,pos,gloss);
+    if(bookRoom<0&&!dryShelf&&f.finish&&f.weathered&&cityMap::state.years&&cityMap::state.surface&&t<2200.f){
+        auto survey=cityMap::state.surface[hit];
+        if(survey.signedKey&&survey.signedKey*dot(geometric,cross(tri.e,tri.f))>0)
+            color=cityMap::paint(survey,address,k,color,pos,geometric,gloss,seam,repair,t,t*len(f.vertical)/f.h);
     }
     if(k==Town&&fabsf(n.y)<.16f){
         // Timber frames and glazed bays on the simple houses outside the hero streets.
@@ -881,8 +1462,43 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         }
     }
     if(k==Bulb){
+        if(dryShelf)return color*(bookseller::lit()?2.56f+5.02f*lantern:.029f);
+        if(bookRoom>=0)return color*(booklight::lampOn(bookRoom,pos)?2.85f+5.21f*lantern:.031f);
+        if(innAxis.x!=0&&fabsf(pos.x-innBase.x)<1.5f&&fabsf(pos.z-innBase.z)<1.5f){
+            V diff=pos-V(innBase.x,innBase.y,innBase.z);
+            float lateral=diff.x*innAxis.x+diff.z*innAxis.z;
+            if(diff.y>=-.01f&&diff.y<1.47f&&fabsf(lateral)<1.02f)
+                return commonCoals({0,21.075f+diff.y*.86f,20.05f+lateral*.83f},f.time);
+        }
+        if(craftFrame.z!=0&&fabsf(pos.x-craftFrame.x)<26&&inShop(craftPoint(pos)))
+            return color*(.096f+(1.49f+5.81f*lantern)*studyTime());
+        if(bookFrame.z!=0&&fabsf(pos.x-bookFrame.x)<21&&readingRoom(bookPoint(pos)))
+            return color*(.113f+(1.47f+5.85f*lantern)*studyTime());
         if(lodgeFrame.w!=0&&pos.y>20.82f&&pos.y<26.18f){
             V p=lodgePoint(pos);
+            if(lodgeZone(p)==4){
+                bool pendant=p.y>24.53f;
+                float strength=pendant?1-.992f*porterWatch():1-.46f*porterWatch();
+                return color*(.033f+5.27f*strength*(.57f+.43f*night));
+            }
+            if(lodgeZone(p)==1){
+                float h=nocturne::clockFace.sky.hour;
+                if(mat.albedo.y<.12f){
+                    float fire=smooth(15.95f,16.35f,h)*smooth(23.f,22.45f,h);
+                    float z=p.z-loom::dining::fireZ,y=p.y-21.118f;
+                    float ripple=noise(z*13.f-y*3,y*5-4.3f*f.time);
+                    V coals=commonCoals({0,21.075f+y*1.094f+.228f*ripple,
+                        20.05f+z*.834f+.138f*(ripple-.5f)},f.time);
+                    float edge=smooth(1.01f,.73f,fabsf(z))*smooth(1.234f,.917f,y);
+                    float row=y*4.63f;
+                    float joint=fminf(grid(row),grid(z*2.117f+.48f*floorf(row)));
+                    V brick=V(.059f,.016f,.007f)*(.67f+.33f*smooth(.002f,.061f,joint));
+                    float heat=smooth(1.23f,.27f,y)*fire*(.78f+.22f*ripple);
+                    return brick*(.24f+heat*3.2f)+coals*(.64f*fire*edge);
+                }
+                float dayLamp=night*.6f+.4f;
+                return color*(.026f+5.99f*dayLamp*hallLights(h));
+            }
             if(lodgeZone(p)==11){
                 float heat=loom::busy(nocturne::clockFace.sky.hour);
                 if(mat.albedo.y<.12f){
@@ -894,6 +1510,10 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
                 }
                 return color*(.14f+9.72f*heat);
             }
+        }
+        if(lodgeFrame.w!=0&&lodgeZone(lodgePoint(pos))==12){
+            float q=pos.y<20.f?.45f:pos.y<24.2f?.098f+.902f*cistern::running():.76f;
+            return color*(.08f+5.39f*q);
         }
         if(mat.albedo.y<.12f&&lodgeFrame.w!=0){
             V p=lodgePoint(pos);
@@ -1002,6 +1622,63 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     if(storm.night)ambient=ambient*mix(V(1),V(.41f,.52f,.68f),nocturne::amount(dusk));
     V light=ambient*vis+bounce*(1-.78f*night)+direct;
     light=lodgeLight(pos,n,night,vis,light,direct,f.sun,f.dusk,f.time);
+    if(dryShelf)light=bookseller::light(g,pos,origin,n,night,light,direct,vis,t,g.lampShadows&&!secondary&&t<10);
+    if(bookRoom>=0)light=booklight::illuminate(bookRoom,pos,n,night,vis,light,direct);
+    if(craftFrame.z!=0&&fabsf(pos.x-craftFrame.x)<27&&fabsf(pos.z-craftFrame.y)<24){
+        V q=craftPoint(pos);
+        if(inShop(q)){
+            float x=4.67f*roundf(q.x/4.67f);
+            V l=V(x,3.21f,16.12f)-q;
+            V w(l.x*craftFrame.z-l.z*craftFrame.w,l.y,l.x*craftFrame.w+l.z*craftFrame.z);
+            float lamp=(.17f+.83f*sat(dot(n,unit(w))))/(1.28f+dot(l,l));
+            if(!secondary&&g.lampShadows&&q.y<1.89f&&t<9.f){
+                float stop=len(w)-.31f;
+                if(trace(g,origin,unit(w),stop,true)>=0)lamp*=1-.87f*smooth(9,6,t);
+            }
+            float sky=smooth(12,24,q.z)+.71f*smooth(17,10,q.z)*smooth(4,1,fabsf(q.x));
+            light=light*.65f+(.28f+.72f*vis)*(V(.52f,.68f,.93f)*(.12f+.62f*sky)*(1-.81f*night)
+                +V(1,.496f,.185f)*(.089f+lamp*(3.66f+6.34f*lantern))*studyTime());
+        }
+    }
+    if(bookFrame.z!=0&&fabsf(pos.x-bookFrame.x)<21&&fabsf(pos.z-bookFrame.y)<31){
+        V q=bookPoint(pos);
+        if(readingRoom(q)){
+            float localVis=vis;
+            // Restrict the lamp contact ray to a nearby table or floor.
+            // Keep the drawing, divider and brass rings grounded at dusk.
+            if(!secondary&&g.lampShadows&&q.y<1.58f&&t<10.f&&n.y>.12f){
+                bool desk=fabsf(q.x)>2.78f&&fabsf(q.z-19.2f)>3.5f;
+                V target=desk?V(copysignf(4.25f,q.x),1.19f,q.z<20?14.02f:24.21f):V(0,3.12f,20);
+                V l=target-q;
+                V w(l.x*bookFrame.z-l.z*bookFrame.w,l.y,l.x*bookFrame.w+l.z*bookFrame.z);
+                float stop=len(w)-(desk?.124f:.32f);
+                if(stop>.015f&&trace(g,origin,unit(w),stop,true)>=0){
+                    float amount=smooth(10,7,t)*(.37f+.31f*lantern);
+                    light=light*(1-.46f*amount);
+                    localVis*=1-amount;
+                }
+            }
+            light=readingLight(q,n,light,night,lantern,localVis);
+            if(n.y>.71f&&t<8.f){
+                float v=q.z-20.f,r=sqrtf(q.x*q.x+v*v);
+                float fade=smooth(8,4,t);
+                if(fabsf(q.y-.804f)<.001f&&r<1.497f){
+                    float patina=noise(q.x*21,v*16);
+                    // Sleeves polish the rim. A tea stain remains at the
+                    // reader's right, and ink beside the base of the pot.
+                    float rub=smooth(1.19f,1.5f,r)*(.34f+.65f*patina);
+                    float cup=fabsf(len(V(q.x-.921f,0,v+.448f))-.081f+.003f*patina);
+                    float ink=len(V(q.x+.67f,0,v+.55f));
+                    color=color*(1+fade*(.179f*rub-.27f*smooth(.009f,.002f,cup)*sat(2*patina)-
+                        .43f*smooth(.114f,.067f,ink+.025f*patina)));
+                }else if(q.y<.04f){
+                    float baseShade=smooth(1.69f,.59f,r);
+                    float edge=smooth(5.64f,6.39f,fabsf(q.x));
+                    color=color*(1-fade*(.47f*baseShade+.31f*edge));
+                }
+            }
+        }
+    }
     bool shadow=g.lampShadows&&!secondary&&t<12.f&&lantern>.01f;
     float best=0;
     V key=0,delta=0;
@@ -1035,6 +1712,41 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     float sheen=k==Gilt?.67f:k==Metal?.33f:k==Street?.065f:.012f;
     float spec=powf(sat(dot(n,unit(sun-d))),k==Gilt?64.f:26.f);
     V result=light*color+direct*sheen*spec;
+    if(k==Plain&&tri.mat.mode==IgnisSilk){
+        int sheet=loom::index(tri.mat.albedo);
+        if(sheet==loom::HallCycle||sheet==loom::Homeward||sheet==loom::Fortis){
+            // A thin, satin varnish returns diffuse light from the high windows
+            // at a grazing angle. Scale it by the room light, including lights-out.
+            float grazing=1.f-sat(fabsf(dot(geometric,d)));
+            V fill=V(.78f,.94f,1.21f)*(.009f+.052f*grazing*grazing);
+            result+=light*(color*V(.04f,.13f,.23f)+fill);
+        }
+    }
+    if(t<5&&pos.y>21.648f&&pos.y<22.197f&&lodgeFrame.w!=0){
+        V p=lodgePoint(pos);
+        if(lodgeZone(p)==1){
+            float u=loom::dining::tableAxis(p.x),v=loom::dining::tableRow(p.z);
+            float x=p.x-u,z=p.z-v;
+            if(fabsf(x)<.566f&&fabsf(z)<5.26f){
+                float w=smooth(5,2,t);
+                V source=V(u,22.102f,v+3.24f*roundf(z/3.24f));
+                V ray=V(d.x*lodgeFrame.z+d.z*lodgeFrame.w,d.y,d.z*lodgeFrame.z-d.x*lodgeFrame.w);
+                V norm=V(n.x*lodgeFrame.z+n.z*lodgeFrame.w,n.y,n.z*lodgeFrame.z-n.x*lodgeFrame.w);
+                float shine=sat(dot(norm,unit(unit(source-p)-ray)));
+                float h=nocturne::clockFace.sky.hour;
+                float glow=hallLights(h);
+                if(k==Metal||k==Marble||k==Plain){
+                    float luster=k==Metal?.59f:k==Marble?.296f:.103f;
+                    result+=V(1,.603f,.243f)*(luster*w*glow*(powf(shine,71.f)+.16f*powf(shine,12.f)));
+                }
+                // Flecks on sliced surfaces and a narrow sheen on the glaze.
+                if(celebrate&&tri.mat.mode==Plain&&p.y>21.684f){
+                    float crumb=noise((p.x+p.y*.41f)*311,(p.z-p.y*.65f)*284);
+                    result=result*(1.f+w*(crumb-.5f)*.43f);
+                }
+            }
+        }
+    }
     // Thin film left on scrubbed stone. It dies back from the drain lips,
     // and only the wet patches catch the narrow lights from the windows.
     if(lodgeFrame.w!=0&&pos.y<20.803f&&pos.y>20.75f&&n.y>.87f&&t<15){
@@ -1056,11 +1768,14 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         }
     }
     if(tri.mat.mode==IgnisSilk&&loom::index(tri.mat.albedo)==loom::Broth&&t<7.f){
-        V p=lodgePoint(pos);
-        float hot=loom::busy(nocturne::clockFace.sky.hour)*smooth(7,2,t);
-        float x=(p.x-(p.x<31.19f?30.32f:32.06f)),z=p.z-loom::hearthZ;
+        // The small market pot serves a later shift than the dormitory.
+        bool driver=f.yardSteam.y>0;
+        V p=driver?pos-f.yardSteam:lodgePoint(pos);
+        float hot=(driver?.68f:loom::busy(nocturne::clockFace.sky.hour))*smooth(7,2,t);
+        float x=driver?p.x:p.x-(p.x<31.19f?30.32f:32.06f),z=driver?p.z:p.z-loom::hearthZ;
+        float rim=driver?.412f:loom::stockRadius;
         float radius=sqrtf(x*x+z*z);
-        float ring=smooth(loom::stockRadius-.066f,loom::stockRadius,radius);
+        float ring=smooth(rim-.066f,rim,radius);
         float wave=noise(x*11+.614f*f.time,z*9+.021f*f.time);
         float b=x*11,c=z*11;
         int ix=int(fl(b)),iz=int(fl(c));
@@ -1076,12 +1791,27 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         result=result*(1-.36f*ring+hot*(.164f*(wave-.5f)-liquid*alive*smooth(edge+.021f,edge,r)*.37f))+
             V(1,.812f,.536f)*hot*(liquid*(.62f*bubble+.23f*smooth(.698f,.912f,wave))+.066f*ring);
     }
+    if(textile==Coke){
+        float ash=noise(pos.x*14.f+pos.z*8.f,pos.y*8.f-f.time*1.9f);
+        result+=mat.albedo*mat.albedo*(.713f+ash*1.283f);
+    }else if(f.yardHeat.y>0&&t<34.f){
+        V to=f.yardHeat-pos;float r=dot(to,to);
+        if(r<6.25f){
+            float sight=.17f+.83f*sat(dot(n,to)*rsqrtf(.01f+r));
+            result+=V(.79f,.185f,.026f)*(sight*smooth(6.25f,1.84f,r)*(.89f+.081f*sinf(8.5f*f.time))/(.54f+r));
+        }
+    }
     if(coat){
         // A cool, broken edge of sky, without a halo or emissive outline.
         float edge=1-sat(-dot(n,d));
         float hair=noise((pos.x+.32f*pos.z)*560,(pos.y-.12f*pos.z)*93);
         float shape=(.32f+.68f*vis)*(.56f+.44f*n.y)*(.62f+.47f*hair);
         result+=V(.019f,.024f,.042f)*(shape*(.25f+1.78f*edge*edge)*(1-.82f*night));
+        if(pos.y>21.9f&&pos.y<22.65f&&night>.1f){
+            float silver=nocturne::clockFace.sky.silver;
+            float rim=sat(.29f+.63f*n.y+.39f*dot(n,nocturne::clockFace.sky.moon.vector()));
+            result+=V(.081f,.142f,.31f)*(night*rim*(.29f+.71f*silver)*(.14f+1.9f*edge*edge)*(.71f+.52f*hair));
+        }
     }
     if(basin)result=result*(1+shimmer);
     if(storm.clearing&&k==Shingle&&geometric.y>.12f){
@@ -1112,6 +1842,12 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     }
     if(response>0)
         result+=surfaceReflection(f,k,n,d,color,gloss,vis,direct,geometric)*response;
+    if(f.settledDust&&!secondary&&lodgeFrame.w!=0&&t<16.f&&pos.y>=20.73f&&pos.y<36.36f&&
+       fabsf(pos.x-lodgeFrame.x)<87.f&&fabsf(pos.z-lodgeFrame.y)<89.f&&
+       geometric.y>-.01f&&(k==Metal||k==Gilt||k==Wood||k==Stone||k==Marble)){
+        float fp=t*len(f.vertical)/(f.h*fmaxf(.18f,fabsf(dot(geometric,d))));
+        if(fp<.032f)result=housekeeping::settle(lodgePoint(pos),geometric,d,k,fp,t,result,light);
+    }
     if(tri.mat.mode==IgnisSilk&&loom::index(tri.mat.albedo)==loom::Pantry&&t<14){
         V p=lodgePoint(pos);float heat=loom::busy(nocturne::clockFace.sky.hour);
         if(k==Metal){
@@ -1158,6 +1894,11 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
     if(film.pool>.005f)result=poolImage(g,f,pos,d,result,n,t,film.pool);
     if(drift::grove.count&&!secondary&&t<12&&k==Street&&geometric.y>.82f)
         result=drift::contact(result,pos,f.sun);
+    if(lodgeFrame.w!=0&&t<15&&pos.y>loom::waterworks::works-.06f&&pos.y<27.94f){
+        V local=lodgePoint(pos);
+        int i=loom::waterworks::bayWing(local);
+        if(i>=0)result=cistern::surface(loom::waterworks::drawing(local,i),n,d,k,result,f.time,night,i);
+    }
     return result;
 }
 
@@ -1189,6 +1930,86 @@ __device__ __noinline__ V hotAir(V a,V d,float limit,const Geo& g,const Film& fi
     }
     return V(5.8f,.59f,.042f)*(fire*delta)+V(7.82f,4.91f,.657f)*(core*delta);
 }
+// Chapter 5. The same little lights can be found again from a second
+// camera. Keep the animated layer out of the static antialiasing history.
+__device__ __noinline__ V fireflies(V o,V d,float end){
+    V light(0);
+    V ray(d.x*lodgeFrame.z+d.z*lodgeFrame.w,d.y,d.z*lodgeFrame.z-d.x*lodgeFrame.w);
+    for(int j=0;j<sparkCount;j++){
+        float4 s=greeting[j];
+        V delta=V(s.x,s.y,s.z)-o;
+        float depth=dot(delta,ray);
+        if(depth<.27f||depth>end)continue;
+        V miss=delta-ray*depth;
+        float b=dot(miss,miss);
+        if(b>.34f)continue;
+        float w=s.w+.00068f*depth;
+        float a=b/(w*w);
+        V ink=j%3==0?V(1,.079f,.019f):j%3==1?V(.065f,.473f,1):V(.057f,1,.373f);
+        light+=(ink*(5.f*expf(-a)+.56f*expf(-a*.055f)+.086f*expf(-a*.007f))+
+                V(2.81f,2.44f,1.84f)*expf(-a*3.f))*smooth(.27f,1.07f,depth);
+    }
+    return light;
+}
+// Accelerating furrows break into a standing roller, then loose foam trails.
+// Keep the ray-traced colour and shadows visible through the moving lace.
+struct Sluice {
+    V down;
+    float x,z,weight;
+    D void locate(V p,float distance){
+        down=V(westFrame.z,0,westFrame.w);
+        V local=p-V(westFrame.x,0,westFrame.y);
+        x=dot(local,down);z=local.z*down.x-local.x*down.z;
+        float side=fabsf(z);
+        weight=smooth(4.04f,4.44f,side)*smooth(15.76f,15.12f,side)*
+               smooth(-1.72f,-.08f,x)*smooth(9.f,3.5f,x)*smooth(182,96,distance);
+    }
+    D V froth(V base,float time,float daylight,bool direct,float dusk)const{
+        float eddy=.26f*noise(2*z,time*1.46f)+.13f*noise(7*z,time*2.78f);
+        float s=x-.76f-eddy;
+        float line=noise(8*z+1.4f*eddy,3*x-time*5.2f);
+        float lace=noise(16*z+.7f*line,9*x-8.2f*time);
+        float strand=noise(49*z+1.32f*line,5*s-7.31f*time);
+        float spray=noise(52*z+line,41*s-10*time);
+        float head=smooth(-.45f,.025f,x)*smooth(.23f,-.19f,s);
+        float surf=smooth(-.27f,.015f,s)*smooth(1.53f+eddy,.08f,s);
+        float bubble=fbm(2.53f*z+.59f*line,2.63f*s-2.46f*time);
+        float veil=smooth(.52f,.72f,bubble+.18f*lace-.052f*s)*smooth(-.18f,.45f,s);
+        float body=head*(.13f+.36f*line+.17f*lace+.37f*strand)+
+            surf*(.62f+.36f*lace+.29f*spray)+veil*(.36f+.62f*spray);
+        float glow=.022f+.22f*(1-smooth(.52f,.95f,dusk))+(direct?.97f:.39f)*daylight;
+        V white=mix(V(.21f,.51f,.53f),V(.92f,1.06f,1.08f),sat(body+.24f*lace))*glow;
+        return mix(base,white,weight*sat(body))+
+               V(.68f,.92f,1)*glow*(weight*(surf+.26f*head)*smooth(.67f,.93f,spray)*1.17f);
+    }
+};
+// The rings use the already animated float, including the short pair of
+// tugs. They affect reflection rays as well as the shallow bottom light.
+__constant__ float corkPull=1.f;
+D V corkRipples(V p,V n,float t,int rig,float delay){
+    if(!river.pose||rig<=0)return n;
+    const Pose& pose=river.pose[rig-1];
+    if(pose.hidden)return n;
+    V d=p-pose.pivot-pose.offset;d.y=0;
+    if(dot(d,d)>1.44f)return n;
+    float r=len(d);
+    V axis=V(westFrame.z,0,westFrame.w);
+    float drift=dot(d,axis);
+    float phase=59*r-8.2f*t+2*drift;
+    float meniscus=-.14f*smooth(.072f,.032f,r);
+    float wobble=.043f*cosf(phase)*smooth(.38f,.044f,r);
+    float strike=rippleField::biteTime(t-delay);
+    for(int k=0;k<2;k++){
+        float dt=strike-.81f*k;
+        if(dt<0||dt>2.35f)continue;
+        float rim=r-.48f*dt-.012f-.12f*drift;
+        wobble+=cosf(46*rim)*smooth(.172f,.009f,fabsf(rim))*smooth(2.35f,.18f,dt)*
+                smooth(0,.085f,dt)*(k?.19f:.115f)*corkPull;
+    }
+    return unit(n+unit(d)*(wobble+meniscus));
+}
+#include "boil.cuh"
+#include "riverbed.cuh"
 D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
           const unsigned char* rigged,bool cachedAO,bool& movingHit,V& drops){
     V result;
@@ -1199,6 +2020,33 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
     }
     unsigned foliage=0;
     float t=13500;int hit=trace(g,origin,d,t,false,&foliage);
+    if(f.immersion>0){
+        movingHit=true;
+        return shoal::underwater(g,f,d,hit,t);
+    }
+    // A single thin sheet per moving leaf. Keep the frame, lead and fittings
+    // opaque. Trace through only when a camera ray actually hits this glazing.
+    float paneTint=0;
+    if(hit>=0&&g.tris[hit].mat.mode==LeadLight&&fabsf(g.tris[hit].mat.albedo.x-30.f/255)<.0001f){
+        const Tri& window=g.tris[hit];
+        float incidence=fabsf(dot(unit(cross(window.e,window.f)),d));
+        float start=t+.002f;
+        paneTint=.089f+.28f*powf(1-incidence,3.f);
+        foliage=0;t=13500;
+        hit=trace(g,origin+d*start,d,t,false,&foliage);t+=start;
+    }
+    // The nave is glazed at both ends. A view through both windows
+    // keeps the roofscape behind the hall visible. Frames cast full shadows.
+    float bookTint=0;
+    for(int i=0;i<2&&hit>=0;i++){
+        const Tri& pane=g.tris[hit];
+        if(pane.mat.mode!=LeadLight||fabsf(pane.mat.albedo.x-31.f/255)>.0001f)break;
+        float incidence=fabsf(dot(unit(cross(pane.e,pane.f)),d));
+        bookTint+=.052f+.22f*(1-incidence)*(1-incidence);
+        float start=t+.003f;
+        foliage=0;t=13500;
+        hit=trace(g,origin+d*start,d,t,false,&foliage);t+=start;
+    }
     drift::Hit leaf;
     if(drift::grove.count&&drift::cast(origin,d,t,leaf,false)){
         movingHit=true;
@@ -1223,9 +2071,73 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
             const bool mirror=tri.mat.mode==LookingGlass;
             const bool modern=river.mode!=0;
             if(mirror)movingHit=true;
+            Sluice weir{};
+            bool gate=!mirror&&westFrame.x!=0&&fabsf(pos.x-westFrame.x)<26&&fabsf(pos.z-westFrame.y)<26;
+            if(gate)weir.locate(pos,t);
             Wash wash{V(),0,0};
+            bool millReach=!mirror&&modern&&raceFrame.w!=0&&fabsf(pos.x-raceFrame.x)<52&&fabsf(pos.z-raceFrame.y)<52;
+            float bankDist=canalBank(pos);
             if(!mirror&&modern){
                 wash=displaced(pos,t,f.time);
+                if(t<115.f)cutWaves(pos,t,f.time,wash,bankDist);
+                if(millReach&&t<90){
+                    V dx(westFrame.z,0,westFrame.w),dz(-dx.z,0,dx.x);
+                    V q=pos-V(raceFrame.x,0,raceFrame.y);
+                    float x=dot(q,dx),z=dot(q,dz);
+                    float gateOpen=raceFrame.z,rate=sqrtf(gateOpen),clock=f.time*rate;
+                    float lateral=fabsf(z);
+                    if(x>=-22.01f&&x<41&&lateral<4.02f){
+                        float fader=gateOpen*smooth(90,37,t);
+                        float lip=smooth(-3.21f,-2.61f,x)*smooth(-.61f,-2.48f,x);
+                        float distance=x-1.23f-.27f*z*z;
+                        float trail=smooth(-.7f,0.f,distance)*smooth(10.f,.09f,distance)*smooth(2.36f,1.31f,lateral);
+                        // One impact per paddle, travelling downstream with each crest.
+                        float beat=cosf(tau*(clock*24.f/18.f-distance*.57f));
+                        float froth=powf(sat(noise(x*5.9f-clock*6,z*9.1f+.17f*sinf(x*9-clock*8))+.07f),1.37f);
+                        float f=smooth(1.93f,1.57f,lateral)*lip;
+                        wash.crest+=fader*(f*1.12f+trail*(.47f+.37f*beat))*froth;
+                        wash.slope+=dx*(fader*(f*(.25f+.115f*beat)+trail*beat*.112f))+
+                                    dz*(.048f*fader*sinf(5*z+1.7f*x-2.74f*clock));
+                        bankDist=4-lateral;
+                    }else if(z>=4&&z<29&&fabsf(x-37)<5.3f){
+                        float a=x-37;
+                        wash.slope+=dx*(.054f*gateOpen*smooth(29,18,z)*sinf(a*3.9f+z*1.36f-2.17f*clock));
+                        bankDist=fmaxf(.01f,4-fabsf(a));
+                    }
+                }
+                if(f.lockAxis.x!=0&&t<96&&fabsf(pos.x-f.lockOrigin.x)<65&&fabsf(pos.z-f.lockOrigin.z)<65){
+                    V u=f.lockAxis,v(-u.z,0,u.x),r=pos-f.lockOrigin;
+                    float x=dot(r,u),z=dot(r,v),edge=lockWater::half-fabsf(z);
+                    if(x>=lockWater::start&&x<=lockWater::end&&edge>=0){
+                        bankDist=edge;
+                        float flow=f.lockRun.z,speed=f.lockRun.y;
+                        float d=x-(flow>0?lockWater::outlet:lockWater::inlet);
+                        if(flow!=0&&d> -1.6f&&d<5.6f&&edge<4.6f){
+                            float l=sqrtf(d*d*.62f+edge*edge),clock=f.time;
+                            float spread=smooth(4.1f,.26f,l)*smooth(-1.6f,0,d)*fabsf(flow);
+                            float fleck=noise(d*6.4f-5*clock,edge*8-5.8f*clock+.6f*sinf(8*d+clock));
+                            float curl=cosf(l*12-5.5f*clock+fleck*5);
+                            wash.crest+=spread*(.11f+1.23f*smooth(.43f,.76f,fleck+.132f*curl));
+                            wash.slope+=(u*.142f+v*(z>0?-.28f:.28f))*(curl*spread);
+                        }
+                        if(fabsf(speed)>.025f){
+                            float aft=(f.lockRun.x-x)*(speed>0?1:-1)+6.72f;
+                            float arm=fabsf(z)-.66f-.29f*aft;
+                            float wave=smooth(0,2,aft)*smooth(16,5,aft)*smooth(1.14f,.09f,fabsf(arm))*fabsf(speed)*.32f;
+                            float ridge=cosf(8*arm-1.32f*f.time);
+                            wash.slope+=v*(wave*ridge*(z>0?.153f:-.153f));
+                            wash.crest+=wave*sat(.46f+.53f*ridge)*noise(x*8-f.time*speed,z*14);
+                        }
+                    }
+                }
+                V flow=tri.mat.albedo;
+                if(flow.y>.99f){
+                    // The stream carries a local downstream tangent. Keep wave phases
+                    // in world space so no discontinuity travels across triangle edges.
+                    V drift=V(flow.x*2-1,0,flow.z*2-1);
+                    float curl=cosf(rippleField::curl(pos,f.time));
+                    wash.slope+=drift*(.024f*curl*(1-smooth(18,126,t)));
+                }
                 n=ripples(pos,t,f.time,wash.slope,f.dusk);
             }else if(!mirror){
                 float x=pos.x,z=pos.z,tick=f.time;
@@ -1233,6 +2145,36 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
                 float az=.26f*(fbm(x*1.6f,z*10+tick)-.52f)+.02f*sinf(z*17-x*2+tick*1.7f);
                 n=unit(V(ax,1,az));
             }
+            if(gate&&weir.weight>0){
+                float row=weir.x,across=weir.z;
+                float boil=smooth(2.58f,.2f,fabsf(row-1.1f));
+                float slope=sat(row/.82f)*smooth(1.05f,.79f,row)*1.41f;
+                V ripple=V(noise(across*17,row*6-f.time*8)-.5f,0,noise(row*7-f.time*8,across*11)-.5f);
+                n=unit(n+(weir.down*slope+ripple*(.14f+.84f*boil))*weir.weight);
+            }
+            float pool=gate?riverLife::pool(weir.x,weir.z,t):0.f;
+            float lee=pool>0?riverLife::shelter(weir.x,weir.z):0.f;
+            if(pool>0){
+                n=unit(mix(n,up(),pool*(.18f+.56f*lee)));
+                // A small rise, then a pair of rings carried downstream.
+                float dt=riverLife::feeding(f.time);
+                if(dt>0&&dt<2.3f){
+                    float dx=weir.x-riverLife::riseX-.163f*dt,dz=weir.z-riverLife::riseZ;
+                    float r=sqrtf(dx*dx+dz*dz);
+                    float edge=r-.51f*dt;
+                    float strength=cosf(42*edge)*smooth(.216f,.041f,fabsf(edge+.064f))*
+                        smooth(2.3f,.12f,dt)*smooth(0,.061f,dt);
+                    V radial=weir.down*dx+V(-weir.down.z,0,weir.down.x)*dz;
+                    n=unit(n+radial*(strength*pool*.21f/fmaxf(.043f,r)));
+                }
+            }
+            if(gate&&t<28&&weir.x>10.f&&weir.x<16.f){
+                n=corkRipples(pos,n,f.time,river.floatRig,0);
+                if(weir.x>13.f)n=corkRipples(pos,n,f.time,river.guestRig,rippleField::learnerDelay);
+            }
+            feedingRun::Scatter fishWake{};
+            if(!mirror&&modern&&f.strikes.count&&t<73)
+                fishWake=feedingRun::surfaceWake(f.strikes,pos,n);
             if(!mirror&&storm.air&&t<23)n=unit(n+dropSlope(pos,f.time,weather(pos).b,t));
             V rd=reflected(d,n);
             if(!mirror)rd.y=fabsf(rd.y);
@@ -1249,7 +2191,11 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
                 }else if(m.mat.mode>=Panel)carved(m,rd,foliage,rn,g,o+rd*length,f.weathered);
                 else if(m.mat.mode<0)fabric(g,m,o+rd*length,rd,rn);
                 else if(foliage)botanical(m,foliage,rn,m.mat);
-                image=fog(surface(g,f,rd,o+rd*length,rn,m,length,seed,true,mirrorLot),length,rd,f,o);
+                // On a steep fall a reflected ray can land in the river again.
+                // The channel tangent is not a surface colour.
+                if((gate||millReach)&&m.mat.mode==Stream)
+                    image=mix(V(.019f,.153f,.168f),V(.002f,.008f,.019f),smooth(.53f,.98f,f.dusk));
+                else image=fog(surface(g,f,rd,o+rd*length,rn,m,length,seed,true,mirrorLot,ref),length,rd,f,o);
             }
             if(mirror){
                 // A single specular bounce. Light retains its actual vertical
@@ -1267,8 +2213,26 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
                 float through=storm.clearing?breaks::sunAt(pos,f):1.f;
                 daylight*=through;
                 if(cycle.enabled)daylight*=cycle.beam;
-                V water=modern?shallowLight(g,f,pos,d,n,t,canalBank(pos),direct?daylight:0.f):V(.005f,.074f,.11f)*(.54f+(direct?.81f*daylight:0.f));
+                float floorWeight=0,opacity=1;
+                if(modern&&f.immersion>=0&&westFrame.x!=0&&t<26&&pos.y<1&&pos.y>.13f){
+                    V a=shoal::local(pos);
+                    floorWeight=smooth(26,14,t)*smooth(-6,1,a.x)*smooth(389,380,a.x)*
+                        smooth(-60,-54,a.z)*smooth(88,81,a.z);
+                    opacity+=floorWeight*(shoal::turbid(a)-1);
+                }else if(modern&&f.immersion>=0&&loftReach.w>0&&t<18&&fabsf(pos.y-loftPosts.z)<.045f){
+                    V a=shoal::landing(pos);
+                    // Spend a refraction ray only near the surveyed east bank.
+                    floorWeight=smooth(18,9,t)*smooth(loftReach.x,loftReach.x+6,a.x)*
+                        smooth(loftReach.y,loftReach.y-6,a.x)*smooth(loftReach.z,loftReach.z-1.4f,fabsf(a.z));
+                }
+                V water=modern?shallowLight(g,f,pos,d,n,t,bankDist,direct?daylight:0.f,pool,lee,
+                    pool>0?riverLife::gravel(weir.x,weir.z):0.f,floorWeight,opacity):V(.005f,.074f,.11f)*(.54f+(direct?.81f*daylight:0.f));
                 result=mix(water,image,fresnel);
+                if(fishWake.mask>0){
+                    float lit=.075f+.925f*daylight;
+                    result=mix(result,V(.013f,.047f,.061f)*lit,fishWake.shadow);
+                    result+=V(.56f,.83f,.97f)*(fishWake.light*lit);
+                }
                 if(loom::glaze&&modern&&t<65.f){
                     // Broken strokes pick up the light of the actual reflected
                     // ray. Never pin a picture of the quay to the moving water.
@@ -1289,6 +2253,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
                     V tint=V(9,6,3)*((1-evening(f.dusk))*cycle.beam)+V(.96f,1.64f,2.63f)*cycle.silver;
                     result+=tint*(powf(sat(dot(rd,f.sun)),650)*through);
                 }
+                if(gate&&weir.weight>0)result=weir.froth(result,f.time,daylight,direct,f.dusk);
                 float shine=lampsOn(f.dusk);
                 if(shine>0)for(int j=0;j<g.lightCount;j++){
                     V rel=g.lights[j].p-pos;float d2=dot(rel,rel);
@@ -1303,7 +2268,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
         }else{
             bool interior=cafeDoor.fitted&&lot==cafeDoor.lot&&t<30&&swingDoor(g,f,d,pos,result);
             if(interior)movingHit=cafeDoor.sine>0;
-            else result=surface(g,f,d,pos,n,tri,t,seed,false,lot,cachedAO&&!movingHit);
+            else result=surface(g,f,d,pos,n,tri,t,seed,false,lot,hit,cachedAO&&!movingHit);
         }
         result=fog(result,t,d,f,origin);
         if(storm.air){
@@ -1312,6 +2277,7 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
             result=mix(result,veil,rain*.75f*(1-expf(-.018f*t)));
         }
     }
+    if(f.strikes.count&&river.mode!=0&&feedingRun::spray(f,d,t,result))movingHit=true;
     if(lampsOn(f.dusk)>0)for(int j=0;j<g.lightCount;j++){
         V dif=g.lights[j].p-origin;float a=dot(dif,d);if(a<0||a>t+.16f)continue;
         V off=dif-d*a;float q=dot(off,off);
@@ -1328,7 +2294,34 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
     if(storm.air&&origin.y<10.f&&fabsf(rain::across(origin))>1.f)
         result=runoff(origin,d,t,f.time,result,eaves::frame.enabled,market::enabled&&f.finish&&f.upkeep&&f.weathered);
     if(eaves::frame.count)result=eaves::glass(origin,d,t,f,result,movingHit);
-    if(storm.air&&!lodgeZone(lodgePoint(origin)))drops=rainfall(origin,d,t,f);
+    bool underBooks=false;
+    if(bookFrame.z!=0&&fabsf(origin.x-bookFrame.x)<22){
+        V o=bookPoint(origin);
+        underBooks=readingRoom(o)||(o.x< -7&&o.x> -13&&o.z>12&&o.z<27&&o.y>0&&o.y<4.81f);
+    }
+    if(storm.air&&!underBooks&&!lodgeZone(lodgePoint(origin))){
+        V o=craftPoint(origin);
+        bool roof=craftFrame.z!=0&&(inShop(o)||(o.x>7&&o.x<11.7f&&o.z>10&&o.z<24&&o.y>0&&o.y<4.81f));
+        if(!roof)drops=rainfall(origin,d,t,f);
+    }
+    if(lodgeFrame.w!=0&&origin.y>loom::waterworks::works-.06f&&origin.y<24.18f){
+        V o=lodgePoint(origin);
+        int iWing=loom::waterworks::bayWing(o);
+        if(iWing>=0){
+            o=loom::waterworks::drawing(o,iWing);
+            V wetDir=cistern::vector(d,loom::waterworks::hand(iWing));
+            result=cistern::air(o,wetDir,t,result,f.time);
+            if(f.showerMask&&iWing==f.showerWing&&loom::waterworks::level(o.y)==1){
+                for(int i=0;i<loom::waterworks::showers;i++)if(f.showerMask&(1u<<i))
+                    result=cistern::spray(o,wetDir,t,result,i,f.showerAge[i]);
+                movingHit=true;
+            }
+        }
+    }
+    if(celebrate&&nocturne::clockFace.sky.hour>=17.5f&&nocturne::clockFace.sky.hour<23.f){
+        V o=lodgePoint(origin);
+        if(o.x>21&&o.x<44&&o.z> -23&&o.z<15&&o.y>20.71f&&o.y<32)drops+=fireflies(o,d,t);
+    }
     if(lodgeFrame.w!=0&&fabsf(origin.x-lodgeFrame.x)<40&&fabsf(origin.z-lodgeFrame.y)<50)
         result=loftAir(origin,d,t,result,f);
     if(lodgeFrame.w!=0&&origin.y>20.71f&&origin.y<26.42f){
@@ -1336,7 +2329,19 @@ D V pixel(const Geo& g,const Film& f,V origin,V d,uint32_t& seed,
         if(o.x>20&&o.x<41&&o.z< -18&&o.z> -34)
             result=stockSteam(o,d,t,result,f.time);
     }
+    if(f.yardSteam.y>0)result=stockSteam(origin-f.yardSteam,d,t,result,f.time,true);
     if(glass>0)result=mix(result,V(.31f,.217f,.161f),glass);
+    if(bookTint>0){
+        V sheen=underBooks?V(.72f,.376f,.135f)*studyTime()*(.61f+.38f*lampsOn(f.dusk)):
+            mix(V(.344f,.578f,.93f),V(.043f,.073f,.18f),evening(f.dusk));
+        result=mix(result*V(.945f,.985f,.995f),sheen,bookTint);
+    }
+    if(paneTint>0){
+        bool inside=lodgePoint(origin).x<40.1f;
+        V reflection=inside?V(.72f,.317f,.098f)*hallLights(nocturne::clockFace.sky.hour):V(.09f,.175f,.386f);
+        result=mix(result*V(.915f,.977f,.99f),reflection,paneTint);
+        movingHit=true;
+    }
     return result;
 }
 // One ray per pixel per preview frame. During the first ViewSamples frames
@@ -1522,7 +2527,9 @@ __global__ void articulate(Tri *mesh,Lamp *lamps,const MovingPart *parts,int n,c
         tri.e=p.vector(part.e);tri.f=p.vector(part.f);
     }
 }
-extern "C" const Pose *evaluateStreet(float time,float hour);
+extern "C" bool errandToday();
+extern "C" const Pose *evaluateStreet(float time,float hour,int season);
+extern "C" float terraceAperture();
 extern "C" const Pose *evaluateTips(float time);
 constexpr int RefitPasses=9;
 int *refitIDs=nullptr,firstJob[RefitPasses+1]{};
@@ -1556,6 +2563,8 @@ template<class T> T* device(int n,const T* src=nullptr){
 }
 void freeFilm(){cudaFree(acc);cudaFree(tmp);cudaFree(glow);cudaFree(out);cudaFree(history);capacity=historyPixels=0;history=nullptr;acc=tmp=glow=nullptr;out=nullptr;}
 }
+#include "clock_bake.cuh"
+#include "city_bake.cuh"
 extern "C" void setCafeDoor(int lot,float aperture){
     static float previous=-1;
     static int previousLot=-1;
@@ -1765,12 +2774,78 @@ extern "C" void bindCloth(const Thread *v,int nv,const Stitch *f,int nf,const un
 }
 #include "residency.cuh"
 #include "swatch_host.cuh"
-extern "C" void bindLodge(V origin,V axis,V a,V b){
+extern "C" void bindOldChannel(const oldChannel::Chart* chart){
+    check(cudaMemcpyToSymbol(oldCourse,chart,sizeof(*chart)));
+}
+extern "C" void bindIntake(V origin,V axis,int floatRig,int guestRig,const V* centres,int count){
+    sw::shoals.assign(centres,centres+count);
+    plan.floatRig=floatRig+1;plan.guestRig=guestRig+1;lastOptics=-1;
+    float4 basis=make_float4(origin.x,origin.z,axis.x,axis.z);
+    check(cudaMemcpyToSymbol(westFrame,&basis,sizeof(basis)));
+}
+extern "C" void bindLanding(V o,V axis,V extent,V posts){
+    float4 base=make_float4(o.x,o.z,axis.x,axis.z);
+    float4 size=make_float4(extent.x,extent.y,extent.z,dot(axis,axis));
+    float4 dock=make_float4(posts.x,posts.y,posts.z,0);
+    check(cudaMemcpyToSymbol(loftFrame,&base,sizeof(base)));
+    check(cudaMemcpyToSymbol(loftReach,&size,sizeof(size)));
+    check(cudaMemcpyToSymbol(loftPosts,&dock,sizeof(dock)));
+}
+extern "C" void bindRace(V center,float opening,V pan,V along){
+    float4 frame=make_float4(center.x,center.z,fmaxf(opening,0),opening>=0?1.f:0.f);
+    check(cudaMemcpyToSymbol(raceFrame,&frame,sizeof(frame)));
+    float4 shop=make_float4(pan.x,pan.z,along.x,along.z);
+    check(cudaMemcpyToSymbol(dyeFrame,&shop,sizeof(shop)));
+    check(cudaMemcpyToSymbol(dyeBase,&pan.y,sizeof(float)));
+}
+extern "C" void bindInn(V base,V axis){
+    check(cudaMemcpyToSymbol(innBase,&base,sizeof(base)));
+    check(cudaMemcpyToSymbol(innAxis,&axis,sizeof(axis)));
+}
+extern "C" void bindBookCourt(V origin,V across){
+    float4 basis=make_float4(origin.x,origin.z,across.x,across.z);
+    check(cudaMemcpyToSymbol(bookFrame,&basis,sizeof(basis)));
+    check(cudaMemcpyToSymbol(bookFloor,&origin.y,sizeof(float)));
+}
+extern "C" void bindWorkshop(V origin,V across){
+    float4 basis=make_float4(origin.x,origin.z,across.x,across.z);
+    check(cudaMemcpyToSymbol(craftFrame,&basis,sizeof(basis)));
+    check(cudaMemcpyToSymbol(craftFloor,&origin.y,sizeof(float)));
+}
+extern "C" void bindLodge(V origin,V axis,V a,V b,int welcome){
+    firstEvening=welcome!=0;
+    check(cudaMemcpyToSymbol(celebrate,&welcome,sizeof(welcome)));
     sw::origin=origin;sw::right=axis;
     float4 tables=make_float4(a.x,a.z,b.x,b.z);
     check(cudaMemcpyToSymbol(lodgeTables,&tables,sizeof(tables)));
     float4 basis=make_float4(origin.x,origin.z,axis.x,axis.z);
     check(cudaMemcpyToSymbol(lodgeFrame,&basis,sizeof(basis)));
+}
+__global__ void settle(Tri* faces,const BedHeight* patch,int n){
+    int i=blockIdx.x*blockDim.x+threadIdx.x;
+    if(i>=n)return;
+    BedHeight h=patch[i];
+    Tri& t=faces[h.face];
+    t.a.y=h.a;t.e.y=h.e;t.f.y=h.f;
+}
+extern "C" void bindCork(float pull){
+    check(cudaMemcpyToSymbol(corkPull,&pull,sizeof(pull)));
+    windTime=-1e20f; // a paused float may have just changed its dip
+}
+extern "C" void bindBed(const BedHeight* heights,int n,V fill,float haze,V upstream,float basin,float outlet,float pull){
+    float4 info=make_float4(fill.x,fill.y,fill.z,haze);
+    check(cudaMemcpyToSymbol(shoal::stores,&info,sizeof(info)));
+    float4 hazeByReach=make_float4(upstream.x,upstream.y,upstream.z,basin);
+    check(cudaMemcpyToSymbol(shoal::suspension,&hazeByReach,sizeof(hazeByReach)));
+    check(cudaMemcpyToSymbol(shoal::returnCloud,&outlet,sizeof(outlet)));
+    bindCork(pull);
+    if(n){
+        BedHeight* patch=device(n,heights);
+        settle<<<(n+127)/128,128>>>(const_cast<Tri*>(gpu.tris),patch,n);
+        check(cudaFree(patch));
+        gpuAllocations-=sizeof(BedHeight)*n;
+        check(cudaGetLastError());
+    }
 }
 extern "C" void refreshDoors(){windTime=-1e20f;}
 extern "C" void setPortal(float a){
@@ -1794,6 +2869,8 @@ extern "C" void sendForm(int id,const Tri *tris,int count,const Node *nodes,int 
     check(cudaMemcpyToSymbol(catalog,&books[id],sizeof(Pattern),sizeof(Pattern)*id));
 }
 void release(){
+    cudaFree(towerMap::atlas);towerMap::atlas=nullptr;
+    cityMap::releaseClimate();
     loom::dispose();sw::previous=-1;sw::on=true;sw::inUse=0;
     int noLayers=0;check(cudaMemcpyToSymbol(sw::active,&noLayers,sizeof(noLayers)));
     cudaFree(bake::saved);bake::saved=nullptr;
@@ -1824,11 +2901,13 @@ void release(){
     numThreads=numStitches=0;gpu={};freeFilm();gpuAllocations=0;lastOptics=-1;
 }
 extern bool detailedMaterials,livedIn,showUpkeep,materialLight,gardenDetail,treeDetail,lampShadows;
-extern squall::Flow weatherAt(float,float);
-void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality){
-    loom::selectLevels(camera,h,live);
-    if(loom::ready)sw::apply(camera,false,live);
-    auto flow=weatherAt(time,dusk);
+extern bool settledDust;
+extern squall::Flow weatherAt(float,float,FocusFrame*);
+void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality,FocusFrame* focus){
+    if(focus)loom::stream::begin();
+    loom::selectLevels(camera,h,live,focus);
+    if(loom::ready)sw::apply(camera,false,live,focus);
+    auto flow=weatherAt(time,dusk,focus);
     static int previousMode=-1;
     if(windTime< -1.e19f||previousMode!=flow.mode){
         if(flow.air)flow.air=skyGPU; // same immutable weather grid; no extra texture
@@ -1840,8 +2919,16 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
         plan.pose=poses;check(cudaMemcpyToSymbol(river,&plan,sizeof(plan)));lastOptics=plan.mode;
     }
     static float handsAt=-1;
+    static double strikeAt=-1;
+    double strikeTime=fishMoment();
+    static int dressedFor=-1;
     float hour=nocturne::uploaded.sky.enabled?nocturne::uploaded.sky.hour:-1;
-    if((movingCount||numStitches||tipCount)&&(time!=windTime||hour!=handsAt||flexibleWind!=lastFlex)){
+    const int season=nocturne::uploaded.sky.enabled?nocturne::uploaded.season:2;
+    static bool lastErrand=false;
+    bool errand=errandToday();
+    if((movingCount||numStitches||tipCount)&&(time!=windTime||hour!=handsAt||season!=dressedFor||flexibleWind!=lastFlex||strikeTime!=strikeAt||lastErrand!=errand)){
+        lastErrand=errand;
+        strikeAt=strikeTime;
         if(tipCount&&(flexibleWind||lastFlex!=flexibleWind||windTime< -1.e19f)){
             check(cudaMemcpy(tipPose,evaluateTips(time),jointCount*sizeof(Pose),cudaMemcpyHostToDevice));
             bendTips<<<(tipCount+127)/128,128>>>(restTips,tipPose,tipCount,flexibleWind);
@@ -1852,7 +2939,9 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
         }
         lastFlex=flexibleWind;
         if(movingCount){
-            check(cudaMemcpy(poses,evaluateStreet(time,hour),poseCount*sizeof(Pose),cudaMemcpyHostToDevice));
+            float opening=terraceAperture();
+            check(cudaMemcpyToSymbol(terraceOpen,&opening,sizeof(opening)));
+            check(cudaMemcpy(poses,evaluateStreet(time,hour,season),poseCount*sizeof(Pose),cudaMemcpyHostToDevice));
             articulate<<<(movingCount+127)/128,128>>>(const_cast<Tri*>(gpu.tris),const_cast<Lamp*>(gpu.lights),moving,movingCount,poses,poseCount);
         }
         if(numStitches){
@@ -1863,7 +2952,7 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
             int jobs=firstJob[pass+1]-firstJob[pass];
             if(jobs)refit<false><<<(jobs+127)/128,128>>>(const_cast<Node*>(gpu.tree),gpu.tris,refitIDs+firstJob[pass],jobs);
         }
-        check(cudaGetLastError());windTime=time;handsAt=hour;
+        check(cudaGetLastError());windTime=time;handsAt=hour;dressedFor=season;
     }
     if(!capacity)printf("DEVICE static %zu B, film %zu B/px + %zu B/px for a locked preview\n",gpuAllocations,3*sizeof(V)+sizeof(unsigned),sizeof(float4));
     if(w*h>capacity){
@@ -1878,13 +2967,36 @@ void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,u
     float s=2*tanf(camera.fov*pi/360);
     const auto& cycle=nocturne::uploaded.sky;
     if(cycle.enabled)dusk=cycle.cue;
+    if(firstEvening&&(sample==0||live)){
+        float4 lights[sparkCount];
+        // The first arc descends to greet newcomers just inside the doorway.
+        for(int j=0;j<sparkCount;j++){
+            float a=j*2.39996f+time*(.421f+.022f*(j%5));
+            float k=.5f+.5f*sinf(.592f*time+.37f*j);
+            float x=31+(j<8?1.63f:6.41f)*cosf(a);
+            float y=22.24f+(j<8?3.39f:1.29f)*k+(j>=8?1.41f+.325f*(j%8):0.f);
+            float z=(j<8?9.5f:-13.f+.786f*(j-8))+1.154f*sinf(a);
+            lights[j]=make_float4(x,y,z,.025f+.023f*(.5f+.5f*sinf(1.74f*time+j)));
+        }
+        check(cudaMemcpyToSymbol(greeting,lights,sizeof(lights)));
+    }
     V sun=cycle.enabled?cycle.source():rain::solarVector(dusk);
     breaks::expose(sun,dusk);
     gpu.eye=camera.eye;gpu.lens=900.f/s;gpu.quality=quality;
     gpu.gardenScale=gardenDetail?gpu.lens*gpu.lens:0.f;
     gpu.crownScale=treeDetail?gpu.lens*gpu.lens:0.f;
     gpu.lampShadows=int(lampShadows);
-    Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live,(int)detailedMaterials,(int)livedIn,(int)showUpkeep,(int)materialLight,(int)gardenDetail,(int)windowLife};
+    Film film{camera.eye,f,r*s,u*s,sun,dusk,time,w,h,sample,(int)live,(int)detailedMaterials,(int)livedIn,(int)showUpkeep,(int)materialLight,(int)gardenDetail,(int)windowLife,
+              int(settledDust&&livedIn&&detailedMaterials)};
+    static_assert(sizeof(film.showerAge)/sizeof(float)==loom::waterworks::showers);
+    film.showerWing=loom::waterworks::rinse.owner;
+    film.immersion=westImmersion(camera.eye);
+    lockFrame(film.lockOrigin,film.lockAxis,film.lockRun);
+    yardFrame(film,hour);
+    canalStrikes(camera.eye,time,&film.strikes);
+    film.showerMask=loom::waterworks::rinse.at(time);
+    for(int i=0;i<loom::waterworks::showers;i++)
+        film.showerAge[i]=time-loom::waterworks::rinse.pulled[i];
     dim3 tile(16,8),grid((w+15)/16,(h+7)/8);
     for(int i=0;i<h;i+=256)
         renderSamples<<<dim3(grid.x,min(32,(h-i+7)/8)),tile>>>(gpu,film,acc,i,historyStep,history,rigMask);

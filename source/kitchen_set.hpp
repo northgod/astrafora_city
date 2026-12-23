@@ -1,6 +1,6 @@
 // Inside Lodge. All dimensions and pivots are in the existing hall frame.
 // One UV payload for the six small surfaces, another for cauldron scale.
-    float atlasUV(int tile,float u,float v){
+    static float atlasUV(int tile,float u,float v){
         float pad=.018f;
         int nx=tile>=6?2:3,ny=tile>=6?1:2,j=tile%6;
         return loom::pack(((j%nx)+pad+(1-2*pad)*u)/nx,((j/nx)+pad+(1-2*pad)*v)/ny);
@@ -21,10 +21,10 @@
                 {atlasUV(tile,.5f,.5f),uv(b),uv(a)}));
         }
     }
-    void honeyRoll(int j){
-        V p=loom::bunAt(j);
+    void honeyRoll(int j){rollAt(loom::bunAt(j),j,1);}
+    void rollAt(V p,int j,float scale){
         float twist=j*.39f+.31f*sinf(j*2.f);
-        float size=.976f+.064f*sinf(5.03f*j);
+        float size=scale*(.976f+.064f*sinf(5.03f*j));
         float r[]={0,.49f,.83f,1,.97f,.78f},h[]={1,.938f,.734f,.412f,.158f,0};
         float st[]={0,.305f,.545f,.733f,.886f,1};
         auto point=[&](float a,int b){
@@ -260,8 +260,8 @@
         box(31,y+7.005f,-22,18.338f,8.27f,.384f,plaster);
         // Wall openings, sorted left to right, including the staff arch.
         float last=21.831f;
-        for(float x:{23.2f,passX[0],serviceX,passX[1],passX[2]}){
-            bool walk=x==serviceX,returns=x<24;
+        for(float x:{dining::returnX,passX[0],serviceX,passX[1],passX[2]}){
+            bool walk=x==serviceX,returns=x==dining::returnX;
             float half=returns?.876f:walk?.94f:x<27?1.237f:1.59f;
             box((last+x-half)*.5f,y+1.435f,-22,x-half-last,2.87f,.384f,plaster);
             last=x+half;
@@ -272,15 +272,23 @@
                 box(x,y+.931f,-22,2*half+.138f,.104f,1.12f,ash);
                 box(x,y+.932f,-21.432f,2*half+.153f,.029f,.026f,bronze);
                 for(float s:{-1.f,1.f})box(x+s*(half-.083f),y+.463f,-21.611f,.117f,.917f,.12f,walnut);
-                if(returns)box(x,y+.46f,-21.662f,1.126f,.359f,.032f,teal);
+                if(returns)dishMark(x,y+.46f);
                 else{
                     int n=x<27?1:x<34?2:3;
                     for(int j=0;j<n;j++)box(x+(j-(n-1)*.5f)*.14f,y+.451f,-21.66f,.061f,.316f,.036f,brass);
                 }
                 size_t stage=m.tris.size();
                 if(returns){
-                    for(int j=0;j<3;j++)crock(x+(j-1)*.367f,y+.983f,-21.894f,5,j+1);
+                    // One tray just put down. Stacked plates face the sinks.
+                    float surface=mealTray({x+.343f,y+.983f,-21.713f},true);
+                    crock(x+.395f,surface,-21.709f,5);
+                    beaker({x+.141f,surface,-21.703f},1,2,true);
+                    beam({x+.58f,surface+.012f,-21.812f},{x+.563f,surface+.012f,-21.608f},.013f,bronze);
+                    cone({x+.563f,surface+.008f,-21.61f},.012f,.022f,.019f,brass,7);
+                    mealTray({x-.375f,y+.983f,-21.724f},true,3);
+                    for(int j=0;j<3;j++)crock(x+(j-1)*.367f,y+.983f,-22.151f,5,j+2);
                 }else{
+                    mealTray({x+.86f,y+.983f,-21.714f},true,x<27?4:x<34?7:5);
                     coveredPan(x-.825f,y+.983f,-22.198f,false,0);
                     coveredPan(x+.8f,y+.983f,-22.198f,false,1);
                     for(int i=-1;i<=1;i++)crock(x+.395f*i,y+.983f,-21.701f,i<0?0:i==0?1:5);

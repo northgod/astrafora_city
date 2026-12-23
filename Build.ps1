@@ -9,9 +9,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $project = $PSScriptRoot
 $work = Join-Path $project 'tmp'
+$library = Join-Path $project 'Lib'
 $engine = Join-Path $project 'renderer'
 $coordinates = Join-Path $project 'resources/coordinates.json'
-foreach ($name in 'tmp','archive') {
+foreach ($name in 'tmp','archive','Lib') {
     $directory = Join-Path $project $name
     if (!(Test-Path -LiteralPath $directory)) {
         New-Item -ItemType Directory -Path $directory | Out-Null
@@ -29,10 +30,10 @@ if (!$Run) {
         Select-Object -First 1
     if (!$Run) { throw 'No free build number in tmp.' }
 }
-if (Test-Path -LiteralPath (Join-Path $work $Run)) { throw "Build exists: $Run" }
+# renderer/Build.ps1 also accepts a fresh directory reserved by tmp-janitor begin.
 $fetch = Join-Path $engine 'FetchJolt.ps1'
 if (Test-Path -LiteralPath $fetch) {
-    $jolt = Join-Path $work 'jolt_r01'
+    $jolt = Join-Path $library 'jolt_r01'
     if (!(Test-Path -LiteralPath $jolt)) {
         if ($LocalArchive) {
             & $fetch -Project $project -LocalArchive $LocalArchive
@@ -41,7 +42,7 @@ if (Test-Path -LiteralPath $fetch) {
         }
     }
     if (!(Test-Path -LiteralPath "$jolt/src/Build/CMakeLists.txt")) {
-        throw 'Incomplete Jolt cache in tmp/jolt_r01.'
+        throw 'Incomplete Jolt cache in Lib/jolt_r01.'
     }
 }
 & "$engine/Build.ps1" -Project $project -Coordinates $coordinates -Run $Run -TextureMode $TextureMode -TexturePython $TexturePython

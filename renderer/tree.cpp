@@ -84,7 +84,9 @@ static void poseBranch(const Rig& r,float time,bool flexible,Pose* end,float loa
         V b=j+1==LimbSteps?r.root:r.start+step*float(j+1);
         V chord=b-a,bent=turn(chord,axis,angle((j+.5f)/LimbSteps));
         end[j-LimbSteps]=flex::span(a,offset,chord,bent);
-        offset+=bent-chord;
+        // Share the actual endpoint after rounding world coordinates. At
+        // the outer walls one float step can exceed the joint tolerance.
+        offset=end[j-LimbSteps].point(b)-b;
     }
     *end=flex::rotated(r.root,offset,axis,angle(1));
 }
@@ -295,6 +297,9 @@ void Mesh::build(bool decorate){
             V ext=hi(motion[id].reach(bounds.low-root),motion[id].reach(bounds.high-root));
             bounds.low=bounds.low-ext;bounds.high+=ext;
         }
+        // The survey is built at its lowest datum. Enclose all later fills
+        // without rebuilding the city's spatial index on a calendar change.
+        if(t.mat.mode==RiverBed)bounds.high.y+=.9f;
         bounds.low=bounds.low-V(.0002f);bounds.high=bounds.high+V(.0002f);
         b.items.push_back({bounds,(bounds.low+bounds.high)*.5f,i++});
     }
@@ -314,6 +319,7 @@ void Mesh::build(bool decorate){
             owner.resize(tris.size());
             for(int j=0;j<i;++j)owner[b.items[j].index]=j;
         }
+        for(auto& id:bedFaces)id=owner.at(id);
         if(nextPlant!=plants.size())throw std::runtime_error("Plant order mismatch");
         for(int id=0;id<int(plants.size());id++){
             auto& plant=plants[id];
@@ -359,7 +365,7 @@ void Mesh::build(bool decorate){
                 for(size_t k=hand.first;k<hand.end;++k){
                     int index=owner.at(k);
                     // Static props appearing by time of day never leave their rest bounds.
-                    if(!hand.visibilityOnly)which[index]=int(j);
+                    if(!hand.visibilityOnly||hand.travel>0)which[index]=int(j);
                     const auto& t=tris[index];
                     if(!hand.visibilityOnly)for(V p:{t.a,t.a+t.e,t.a+t.f})
                         if(len(p-hand.hub)+hand.depth>=9.5f)throw std::runtime_error("Clock swept bounds");
@@ -370,7 +376,16 @@ void Mesh::build(bool decorate){
                 Node &b=tree[i];
                 if(b.count){
                     for(int k=b.start;k<b.start+b.count;k++)if(which[k]>=0){
-                        V hub=hands[which[k]].hub;
+                        const auto& hand=hands[which[k]];
+                        if(hand.travel>0){
+                            const auto& t=tris[k];
+                            V span(hand.travel);
+                            for(V a:{t.a,t.a+t.e,t.a+t.f}){
+                                b.low=lo(b.low,a-span);b.high=hi(b.high,a+span);
+                            }
+                            continue;
+                        }
+                        V hub=hand.hub;
                         b.low=lo(b.low,hub-V(9.5f));b.high=hi(b.high,hub+V(9.5f));
                     }
                 }else for(int k:{b.start,b.start+1}){

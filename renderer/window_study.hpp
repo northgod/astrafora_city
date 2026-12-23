@@ -12,6 +12,7 @@ inline Frame look(int i){
     if(i==0)return {front(Kitchen,{-2.67f,1.61f,2.73f},{-1.07f,1.55f,.19f},36),.81f};
     if(i==1)return {front(Kitchen,{-1.695f,1.385f,1.024f},{-1.504f,1.286f,.17f},45),.96f};
     if(i==2)return {front(MilkCafe,{.32f,1.57f,2.57f},{1.23f,1.47f,.19f},41),.81f};
+    if(i==3&&bookshop::enabled())return {front(Bindery,{-1.492f,1.643f,2.41f},{-.934f,1.442f,-.175f},42),.64f};
     if(i==3)return {front(Bindery,{-2.118f,1.672f,.82f},{-1.796f,1.581f,.17f},39),.96f};
     if(i==4)return {front(Bakery,{-2.63f,1.98f,2.93f},{-.65f,1.637f,.21f},38),.0f};
     if(i==5)return {front(Flowers,{2.14f,2.225f,2.66f},{1.16f,1.98f,.17f},37),.30f};

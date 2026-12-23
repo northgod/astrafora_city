@@ -1,0 +1,78 @@
+{
+  "id": "river_fish_v001",
+  "source": "originals/river_fish_v001.png",
+  "prompt": "originals/river_fish_v001.png.prompt.txt",
+  "generation": {
+    "endpoint": "images/generations",
+    "model": "gpt-image-2.6-sunburst",
+    "quality": "high",
+    "size_requested": "2048x2048",
+    "size_actual": [
+      2048,
+      2048
+    ],
+    "request_id": "req_b21d561745854e06b778bea14703b435",
+    "created": 1797779180,
+    "usage": {
+      "input_tokens": 624,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 624
+      },
+      "output_tokens": 3568,
+      "output_tokens_details": {
+        "image_tokens": 3568,
+        "text_tokens": 0
+      },
+      "total_tokens": 4192
+    },
+    "seconds": 62.2,
+    "bytes": 9929849,
+    "reference_count": 0
+  },
+  "layout": {
+    "u": [
+      "snout",
+      "caudal_peduncle"
+    ],
+    "v_per_row": [
+      "back",
+      "belly"
+    ],
+    "mirrored_sides": true
+  },
+  "rows": [
+    {
+      "row": 0,
+      "species": "Trout",
+      "name": "ブラウントラウト",
+      "reference": "Salmo trutta",
+      "view": 46,
+      "ecology": "https://www.wildlifetrusts.org/wildlife-explorer/freshwater-fish/brown-trout"
+    },
+    {
+      "row": 1,
+      "species": "Roach",
+      "name": "ローチ",
+      "reference": "Rutilus rutilus",
+      "view": 47,
+      "ecology": "https://www.ravon.nl/vissen/blankvoorn/"
+    },
+    {
+      "row": 2,
+      "species": "Perch",
+      "name": "ヨーロピアンパーチ",
+      "reference": "Perca fluviatilis",
+      "view": 48,
+      "ecology": "https://www.ravon.nl/vissen/baars/"
+    },
+    {
+      "row": 3,
+      "species": "Gudgeon",
+      "name": "ガジョン",
+      "reference": "Gobio gobio",
+      "view": 49,
+      "ecology": "https://www.ravon.nl/vissen/riviergrondel/"
+    }
+  ]
+}

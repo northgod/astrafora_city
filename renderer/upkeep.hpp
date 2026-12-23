@@ -11,6 +11,20 @@ struct Upkeep {
     unsigned short pitchMM=0; // rise from the header, in mm
 };
 extern "C" void bindUpkeep(const Upkeep*,int);
+namespace booklight {
+extern "C" void bindCourt(int,V,V,V,float,float,float,float,bool);
+}
+// School street. One shared frame for the display, the lamps and their light.
+namespace bookseller {
+constexpr float rise=.137f,rear=7.8f;
+HD bool open(float hour){return hour<0||(hour>=8&&hour<18);}
+HD V pendant(int i){
+    return i==0?V(-.78f,2.198f,-3.08f):i==1?V(2.68f,2.205f,-5.23f):V(-2.51f,2.27f,-6.57f);
+}
+HD V cover(int i){return {1.896f+.329f*i,1.071f,.898f};}
+constexpr float tilt=.338f,lift=.941f;
+extern "C" void bindBookseller(V centre,bool enabled);
+}
 // Tagged, static triangles occupy a reserved part of the negative mode space.
 // Cloth uses -1-index. Ordinary triangles (including tagged ones) remain below
 // Card for traversal. Decode before shading, never in a per-BVH-node loop.

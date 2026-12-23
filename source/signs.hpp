@@ -233,7 +233,22 @@ struct Printer:Press{
             }
             commit(i);
         }
-        start(Paint(0xffffff));commit(White);
+        // A dry stamp of the loft's two ivory gores and copper hull. Leave
+        // the atlas corners pure white for unprinted canvas and GLB solids.
+        start(Paint(0xffffff));
+        Paint sea(0x203d54),mist(0x76aaa0);
+        constexpr float size=37.f;
+        oval(0,0,size,size,1,sea,0,104);
+        ring(0,0,size*.91f,2.16f,2,.2f,gilt,0,0,100);
+        ring(0,0,size*.825f,.53f,2,.2f,ivory,0,0,100);
+        sail::emblem([&](int k,V a,V b,V c,V d){
+            if(k==2)die({a*size,b*size,c*size,d*size},4,gilt);
+            else die({a*size,b*size,c*size},4,k?Paint(0xf1cf91):milk);
+        });
+        stroke(-14.9f,-22.45f,6.2f,-22.45f,1.36f,4,mist);
+        stroke(-2.4f,-25.f,13.38f,-25.f,.82f,4,ivory);
+        for(float s:{-1.f,1.f})star(s*31.98f,0,2.91f,5,.2f,milk);
+        commit(White);
         mipmaps();
     }
 };

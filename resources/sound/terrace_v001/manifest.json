@@ -1,0 +1,48 @@
+{
+  "service": "ElevenLabs Sound Effects",
+  "collection": "terrace_v001",
+  "status": "candidates",
+  "in_renderer": false,
+  "clips": [
+    {
+      "name": "欄干の黒猫の低い一声",
+      "file": "watcher.mp3",
+      "role": "environment",
+      "parameters": {
+        "text": "One single short, low-pitched, quiet and slightly husky meow of a real adult domestic cat asking for attention. A soft rising nasal mrr-ow falling away with a little breath, calm and curious. Close dry isolated field recording. Silence before and after. No other calls or sounds.",
+        "duration_seconds": 1.7,
+        "prompt_influence": 0.42,
+        "loop": false,
+        "model_id": "eleven_text_to_sound_v3"
+      },
+      "response": {
+        "code": 200,
+        "format": "audio/mpeg",
+        "request_id": null,
+        "bytes": 28046,
+        "sha256": "4376e88efc8bf0e34df31f8ab6f4180555b752584f059a3326e62936be72ddd6"
+      },
+      "sha256": "4376e88efc8bf0e34df31f8ab6f4180555b752584f059a3326e62936be72ddd6"
+    },
+    {
+      "name": "寮の柱時計の一打",
+      "file": "hour.mp3",
+      "role": "environment",
+      "parameters": {
+        "text": "One single measured strike of a large antique wooden grandfather clock on its mellow low bronze gong. Clear soft felted hammer attack, one rounded resonant bronze note with a long natural shimmering decay to silence. Close isolated dry recording. No ticking, melody, repeat or other sounds.",
+        "duration_seconds": 4.4,
+        "prompt_influence": 0.42,
+        "loop": false,
+        "model_id": "eleven_text_to_sound_v3"
+      },
+      "response": {
+        "code": 200,
+        "format": "audio/mpeg",
+        "request_id": null,
+        "bytes": 71514,
+        "sha256": "261a80c44445ecee5c63c038b2ddd0da493f9310c345a086424541c11e81dc81"
+      },
+      "sha256": "261a80c44445ecee5c63c038b2ddd0da493f9310c345a086424541c11e81dc81"
+    }
+  ]
+}

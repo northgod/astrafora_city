@@ -4,6 +4,7 @@
 #include <iomanip>
 #include "windfall.hpp"
 #include "showers.hpp"
+#include <chrono>
 namespace nocturne {void prepare(const Upkeep*,int,const Lamp*,int);}
 
 // One seed yields a whole shower, including the rain that fell *before* a cut.
@@ -193,8 +194,9 @@ struct Solver {
         if constexpr(leavesOn)std::fill(drift::lane.flux.begin(),drift::lane.flux.end(),drift::Current{});
         auto link=[&](int i,int j){
             float a=s.road[i].water,b=s.road[j].water;
+            if constexpr(!leavesOn)if(a==0&&b==0)return;
             float diff=stone[i].elevation+a-stone[j].elevation-b;
-            float h=diff>0?fminf(.244f*a,.205f*diff):-fminf(.244f*b,-.205f*diff);
+            float h=diff>0?std::min(.244f*a,.205f*diff):-std::min(.244f*b,-.205f*diff);
             flux[i]-=h;flux[j]+=h;
             if constexpr(leavesOn)drift::lane.transfer(i,j,h,j==i+1);
         };
@@ -339,7 +341,7 @@ inline void enable(unsigned seed=1450,int moisture=100,bool fallen=false,bool sp
     night=stars;cloudLight=clouds;active=true;clearing=light;painted=art;detailed=spray;uploadedMinute=-1;
     skyClock=observation;
 }
-inline void upload(float clock,float dusk=0){
+inline void upload(float clock,float dusk=0,FocusFrame* focus=nullptr){
     static float lastExposure=-1;
     static Field scene{};
     if(active){
@@ -355,12 +357,12 @@ inline void upload(float clock,float dusk=0){
         const bool days=seasonal();
         static bool lastDays=false;
         bool update=!bound||uploadedMinute!=t||model.sampled!=t||days!=lastDays||
-            (days&&forecast::sky.sample!=forecast::time(skyClock));
+            (days&&(forecast::sky.pending()||forecast::sky.sample!=forecast::time(skyClock)));
         if(!update&&(!detailed||lastExposure==clock))return;
         if(update){
             model.seek(t);
             const auto* series=days?&forecast::sky.seek(skyClock,
-                {model.seed,model.vapour,t,painted,model.solar,t*model.wind/.267f}):nullptr;
+                {model.seed,model.vapour,t,painted,model.solar,t*model.wind/.267f},focus):nullptr;
             const auto& water=series?series->water:model.view;
             scene={water.air.data(),water.road.data(),model.relief.data(),t*model.wind/.267f,t,model.seed};
             V post=city::infirmaryLamp;
@@ -468,8 +470,8 @@ struct Take {
 };
 } // namespace rain
 #include "baking.hpp"
-squall::Flow weatherAt(float time,float dusk){
-    rain::upload(time,dusk);
+squall::Flow weatherAt(float time,float dusk,FocusFrame* focus){
+    rain::upload(time,dusk,focus);
     const auto& t=rain::skyClock;
     auto& flow=squall::current;
     float breeze=flow.mode==squall::Repeat?rain::model.wind/14.f:

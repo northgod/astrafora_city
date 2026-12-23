@@ -49,6 +49,10 @@ D V fog(V color,float dist,V d,const Film& f,V origin){
     if(storm.night)haze=mix(haze,V(.021f,.035f,.085f)+V(.053f,.023f,.014f)*(storm.night>=2?nocturne::ground(origin):0),nocturne::amount(t));
     float skyView=smooth(40,400,origin.y);
     float a=expf(-dist*(.00049f-.00047f*skyView)-.098f*(1-expf(-dist*.006f))*(1-skyView));
+    // Aerial shots retain the colour of the ground below the lens, while
+    // distant ridges recede through several kilometres of humid air.
+    float horizon=smooth(1350,6100,dist*sqrtf(fmaxf(0,1-d.y*d.y)));
+    a*=1-.57f*skyView*horizon*horizon;
     V base=mix(haze,color,a);
     if(storm.clearing)base=breaks::airLight(base,origin,d,dist,f);
     if(mist<=0)return base;

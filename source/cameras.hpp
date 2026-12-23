@@ -32,17 +32,17 @@ Shot shots[]={
     {L"船着き場",{{-30,2.83f,-3.64f},{1,7.1f,5},41}},
     {L"商店街",{{-16,7.57f,-76},{0,9,-13},54}} ,
     {L"南門の内側",{world(9,-1612,12),world(0,-1680,17),44}},
-    {L"西門と西の外橋",{world(-1950,110,105),world(-1680,0,22),43}},
-    {L"北門と北の外橋",{world(0,1850,15),world(0,1680,20),38}},
-    {L"東門と東の外橋",{world(1890,-80,74),world(1680,0,21),43}},
+    {L"西門と西の外橋",{world(-1990,-12,136),world(-1680,-121,14),43}},
+    {L"北門と北の外橋",{world(-480,1816,69),world(-470,1330,20),38}},
+    {L"東門と東の外橋",{world(1974,-15,124),world(1645,125,16),43}},
     {L"市庁舎",{world(120,-47,92),S::civic+up(18),46}},
     {L"議会議事堂",{S::council-N*87+up(19),S::council+up(17),45}},
     {L"大聖堂の上空",{S::sanctuary-N*177+E*57+up(72),S::sanctuary+up(39),48}},
     {L"図書館塔裏",{S::bench+E*4+N*6+up(2.47f),S::bench+up(1.02f),47}},
     {L"中央高台から南へ",{world(28,38,401),world(0,-701,0),53}},
-    {L"東の工房街",{world(1295,0,13.2f),world(1170,0,18),52}},
-    {L"北の回廊",{world(3,1384,13.76f),world(0,1280,17),56}},
-    {L"西の並木通り",{world(-800,0,18),world(-682,0,30),48}},
+    {L"東の工房街",{world(1295,74,15.2f),world(1167,86,15),52}},
+    {L"北門通り",{world(-474,1238,18),world(-476,1175,16),56}},
+    {L"西門通りの折れ",{world(-825,-113,27),world(-661,-25,30),48}},
     {L"水面から見上げる橋",{{-40,1.54f,5.03f},{-2,6.11f,0},36}},
     {L"外周の川と城門",{world(-89,-1771,4),world(0,-1699,17),45}},
     {L"西南の街道",{world(-1452,-2088,46),S::annex+up(86),36}},
@@ -394,6 +394,22 @@ Camera ornaments(int shot,float t,float& dusk){
 Camera cruise(float t){return track(0,routes[0].length*t);}
 bool validate(const Block& mesh){
     bool ok=true;float d=0;
+    if(!previousTown){
+        int misses=0,grounded=0;
+        for(auto& g:island.gates){
+            V a=world(g[0],g[1]);
+            if(island.waterAt(a)||fabsf(on(a).y-g[4])>.05f)++misses;
+        }
+        for(auto& s:island.spans){
+            V a=world(s[0],s[1]),b=world(s[2],s[3]);
+            V p=flat((a+b)*.5f)+up(s[5]);
+            if(!island.waterAt(p)||mesh.clear(p+up(.34f),p-up(.2f),d))++misses;
+        }
+        for(auto& r:routes)if(r.afloat)
+            for(float t=0;t<r.length;t+=1.f)if(!island.waterAt(r.point(t)))++grounded;
+        printf("Island: %d gate/deck mismatches, %d grounded boat stations\n",misses,grounded);
+        ok&=!misses&&!grounded;
+    }
     V centre=(S::bridgeS+S::bridgeN)/2;
     for(float x:{-.65f,.65f}){
         V a=centre+side(x)+up(1.5f),b=S::fountain+up(1.52f);
@@ -424,8 +440,8 @@ bool validate(const Block& mesh){
     for(int i=0;i<shotCount;i++){
         auto a=shots[i].camera;
         float r=radiusOf(a.eye),groundLevel=terrain.floor(a.eye);
-        if(fabsf(r-S::radius)<11)groundLevel=0;
-        if(fabsf(r-S::moat)<60)groundLevel=S::riverLevel;
+        if(previousTown&&fabsf(r-S::radius)<11)groundLevel=0;
+        if(previousTown&&fabsf(r-S::moat)<60)groundLevel=S::riverLevel;
         if(a.eye.y<groundLevel+.32f){printf("Camera %d ground clearance %.2f\n",i+1,a.eye.y-groundLevel);ok=false;}
         if(!mesh.clear(a.eye,a.eye+unit(a.look-a.eye)*1.32f,d)){
             printf("Camera %d blocked %.3f\n",i+1,d);ok=false;

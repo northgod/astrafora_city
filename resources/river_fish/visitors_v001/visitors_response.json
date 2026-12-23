@@ -1,0 +1,31 @@
+{
+  "endpoint": "images/generations",
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "high",
+  "size_requested": "2048x2048",
+  "size_actual": [
+    2048,
+    2048
+  ],
+  "request_id": "req_6989d5897b3e4779a68495465abecb8b",
+  "created": 1797858393,
+  "usage": {
+    "input_tokens": 581,
+    "input_tokens_details": {
+      "image_tokens": 0,
+      "text_tokens": 581
+    },
+    "output_tokens": 3568,
+    "output_tokens_details": {
+      "image_tokens": 3568,
+      "text_tokens": 0
+    },
+    "total_tokens": 4149
+  },
+  "seconds": 69.9,
+  "bytes": 9157739,
+  "output": "stories\\01_緋色の魔法遣い\\06_3D\\astrafora_city\\resources\\river_fish\\visitors_v001\\visitors.png",
+  "output_sha256": "0e984ac73ef670f0680b184c65afa934b69db8674fd7fd0079b66c6f6fade3c5",
+  "reference_count": 0,
+  "prompt_sha256": "80c16d9d89607d356476cb98e7c457704d3a5a6a53b9c9bda33c86650470406e"
+}

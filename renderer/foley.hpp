@@ -156,7 +156,7 @@ struct Clip {
 };
 struct Sounds {
     Clip bread[4],cups[4],sparks[10],laps[6],birds[6],cloth,crust[3],sign;
-    Clip jets[8];
+    Clip jets[8],rise,mallet[3];
     Sounds(){
         // Keep the v031 environment timbres. Start at the random state of
         // the first roll, without building the old twelve shoe clips.
@@ -173,6 +173,25 @@ struct Sounds {
         cloth.rub(d,.29f,.046f,150,970,.066f,.052f);
         Dice water{83177u};
         for(auto& c:jets)c.spray(water);
+        // A single swallowed bubble and two small drops. Use the same
+        // oscillator and water bands as the bank, with no boat-wake swell.
+        rise.rub(water,0,.218f,125,1290,.002f,.032f);
+        rise.tone(.003f,.224f,488,.024f,-.69f,.0018f);
+        rise.rub(water,.019f,.132f,640,4300,.004f,.036f);
+        rise.tone(.032f,.116f,853,.012f,-.38f);
+        rise.tone(.117f,.047f,1640,.007f,-.36f);
+        // The grain mortar has a dry timber knock and a short scatter
+        // of kernels. Only the paddles down in the race should splash.
+        for(int i=0;i<3;i++){
+            auto& hit=mallet[i];
+            hit.roll(water,.69f+i*.046f);
+            hit.wave.resize(int(rate*.098f));
+            for(int j=0;j<int(hit.wave.size());j++)
+                hit.wave[j]*=smooth(.098f,.072f,j/float(rate));
+            hit.tone(.001f,.136f,68.f+5*i,.055f,-.03f);
+            hit.tone(.002f,.077f,391.f+19*i,.018f,.045f);
+            hit.rub(water,.009f,.059f,1360,4660,.001f,.015f);
+        }
     }
 };
 } // namespace lane

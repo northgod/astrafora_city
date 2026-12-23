@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>エルネ川の船荷 ｜ アストラフォラ北西卸売市場</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eeebdf;color:#183932;font:14px/1.65 "Yu Gothic UI","Meiryo",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1470px;margin:auto;padding:22px 3vw}header,.between,.times,.key,.metrics{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid #b5b9a7;padding-bottom:15px}h1,h2,h3,p{margin:0}h1,h2,strong,output{font-family:"Yu Mincho","Hiragino Mincho ProN",serif}
+h1{font-size:clamp(20px,2.2vw,32px);letter-spacing:.07em}h2{font-size:20px}h3{font-size:14px}.muted,small{font-size:12px;color:#587064}.caps{font:bold 11px Georgia;letter-spacing:.24em;color:#99672d}
+button,select,input{font:inherit;accent-color:#136457;cursor:pointer}button,select{border:1px solid #b3b9a7;color:#173a30;background:#fffef6;border-radius:4px;padding:5px 10px}button:hover,select:hover{border-color:#226454}button.on,#play{color:#fff;background:#144d44;border-color:#144d44}
+#cases{display:flex;flex-wrap:wrap;gap:5px}#cases button{font-size:13px}#cases .on{background:#174e42;color:white}
+.layout{display:grid;grid-template-columns:minmax(245px,.95fr) minmax(430px,2.35fr) minmax(260px,1.08fr);gap:20px;align-items:start}
+.panel{background:#fbfaf3;padding:18px 17px;border:1px solid #c9cbbc;border-radius:6px}
+label.row{display:flex;align-items:center;justify-content:space-between;margin:12px 0;gap:6px}label.row select{width:110px}label input[type=checkbox]{vertical-align:middle}
+label.context{display:block;margin-top:13px}label.context b{float:right}input[type=range]{width:100%;margin:4px 0}
+.metrics{gap:0;border-bottom:1px solid #c7cbbb;padding:12px 0;margin:0 0 18px}.metrics div{flex:1;text-align:center;border-left:1px solid #c7cbbb}.metrics div:first-child{border:0}
+.metrics span{font-size:12px;color:#586957}.metrics b{display:block;font:600 26px Georgia,"Yu Mincho";color:#174839}.metrics .alert{color:#a1391c}
+#map{width:100%;display:block;aspect-ratio:1.19;background:#e5e3cf}.plate{overflow:hidden;border:1px solid #b5baa4;border-radius:6px;background:#faf8ee}
+.caption{background:#184a41;color:#fffdf5;padding:11px 15px}.caption small{color:#decc9c}.caption output{font:bold 25px Georgia;color:#ffdf9a}
+.times{padding:9px 13px 5px}.times button{flex:none;white-space:nowrap}.times input{min-width:0;flex:1}.key{padding:5px 13px 10px;justify-content:flex-start;font-size:12px;gap:15px}.key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+#piers{display:flex;gap:4px;margin:9px 0}#piers span{flex:1;text-align:center;border:1px solid #d6d7ca;padding:7px 0;background:#f2f0e7;font-size:12px}
+#dest button{display:block;text-align:left;width:100%;margin:5px 0;position:relative;border-color:transparent;padding:6px 3px 9px;background:#f3f2e7;font-size:13px}
+#dest .chosen{outline:2px solid #ac6b26}#dest button b{float:right}#dest i{background:#408578;position:absolute;left:0;bottom:0;height:3px}
+#dest button.chosen i{background:#b17631}#detail,#advice{padding:10px 11px;margin:9px 0 0;font-size:13px;background:#efe8d5;border-left:3px solid #b17c3f}
+hr{border:none;border-bottom:1px solid #d0d2c4;margin:14px 0}.daily{margin-top:14px}#week{width:100%;height:89px;display:block}
+details{margin:17px 0;border-top:1px solid #aeb5a4;padding:13px 0}summary{cursor:pointer;font-weight:bold}details p{max-width:92ch;margin:9px 0}a{color:#126252}#now{margin-top:9px;font-size:13px}#now b{color:#8d411f}
+@media(max-width:1070px){main{padding:12px}.layout{grid-template-columns:240px auto;gap:12px}.right{grid-column:1/-1}#dest{display:grid;grid-template-columns:repeat(2,1fr);gap:3px 16px}header{flex-wrap:wrap}}
+@media(max-width:740px){.layout{display:flex;flex-direction:column}.layout>div{width:100%}.center{order:-1}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.metrics b{font-size:21px}.metrics span{font-size:11px}.metrics div:nth-child(4){border:0}.caption{padding:8px}.key{gap:7px;font-size:11px}#dest{display:block}#map{aspect-ratio:.99}.panel{padding:13px}.daily{margin-top:9px}}
+</style>
+<main>
+<header><div><span class="caps">ASTRAFORA　/　THE ELNE</span><h1>北西大卸市場の一日</h1><p class="muted">外からの船荷はすべてこの岸へ。7日間の運用を試算し、最終日の流れを地図で追う。</p></div><div id="cases"></div></header>
+<div class="metrics" id="metrics"></div>
+<div class="layout">
+<div class="panel">
+<div class="between"><h2>運用を試す</h2><button id="reset">標準に戻す</button></div>
+<label class="row">人口<select id="pop"><option value="70000">7万人</option><option value="123000">12.3万人</option><option value="203000">20.3万人</option><option value="380000">38万人</option></select></label>
+<label class="context">荷量の倍率<b id="peakVal"></b><input id="peak" type="range" min="70" max="150" step="5"></label>
+<label class="context">食料のうち水運で届く割合<b id="riverVal"></b><input id="river" type="range" min="20" max="100" step="5"></label>
+<hr>
+<label class="row">卸用の船席<select id="berths"><option value="2">2 席</option><option value="4">4 席</option><option value="6">6 席</option><option value="8">8 席</option><option value="10">10 席案</option></select></label>
+<label class="row">霧による遅れ<select id="fog"><option value="0">なし</option><option value="120">2 時間</option><option value="240">4 時間</option></select></label>
+<div><label><input type="checkbox" id="overtime"> 荷役を1時間延長</label></div>
+<label><input type="checkbox" id="book"> 上流で出発時刻を調整</label>
+<hr>
+<label class="context">稼働する荷車<b id="cartsVal"></b><input id="carts" type="range" min="25" max="190" step="5"></label>
+<label class="row">荷車の積載<select id="load"><option value="600">0.6 t</option><option value="900">0.9 t</option><option value="1200">1.2 t</option><option value="1500">1.5 t</option></select></label>
+<label class="row">北門の通過枠<select id="gate"><option value="20">20 台／時</option><option value="40">40 台／時</option><option value="60">60 台／時</option></select></label>
+<label><input type="checkbox" id="twoWay"> 積載車と空車に各1枠を確保</label>
+<p class="muted" id="lanes"></p>
+<div id="advice"></div>
+</div>
+<div class="center">
+<div class="plate">
+<div class="caption between"><div><h2>船着き場から北門へ</h2><small>第七日　／　地区の受け取り口まで</small></div><output id="clock"></output></div>
+<canvas id="map" aria-label="エルネ川と8か所の配達経路"></canvas>
+<div class="times"><button id="play">再生</button><input id="minute" aria-label="時刻" type="range" min="0" max="1435" step="5" value="425"><button id="morning">朝</button></div>
+<div class="key" style="flex-wrap:wrap"><button id="near" aria-pressed="false">北門周辺を拡大</button><span><i style="background:#a43d20"></i>積載車</span><span><i style="background:#236d8a"></i>空車</span><span>金線は選択経路</span><span>北が上</span></div>
+</div>
+<div class="panel daily"><div class="between"><h3>いまの荷揚げ場</h3><span id="busy"></span></div><div id="piers"></div>
+<div class="muted">青＝青果・乳製品　穀＝穀物・乾物　木＝薪・木材　材＝工房資材</div>
+<div id="now"></div></div>
+</div>
+<div class="panel right"><div class="between"><h2>届け先</h2><button id="all">全路線</button></div>
+<p class="muted">7日目の受取量。選ぶと経路を表示</p>
+<div id="dest"></div><div id="detail"></div>
+<hr><div class="between"><h3>毎晩の未配達量</h3><span class="muted">1〜7日目</span></div>
+<canvas id="week"></canvas><div id="pending" class="muted"></div>
+</div></div>
+<details><summary>計算の前提と、3Dの街で再現している範囲</summary>
+<p>都市設計の人口3案と旧地図の38万人を比較する実験です。寮生と職員は人口に含め、学校へ向かう荷は市内分の内訳です。施設の数値は仮定です。</p>
+<p>一人一日1.2 kgの搬入食料を仮定し、うち65%を舟で受け取ります。目安にしたのは<a href="https://www.fao.org/fileadmin/templates/FCIT/24-25_Sept_ppt_presentations/TASCIOTTI_UA.pdf#page=4">FAOの都市食料供給の例</a>です。青果などと穀物などの重量比は32対46。別に薪・木材0.42 kg、工房向け0.30 kgを水運に計上します。陸路で来る分と市内生産は岸の負荷から外しています。</p>
+<p>食料と資材は半数ずつの船席を使用。各品目の荷を最大24 tずつの舟に等分し、4時から昼過ぎに到着。1席あたり係船12分、荷役7.5 t／時、4時〜20時。蔵の空きがないと荷下ろしを止めます。出発時刻の調整を選ぶと、上流の出荷地で舟を待たせ、予定の荷役開始の12分前を目安に着くよう手配します。未出発の荷も未配達に含めます。各蔵の一時保管量の上限は順に36、84、108、72 t。荷を移す人数と機械の能力はこの荷役速度に含めました。</p>
+<p>積み込みは両側に7台ずつ、1台10分で5時から20時50分まで受付。延長日は荷下ろしと積み込みの両方を1時間延ばします。北門で順番を待ち、積載時は分速65 m、復路は84 m。上りに1 mあたり積載時0.21分、空車0.14分を加算。受取に10分、帰着後に6分確保します。地区別の配分は品ごとに設定。夜も帰りの荷車は通れます。未処理の舟や荷は翌日に持ち越します。</p>
+<p>街路と橋の平面上の道幅を調べています。北門以外の混雑、住民の交通量、坂の牽引限界、冷蔵や腐敗、戸別配達、馬と人の勤務は未計算です。門の通過枠は他の交通に譲った後で使える枠です。「北東の商業区案」は候補地です。「旧岸相当」は既存の木場と麦穂の市が卸用と同じ荷役能力を持つと仮定した比較です。</p>
+<p>3Dでは8船席の市場と取引所から、幅19 mの街道、北門、内側の問屋11軒までを建築。北門は中央の荷車用アーチを往復で使い、人は左右を通れます。通過枠は交通量の仮定で、身分や荷物を検査する時間は含みません。既存の麦穂の市と木場は市場内の小口・選別用に残します。3Dは標準条件の20.3万人と38万人について、船席の使用、積み込み台の台数と品目別の荷の有無を5分ごとに切り替えます。地図は1分刻みで再計算し、他の条件も試せます。表示する経路は各地区の引き渡し場所までです。</p></details>
+</main><script src="routes.js"></script><script src="freight.js"></script><script>
+"use strict";
+const $=id=>document.getElementById(id), R=riverRoutes, W=Wholesale;
+const ui=['pop','peak','river','berths','fog','overtime','book','carts','load','gate','twoWay'];
+const presets=[['標準',{}],['旧岸相当',{berths:2}],['38万人',{pop:380000}],['繁忙期',{pop:380000,peak:130}],['北門の渋滞',{pop:380000,twoWay:false,gate:40}],['繁忙期の対策',{pop:380000,peak:130,overtime:60,book:true}]];
+const ton=n=>+(n/1000).toFixed(3)+' t';
+const query=new URLSearchParams(location.search);
+const bound=(k,f,max)=>query.has(k)&&/^\d+$/.test(query.get(k))?Math.min(max,+query.get(k)):f;
+let model,selected=bound('to',-1,7),timer=null,minute=5*Math.floor(bound('minute',420,1435)/5);
+function set(i){
+    const cfg={...W.cfg,...presets[i][1]};
+    ui.forEach(k=>{let c=$(k);if(c.type==='checkbox')c.checked=!!cfg[k];else c.value=cfg[k]});
+    compute(i)
+}
+function compute(i=-1){
+    const o={};
+    ui.forEach(k=>{let c=$(k);o[k]=c.type==='checkbox'?c.checked:+c.value});
+    o.overtime=o.overtime?60:0;
+    model=W.simulate(o);
+    const {last:d}=model;
+    $('cases').querySelectorAll('button').forEach((b,n)=>b.classList.toggle('on',i===n));
+    $('peakVal').textContent=o.peak+' %';$('riverVal').textContent=o.river+' %';$('cartsVal').textContent=o.carts+' 台';
+    $('lanes').textContent=o.twoWay?'片道ごとに毎時'+o.gate+'台。':'往復で毎時'+o.gate+'台を共有。';
+    $('metrics').innerHTML=[['一日の船荷',ton(model.daily)],['一日の入荷予定',model.vessels+' 隻'],['7日目の配達',ton(d.paid)],['荷車の出荷回数',d.cartTrips+' 便'],['船席の稼働率',Math.round(d.use*100)+' %'],['7日目の夜に残る荷',ton(d.left)]].map(([n,x],j)=>'<div><span>'+n+'</span><b class="'+(j===5&&d.left?'alert':'')+'">'+x+'</b></div>').join('');
+    const why=d.left===0?'7日目の夜に荷が残りません。':(d.delta<=0?'前日分を含めて荷が残ります。':'前夜から'+ton(d.delta)+'増えました。');
+    const desc=d.left?model.blocked?'倉に空きがなく、舟を降ろせない時間があります。':d.atSea>d.inStore?'岸での荷受けが追いつきません。':'荷車の回転と門の通過枠を比べてください。':'';
+    $('advice').innerHTML=why+desc+'<br>最大で沖待ち'+d.queueMax+'隻、稼働中の荷車'+d.dpeak+'台。'+(o.book?' 上流での出発待ちは最大'+d.upMax+'隻。':'');
+    $('pending').textContent='7日目の夜　船上 '+ton(d.atSea)+' ／ 倉 '+ton(d.inStore)+' ／ 配達中 '+ton(d.onRoad);
+    $('dest').innerHTML=W.places.map((p,i)=>'<button data-index="'+i+'"><b>'+ton(d.received[i])+'</b>'+p+'<i style="width:'+100*d.received[i]/Math.max(...d.received,1)+'%"></i></button>').join('');
+    for(let b of $('dest').children)b.onclick=()=>choose(+b.dataset.index);
+    choose(selected);week();
+}
+function choose(i){
+    selected=i;
+    [...$('dest').children].forEach((b,j)=>b.classList.toggle('chosen',i===j));
+    update();
+}
+function week(){
+    const [g,w,h]=context('week');
+    let top=Math.max(1,...model.days.map(d=>d.left));
+    model.days.forEach((d,i)=>{
+        const x=w*(i+.5)/7,ht=(h-29)*d.left/top;
+        g.fillStyle=d.left?'#ad663d':'#478775';
+        g.fillRect(x-w/21,h-17-ht,w/10.5,ht+2);
+        g.fillStyle='#24463d';g.font='11px Georgia';g.textAlign='center';
+        g.fillText((d.left/1000).toFixed(d.left<10000&&d.left?1:0),x,h-22-ht);
+        g.fillText((i+1)+'',x,h-2)
+    })
+}
+function context(id){
+    const canvas=$(id),dpr=window.devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;
+    if(!w||!h)return [canvas.getContext('2d'),0,0];
+    canvas.width=w*dpr;canvas.height=h*dpr;
+    const g=canvas.getContext('2d');g.scale(dpr,dpr);return [g,w,h];
+}
+const pathLength=line=>line.reduce((l,p,i)=>i?l+Math.hypot(p[0]-line[i-1][0],p[1]-line[i-1][1]):0,0);
+function locate(line,t){
+    let left=Math.min(1,Math.max(t,0))*pathLength(line);
+    for(let i=1;i<line.length;i++){
+        const a=line[i-1],b=line[i],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
+        if(d>0&&left<=d)return [a[0]+dx*left/d,a[1]+dy*left/d];
+        left-=d;
+    }
+    return line.at(-1)
+}
+function position(c,now){
+    const a=R.branches[c.side],b=R.paths[c.dest];
+    if(now<c.depart||now>=c.home-6)return null;
+    if(!c.enter||now<c.enter)return [locate(a,(now-c.depart)/(c.gateAt-c.depart)),false];
+    if(now<=c.paidAt)return [locate(b,(now-c.enter)/c.runIn),false];
+    if(!c.back||now<c.back)return [locate(b,(c.returnAt-now)/c.emptyIn),true];
+    return [locate(a,1-(now-c.back)/c.runBack),true];
+}
+let near=bound("near",0,1)===1;
+$('near').onclick=()=>{near=!near;draw()};
+function draw(){
+    $('near').textContent=near?'全市を表示':'北門周辺を拡大';
+    $('near').setAttribute('aria-pressed',String(near));
+    const [g,w,h]=context('map');
+    const k=near?Math.min(w/1210,h/945):Math.min(w/3930,h/3590);
+    function xy([x,y]){return [w/2+(x+(near?875:23))*k,h/2-(y-(near?1295:49))*k]}
+    const stroke=(line,color,width)=>{
+        g.beginPath();line.forEach((p,i)=>g[i?'lineTo':'moveTo'](...xy(p)));
+        g.lineWidth=width;g.strokeStyle=color;g.stroke()
+    }
+    g.fillStyle='#e5e2ce';g.fillRect(0,0,w,h);
+    for(let j=-2000;j<=2200;j+=500){
+        stroke([[j,-2400],[j,2400]],'#d5d3be',.7);stroke([[-2400,j],[2400,j]],'#d5d3be',.7)
+    }
+    g.lineJoin='round';g.lineCap='round';
+    g.beginPath();for(let ring of R.bank){ring.forEach((p,i)=>g[i?'lineTo':'moveTo'](...xy(p)));g.closePath()}
+    g.fillStyle='#82b5bb';g.fill('evenodd');g.strokeStyle='#568e95';g.lineWidth=.8;g.stroke();
+    for(let l of R.wall)stroke(l,'#989981',2.6);
+    for(let l of R.axes){stroke(l,'#c3bca4',3);stroke(l,'#fff9e0',1.75)}
+    if(near){
+        stroke(R.trunk,'#a98961',19*k);
+        stroke(R.trunk,'#f9e2b5',15*k);
+        stroke([[-554,1337],[-470,1330]],'#baa688',6*k);
+        stroke([[-470,1330],[-476,1175]],'#ccb596',30*k);
+        stroke([[-490.42,1311.98],[-487,1327],[-453,1332],[-443.37,1335.44]],'#746857',7*k);
+    }
+    function route(l,active){
+        stroke(l,active?'#864816':'#497b71',active?5:3);
+        stroke(l,active?'#fcc561':'#a6bbae',active?2.6:1.2)
+    }
+    R.paths.forEach(l=>route(l,false));
+    R.branches.forEach(l=>route(l,true));
+    if(selected>=0)route(R.paths[selected],true);
+    if(near){
+        for(const [p,q] of R.factors)stroke([p,q],'#974e36',10*k);
+    }
+    const now=model.first+minute;
+    for(const trip of model.trips){
+        if(selected>=0&&trip.dest!==selected)continue;
+        const loc=position(trip,now);
+        if(loc){
+            const [x,y]=xy(loc[0]);g.beginPath();
+            g.arc(x+(loc[1]?-2:2),y,selected<0?2.6:3.7,0,Math.PI*2);
+            g.fillStyle=loc[1]?'#236d8a':'#a43d20';g.fill();g.strokeStyle='#fff8dc';g.lineWidth=.7;g.stroke()
+        }
+    }
+    function tag(p,label,dx,dy,style,weight=1){
+        const [x,y]=xy(p);
+        g.fillStyle=style;g.beginPath();g.arc(x,y,weight*4.4,0,Math.PI*2);g.fill();
+        g.strokeStyle='#fff9e9';g.lineWidth=1.6;g.stroke();
+        const size=w<415?10:12;
+        g.font='bold '+size+'px "Yu Gothic UI",sans-serif';
+        let ww=g.measureText(label).width+11;
+        let left=Math.max(3,Math.min(w-ww-3,x+dx-(dx<0?ww:0)));
+        g.fillStyle=style;g.fillRect(left,y+dy-10,ww,20);g.textAlign='left';g.fillStyle='#fff9e9';
+        g.fillText(label,left+5.5,y+dy+4)
+    }
+    tag([-1125,1360],'北西大卸市場',-5,-18,'#883e21',1.35);
+    tag([-470,1330],'北門',8,-9,'#846730');
+    if(near){
+        tag([-474,1519],'エルネ川の橋',10,-7,'#28596a');
+        tag([-522,1333],'旧道の荷車溜まり',-9,-35,'#836534');
+        tag([-1340,1456],'木場',-6,-26,'#5f693e');
+        tag([-1268,1437],'麦穂の市',7,-9,'#7d4b2e');
+        tag([-472,1235],'問屋街 11軒',13,2,'#974e36');
+        tag([-476,1175],'住宅街へ',9,21,'#215e56');
+        tag([-869,1232],'北門街道',-16,24,'#8c6843');
+    }else{
+    tag([0,0],'時計塔',9,-12,'#797256',.75);
+    const names=['問屋街','商業区案','西の製粉口','学園','職人街','三寮口','南の朝市','東工房'];
+    const delta=[[10,4],[7,-6],[-7,-11],[-9,-4],[9,1],[-10,12],[9,0],[9,0]];
+    R.paths.forEach((a,i)=>tag(a.at(-1),names[i],...delta[i],selected===i?'#a3581c':'#215e56'));
+    }
+    g.font='bold 14px Georgia';g.fillStyle='#294938';g.textAlign='center';g.fillText('N',w-22,22);
+    g.beginPath();g.moveTo(w-22,26);g.lineTo(w-29,54);g.lineTo(w-22,46);g.lineTo(w-15,54);g.fill();
+    const scale=near?100:500;
+    g.fillRect(15,h-16,scale*k,2);g.font='12px Georgia';g.fillText(scale+' m',15+scale*k/2,h-21)
+}
+function update(){
+    const a=model.line[Math.floor(minute/5)];
+    $('clock').textContent=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
+    $('minute').value=minute;
+    $('busy').textContent=a.ships.filter(Boolean).length+'/'+a.ships.length+' 席使用　沖待ち '+a.waiting+'隻'+(model.o.book?'　上流待ち '+a.upstream+'隻':'');
+    $('piers').innerHTML=a.ships.map((v,i)=>'<span style="color:'+(v?'white':'#657774')+';background:'+['#f0ecdf','#306652','#994721','#846134','#385d75'][v]+'">'+(i+1)+' '+['空','青','穀','木','材'][v]+'</span>').join('');
+    $('now').innerHTML='倉の荷 <b>'+ton(a.inv.reduce((s,t)=>s+t,0))+'</b>　積み込み <b>'+(a.pads[0]+a.pads[1])+'台</b>　門の列 <b>'+a.gate+'台</b>　配達済み <b>'+ton(a.delivered)+'</b>';
+    const j=selected;
+    $('detail').innerHTML=j<0?'北門から問屋街を通り、市内8方面へ。問屋街で降ろす分は北門・住宅街に含めます。往路の荷と、戻る空車を一緒に表示しています。':
+        '<b>'+W.places[j]+'</b>　時点の受取 '+ton(a.received[j])+'<br>食料口から '+R.measures[j][0][0].toLocaleString()+' m<br>資材口から '+R.measures[j][1][0].toLocaleString()+' m';
+    draw()
+}
+ui.forEach(k=>$(k).oninput=()=>compute());
+presets.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>set(i);$('cases').append(b)});
+$('reset').onclick=()=>set(0);$('all').onclick=()=>choose(-1);
+$('minute').oninput=()=>{minute=+$('minute').value;update()};
+$('morning').onclick=()=>{minute=420;update()};
+$('play').onclick=()=>{
+    if(timer){clearInterval(timer);timer=null;$('play').textContent='再生'}
+    else{timer=setInterval(()=>{minute+=5;if(minute>1435){$('play').click();minute=0}update()},270);$('play').textContent='停止'}
+}
+window.onresize=()=>{draw();week()};set(bound("case",0,5));
+</script></html>

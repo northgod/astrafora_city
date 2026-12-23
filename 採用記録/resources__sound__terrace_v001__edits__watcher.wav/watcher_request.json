@@ -1,0 +1,10 @@
+{
+  "prompt": "One single short, low-pitched, quiet and slightly husky meow of a real adult domestic cat asking for attention. A soft rising nasal mrr-ow falling away with a little breath, calm and curious. Close dry isolated field recording. Silence before and after. No other calls or sounds.",
+  "parameters": {
+    "text": "One single short, low-pitched, quiet and slightly husky meow of a real adult domestic cat asking for attention. A soft rising nasal mrr-ow falling away with a little breath, calm and curious. Close dry isolated field recording. Silence before and after. No other calls or sounds.",
+    "duration_seconds": 1.7,
+    "prompt_influence": 0.42,
+    "loop": false,
+    "model_id": "eleven_text_to_sound_v3"
+  }
+}

@@ -1,0 +1,1210 @@
+{
+  "title": "アストラフォラ生態台帳",
+  "scope": "市街とエルネ川流域の3D制作資料。種名は手本。既存の表現と配置の提案を分ける。建物別の候補は建築周辺.jsonを参照。",
+  "groups": {
+    "trees": ["植生","樹木・低木"],
+    "vines": ["植生","つる植物"],
+    "flowers": ["植生","草花・ハーブ"],
+    "ground": ["植生","芝・下草"],
+    "wetland": ["植生","水草・湿地植物"],
+    "moss": ["石・樹皮など","苔（蘚苔類）"],
+    "lichen": ["石・樹皮など","地衣類"],
+    "fish": ["動物","魚類"],
+    "crustaceans": ["動物","甲殻類"],
+    "insects": ["動物","昆虫"],
+    "birds": ["動物","鳥類"],
+    "domestic": ["動物","家畜"]
+  },
+  "states": {
+    "造形": "形や配置を3Dで表現。種が特定できない株や樹形を含む。",
+    "表面": "石や樹皮、地面に材質や色で描いたもの。",
+    "音": "その場で鳴き声や生き物が立てた音を再生。姿や巣の確認は別。",
+    "地図": "都市の設計図にある場所。造形と種の確定を含まない。",
+    "分布案": "地点ごとの生育・生息・回遊や、造形の参考種の提案。実装は別途。",
+    "素材": "見本や音源の所蔵。分布を示さない。"
+  },
+  "sites": {
+    "avenue": "通学路・並木道",
+    "square": "通学路・噴水広場",
+    "bank": "通学路・運河沿い",
+    "slope": "通学路・坂と外周",
+    "shops": "商店街・店先",
+    "cafe": "商店街・喫茶店",
+    "ignis": "イグニス寮・中庭",
+    "hall": "イグニス寮・食堂",
+    "rooms": "イグニス寮・居室と共用部",
+    "azurite": "アズライト寮・中庭",
+    "chronos": "クロノス寮・中庭",
+    "clock": "中央時計塔・広場",
+    "groves": "市街外縁・木立",
+    "gate": "西取水口・石段と釣り座",
+    "reachBed": "西取水口から沈砂池へ・曲がりの川底",
+    "settlingBed": "沈砂池・流入口と砂さらい舟の下",
+    "hut": "西取水口・管理小屋",
+    "marsh": "東の葦原",
+    "library": "素材庫（分布外）",
+    "oldcut": "アストラ川・古川筋",
+    "millrace": "沈砂池右岸・水車の庭",
+    "relay": "織工町から東港へ・中継機の大工房",
+    "sail": "東港手前・帆布仕立て場と下桟橋",
+    "slip": "東港の船溜まり・舟修理場",
+    "eastLoads": "東港の船溜まり・工房の荷積み岸",
+    "logYard": "北西の木場・筏の荷下ろし",
+    "northgate": "北門と穀倉道・問屋街",
+    "mews": "北門の問屋裏・馬の庭",
+    "letters": "北門の坂・燕の便り所と代書屋",
+    "printWorks": "北門の紙問屋裏・折羽印書所",
+    "bookCourt": "北門・本の庭",
+    "hillCare": "学園坂・糸星の家と坂の診療所",
+    "bridgeWatch": "噴水広場北西・石橋消防詰所",
+    "districtCare": "五つの陸地・地区の診療所と孤児園",
+    "upriver": "北西大卸市場と麦穂の市（仮称）",
+    "exportQuay": "南東の外河岸・川船への積み替え",
+    "eastGate": "東閘門・東港側の内扉と番小屋",
+    "tideGate": "東閘門・外扉の先の感潮域"
+  },
+  "zones": [
+    {"id":"A","name":"山あいの支流","water":"淡水","note":"岩の下を通ってきた冷たい水が、礫のくぼみに集まる。岸の木がつくる影と瀬の切れ目をたどる。","extent":"上流の森と産卵床の候補。村や源頭の位置は決めない。"},
+    {"id":"B","name":"北西の分かれ瀬","water":"淡水","note":"エルネ川が北本流と南分流に分かれる。木場で丸太の留め綱を張る頃、瀬の脇の深みに魚影が差す。","extent":"北川・南川の分岐と木場。市街の外を流れる大河。"},
+    {"id":"C","name":"西取水口と市内","water":"淡水","note":"南分流から沈砂池に水を引く。石段の陰には浮草、砂礫の上には小魚。通学路の石橋をくぐる一筋がアストラ川。","extent":"北取水口から引く別の水路や、東の葦原もこの区に含める。"},
+    {"id":"D","name":"南東の合流域","water":"感潮淡水","note":"海の満ち引きに応じて川の水位が動く。水は淡水のまま。川船が反物を受け取る外河岸から、二つの流れが合う辺りまで。","extent":"潮の影響は外川に置く。閘門の内の東港や朝市とは分けて扱う。"},
+    {"id":"E","name":"下流の平野","water":"汽水","note":"引き潮のあと、泥に小さな水路が幾筋も残る。川の水と海水の混ざる範囲は、川の水量や潮によって動く。","extent":"干潟と塩性湿地の候補。境目は固定しない。"},
+    {"id":"F","name":"河口の外と沿岸","water":"海水","note":"河口を抜けて海側へ。浅い砂地の海草から岩場の潮だまりまで、波の当たり方で生き物の顔ぶれが変わる。","extent":"河口内には汽水が広がる。海側の塩の積み出し場と漁村は位置未定。"}
+  ],
+  "keys": {
+    "主": "この場面の主な観察場所",
+    "副": "別の観察候補",
+    "通": "回遊時の通過地点",
+    "—": "未記録"
+  },
+  "waterSites": {
+    "gate": "C",
+    "reachBed": "C",
+    "settlingBed": "C",
+    "hut": "C",
+    "marsh": "C",
+    "bank": "C",
+    "oldcut": "C",
+    "millrace": "C",
+    "relay": "C",
+    "sail": "C",
+    "slip": "C",
+    "eastLoads": "C",
+    "logYard": "B",
+    "upriver": "B",
+    "exportQuay": "D",
+    "eastGate": "C",
+    "tideGate": "D"
+  },
+  "readings": [
+    {"title":"水辺篇　エルネ川を下る","path":"水辺篇_v001/生態図鑑.html","ids":["F01","F02","F03","F04","F05","F06","P01","P02","P03","P04","P05","P06","W01","W02","W03","W04"]}
+  ],
+  "sources": {
+    "westBed": ["西取水口の砂礫と砂さらいの跡","source/riverbed.hpp","inline Profile profile("],
+    "ribbonBed": ["水底の石と沈んだ枝の周りの草","source/bed_garden.hpp","auto shoots="],
+    "keepersLead": ["釣り場の重りと沈砂池三点の測深","source/bed_cycle.hpp","struct Soundings {"],
+    "siltCycle": ["雨と手入れを反映した月ごとの川底","source/bed_cycle.hpp","inline Month advance("],
+    "oxygen": ["上層と底層の酸素、有機物と濁り","source/fishery.hpp","inline Water exchange("],
+    "returnMix": ["水車の戻り水と池の水の混ざり方","source/fishery.hpp","inline Water confluence("],
+    "returnFlow": ["右岸で広がる戻り水の範囲","renderer/core.hpp","HD float outfall("],
+    "shoals": ["四種の居場所と回復の遅れ","source/fishery.hpp","inline void inhabit("],
+    "refuge": ["西取水口の流れ際と砂礫に移る魚","source/fishery.hpp","inline Transect sample("],
+    "census": ["各地点で同じ餌を使う試し釣り","source/fishery.hpp","inline Shoal tryLine("],
+    "feedingSites": ["水面と岸の位置を確かめた捕食地点","source/boil.hpp","inline void survey()"],
+    "feedingMonth": ["小魚と捕食魚がそろう月","source/boil.hpp","inline bool hunting("],
+    "feedingWake": ["銀色の群れと水面に残る追い波","renderer/boil.cuh","Scatter surfaceWake("],
+    "feedingSpray": ["跳び出す小魚と飛沫","renderer/boil.cuh","bool spray("],
+    "feedingSound": ["水面を叩いた位置から一度だけ鳴る音","renderer/sound.hpp","city::boil::nearby("],
+    "fishSkins": ["イトヨの棘、ブリークの鱗、ナマズの頭とひげ","source/visitor_set.hpp","inline void shape("],
+    "fishRefuges": ["堆積後も旋回できる水面と隠れ場","source/visitor_set.hpp","inline void stock("],
+    "fishSpine": ["泳ぎの違いと逃げる群れ","source/visitors.hpp","void swim("],
+    "fishAtlas": ["斑紋、銀鱗と側板の原画","resources/river_fish/visitors_v001/provenance.json","\"id\": \"visitors_v001\""],
+    "airTrail": ["沈む魚の後に浮かぶ空気","renderer/boil.cuh","float entrained("],
+    "huntDate": ["街全体で一日に一度の捕食時刻","source/visitors.hpp","inline Draw drawFor("],
+    "huntSplash": ["水を押しのける低い音と戻り水","renderer/sound.hpp","play(shopSounds.lunge,"],
+    "waterLine": ["堆積と酸素に応じた泳層","source/fishery.hpp","inline void place(int pageNo)"],
+    "regrowth": ["さらった筋に戻る沈水草","source/bed_cycle.hpp","inline float growth("],
+    "belowGate": ["水中からの観察位置","source/island_views.hpp","inline const ignis::Still diveStops[]"],
+    "slipTrees": ["舟修理場の道具小屋の先、三本のナラ","source/shipwright.hpp","m.treeAt(on(a.w({x,0,21.62f}))"],
+    "grainDrums": ["北門の見張り廊・水飼い場のナラ","source/northgate.hpp","m.treeAt(a.w(u+up(.408f))"],
+    "grainRest": ["旧道のナラ","source/northgate.hpp","m.treeAt(a.w(u),8.417f"],
+    "grainFringe": ["荷車道の木立","source/northgate.hpp","m.copse(r,8.78f"],
+    "grainOak": ["荷車道の近景木","source/northgate.hpp","m.treeAt(r,9.271f"],
+    "grainBoxes": ["問屋の窓辺","source/northgate.hpp","if(i==0||i==7||i==10)garden("],
+    "grainBeds": ["水飼い場の植え桝","source/northgate.hpp","m.leaves(a.w(u+up(.486f))"],
+    "yardTree": ["引き馬の庭の木","source/ostler.hpp","m.treeAt(a.w(p+up(.266f))"],
+    "yardBox": ["馬の庭の花箱","source/ostler.hpp","if(j)garden({x,5.126f"],
+    "letterTrees": ["北門の坂の植え桝","source/letter_court.hpp","m.treeAt(a.w(plot+up(.437f))"],
+    "letterFlowers": ["便り所と代書屋の窓","source/letter_court.hpp","if(!j&&(post?k==0:k!=0))garden"],
+    "pressWindow": ["植字と製本の窓","source/printworks.hpp","garden({x,4.973f"],
+    "pressTrees": ["印書所の庭と前廊の脇","source/printworks.hpp","m.treeAt(a.w(p+up(.408f)),t.y)"],
+    "bookShade": ["木陰の腰掛け","source/bookcourt.hpp","m.treeAt(b+up(.491f),t.y)"],
+    "inkPots": ["二つの工房の戸外","source/bookcourt.hpp","m.leaves(a.w(pot+up(.72f))"],
+    "carePots": ["糸星の家と街の診療所の前廊","source/care.hpp","m.leaves(a.w(b+up(.781f))"],
+    "careSills": ["糸星の家の四つの窓箱","source/care.hpp","m.leaves(a.w({u,1.362f,-.536f})"],
+    "districtPots": ["地区の前庭の鉢","source/welfare.hpp","m.leaves(a.w(pot+up(.829f))"],
+    "careShade": ["学園坂の木陰の待合","source/care.hpp","m.treeAt(q+up(.475f)"],
+    "pressRail": ["印書所の前廊","source/printworks.hpp","garden({s*2.857f"],
+    "yardLeaves": ["馬の庭の植え桝","source/ostler.hpp","m.leaves(a.w(p+up(.26f))"],
+    "yardBodies": ["荷馬の造形","source/draught.hpp","void draught("],
+    "yardTimes": ["水飼い・休息の時間","source/ostler_plan.hpp","case Watering:"],
+    "yardStalls": ["二馬房ずつの厩","source/ostler.hpp","draught({row==1?"],
+    "yardDrink": ["栗毛と水槽","source/ostler.hpp","draught({},0,true)"],
+    "fairTrees": ["北西の市場の木陰","source/northfair.hpp","m.treeAt(a.w(q+up(.801f))"],
+    "fairFlowers": ["市場の妻側の花箱","source/northfair.hpp","m.leaves(a.w(p+up(.407f))"],
+    "fairBeds": ["市場の腰掛けの植え桝","source/northfair.hpp","m.leaves(a.w(q+up(1.074f))"],
+    "innTrees": ["南東外河岸の船宿と補給商の脇の四本","source/seafarers.hpp","m.treeAt(a.w(p+up(.62f))"],
+    "innFlowers": ["船宿の窓と玄関の花","source/seafarers.hpp","m.leaves(a.w(p+up(pot?"],
+    "innBeds": ["荷車道の両脇の植え桝","source/seafarers.hpp","m.leaves(a.w(p+up(.923f))"],
+    "lockTrees": ["閘門両岸の木陰と曳き道","source/east_lock.hpp","m.treeAt(a.w(p+up(.358f))"],
+    "lockFlowers": ["閘門番小屋の花箱","source/east_lock.hpp","V sill(s*3.16f"],
+    "lockBeds": ["閘門の曳き道の植え桝","source/east_lock.hpp","m.leaves(a.w(r)"],
+    "sailTuft": ["下桟橋の裏に伏す細長い葉","source/sail_loft.hpp","void bottom()"],
+    "sailBed": ["舟路と岸寄りの浅み","source/sail_plan.hpp","inline float bed("],
+    "sailDive": ["係留鎖と杭の間から見る水底","source/island_views.hpp","東港水中　桟橋の下"],
+    "relayRoad": ["大工房から橋への岸道","source/relay_works.hpp","void way()"],
+    "relayTrees": ["大工房の側庭と岸道の木","source/relay_works.hpp","m.treeAt(p,t.y);"],
+    "relayPots": ["大工房のひさしの両脇","source/relay_works.hpp","m.pot(a.w({x,-.015f,17.54f})"],
+    "relayWillow": ["近景のヤナギを割り当てる条件","source/project.hpp","<13.f)return Willow;"],
+    "fish": ["西取水口の魚体","resources/river_fish/README.md","## 配置と再現"],
+    "nose": ["魚の基準点","source/backwater.hpp","constexpr Station schools[]"],
+    "raft": ["浮葉と三弁花","source/backwater_set.hpp","void frogbit("],
+    "duck": ["浮草の群れ","source/backwater_set.hpp","void matOfGreen("],
+    "water": ["六群の位置","source/backwater_set.hpp","matOfGreen(7.18f"],
+    "fly": ["翅の造形","source/backwater_set.hpp","void mayfly("],
+    "drift": ["流れに乗る虫","source/backwater.hpp","inline Pose drift("],
+    "tuft": ["流れに沿う葉","source/backwater_set.hpp","void tuft("],
+    "under": ["沈水草の位置","source/backwater_set.hpp","V(7.39f,0,12.69f)"],
+    "emergent": ["石際の七株","source/backwater_set.hpp","6.343f,6.711f,7.089f"],
+    "riverMoss": ["石の上の苔","source/backwater_set.hpp","void riverGarden("],
+    "weir": ["堰の水染み","renderer/light.cu","D V weirStain("],
+    "bankMoss": ["運河の水際","renderer/guild.cuh","V moss=pigment("],
+    "marketMoss": ["石畳の目地","renderer/market.cuh","float moss=smooth("],
+    "potMoss": ["鉢の足元","renderer/patina.cuh","moss=fmaxf(moss,wet"],
+    "towerMoss": ["時計塔の生長と乾燥","source/clock_weather.hpp","p.moss=sat("],
+    "stoneMoss": ["石の陰影","renderer/civic_age.cuh","float moss=tide"],
+    "lichen": ["幹の地衣","renderer/plant_light.cuh","float lichen="],
+    "plant": ["植え分けの条件","source/project.hpp","int treeKind("],
+    "trunk": ["植樹時の判定","source/project.hpp","void treeAt("],
+    "trees": ["街路樹の配植記録","README.md","通学路周辺の街路樹104本"],
+    "leaf": ["四つの葉形","source/bough.hpp","if(species==Maple||species==Linden)"],
+    "skin": ["葉の表面","renderer/plant_light.cuh","sw::linden:kind==Oak"],
+    "leafMix": ["葉の色付け","renderer/plant_light.cuh","sw::ivy:sw::alder"],
+    "flowerMix": ["花弁の色付け","renderer/plant_light.cuh","sw::daisy:sw::poppy"],
+    "wood": ["地形に沿った木立","source/island_blocks.hpp","for(auto& t:island.groves)"],
+    "treeShapes": ["遠景の二樹形","source/outer.hpp","void copse("],
+    "gatePot": ["小屋の鉢","source/keeper_set.hpp","bloom({-3.47f"],
+    "deckPot": ["釣り座の鉢","source/keeper_set.hpp","bloom({15.22f"],
+    "petal": ["小屋の花弁","source/keeper_set.hpp","void bloom(V p,"],
+    "gardens": ["イグニスの配植","source/court_garden.hpp","void courtyardGarden("],
+    "yew": ["刈り込み","source/court_garden.hpp","void gardenYew("],
+    "ivy": ["回廊の蔦","source/court_garden.hpp","void arcadeIvy("],
+    "weeds": ["近道の草","source/court_garden.hpp","void groundCover("],
+    "wild": ["踏み跡の小花","source/court_garden.hpp","Stray small flowers"],
+    "lawn": ["中庭の芝","source/court_garden.hpp","auto clover=loom::encode"],
+    "shortcut": ["草の薄い筋","renderer/loom.cuh","if(id==Clover){"],
+    "urn": ["庭の大鉢","source/ignis_court.hpp","gardenUrn("],
+    "azurite": ["アズライトの植栽","source/azurite_yard.hpp","void garden()"],
+    "azGrass": ["中庭の芝","source/azurite_yard.hpp","loom::Clover"],
+    "azIvy": ["翼棟の蔦","source/azurite_yard.hpp","m.vines(world({14.93f"],
+    "chronos": ["クロノスの植栽","source/chronos.hpp","void grass(float s)"],
+    "workshop": ["楽器のそばの花","source/chronos_instruments.hpp","flowers(9.25f"],
+    "blue": ["二寮の花の形","source/college_joinery.hpp","void flowers("],
+    "hall": ["食堂の窓台","source/refectory_details.hpp","void studentSill("],
+    "sill": ["五鉢の位置","renderer/loom.hpp","constexpr int planterCount="],
+    "label": ["鉢の名札","source/refectory_details.hpp","A small botanical label"],
+    "room": ["個室の花器","source/ignis_set.hpp","void flowers(V a,bool roses)"],
+    "office": ["寮母室","source/office_set.hpp","flowers({11.12f"],
+    "common": ["談話室","source/common_set.hpp","flowers({-13.04f"],
+    "table": ["喫茶店の卓","source/rooms.hpp","if(cafe||j==1)flowers("],
+    "basket": ["店先の吊り籠","source/shopfront.hpp","auto basket="],
+    "pot": ["店頭の鉢","source/shopfront.hpp","if(id==Remedies||id==Flowers)"],
+    "box": ["窓辺の花箱","source/canal_houses.hpp","leaves(pt(dx+t*"],
+    "vines": ["河岸の蔦","source/canal_houses.hpp","vines(q-along("],
+    "trail": ["蔓の花","source/flora.hpp","if(tile==7&&"],
+    "flower": ["花の三形","source/bouquet.hpp","int count=kind==0?5"],
+    "flowerLeaf": ["葉だけの株","source/bouquet.hpp","const int shoots=kind==3"],
+    "forms": ["花と葉の色","source/flora.hpp","V tones[]="],
+    "plaza": ["時計塔広場の植え桝","source/meridian_square.hpp","m.treeAt(world(p+up(.6f))"],
+    "town": ["広場の街路樹","source/meridian_square.hpp","d<68?11.28f"],
+    "morning": ["通学路の声","renderer/sound.hpp","if(tick>=nextBird)"],
+    "yardSong": ["中庭の二か所","renderer/sound.hpp","if(hour>=5.3&&hour<18.2"],
+    "synthetic": ["合成の小鳥","renderer/foley.hpp","for(auto& c:birds)"],
+    "blackbird": ["朝のクロウタドリ","resources/sound/morning_v001/manifest.json","\"朝のクロウタドリ\""],
+    "east": ["葦原へ分かれる水路","ecology/水辺篇_v001/README.md","東の葦原"],
+    "tex_alder": ["素材・alder","resources/weaves_v001/thumbs/alder.webp"],
+    "tex_linden": ["素材・linden","resources/weaves_v001/thumbs/linden.webp"],
+    "tex_oakleaf": ["素材・oakleaf","resources/weaves_v001/thumbs/oakleaf.webp"],
+    "tex_plane": ["素材・plane","resources/weaves_v001/thumbs/plane.webp"],
+    "tex_ivy": ["素材・ivy","resources/weaves_v001/thumbs/ivy.webp"],
+    "tex_hop": ["素材・hop","resources/weaves_v001/thumbs/hop.webp"],
+    "tex_violet": ["素材・violet","resources/weaves_v001/thumbs/violet.webp"],
+    "tex_poppy": ["素材・poppy","resources/weaves_v001/thumbs/poppy.webp"],
+    "tex_daisy": ["素材・daisy","resources/weaves_v001/thumbs/daisy.webp"],
+    "tex_heather": ["素材・heather","resources/weaves_v001/thumbs/heather.webp"],
+    "tex_fern": ["素材・fern","resources/weaves_v001/thumbs/fern.webp"],
+    "tex_lichen": ["素材・lichen","resources/weaves_v001/thumbs/lichen.webp"],
+    "flowerTile": ["花箱の配色","source/project.hpp","int tile=flourish?"],
+    "cutTree": ["曳き道と池の木立","source/cut_quays.hpp","void margins(float sign)"],
+    "cutVine": ["護岸の蔦と植木鉢","source/cut_quays.hpp","void fringe()"],
+    "cutShore": ["沈砂池の出口","source/cut_quays.hpp","void outlet(float sign)"],
+    "cutKind": ["並木の樹種を決める処理","source/project.hpp","if(narrow||p.z>158.f)return Oak;"],
+    "millTrees": ["工房と池の間の並木","source/mill_yard.hpp","m.treeAt(a.w(p)"],
+    "millIvy": ["水車の庭の護岸","source/mill_yard.hpp","m.vines(a.w("],
+    "millFlower": ["製粉場の鉢","source/mill_yard.hpp","m.pot(a.w(p)"],
+    "paperQuay": ["紙漉き場の鉢","source/mill_yard.hpp","m.pot(a.w({-12.8f"],
+    "dyeQuay": ["染物屋の鉢","source/mill_yard.hpp","m.pot(a.w({-13.61f"]
+  },
+  "entries": [
+    {
+      "id": "T01",
+      "name": "シナノキ",
+      "group": "trees",
+      "aliases": "菩提樹 ボダイジュ Linden 並木 街路樹 木陰 並木通り",
+      "mark": "葉柄のくぼみから先を細く引いたハート形。",
+      "records": [
+        {"site":"avenue","state":"造形","note":"坂へ続く道の両側。通学路周辺の旧配植記録で26本。Shift + V の1番目。","refs":["plant","trees","leaf"]},
+        {"site":"library","state":"素材","note":"素材名は「街路樹の菩提樹」。葉形はシナノキの型。","refs":["tex_linden","skin"]}
+      ]
+    },
+    {
+      "id": "T02",
+      "name": "カエデ",
+      "group": "trees",
+      "aliases": "モミジ 紅葉 楓 Maple 街路樹 木陰 噴水広場",
+      "mark": "五つの突起の間から空が見える。プラタナスの質感を借りる。",
+      "records": [
+        {"site":"square","state":"造形","note":"噴水広場の一角。通学路周辺の旧配植記録で7本。Shift + V の2番目。","refs":["plant","trees","leaf"]}
+      ]
+    },
+    {
+      "id": "T03",
+      "name": "ナラ",
+      "group": "trees",
+      "aliases": "オーク 楢 Oak どんぐり 街路樹 木陰",
+      "mark": "太い主脈、丸く連なる切れ込み。",
+      "records": [
+        {"site":"slope","state":"造形","note":"坂と外側の通り、細い樹形を使う場所。通学路周辺の旧配植記録で52本。Shift + V の3番目。","refs":["plant","trees","leaf"]},
+        {"site":"library","state":"素材","note":"見本帳では「樫の丸い葉」。ここではナラの表面に使う。","refs":["tex_oakleaf","skin"]},
+        {"site":"millrace","state":"造形","note":"沈砂池と木槌の小屋の間の並木。実装上の近景の葉はナラ。","refs":["millTrees","cutKind"]},
+        {"site":"oldcut","state":"造形","note":"古川筋沿いの並木のうち、一部で近景用のナラの枝と葉を使用。ほかの木立の樹種は未定。","refs":["cutTree","cutKind"]},
+        {"site":"slip","state":"造形","note":"修理場の道具小屋の外に三本。岸側の鉄路と作業台を空け、材木を休ませる側に木陰を置いた。樹形・葉の近景モデルはナラ。","refs":["slipTrees","cutKind"]},
+        {"site":"mews","state":"造形","note":"引き馬の庭の柵沿いにナラを二本。馬を引く道と荷車道の間に植え桝を置く。","refs":["yardTree","cutKind"]},
+        {"site":"letters","state":"造形","note":"便り所前と代書屋前に一本ずつ。荷車が入る所と中央の通り抜けを空けて左右に配置。近景の葉がナラ。","refs":["letterTrees","cutKind"]},
+        {"site":"printWorks","state":"造形","note":"裏庭に二本、製本側の窓の先と前庭に各一本。荷車の正面と植字の北窓を空け、近景にナラの葉を使う。","refs":["pressTrees","cutKind"]},
+        {"site":"bookCourt","state":"造形","note":"図書館の前と庭の外縁に計三本。根元を囲う石組みに腰掛けを添え、工房同士を行き来する通路を空けた。近くで使う葉はナラ。","refs":["bookShade","cutKind"]},
+        {"site":"hillCare","state":"造形","note":"孤児園と診療所で各二本。斜路の両脇の石囲いに、玄関を向いた腰掛けを添えた。近くで使う葉はナラ。","refs":["careShade","cutKind"]},
+        {"site":"northgate","state":"造形","note":"北門内の水飼い場を挟む2本、外の旧道に3本。市場までの荷車道の木立では各群の2本に近景用のナラを使用。車道と両出口を空ける。","refs":["grainDrums","grainRest","grainOak","cutKind"]},
+        {"site":"upriver","state":"造形","note":"市の両脇で四本のナラが腰掛けを覆う。荷車道と大屋根の入口を空けた。","refs":["fairTrees","cutKind"]},
+        {"site":"exportQuay","state":"造形","note":"荷蔵を抜けた広場の両脇。補給を待つ船乗りが腰を下ろせるよう、通路を空けてナラを二本ずつ立てた。","refs":["innTrees","cutKind"]},
+        {"site":"eastGate","state":"造形","note":"番小屋と覆い屋根の両側。曳き道の外縁の植え桝にナラを立て、待つ人の座る場所に木陰をつくる。","refs":["lockTrees","cutKind"]},
+        {"site":"tideGate","state":"造形","note":"外扉より下流の両岸にもナラ。舟の進路を見渡せるよう、岸から離した。","refs":["lockTrees","cutKind"]},
+        {"site":"relay","state":"造形","note":"工房から東港寄りに二本、橋へ上る道に一本。近景用の四本のうち三本にナラの葉を使用。","refs":["relayTrees","cutKind"]}
+      ]
+    },
+    {
+      "id": "T04",
+      "name": "ヤナギ",
+      "group": "trees",
+      "aliases": "柳 Willow 河岸 川岸 街路樹 木陰",
+      "mark": "細く長い葉の房が弧を描く。",
+      "records": [
+        {"site":"bank","state":"造形","note":"河岸から橋詰にかけて。通学路周辺の旧配植記録で19本。Shift + V の4番目。","refs":["plant","trees","leaf"]},
+        {"site":"relay","state":"造形","note":"工房の上手、側庭と橋への坂の間の一本に近景用のヤナギの枝葉を使用。","refs":["relayTrees","relayWillow"]}
+      ]
+    },
+    {
+      "id": "T05",
+      "name": "イチイの刈り込み",
+      "group": "trees",
+      "aliases": "イチイ 常緑樹 yew 針葉樹 庭木",
+      "mark": "紡錘形に刈り込んだ濃い樹冠。逆光でも緑の芯が残る。",
+      "records": [
+        {"site":"ignis","state":"造形","note":"左右に5本ずつ、回廊沿いに計10本。","refs":["gardens","yew"]}
+      ]
+    },
+    {
+      "id": "T06",
+      "name": "植え桝と中庭の木",
+      "group": "trees",
+      "aliases": "庭木 木立 街路樹 樹木 treeAt",
+      "mark": "共有の樹形を敷地ごとに選ぶ。樹種の確定は個々の位置で行う。",
+      "records": [
+        {"site":"azurite","state":"造形","note":"芝とベンチに沿って左右2か所ずつの植樹候補。","refs":["azurite","trunk"]},
+        {"site":"chronos","state":"造形","note":"左右の芝の縁。花株の列に間を空けて植える。","refs":["chronos","trunk"]},
+        {"site":"clock","state":"造形","note":"街路と丸い植え桝。桝の足元を花で囲む。","refs":["town","plaza","trunk"]}
+      ]
+    },
+    {
+      "id": "T07",
+      "name": "遠景の針葉樹",
+      "group": "trees",
+      "aliases": "森 郊外 林 樹林 針葉樹 マツ pine fir",
+      "mark": "縦長の梢を交差する面で表現した木立。",
+      "records": [
+        {"site":"northgate","state":"造形","note":"市場と旧道の間には広葉樹の木立が点在。遠景の板を近景用のナラと同じ種とは決めない。","refs":["grainFringe"]},
+        {"site":"groves","state":"造形","note":"地形の木立データから敷地と広場を避けて配植。樹種は未確定。","refs":["wood","treeShapes"]}
+      ]
+    },
+    {
+      "id": "T08",
+      "name": "遠景の広葉樹",
+      "group": "trees",
+      "aliases": "森 郊外 林 樹林 広葉樹",
+      "mark": "太枝三つに葉の房を重ねた丸い樹冠。",
+      "records": [
+        {"site":"groves","state":"造形","note":"水辺の外周を含む木立。樹形から個別の樹種は決めない。","refs":["wood","treeShapes"]},
+        {"site":"oldcut","state":"造形","note":"池の出口と左右の曳き道。船台や桟橋の作業面は空ける。染物屋の前にあった三本は干し庭を避け、建物の裏へ移した。","refs":["cutShore","cutTree"]},
+        {"site":"relay","state":"造形","note":"側庭と橋に続く木立。簡略樹冠の樹種は未定。近景用の四本を除く。","refs":["relayRoad","treeShapes"]}
+      ]
+    },
+    {
+      "id": "P01",
+      "name": "セイヨウハンノキ",
+      "latin": "Alnus glutinosa",
+      "byZone": {"A":"主","B":"主","C":"副","D":"副"},
+      "season": "春冬",
+      "place": "濡れた川岸",
+      "mark": "丸い葉先に浅いくぼみ。冬は枝先に残る松かさのような小さな実と、下がる雄花の穂が目印。",
+      "observe": "上流では枝が瀬を覆い、分かれ瀬では根元を水が洗う。北西の木場に残した立木を、舟から見える目印にしたい。",
+      "thread": "葉が落ちても、足もとの小さな黒い実がこの木を教えてくれる。",
+      "ref": "Woodland Trust",
+      "url": "https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/british-trees/a-z-of-british-trees/alder/",
+      "aliases": "ハンノキ alder 西洋ハンノキ",
+      "group": "trees",
+      "records": [
+        {"site":"library","state":"素材","note":"ハンノキの葉の素材を鉢植えの色付けにも使う。木の位置は分布案。","refs":["tex_alder","leafMix"]}
+      ]
+    },
+    {
+      "id": "T09",
+      "name": "プラタナス",
+      "group": "trees",
+      "aliases": "スズカケノキ 鈴懸 plane",
+      "mark": "見本帳に葉と斑模様の樹皮がある。実際の配植は未記録。",
+      "records": [
+        {"site":"library","state":"素材","note":"カエデの葉に色や葉脈を重ねる。広場にプラタナスを植えた根拠には含めない。","refs":["tex_plane","skin"]}
+      ]
+    },
+    {
+      "id": "V01",
+      "name": "壁面の蔦",
+      "group": "vines",
+      "aliases": "つた ツタ 蔓 アイビー ivy つる植物",
+      "mark": "上から下がる葉の房。所々に薄紅の花を混ぜる表現を含む。",
+      "records": [
+        {"site":"bank","state":"造形","note":"運河沿いの花箱、護岸から水面へ垂れる。","refs":["vines","box"]},
+        {"site":"shops","state":"造形","note":"花屋と喫茶店の吊り籠から短く垂れる。","refs":["basket"]},
+        {"site":"ignis","state":"造形","note":"回廊の壁から葉を浮かせる。","refs":["ivy","gardens"]},
+        {"site":"azurite","state":"造形","note":"翼棟に長さの違う房が二段。","refs":["azIvy","trail"]},
+        {"site":"library","state":"素材","note":"鉢の葉にも蔦の色を使う。","refs":["tex_ivy","leafMix"]},
+        {"site":"millrace","state":"造形","note":"水車とその軸受を空け、麦搗き小屋のある側の石壁に寄せた。種は未確定。","refs":["millIvy"]},
+        {"site":"oldcut","state":"造形","note":"沈砂池の曲岸と古川筋の石壁。上端から数本ずつ垂れる。水尺・荷揚げ・干し場の前面を空ける。種は未確定。","refs":["cutVine","cutShore"]}
+      ],
+      "related": ["V03","H09"]
+    },
+    {
+      "id": "V02",
+      "name": "ホップ",
+      "group": "vines",
+      "aliases": "hop つる植物 工房",
+      "mark": "見本帳の工房用の蔓。生育地点は未記録。",
+      "records": [
+        {"site":"library","state":"素材","note":"工房のホップ。","refs":["tex_hop"]}
+      ]
+    },
+    {
+      "id": "V03",
+      "group": "vines",
+      "name": "セイヨウキヅタ",
+      "latin": "Hedera helix",
+      "aliases": "西洋木蔦 ヘデラ アイビー 蔦 ivy",
+      "mark": "秋に丸く集まる黄緑の花と、その後の黒い実。",
+      "observe": "回廊の蔦のうち日を受ける古株の候補。桃色の飾り花をこの種の花に読み替えない。",
+      "season": "秋冬",
+      "ref": "The Wildlife Trusts",
+      "url": "https://www.wildlifetrusts.org/wildlife-explorer/wildflowers/ivy",
+      "records": [],
+      "related": ["I01","V01"]
+    },
+    {
+      "id": "H01",
+      "name": "花壇と鉢の草花",
+      "group": "flowers",
+      "aliases": "草花 花屋 花壇 花箱 白い花 寄せ植え 花鉢",
+      "mark": "近くでは五弁、細い九弁、六弁の花と葉だけの株を使い分ける。花の種類は未同定。",
+      "records": [
+        {"site":"shops","state":"造形","note":"花屋の鉢と吊り籠。Shift + G で白い花へ。","refs":["pot","basket","flower","flowerLeaf"]},
+        {"site":"bank","state":"造形","note":"運河沿いの家の窓に花箱を並べる。花の色は植え込みごとに変わる。","refs":["box","flowerTile","forms"]},
+        {"site":"ignis","state":"造形","note":"中庭の左右に9か所ずつの寄せ植え。回廊の大鉢にも白い花がある。","refs":["gardens","urn","forms"]},
+        {"site":"azurite","state":"造形","note":"翼棟沿いに白と青紫の花。ベンチの脇を通る。","refs":["azurite","blue"]},
+        {"site":"chronos","state":"造形","note":"木の根元と通路沿い、チェロのそばにも花の房。","refs":["chronos","workshop","blue"]},
+        {"site":"clock","state":"造形","note":"時計塔広場の円形の植え桝。幹の足元を囲う。","refs":["plaza"]},
+        {"site":"millrace","state":"造形","note":"穀物専用の水車の庭には鉢を二つ。荷車の動線と袋を揚げる軒下は空ける。花の種は未確定。","refs":["millFlower","pot"]},
+        {"site":"oldcut","state":"造形","note":"左岸の紙漉き場と染物屋に各二鉢。干す面から外し、ポンプと回収樽の足元も空けた。花の種は未確定。","refs":["paperQuay","dyeQuay","pot"]},
+        {"site":"oldcut","state":"造形","note":"水尺裏、板場の下手、西門橋と干し場周辺の鉢植え。花の種は未確定。","refs":["cutVine","pot"]},
+        {"site":"relay","state":"造形","note":"正面のひさしの両端に花鉢を一つずつ。大戸の引き込みと荷車の通路を空けている。花の種は未定。","refs":["relayPots","pot"]},
+        {"site":"mews","state":"造形","note":"庭の植え桝と食堂二階の窓に二つずつ。種は未定。馬房の敷き藁と飼葉は生育記録に含めない。","refs":["yardBox","yardLeaves"]},
+        {"site":"letters","state":"造形","note":"二階の窓に便り所は中央の一箱、代書屋は左右の二箱。草花の種は未定。","refs":["letterFlowers"]},
+        {"site":"printWorks","state":"造形","note":"両翼の二階窓に一箱ずつ、荷車の斜路を挟む前廊に四箱。紙を扱う台と給水の位置を離した。種は未定。","refs":["pressWindow","pressRail"]},
+        {"site":"bookCourt","state":"造形","note":"練墨工房と活字鋳造所の前廊の両端に一鉢ずつ。室内に水を持ち込まない。葉の種は未定。","refs":["inkPots"]},
+        {"site":"hillCare","state":"造形","note":"孤児園と診療所の前廊の端に各二鉢。孤児園は道を向いた四つの窓にも箱を取り付けた。草花の種類は未定。","refs":["carePots","careSills"]},
+        {"site":"districtCare","state":"造形","note":"市内20.3万人案の診療所25軒、孤児園5軒の前庭に各二鉢、計60鉢。草花は未同定。消防詰所の車寄せには置かない。","refs":["districtPots"]},
+        {"site":"northgate","state":"造形","note":"水飼い場の植え桝二つ、青果・反物・香草の窓下に花箱を一つずつ。種は未定。売り物の青果、薬草は植生に含めない。","refs":["grainBoxes","grainBeds"]},
+        {"site":"upriver","state":"造形","note":"大屋根の表の二つの花箱と腰掛けの背後の四つの植え桝。植えた花の種は未定。","refs":["fairFlowers","fairBeds"]},
+        {"site":"exportQuay","state":"造形","note":"船宿の一階と二階の窓辺に四つの花箱、戸口に二鉢。広場の植え桝には低い草花を添えた。種は未定。","refs":["innFlowers","innBeds"]},
+        {"site":"eastGate","state":"造形","note":"番小屋の両窓に一箱ずつ。白と黄の小花。木陰の植え桝とともに種は未定。","refs":["lockFlowers","lockBeds"]},
+        {"site":"tideGate","state":"造形","note":"曳き道の植え桝には、背の低い草花を残す。種は未定。","refs":["lockBeds"]}
+      ]
+    },
+    {
+      "id": "H02",
+      "name": "管理人の鉢植え",
+      "group": "flowers",
+      "aliases": "鉢 花鉢 ハーブ 水門 植木鉢",
+      "mark": "赤と橙の五弁花。葉だけの鉢と対にして置く。",
+      "records": [
+        {"site":"hut","state":"造形","note":"窓と壁際の四鉢。二鉢だけ花をつける。","refs":["gatePot","petal"]},
+        {"site":"gate","state":"造形","note":"釣り座の二鉢。片方に花。","refs":["deckPot","petal"]}
+      ]
+    },
+    {
+      "id": "H03",
+      "name": "窓台のハーブ",
+      "group": "flowers",
+      "aliases": "香草 薬草 鉢植え 名札",
+      "mark": "低い葉株、花のついた鉢、育ちの小さな苗。",
+      "records": [
+        {"site":"hall","state":"造形","note":"食堂の窓二か所に計5鉢。大きな花株に名札が付く。","refs":["hall","sill","label"]}
+      ]
+    },
+    {
+      "id": "H04",
+      "name": "花器の花",
+      "group": "flowers",
+      "aliases": "切り花 バラ 花瓶 薔薇 卓上 卓花",
+      "mark": "生けた花の置き場所を記録する。採集地は未記録。",
+      "records": [
+        {"site":"rooms","state":"造形","note":"個室の机、談話室と寮母室。深紅や白の花を小さくまとめる。","refs":["room","common","office"]},
+        {"site":"cafe","state":"造形","note":"喫茶店のテーブルに小さな花器。","refs":["table"]}
+      ]
+    },
+    {
+      "id": "H05",
+      "name": "スミレ",
+      "group": "flowers",
+      "aliases": "菫 violet 紫の花",
+      "mark": "花の見本。実際の株の場所は未記録。",
+      "records": [
+        {"site":"library","state":"素材","note":"花の色で質感を選択。花壇に同名の種が生育するかは未確定。","refs":["tex_violet","flowerMix"]}
+      ]
+    },
+    {
+      "id": "H06",
+      "name": "ヒナゲシ",
+      "group": "flowers",
+      "aliases": "雛罌粟 ポピー poppy 赤い花",
+      "mark": "花の見本。実際の株の場所は未記録。",
+      "records": [
+        {"site":"library","state":"素材","note":"花の色で質感を選択。花壇に同名の種が生育するかは未確定。","refs":["tex_poppy","flowerMix"]}
+      ]
+    },
+    {
+      "id": "H07",
+      "name": "ヒナギク",
+      "group": "flowers",
+      "aliases": "雛菊 デイジー daisy 白い花",
+      "mark": "花の見本。実際の株の場所は未記録。",
+      "records": [
+        {"site":"library","state":"素材","note":"花の色で質感を選択。花壇に同名の種が生育するかは未確定。","refs":["tex_daisy","flowerMix"]}
+      ]
+    },
+    {
+      "id": "H08",
+      "name": "ヒース",
+      "group": "flowers",
+      "aliases": "heather 手紙",
+      "mark": "花の見本。実際の株の場所は未記録。",
+      "records": [
+        {"site":"library","state":"素材","note":"手紙に添えるヒース。","refs":["tex_heather"]}
+      ]
+    },
+    {
+      "id": "H09",
+      "group": "flowers",
+      "name": "ツタバウンラン",
+      "latin": "Cymbalaria muralis",
+      "aliases": "蔦葉海蘭 薄紫 石垣 壁の花",
+      "mark": "蔦に似た小葉。淡紫の花弁の下に白と黄のふくらみ。",
+      "observe": "目地から垂れ、石の角を回り込む。壁一面の蔦と大きさに差をつける。",
+      "season": "春夏",
+      "ref": "The Wildlife Trusts",
+      "url": "https://www.wildlifetrusts.org/wildlife-explorer/wildflowers/ivy-leaved-toadflax",
+      "records": [],
+      "related": ["G04","V01"]
+    },
+    {
+      "id": "G01",
+      "name": "クローバーの芝",
+      "group": "ground",
+      "aliases": "clover 芝生 草地 クローバ",
+      "mark": "低く均した緑の地面。クローバーの葉の質感を共有。",
+      "records": [
+        {"site":"ignis","state":"表面","note":"回廊沿いの芝。近道の中央に草の薄い筋が残る。","refs":["lawn","shortcut"]},
+        {"site":"azurite","state":"表面","note":"中庭両側の地面で芝の色味を変える。","refs":["azGrass"]},
+        {"site":"chronos","state":"表面","note":"左右の幅が違う芝庭。石で縁取る。","refs":["chronos"]}
+      ]
+    },
+    {
+      "id": "G02",
+      "name": "近道の下草と小花",
+      "group": "ground",
+      "aliases": "野草 草むら 白い花 芝生 踏み跡",
+      "mark": "踏まれる中央を避け、両脇に細い葉と白い小花が残る。",
+      "records": [
+        {"site":"ignis","state":"造形","note":"芝の斜めの踏み跡。細い草の葉と点在する花の房。","refs":["weeds","wild","forms"]}
+      ]
+    },
+    {
+      "id": "G03",
+      "name": "シダ",
+      "group": "ground",
+      "aliases": "羊歯 fern 地下水路",
+      "mark": "水路用に用意した葉の見本。生育地点は未記録。",
+      "records": [
+        {"site":"library","state":"素材","note":"地下水路の羊歯。","refs":["tex_fern"]}
+      ]
+    },
+    {
+      "id": "G04",
+      "group": "ground",
+      "name": "古壁の扇形のシダ",
+      "latin": "Asplenium ruta-muraria",
+      "aliases": "wall rue 石灰岩 モルタル 擁壁",
+      "mark": "小さな扇を並べた常緑のシダ。石灰質の古い壁の割れ目で葉の向きを散らす。",
+      "observe": "壁の継ぎ目から高さ 6〜13 cm 程度で数枚だけ出す案。壁を貫く太い根は描かない。",
+      "season": "春夏秋冬",
+      "ref": "RHS",
+      "url": "https://www.rhs.org.uk/plants/23094/asplenium-ruta-muraria/details",
+      "records": [],
+      "related": ["H09","M03"]
+    },
+    {
+      "id": "P02",
+      "name": "ヨーロッパトチカガミ",
+      "latin": "Hydrocharis morsus-ranae",
+      "byZone": {"B":"副","C":"主","D":"副"},
+      "season": "夏",
+      "place": "波の届きにくい石段",
+      "mark": "丸く切れ込みのある浮葉が輪を作る。葉より少し高く、中心の黄色い白花が三枚の花弁を開く。",
+      "observe": "花が一つ傾いて、隣の丸い葉が遅れて揺れる。水門を抜けた強い流れが岸際で弱まった場所に集めた。",
+      "thread": "花の下を通るローチを描くと、葉が浮かぶ高さが伝わる。",
+      "ref": "Freshwater Habitats Trust",
+      "url": "https://freshwaterhabitats.org.uk/species/frog-bit-hydrocharis-morsus-ranae/",
+      "aliases": "フロッグビット 浮草 白い花 frogbit",
+      "group": "wetland",
+      "records": [
+        {"site":"gate","state":"造形","note":"切れ込みのある浮葉と三弁の白花。六つの浮草群に混じる。","refs":["raft","water"]}
+      ]
+    },
+    {
+      "id": "P03",
+      "name": "小さなウキクサ",
+      "latin": "Lemna minor",
+      "byZone": {"B":"副","C":"主","D":"副"},
+      "season": "春夏秋",
+      "place": "くぼみに寄る水面",
+      "mark": "水面をびっしり覆う、黄緑色の小さな楕円。近づくと一枚の緑がいくつもの粒に分かれて見える。",
+      "observe": "石際で丸い浮葉のあいだを埋める。水が動くと端から数粒ほどけ、よどみを出ていく。",
+      "thread": "粒の大きさは画面向けの誇張。種の参照にはコウキクサを選んだ。",
+      "ref": "The Wildlife Trusts",
+      "url": "https://www.wildlifetrusts.org/wildlife-explorer/wildflowers/common-duckweed",
+      "aliases": "コウキクサ 浮草 duckweed",
+      "group": "wetland",
+      "records": [
+        {"site":"gate","state":"造形","note":"大きな浮葉のまわりを小さな粒が埋める。六群はトチカガミと同じ場所。","refs":["duck","water"]}
+      ]
+    },
+    {
+      "id": "P04",
+      "name": "ヨシ",
+      "latin": "Phragmites australis",
+      "byZone": {"B":"副","C":"主","D":"主","E":"副"},
+      "season": "夏秋冬",
+      "place": "東の葦原",
+      "mark": "背の高い茎から長い葉が交互に伸びる。秋から冬にかけて淡い金褐色の穂で岸の線が柔らかくなる。",
+      "observe": "北の取水路は織工町で分かれる。細いほうを東の閘門までたどると、流れの脇に葦原が広がる。",
+      "thread": "南東の合流域でも、寄せては引く淡水の岸に帯状の群落を想定。",
+      "ref": "The Wildlife Trusts",
+      "url": "https://www.wildlifetrusts.org/wildlife-explorer/grasses-sedges-and-rushes/common-reed",
+      "aliases": "アシ 葦 reed",
+      "group": "wetland",
+      "records": [
+        {"site":"marsh","state":"地図","note":"織工町から東閘門へ抜ける細い水路。地図は葦原を示す。西の石段に立つ草の種は未確定。","refs":["east"]}
+      ]
+    },
+    {
+      "id": "P05",
+      "name": "アッケシソウの仲間",
+      "latin": "Salicornia europaea",
+      "byZone": {"E":"主","F":"副"},
+      "season": "夏秋",
+      "place": "干潟の上縁",
+      "mark": "肉厚な緑の節が続き、短い枝が何段にも分かれる。葉の広い岸草とは輪郭が違う。",
+      "observe": "潮が退いても湿ったままの泥に、指先ほどの枝が立つ。細い澪をたどると、群落が切れるところがある。",
+      "thread": "海から上がる塩の積み荷と、足もとの塩性湿地を同じ画面に。",
+      "ref": "The Wildlife Trusts",
+      "url": "https://www.wildlifetrusts.org/wildlife-explorer/wildflowers/common-glasswort",
+      "aliases": "サンゴソウ グラスワート 塩生植物 glasswort",
+      "group": "wetland",
+      "records": []
+    },
+    {
+      "id": "P06",
+      "name": "アマモ",
+      "latin": "Zostera marina",
+      "byZone": {"E":"副","F":"主"},
+      "season": "春夏",
+      "place": "河口外の浅い砂地",
+      "mark": "細い帯のような葉が砂の中の地下茎から伸びる。海中で花をつける海草の一種。",
+      "observe": "水が澄んだ浅い入り江に草原がある。うねりが入ると、一本の長い筋になって同じ向きに葉が倒れる。",
+      "thread": "市内の帯状の沈水草とは別に記録する。外海へ向かう小舟の底から見たい色。",
+      "ref": "The Wildlife Trusts",
+      "url": "https://www.wildlifetrusts.org/wildlife-explorer/marine/seaweeds-and-seagrass/common-eelgrass",
+      "aliases": "海草 eelgrass",
+      "group": "wetland",
+      "records": []
+    },
+    {
+      "id": "P07",
+      "name": "帯状の沈水草",
+      "group": "wetland",
+      "aliases": "水草 水中 リボン 水底",
+      "mark": "水面の下で細長い葉が流れに伏す。種は未同定。",
+      "records": [
+        {"site":"sail","state":"造形","note":"東港手前、舟路を外れた杭と岸壁の間に38株。係留鎖の下は空け、細長い葉を下流へ伏せた。視点137・138。底形は仮置きで、株数は砂さらいの年数によらない。","refs":["sailTuft","sailBed","sailDive"]},
+        {"site":"gate","state":"造形","note":"浅瀬の長い葉12株と、石陰に生える丈の低い群れ。石段や杭の根元に寄せ、ガジョンが餌を探す砂礫は空ける。水中視点 121〜124。","refs":["under","tuft","ribbonBed","belowGate"]},
+        {"site":"reachBed","state":"造形","note":"曲がりの岸寄り。古い石張りに砂がかぶるにつれ、沈んだ枝の脇の草は新しい底面に根元を合わせる。水中視点 125。","refs":["ribbonBed","siltCycle","belowGate"]},
+        {"site":"settlingBed","state":"造形","note":"流入口の石と枝は堆積が進むと砂に隠れる。管理人が測深して舟を出すと、舟の通った筋だけ草が途切れ、両脇の株は残る。砂が戻ると縁から順に芽が出る。長く放置した場合は濁りの強い筋の草がまばらになる。視点 126、127。","refs":["westBed","keepersLead","siltCycle","regrowth","ribbonBed","belowGate"]},
+        {"site":"millrace","state":"造形","note":"右岸の浅場の石に沿って葉が伏す。分水を絞ると流れに押される葉先が起きる。視点131。","refs":["ribbonBed","returnFlow","belowGate"]}
+      ]
+    },
+    {
+      "id": "P08",
+      "name": "石際の抽水草",
+      "group": "wetland",
+      "aliases": "水草 岸辺 イグサ rushes",
+      "mark": "石段の下から葉先が水面を抜ける。東の葦原とは別に記録。",
+      "records": [
+        {"site":"gate","state":"造形","note":"水際の棚に7株。水中から立ち上がる細い葉をまとめた形。","refs":["emergent","tuft"]}
+      ]
+    },
+    {
+      "id": "M01",
+      "name": "石に付く苔",
+      "group": "moss",
+      "aliases": "コケ こけ 苔類 蘚類 蘚苔類 moss 苔むす 緑の染み",
+      "mark": "緑の房に厚みのある場所と、石の表面に色で描く場所がある。種は未同定。",
+      "records": [
+        {"site":"gate","state":"造形","note":"水位すれすれの転石と石段の縁に、厚みのある緑の房。","refs":["riverMoss"]},
+        {"site":"gate","state":"表面","note":"水しぶきの残る奥の目地に緑を重ねる。","refs":["weir"]},
+        {"site":"shops","state":"表面","note":"鉢の下と雨水が残る石畳の目地。","refs":["potMoss","marketMoss"]},
+        {"site":"clock","state":"表面","note":"時計塔の石。濡れと日照の履歴で濃さが変わる。","refs":["towerMoss","stoneMoss"]},
+        {"site":"bank","state":"表面","note":"船着き場の水際に沿う緑色の層。","refs":["bankMoss"]}
+      ],
+      "related": ["M02","M03","M04","M05","M06","M07"]
+    },
+    {
+      "id": "M02",
+      "name": "壁の銀灰色の丸い苔",
+      "group": "moss",
+      "latin": "Grimmia pulvinata",
+      "aliases": "灰色 クッション 石灰岩 乾燥",
+      "mark": "丸い株の表を銀白の毛先が縁取る。若い蒴の柄は下へ曲がり、葉の間に隠れる。",
+      "ref": "British and Irish Bryological Society",
+      "url": "https://www.bibsbryology.org/learning/species-finder/grimmia-pulvinata/",
+      "texture": {"habitat":"日当たりと風を受ける石灰質の笠石、露出した石の頂部。","avoid":"流水に浸る面、磨かれた手すり、均一な壁一面。","scale":"一房の径 25〜65 mm、盛り上がり 10〜22 mm","dry":"灰白の毛先が半球の輪郭を明るくする。","wet":"緑が隙間から見える。縁の白は少し残す。","near":"半球を二、三個ずらし、接地部を暗く。細い毛先は逆光側だけに疎らに。","far":"短い影の付いた灰緑の点を間引く。","palette":["9B9E85","536943","D5D4B6"]},
+      "records": [],
+      "related": ["M03","L05"]
+    },
+    {
+      "id": "M03",
+      "name": "目地に並ぶねじれ葉の苔",
+      "group": "moss",
+      "latin": "Tortula muralis",
+      "aliases": "壁苔 レンガ 煉瓦 モルタル 乾湿",
+      "mark": "舌形の葉は乾くと巻き、湿ると外へ開く。細い柄が上へ抜ける。",
+      "ref": "British and Irish Bryological Society",
+      "url": "https://www.bibsbryology.org/wp-content/uploads/2020/12/Tortula-muralis.pdf#page=1",
+      "texture": {"habitat":"雨を受ける古い煉瓦の目地、石積みの継ぎ足し部分。","avoid":"新しい塗面、金属板、連続して水没する場所。","scale":"一群 12〜42 mm、葉 2〜3.5 mm、柄 10〜20 mm","dry":"白い毛先が散る、縮んだ茶緑の房。","wet":"巻いた葉を開き、目地の細い緑を太く見せる。","near":"目地を横切る房を一部だけ置く。細い褐紫の柄は向きと高さを崩す。","far":"石より暗い切れ切れの線にする。","palette":["79755A","5A743E","ABA485"]},
+      "records": [],
+      "related": ["M02","G04","H09"]
+    },
+    {
+      "id": "M04",
+      "name": "敷石の銀色の苔",
+      "group": "moss",
+      "latin": "Bryum argenteum",
+      "aliases": "ギンゴケ 銀苔 小径 路肩 石畳",
+      "mark": "短い茎に丸い葉が重なり、粒を寄せたように見える。乾くと銀色が目立つ。",
+      "ref": "British and Irish Bryological Society",
+      "url": "https://www.bibsbryology.org/wp-content/uploads/2020/12/Bryum-argenteum.pdf#page=1",
+      "texture": {"habitat":"砂と粉塵の残る舗装の割れ、縁石の根元、日向の細い目地。","avoid":"車輪が削る頂部、扉が擦る範囲、深い水たまりの底。","scale":"草丈 3〜9 mm、列幅 6〜20 mm","dry":"雪のような白を避け、粒の上だけを銀鼠に。","wet":"隙間が暗くなる。濡れても粒の丸みは崩さない。","near":"小さな俵状の粒と砂の粒径をずらす。点列の途中に裸の砂を残す。","far":"目地に一段明るい短線を置き、遠方の白い点滅を抑える。","palette":["A9B3A1","6B8365","C8CBB7"]},
+      "records": [],
+      "related": ["L04","M03"]
+    },
+    {
+      "id": "M05",
+      "name": "下草に交じる羽状の苔",
+      "group": "moss",
+      "latin": "Brachythecium rutabulum",
+      "aliases": "芝生 木陰 庭土 羽状 絨毯",
+      "mark": "黄緑の照りをもつ葉。横に這う茎が枝分かれし、重なった先が光る。",
+      "ref": "British and Irish Bryological Society",
+      "url": "https://www.bibsbryology.org/learning/species-finder/brachythecium-rutabulum/",
+      "texture": {"habitat":"湿り気が残る庭土、木の根際、落葉と古い石の境。","avoid":"踏み固められた近道の中央、焼けた敷石、水中。","scale":"一枚の広がり 60〜220 mm、枝先 10〜35 mm","dry":"先の色を黄褐色に寄せ、下の落葉が透ける。","wet":"枝筋に沿って細く鈍い照りを通す。","near":"羽状の分枝の向きを部分ごとに変え、枯葉の下へ潜らせる。","far":"暗い地に柔らかな黄緑のむらを重ねる。","palette":["90934F","526A32","B1AD53"]},
+      "records": [],
+      "related": ["G01","G02","M07"]
+    },
+    {
+      "id": "M06",
+      "name": "流水に伏す苔",
+      "group": "moss",
+      "latin": "Rhynchostegium riparioides",
+      "aliases": "Platyhypnidium riparioides 水生蘚 水苔 水門 水際 石段",
+      "mark": "水に沿って伸びた枝に、先の尖った卵形の小葉が重なる。流れ方で姿が変わる。",
+      "ref": "British and Irish Bryological Society",
+      "url": "https://www.bibsbryology.org/wp-content/uploads/2020/12/Platyhypnidium-riparioides.pdf#page=1",
+      "texture": {"habitat":"水門の側石、橋脚の裏、淡水に洗われる石の水位線。","avoid":"飛沫が届かない乾いた上段、汽水・海岸へ無条件に転用しない。","scale":"房の長さ 30〜100 mm、小葉 1.5〜2.5 mm","dry":"水の退いた段に、貼り付いた細い褐緑の筋を残す。","wet":"根元は暗く、先端だけ水流に沿って揺らぐ。","near":"石に付く根元を固定。短い房は砕けた水際に、長い房は流れの脇へ。","far":"水位線より下に流向のある暗緑の筋。白泡とは分ける。","palette":["655F39","254F37","869746"]},
+      "records": [],
+      "related": ["M01","P07","P08","B04"]
+    },
+    {
+      "id": "M07",
+      "name": "鉢土の杯をもつ苔",
+      "group": "moss",
+      "latin": "Marchantia polymorpha subsp. ruderalis",
+      "aliases": "ゼニゴケ 苔類 タイ類 土 鉢 灌水 花屋",
+      "mark": "平たく分岐する葉状体の上に、小さな杯状の器が付く。",
+      "ref": "British and Irish Bryological Society",
+      "url": "https://www.bibsbryology.org/wp-content/uploads/2020/12/Atlas-of-British-and-Irish-Bryophytes-V1-64.pdf#page=1",
+      "texture": {"habitat":"散水の戻る鉢土や棚下のこぼれ土、湿る壁脚。","avoid":"乾いた鉢縁、飲食の作業面、撒いた水がすぐ切れる場所。","scale":"葉状体の幅 6〜13 mm、杯の径 2〜4 mm","dry":"縁を少し持ち上げ、土色を多めに露出。","wet":"平たい面の中央を深緑に。杯の水だけに小さな光。","near":"二又の平たい帯を重ねて中央に溝を引く。杯を全面に散らさない。","far":"不規則に切れ込む低い緑の島を残す。","palette":["76834C","315938","A8AF56"]},
+      "records": [],
+      "related": ["M05","H01","H03"]
+    },
+    {
+      "id": "L01",
+      "name": "幹に広がる地衣",
+      "group": "lichen",
+      "aliases": "チイルイ 地衣類 樹皮 地衣 斑紋 lichen",
+      "mark": "樹皮に広がる灰緑の斑。湿りと木肌のむらから描く。種は未同定。",
+      "records": [
+        {"site":"avenue","state":"表面","note":"街路樹の幹に共通の処理。木ごとの生育量は未計測。","refs":["lichen","trees"]},
+        {"site":"square","state":"表面","note":"街路樹の幹に共通の処理。木ごとの生育量は未計測。","refs":["lichen","trees"]},
+        {"site":"bank","state":"表面","note":"街路樹の幹に共通の処理。木ごとの生育量は未計測。","refs":["lichen","trees"]},
+        {"site":"slope","state":"表面","note":"街路樹の幹に共通の処理。木ごとの生育量は未計測。","refs":["lichen","trees"]}
+      ],
+      "related": ["L03","L05"]
+    },
+    {
+      "id": "L02",
+      "name": "敷石の地衣",
+      "group": "lichen",
+      "aliases": "チイルイ 地衣類 地衣 斑紋 lichen 石畳",
+      "mark": "路肩や中庭を想定した表面の見本。",
+      "records": [
+        {"site":"library","state":"素材","note":"敷石用の素材。路面の苔は別に記録。","refs":["tex_lichen"]}
+      ],
+      "related": ["L04"]
+    },
+    {
+      "id": "L03",
+      "name": "樹皮の淡い黄緑の地衣",
+      "group": "lichen",
+      "latin": "Flavoparmelia caperata",
+      "aliases": "地衣類 木肌 樹皮 葉状",
+      "mark": "幅広い丸い裂片が重なり、中心部にしわと粒状の粉が集まる。",
+      "ref": "British Lichen Society",
+      "url": "https://britishlichensociety.org.uk/resources/species-accounts/flavoparmelia-caperata",
+      "texture": {"habitat":"弱酸性の古い樹皮を想定。時折雨の通る幹の側面。","avoid":"剝がれたばかりの樹皮、塗装した柱、常時濡れる石。","scale":"一群 45〜180 mm、裂片幅 5〜13 mm","dry":"淡い黄緑。陰に入る側は灰色を増す。","wet":"周りの樹皮が先に暗くなり、裂片の縁が浮く。","near":"外側を広く丸く、中央は重なりと粉粒。樹皮の割れを部分的に隠す。","far":"樹皮に沿う薄い黄緑の面。厚い苔の影を足さない。","palette":["B7BC87","86965F","D9D3A8"]},
+      "records": [],
+      "related": ["L01"]
+    },
+    {
+      "id": "L04",
+      "name": "石の上の薄い円盤状の地衣",
+      "group": "lichen",
+      "latin": "Protoparmeliopsis muralis",
+      "aliases": "地衣類 Lecanora muralis 敷石 路面 石畳",
+      "mark": "淡い黄緑の放射状の輪。細い外縁の内側に、割れて粒状になった暗い中心が残る。",
+      "ref": "British Lichen Society",
+      "url": "https://britishlichensociety.org.uk/resources/species-accounts/protoparmeliopsis-muralis",
+      "texture": {"habitat":"露出した敷石や石段の平面。よく踏まれる所では断片にする。","avoid":"目地だけを満たす表現、毎朝擦る階段の鼻、水面下。","scale":"径 15〜90 mm、縁の裂片 0.5〜0.8 mm","dry":"薄い石粉色の縁と少し暗い黄褐色の芯。","wet":"石面を一段暗くする。外周の形は保つ。","near":"輪を二、三か所ずつ切り欠き、中心に細かい亀裂。石の凹凸を通す。","far":"影のない明度差だけの斑点。擦れた場所は断片化する。","palette":["B9B791","848660","937D4C"]},
+      "records": [],
+      "related": ["L02","M04"]
+    },
+    {
+      "id": "L05",
+      "name": "鳥の止まり場の橙色の地衣",
+      "group": "lichen",
+      "latin": "Xanthoria parietina",
+      "aliases": "地衣類 黄色 オレンジ 鳥 糞 屋根",
+      "mark": "重なる葉状のひだに橙色の皿が集まる。日陰では灰色に寄る。",
+      "ref": "British Lichen Society",
+      "url": "https://britishlichensociety.org.uk/resources/species-accounts/xanthoria-parietina",
+      "texture": {"habitat":"鳥が繰り返し止まる日向の笠石や屋根端など、養分が集まる面。","avoid":"止まり場の手掛かりがない壁全体、磨く窓台、水没面。","scale":"一群 20〜80 mm、皿の径 1〜3 mm","dry":"光を受ける外側は黄土、重なる奥は鈍い灰緑。","wet":"暗い石に沈む黄橙。発光させず、皿の縁を残す。","near":"中央ほど小皿を増やし、淡い縁を立てる。鳥の痕跡と斑の中心をずらす。","far":"一か所に絞った小さな暖色。看板や窓明かりより暗く。","palette":["D8A33D","966C32","E5C263"]},
+      "records": [],
+      "related": ["L03","M02"]
+    },
+    {
+      "id": "F01",
+      "name": "ブラウントラウト",
+      "latin": "Salmo trutta",
+      "byZone": {"A":"主","B":"副","C":"主","D":"通","E":"通","F":"副"},
+      "season": "春秋",
+      "place": "落ち込みの脇",
+      "mark": "蜜色の脇腹に淡い縁のある赤点と黒点。尾の前には小さな脂びれがある。",
+      "observe": "速い筋のすぐ脇で頭を上流へ向ける。虫が一つ流れると、背をひねり、口先だけ水面を割る。",
+      "thread": "海からの銀の一尾は同種。外川を遡る季節の姿を別図に描いた。",
+      "ref": "The Wildlife Trusts",
+      "url": "https://www.wildlifetrusts.org/wildlife-explorer/freshwater-fish/brown-trout",
+      "aliases": "マス 鱒 シートラウト 遡上 降海型 残留型 sea trout brown trout ブラウンマス 銀の鱒 川に残る 海帰り",
+      "group": "fish",
+      "records": [
+        {"site":"gate","state":"造形","note":"落ち込みの脇で虫を取る61.5 cmの一尾。水上46、水中120。下手で居場所を失った鱒が多いと、さらに深い筋に36.6 cmの一尾が入る。どちらも褐色。海帰りの銀色は季節の案。","refs":["nose","fish","refuge","belowGate"]},
+        {"site":"reachBed","state":"造形","note":"視点125。流れの通る石張りで最大2尾。淵の酸素と水の澄み具合で居残りやすさが変わる。","refs":["nose","oxygen","shoals"]},
+        {"site":"settlingBed","state":"造形","note":"流入口126と砂舟の下127に各1尾まで。砂さらいの直後は、底の酸素が戻り始めても姿が見えないことがある。","refs":["nose","oxygen","shoals","census"]},
+        {"site":"millrace","state":"造形","note":"視点131。戻り水が砂利を洗う流れの際に最大2尾。砂舟の下で姿が消えた月も、合流点で出会えることがある。","refs":["nose","returnMix","shoals","census"]}
+      ],
+      "related": ["W01","B04"]
+    },
+    {
+      "id": "F02",
+      "name": "ローチ",
+      "latin": "Rutilus rutilus",
+      "byZone": {"B":"副","C":"主","D":"副"},
+      "season": "春夏",
+      "place": "石段の草陰",
+      "mark": "背は青灰色。横を向く一瞬だけ脇腹が銀色に光る。赤みを帯びた目と橙色のひれを探す。",
+      "observe": "一尾が先に草陰を出る。水草の隙間で次々と光の向きが変わると、思ったより大きな群れだと気づく。",
+      "thread": "浮葉の真下より、一枚向こうの開けた水面で見つけやすい。",
+      "ref": "RAVON",
+      "url": "https://www.ravon.nl/vissen/blankvoorn/",
+      "aliases": "銀鱗 群れ roach",
+      "group": "fish",
+      "records": [
+        {"site":"gate","state":"造形","note":"石段の草陰。10尾・13.5〜19.8 cm。水上視点 47、水中視点 121。","refs":["nose","fish","belowGate"]},
+        {"site":"reachBed","state":"造形","note":"視点125。曲がりで枝の外を泳ぐ群れ。上層に酸素が残ると底の魚より留まりやすい。","refs":["nose","shoals","oxygen"]},
+        {"site":"settlingBed","state":"造形","note":"流入口126と砂舟の下127〜128。底が息苦しくなると群れが高いところへ寄る。底を狙った試し釣りでは魚影の割に掛からない。","refs":["nose","waterLine","shoals","census"]},
+        {"site":"millrace","state":"造形","note":"視点131。合流する水の上層を最大5尾で泳ぐ。底の酸素が減ると高く寄るため、仕掛けの深さを変えて比べる。","refs":["nose","returnMix","waterLine","census"]}
+      ]
+    },
+    {
+      "id": "F03",
+      "name": "ヨーロピアンパーチ",
+      "latin": "Perca fluviatilis",
+      "byZone": {"B":"副","C":"主","D":"副"},
+      "season": "夏秋",
+      "place": "魚籠の下",
+      "mark": "黄緑の背から下へ細くなる濃い帯。二枚の背びれのうち前の一枚には棘が並ぶ。",
+      "observe": "杭の向こうに四尾。水面に映った籠の線は波とともに崩れる。黄色い背に残る六本の縞が、魚のほうだ。",
+      "thread": "若魚の隠れ場として、桟橋と岸の草の間に細い空間を残す。",
+      "ref": "RAVON",
+      "url": "https://www.ravon.nl/vissen/baars/",
+      "aliases": "パーチ 魚かご 縞 perch",
+      "group": "fish",
+      "records": [
+        {"site":"gate","state":"造形","note":"魚籠の下。4尾・16.4〜21.4 cm。水上視点 48、水中視点 123。","refs":["nose","fish","belowGate"]},
+        {"site":"reachBed","state":"造形","note":"曲がりの枝と石の境。視点125。縞のある若魚を探す。","refs":["nose","shoals","belowGate"]},
+        {"site":"settlingBed","state":"造形","note":"流入口126、草が戻る溝の縁127と舟陰128。草の量と濁り、上下の酸素が揃うと縞が見える。","refs":["nose","regrowth","shoals","oxygen"]},
+        {"site":"millrace","state":"造形","note":"視点131。合流点の草際に最大2尾。分水が細り濁りが増すと姿を見せにくくなる。","refs":["nose","returnMix","shoals"]}
+      ]
+    },
+    {
+      "id": "F04",
+      "name": "ガジョン",
+      "latin": "Gobio gobio",
+      "byZone": {"A":"副","B":"副","C":"主"},
+      "season": "春夏",
+      "place": "板の下の砂礫",
+      "mark": "細い砂色の体に青灰色の斑点が横一列。下向きの口の左右に短いひげが一本ずつある。",
+      "observe": "下を向いて小刻みに尾を振る。川床の斑点が一列だけ動き、少し離れたところを影もついていく。",
+      "thread": "水面から鼻先まで約43〜46 cm。ローチの下を探すと見つかる。",
+      "ref": "RAVON",
+      "url": "https://www.ravon.nl/vissen/riviergrondel/",
+      "aliases": "砂利 川底 gudgeon",
+      "group": "fish",
+      "records": [
+        {"site":"gate","state":"造形","note":"板の下の砂礫。水上49、水中122。浅瀬の頂は水深約54.5 cm。平時の6尾に加え、下手の砂利が埋まるほど最大3尾が堰の下に寄る。","refs":["nose","fish","westBed","refuge","census","belowGate"]},
+        {"site":"reachBed","state":"造形","note":"視点125。鼻先の高さは石張りにかぶった砂の表面を基準に変わる。","refs":["nose","waterLine","siltCycle"]},
+        {"site":"settlingBed","state":"造形","note":"流入口126と砂舟の下127で、覆われていない底を探る。泥や有機物がたまり底層の酸素が失われると、底釣りの記録からも消える。","refs":["nose","waterLine","oxygen","shoals","census"]},
+        {"site":"millrace","state":"造形","note":"視点131。戻り水の下の砂利に最大3尾。分水を絞って泥が積もると、底を探っても掛かりにくい。浅い仕掛けでは掛からない。","refs":["nose","returnFlow","returnMix","shoals","census"]}
+      ]
+    },
+    {
+      "id": "F05",
+      "name": "ヨーロッパウナギ",
+      "latin": "Anguilla anguilla",
+      "byZone": {"B":"副","C":"副","D":"主","E":"通","F":"通"},
+      "season": "春秋",
+      "place": "外河岸の石の隙間",
+      "mark": "筒のように細長い体。背びれから尾の先、腹側のひれまで縁が続いて見える。",
+      "observe": "若いものは海から川へ。川で育ったものは繁殖のため海へ下る。鱒と逆向きに、二つの水域をつなぐ。",
+      "thread": "石積みの切れ目から出る一尾を、秋の下り舟の灯りで見せたい。",
+      "ref": "The Wildlife Trusts",
+      "url": "https://www.wildlifetrusts.org/wildlife-explorer/freshwater-fish/eel",
+      "aliases": "鰻 eel 回遊",
+      "group": "fish",
+      "records": []
+    },
+    {
+      "id": "F06",
+      "name": "ヨーロッパフラウンダー",
+      "latin": "Platichthys flesus",
+      "byZone": {"D":"副","E":"主","F":"副"},
+      "season": "夏秋",
+      "place": "干潟を刻む澪",
+      "mark": "扁平な魚体の片側に両目が寄る。泥や砂に似た色で、底に伏せると外形が消える。",
+      "observe": "引き潮の澪をのぞき込む。足もとの泥に目が二つ見え、薄い砂煙の先へ平たい影がすべっていく。",
+      "thread": "汽水を中心に、淡水の合流域まで姿を見せる候補とした。",
+      "ref": "The Wildlife Trusts",
+      "url": "https://www.wildlifetrusts.org/wildlife-explorer/marine/fish-including-sharks-skates-and-rays/european-flounder",
+      "aliases": "カレイ 干潟 flounder",
+      "group": "fish",
+      "records": []
+    },
+    {
+      "id": "F07",
+      "name": "小魚の群れと水面の捕食音",
+      "group": "fish",
+      "aliases": "ボイル ナブラ 水しぶき 追い波 逃避 飛沫 波紋 西門橋 夕まずめ 小魚 捕食魚 boil",
+      "place": "西門橋の下手と運河の水際",
+      "mark": "水面のすぐ下で銀色の群れが割れ、左右に跳ねる。魚種を判別できる斑紋は描いていない。",
+      "observe": "一度だけ水を叩く音。振り向くと、夕空が映った水面に大きな輪と小さな輪が重なっている。",
+      "thread": "西の観測区ではローチと、鱒かパーチのどちらかが同じ月に残ることを発生条件にした。個体の捕食成否は記録しない。",
+      "related": ["F01","F02","F03"],
+      "records": [
+        {"site":"oldcut","state":"造形","note":"沈砂池から約788 m、西門橋の下流が再見の目印。銀色の小魚が飛び出し、着水点にも輪が残る。魚種は未同定。","refs":["feedingSites","feedingWake","feedingSpray"]},
+        {"site":"oldcut","state":"音","note":"しぶきが上がるところに短い音を置いた。欄干から離れると弱くなる。西取水口で虫を取る鱒の小さな音とは別の出来事。","refs":["feedingSound","feedingSites"]},
+        {"site":"bank","state":"造形","note":"通学運河へ続く水面の一部。岸から距離を取れるところに限り、時刻と地点で群れが散る。古川筋と同じく月別の尾数は未設定。","refs":["feedingSites","feedingWake"]},
+        {"site":"reachBed","state":"造形","note":"曲がりで小魚と捕食魚がそろう月に、流れに乗って輪がずれる。","refs":["feedingSites","feedingMonth","feedingWake"]},
+        {"site":"settlingBed","state":"造形","note":"流入口と池の奥で、両方の魚が残っているかを別々に判定。泥が溜まって小魚ばかりの月には起こらない。","refs":["feedingSites","feedingMonth","shoals"]},
+        {"site":"millrace","state":"造形","note":"戻り水の合流部では、池の奥よりもここに残った魚の顔ぶれが手掛かりになる。","refs":["feedingSites","feedingMonth","returnMix"]}
+      ]
+    },
+    {
+      "id": "F08",
+      "name": "イトヨ",
+      "latin": "Gasterosteus aculeatus",
+      "aliases": "ヨーロッパイトヨ トゲウオ three-spined stickleback driedoornige stekelbaars",
+      "group": "fish",
+      "byZone": {"C":"主"},
+      "place": "西取水口の石段と水草の間",
+      "mark": "小柄な銀灰色の体に、間をあけて並ぶ三本の棘。青みのある目を近くから観察する。",
+      "observe": "草の先で静止し、短く前へ出てまた止まる。少しずつ間をずらして別の一尾が動く。",
+      "thread": "淡水に残るものも海と行き来するものもいる。ここでは石段の水際を居場所に選んだ。回遊と繁殖色の変化は未設定。",
+      "ref": "RAVON",
+      "url": "https://www.ravon.nl/vissen/driedoornige-stekelbaars/",
+      "records": [
+        {"site":"gate","state":"造形","note":"管理人の釣り座の脇、水草の先に5尾。ここでの体長は6.4〜7.8 cm。石段のローチより小さい。","refs":["fishSkins","fishAtlas","fishRefuges","fishSpine"]},
+        {"site":"settlingBed","state":"造形","note":"流入口と砂舟側の草の際に各5尾。群れが同じ方向へ旋回するブリークとは動きに違いを持たせた。","refs":["fishRefuges","fishSpine"]}
+      ]
+    },
+    {
+      "id": "F09",
+      "name": "ブリーク",
+      "latin": "Alburnus alburnus",
+      "aliases": "コモンブリーク アルバー 銀鱗 群泳 上層 bleak alver",
+      "group": "fish",
+      "byZone": {"C":"主"},
+      "place": "流れの緩い運河の表層",
+      "mark": "先のとがった顔に細長く銀色の脇腹、二つに割れた尾。体を傾けた短い間だけ列が光る。",
+      "observe": "先頭が折り返すと少し遅れて後ろの列が向きを変える。下から大きな魚が迫ると群れが左右に割れる。",
+      "thread": "餌を探す表層の魚を参考にした。水質と尾数の関係、逃げる距離は市街の演出用。",
+      "ref": "RAVON",
+      "url": "https://www.ravon.nl/vissen/alver/",
+      "related": ["F02","F10"],
+      "records": [
+        {"site":"reachBed","state":"造形","note":"曲がりの水面に沿って銀色の列が移る。","refs":["fishSkins","fishAtlas","fishRefuges","fishSpine"]},
+        {"site":"settlingBed","state":"造形","note":"流入口と池の表層。観測区の上層の酸素に応じて残る尾数が変わる。","refs":["fishRefuges","fishSpine","oxygen"]},
+        {"site":"oldcut","state":"造形","note":"古川筋では河岸の工房や西門橋のあたりの水面を見下ろす。","refs":["fishRefuges","fishSpine"]},
+        {"site":"bank","state":"造形","note":"通学運河の水際から少し離れた表層。月別の尾数は未設定。","refs":["fishRefuges","fishSpine"]}
+      ]
+    },
+    {
+      "id": "F10",
+      "name": "ヨーロッパオオナマズ",
+      "latin": "Silurus glanis",
+      "aliases": "大鯰 オオナマズ 巨魚 大型魚 水しぶき 夕まずめ ボイル wels catfish Europese meerval",
+      "group": "fish",
+      "byZone": {"C":"主"},
+      "place": "沈砂池の沈木と運河の深み",
+      "mark": "幅広い頭、左右に伸びるひげと短いあごひげ、濃淡のある体側。背びれが小さく、尻びれは尾の近くまで続く。",
+      "observe": "昼間は沈木の下でひげと尾の先を探す。狩りでは頭が先に浮き、尾が遅れて曲がる。",
+      "thread": "薄明や夜間の活動と昼の隠れ場所を参考にした。街で一日一度だけ目を引く狩りを見せるのは撮影上の約束。食事の回数や生息密度は決めていない。",
+      "ref": "RAVON",
+      "url": "https://www.ravon.nl/vissen/europese-meerval/",
+      "related": ["F07","F09"],
+      "records": [
+        {"site":"settlingBed","state":"造形","note":"砂舟の近くの一尾は1.76 m。浮上すると水面に映る背がゆがみ、弧を描いて沈むと小さな泡が浮き戻る。","refs":["fishSkins","fishAtlas","fishRefuges","fishSpine","airTrail"]},
+        {"site":"settlingBed","state":"音","note":"その日の狩りに選ばれた場所だけで、低い水音に遅れてしぶきが戻る。水中と空中で響きが違う。","refs":["huntDate","huntSplash"]},
+        {"site":"reachBed","state":"造形","note":"川底の曲がりに身を寄せる。棲み場所は堆積しても旋回の余地がある深み。","refs":["fishRefuges","fishSpine"]},
+        {"site":"oldcut","state":"造形","note":"古川筋の水面下でじっと待つ。大きな水しぶきは街のほかの地点と日替わり。","refs":["fishRefuges","huntDate","huntSplash"]},
+        {"site":"bank","state":"造形","note":"通学運河の一部も狩りの候補。市内の川底の精密な測量は西の観測区まで。","refs":["fishRefuges","huntDate"]}
+      ]
+    },
+    {
+      "id": "W03",
+      "name": "ブラウンシュリンプ",
+      "latin": "Crangon crangon",
+      "byZone": {"E":"主","F":"副"},
+      "season": "夏秋",
+      "place": "潮の残る砂地",
+      "mark": "灰褐色の小さな斑が透ける体。細長い触角を前へ出し、浅い砂に潜って身を隠す。",
+      "observe": "カレイが伏せる砂地で、点々と砂粒が跳ねる。次に水が濁ったときには、もう見分けられない。",
+      "thread": "砂と同じ色をした二種を、動きの速さで描き分ける。",
+      "ref": "The Wildlife Trusts",
+      "url": "https://www.wildlifetrusts.org/wildlife-explorer/marine/crustaceans/brown-shrimp",
+      "aliases": "エビ 海老 brown shrimp",
+      "group": "crustaceans",
+      "records": []
+    },
+    {
+      "id": "W04",
+      "name": "ヨーロッパミドリガニ",
+      "latin": "Carcinus maenas",
+      "byZone": {"E":"副","F":"主"},
+      "season": "春夏秋",
+      "place": "潮だまりと護岸",
+      "mark": "緑褐色の幅広い甲羅。目の外側から後ろへ、左右の縁にそれぞれ五つの突起が並ぶ。",
+      "observe": "引いた潮のあと、岩の陰へ一足で滑り込む。水面が静まってから、はさみの先がもう一度現れる。",
+      "thread": "海辺に降りた子供が、川では見つからなかったものを見つける。",
+      "ref": "The Wildlife Trusts",
+      "url": "https://www.wildlifetrusts.org/wildlife-explorer/marine/crustaceans/shore-crab",
+      "aliases": "カニ 蟹 shore crab",
+      "group": "crustaceans",
+      "records": []
+    },
+    {
+      "id": "W01",
+      "name": "カゲロウの仲間",
+      "latin": "Ephemera danica",
+      "byZone": {"A":"主","B":"副","C":"主"},
+      "season": "春夏",
+      "place": "瀬の上の薄い翅",
+      "mark": "細い胴と、網目の透ける大きな翅。参照した種では尾の糸が三本伸びる。幼虫は水中で育つ。",
+      "observe": "落ちた虫がひと筋の流れに乗る。鱒の鼻先が上を向き、ひとつ波紋ができる。虫はもう見えない。",
+      "thread": "西の水面にあるのは小さな虫の造形。学名は翅と尾を描くときの手がかり。",
+      "ref": "The Wildlife Trusts",
+      "url": "https://www.wildlifetrusts.org/wildlife-explorer/invertebrates/other-insects/common-mayfly",
+      "aliases": "蜉蝣 羽化 mayfly 虫 小虫 昆虫 羽虫",
+      "group": "insects",
+      "records": [
+        {"site":"gate","state":"造形","note":"翅をもつ虫が流れ、鱒の上を通過する。カゲロウは見分けの参照先。","refs":["fly","drift"]}
+      ],
+      "related": ["B04","F01"]
+    },
+    {
+      "id": "I01",
+      "group": "insects",
+      "name": "キヅタに通うハナバチ",
+      "latin": "Colletes hederae",
+      "aliases": "ivy bee ハチ 送粉 花粉 秋の虫",
+      "mark": "秋、キヅタの花を訪れる小さなハナバチ。",
+      "observe": "花房の間を移る。開花株を置ける場所に限る。訪花と営巣は別に調べる。",
+      "season": "秋",
+      "ref": "The Wildlife Trusts",
+      "url": "https://www.wildlifetrusts.org/wildlife-explorer/invertebrates/bees-and-wasps/ivy-bee",
+      "records": [],
+      "related": ["V03"]
+    },
+    {
+      "id": "W02",
+      "name": "アオサギ",
+      "latin": "Ardea cinerea",
+      "byZone": {"B":"副","C":"副","D":"主","E":"副","F":"副"},
+      "season": "春夏秋冬",
+      "place": "合流域の浅瀬",
+      "mark": "灰色の背、白い首に黒い筋。長い脚で水に立ち、折りたたんだ首を魚に向けて一気に伸ばす。",
+      "observe": "潮が引いて露わになる砂州の端。人が杭だと思って通り過ぎたあと、影だけが一歩動く。",
+      "thread": "石段の魚を追う日には、水際で動かずにいる時間を長く取る。",
+      "ref": "RSPB",
+      "url": "https://www.rspb.org.uk/birds-and-wildlife/grey-heron/",
+      "aliases": "鷺 サギ grey heron 野鳥 鳥類 鳥",
+      "group": "birds",
+      "records": []
+    },
+    {
+      "id": "B01",
+      "name": "小鳥のさえずり",
+      "group": "birds",
+      "aliases": "野鳥 とり さえずり 囀り 鳥の声 小鳥 鳥類 鳴き声 bird",
+      "mark": "合成音で表現。音の位置が分かる。種類、個体数、営巣地は未記録。",
+      "records": [
+        {"site":"shops","state":"音","note":"パン屋まわり。朝から夕方まで、雨脚が強まると休む。","refs":["morning","synthetic"]},
+        {"site":"ignis","state":"音","note":"中庭の二つの高い位置。日中、雨に応じて音量が下がる。","refs":["yardSong","synthetic"]}
+      ]
+    },
+    {
+      "id": "B02",
+      "name": "クロウタドリ",
+      "group": "birds",
+      "aliases": "朝 黒歌鳥 鳥の声 さえずり blackbird",
+      "mark": "朝の鳴き声の生成素材。市内のどこにいるかは未記録。",
+      "records": [
+        {"site":"library","state":"素材","note":"作った音源を収蔵。街路と中庭の合成音とは別に扱う。","refs":["blackbird"]}
+      ]
+    },
+    {
+      "id": "B03",
+      "group": "birds",
+      "name": "軒下のイワツバメ",
+      "latin": "Delichon urbicum",
+      "aliases": "ニシイワツバメ House martin ツバメ 燕 泥巣",
+      "mark": "青黒い背に白い腰。軒の高いところに泥の粒を積み上げる。",
+      "observe": "外壁と庇の境に小さな泥の巣。餌の虫、水辺の泥、見通しのよい進入路をまとめて検討する。",
+      "season": "春夏",
+      "ref": "RSPB",
+      "url": "https://www.rspb.org.uk/birds-and-wildlife/house-martin",
+      "records": [],
+      "related": ["W01"]
+    },
+    {
+      "id": "B04",
+      "group": "birds",
+      "name": "キセキレイ",
+      "latin": "Motacilla cinerea",
+      "aliases": "grey wagtail 水鳥 尾 川 石",
+      "mark": "灰色の背と黄色い腹。細長い尾を上下させる。",
+      "observe": "流れのそばの石を足場に水面の虫へ短く飛び出す。白泡の縁に間を取る。",
+      "season": "春夏秋冬",
+      "ref": "The Wildlife Trusts",
+      "url": "https://www.wildlifetrusts.org/wildlife-explorer/birds/larks-sparrows-pipits-wagtails-and-dunnock/grey-wagtail",
+      "records": [],
+      "related": ["W01","M06"]
+    },
+    {
+      "id": "D01",
+      "group": "domestic",
+      "name": "荷馬",
+      "aliases": "馬 輓馬 馬房 栗毛 芦毛 御者 荷車 装蹄 厩舎",
+      "mark": "がっしりした肩と腰、額の白い筋、革の頭絡。毛色や白い靴下の位置を変えて個体を描き分ける。",
+      "observe": "門をくぐって東の裏道へ。水槽の栗毛と半扉越しの芦毛を探す。御者の朝食堂の縁からも見える。品種と個体名は未設定。",
+      "records": [
+        {"site":"mews","state":"造形","note":"六馬房のうち三房に休む馬を4時30分から17時15分まで表示。水槽の一頭は5時06分から9時33分と11時42分から14時24分。閉門時は非表示。いずれも静止姿勢で、個体の移動・行動の模擬は未実装。","refs":["yardBodies","yardTimes","yardStalls","yardDrink"]}
+      ]
+    }
+  ],
+  "references": [
+    ["潮と塩分の境目","INBO ・ スヘルデ川の魚類調査","https://ipt.inbo.be/resource?r=vis-estuarine-occurrences"],
+    ["淡水域を伝わる潮","Ocean Dynamics ・ 上流部の潮汐","https://link.springer.com/article/10.1007/s10236-019-01281-3"],
+    ["川に残る鱒と海へ下る鱒","Wild Trout Trust ・ Sea Trout","https://www.wildtrout.org/content/sea-trout"],
+    ["流れの際と産卵床","Wild Trout Trust ・ Trout Lifecycle","https://www.wildtrout.org/content/trout-lifecycle"]
+  ],
+  "calendar": [
+    {"season":"春","title":"水位尺の古い線","text":"増水が引いたら、石段に残った枯れ茎を外す。網目ほどの翅を持つ虫が水に触れると、いつもの鱒が先に動く。","site":"gate","ids":["W01","F01"]},
+    {"season":"夏","title":"花は三枚、影はひとつ","text":"白い花が開いた朝は、石段の陰に浮葉が寄る。ローチの群れを数えるには、日が高くなる前がいい。","site":"gate","ids":["P02","F02"]},
+    {"season":"秋","title":"海から来る銀","text":"雨のあと、南分流の外側に銀の背が一筋。いつもの褐色の一尾は、今日も浮きの先にいる。管理人は手帳に最初の一尾の日を記す。","site":"gate","ids":["F01"]},
+    {"season":"冬","title":"杭の濡れたところ","text":"外河岸の舟人が満ち引きの跡を指で示す。西の堰では古い水位と今の水位を見比べ、湯気の立つ茶に手を戻す。","site":"gate","ids":[]}
+  ]
+}

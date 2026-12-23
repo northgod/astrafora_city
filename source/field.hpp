@@ -15,6 +15,7 @@ struct Route{
         for(int i=1;i<int(n);i++)length+=len(path[i]-path[i-1]);
     }
     float boatRadius=0,level=0;
+    bool afloat=false;
     Route(const wchar_t* label,float r,float water):title(label),boatRadius(r),level(water){
         length=tau*r;
         for(int i=0;i<=360;i++)path.push_back(flat(S::clock)+radial(tau*i/360.f-.32f)*r+up(level));
@@ -30,9 +31,10 @@ struct Route{
         return path.back();
     }
 };
-const V eastWay[]={S::east,world(945,0,5),world(403,0,43),world(42,0,72)};
-const V northWay[]={S::north,world(0,945,5),world(0,403,43),world(0,42,72)};
-const V westWay[]={S::westgate,world(-945,0,5),world(-403,0,43),world(-42,0,72)};
+// Legacy-only radial endpoints. Current routes come from the island at setup.
+const V eastWay[]={world(1680,0,5),world(945,0,5),world(403,0,43),world(42,0,72)};
+const V northWay[]={world(0,1680,5),world(0,945,5),world(0,403,43),world(0,42,72)};
+const V westWay[]={world(-1680,0,5),world(-945,0,5),world(-403,0,43),world(-42,0,72)};
 const V country[]={S::fair,world(-212,-1936,5),world(-427,-1964,5),world(-864,-1990,5),
     world(-1236,-2108,5),world(-1648,-2080,12),world(-1832,-2033,58),
     world(-1948,-1974,88),world(-2054,-1935,97),world(-2090,-1885,97)};
@@ -42,7 +44,7 @@ float toCountry(V p){
     for(size_t i=1;i<std::size(country);i++)d=fminf(d,nearLine(p,country[i-1],country[i]));
     return d;
 }
-const Route routes[]={
+Route routes[]={
     {L"イグニス寮 → 正門",S::path_ignis},{L"アズライト寮 → 正門",S::path_azurite},
     {L"クロノス寮 → 正門",S::path_chronos},{L"南門 → 朝市 → 正門",S::path_arrival},
     {L"南門 → 門外の市",S::path_toFair},{L"正門 → 中庭 → 北棟",campusPath},
@@ -110,10 +112,23 @@ float designHeight(V p,float r,float &offset){
     }
     float arm=armDist(p);
     if(arm<21&&r>953)h+=(-2-h)*(1-smooth(S::armWidth/2-2,S::armWidth/2+4,arm));
+    // The roads meet a level stone apron, rather than pulling the centre
+    // of the terrace down to the grade of the southern approach.
+    if(!previousTown&&r<56)h=S::clock.y+(h-S::clock.y)*smooth(28,56,r);
+    if(!previousTown&&r>56&&r<154){
+        // The lowest civic riser lands on a level forecourt across its
+        // whole width. The grade resumes to the east of the buttresses.
+        V d=p-S::civic;
+        float apron=smooth(35,16,fabsf(dot(d,E)))*smooth(30,16,fabsf(dot(d,N)+15));
+        h+=(S::civic.y-h)*apron;
+    }
     offset=d;
     return h;
 }
-// Triangulated annuli share shoreline and street vertices. Camera height uses the actual triangle.
+#include "west_plan.hpp"
+#include "mill_plan.hpp"
+#include "island.hpp"
+// Keep the annular mesh only for historical preview files.
 struct Terrain{
     static constexpr int count=1152;
     std::vector<float> rings;std::vector<V> points;
@@ -129,6 +144,7 @@ struct Terrain{
                 if(!repeat)network.push_back({a,b,i==6?20.f:12.f});
             }
         }
+        if(!previousTown){island.read();return;}
         for(float t=0;t<250;t+=14)rings.push_back(t);
         for(float t=250;t<800;t+=7)rings.push_back(t);
         for(float t=800;t<932;t+=4)rings.push_back(t);
@@ -148,6 +164,11 @@ struct Terrain{
         }
     }
     float floor(V pos)const{
+        if(!previousTown){
+            float y=-3;
+            island.surface(pos,y);
+            return y;
+        }
         V d=flat(pos-S::clock);float r=len(d);if(r<.001f)return 72;
         float t=atan2f(dot(d,E),-dot(d,N));if(t<0)t+=tau;
         int c=std::min(count-1,int(t*count/tau));float u=t-c*(tau/count),span=tau/count;
@@ -166,8 +187,11 @@ V ground(float x,float z){return V(x,height(x,z),z);}
 V on(V p){return ground(p.x,p.z);}
 float routeFloor(V p){
     float r=radiusOf(p);
-    if(fabsf(r-S::radius)<11.6f||fabsf(r-S::moat)<64)return 5;
+    if(previousTown&&(fabsf(r-S::radius)<11.6f||fabsf(r-S::moat)<64))return 5;
+    if(!previousTown&&(nearLine(p,S::bridgeS,S::bridgeN)<S::bridgeWidth*.5f||
+        nearLine(p,S::carriageS,S::carriageN)<S::carriageWidth*.5f))return 5;
     float h=terrain.floor(p);
+    if(!previousTown)h=island.crossing(p,h);
     float stair=nearLine(p,S::stairTop,S::stairFoot);
     if(stair<14.f){
         float y=17-5*factor(p,S::stairTop,S::stairFoot);
@@ -178,6 +202,7 @@ float routeFloor(V p){
 V eyeAt(int id,float t){
     V v=routes[id].point(t);
     if(routes[id].boatRadius>0)return v+up(1.56f);
+    if(routes[id].afloat)return on(v)+up(1.56f);
     return flat(v)+up(routeFloor(v)+1.56f);
 }
 Camera track(int id,float t,int sign=1){

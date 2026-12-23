@@ -35,8 +35,9 @@ void avenue(){
                     copse(b+q*4,13,true);
                 }else if(radiusOf(b)<910||radiusOf(b)>974){
                     if(nearest(b+q*6.2f)<10)continue;
+                    size_t before=tris.size();
                     house(b,-q,R(9.8f,11.87f),pick(2)+2,false,pick(4)==0);
-                    ++alongRoad;
+                    if(tris.size()>before)++alongRoad;
                 }
             }
         }
@@ -131,7 +132,7 @@ void avenue(){
     void extensions(){
         // Three illustrative districts on the approaches to the clock tower.
         const V directions[]={E,N,-E};
-        for(int k=0;k<3;k++){
+        if(previousTown)for(int k=0;k<3;k++){
             V v=directions[k],u=rightOf(v);
             for(int j=0;j<68;j++){
                 float r=179+j*21.45f;
@@ -182,6 +183,7 @@ void avenue(){
             V b=on(S::bench+E*(j*4.f-12)+N*11);
             if(j!=3)copse(b,R(7,11),false);
         }
+        if(!previousTown)return; // v002 roads, woods and parcels are already clipped to the island.
         // A continuous uphill country road leads from the temporary market to the annex.
         auto &road=routes[12];V a=road.point(0);
         for(float d=4;d<road.length;d+=4){
@@ -214,12 +216,34 @@ void avenue(){
             if(toCountry(b)>16&&fabsf(dot(b-S::clock,E))>28)copse(b,R(6,16),true);
         }
     }
+    #include "west_works.hpp"
+    #include "cut_quays.hpp"
+    #include "mill_yard.hpp"
+    #include "craft_court.hpp"
+    #include "relay_works.hpp"
+    #include "sail_loft.hpp"
+    #include "shipwright.hpp"
+    #include "river_ports.hpp"
+    #include "east_lock.hpp"
+    #include "seafarers.hpp"
+    #include "northfair.hpp"
+    #include "wholesale.hpp"
+    #include "northgate.hpp"
+    #include "ostler.hpp"
+    #include "errand_set.hpp"
+    #include "letter_court.hpp"
+    #include "printworks.hpp"
+    #include "bookcourt.hpp"
+    #include "care.hpp"
+    #include "welfare.hpp"
     void construct(){
         setupWind();Printer{}.paint();
         if(!legacyScene)prepareOrnaments();
         if(!previousTown)prepareShops();
         Nursery{atlas}.bake();
         terrain.setup();
+        if(!previousTown){care::survey();welfare::survey();}
+        if(!previousTown){cut::survey();ports::survey();}
         tris.reserve(2800000);
         land();seed=120814;landscape();viaduct(0,0,0,len(S::bridgeN-S::bridgeS)/31.32f,true);
         spring();dressing();edges();
@@ -231,11 +255,38 @@ void avenue(){
             for(float x:{-22.f,33.f})chainLamp(V(x,6.17f,bank(x,1)),-along(),2.93f);
         }
         printf("Terrain and canal: %zu triangles\n",triangleCount());
-        seed=16471;surroundings();town();highTown();steps();avenue();townsfolk();extensions();
+        seed=16471;surroundings();town();
+        if(!previousTown)seed=16471;
+        highTown();steps();avenue();townsfolk();extensions();
         if(!previousTown){
             waterfront();
             ignis::Lodge{*this,staticExport}.build();
             if(!staticExport)ignis::Observer{*this}.build();
+            if(!staticExport&&ignis::welcome)ignis::terrace::buildWatcher(*this);
+            riverbed::build(*this);
+            WestWorks{*this}.build();
+            if(!cut::bare)CutQuays(*this).build();
+            if(!mills::bare)MillYard(*this).build();
+            if(!cut::bare&&!cut::noCourt)CraftCourt(*this).build();
+            if(!relay::bare)RelayWorks(*this).build();
+            if(!sail::bare)SailLoft(*this).build();
+            if(!slip::bare)Shipwright(*this).build();
+            if(!ports::bare)for(int k=0;k<ports::Banks;k++)RiverPort(*this,k).build();
+            if(!eastlock::bare)EastLock(*this).build();
+            if(haven::enabled())Seafarers(*this).build();
+            if(northfair::enabled())NorthFair(*this).build();
+            if(wholesale::enabled())Wholesale(*this).build();
+            if(northgate::enabled())NorthGate(*this).build();
+            if(ostler::enabled())Mews(*this).build();
+            if(!staticExport&&errand::enabled())BreakfastRun(*this).build();
+            if(letters::enabled())LetterCourt(*this).build();
+            if(imprint::enabled())PrintWorks(*this).build();
+            if(bookcourt::enabled())BookCourt(*this).build();
+            if(care::enabled())Care(*this).build();
+            if(welfare::enabled())Welfare(*this).districts();
+            // Detailed facades replace parcels out of survey order. Restore
+            // the address index only once all ranges have been recorded.
+            std::sort(frontage.begin(),frontage.end(),[](auto& l,auto& r){return l.id<r.id;});
         }
         hashPlain();
         for(int j=0;j<Trades;j++)if(!heroFront[j].width)printf("MISSING SHOP %d\n",j);

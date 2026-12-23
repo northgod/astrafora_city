@@ -7,6 +7,14 @@ constexpr const wchar_t* names[]={L"silver",L"quay",L"summer",L"apricot",L"stard
 constexpr int count=int(std::size(names));
 inline Camera standard(int style,float away=4.2f){
     using namespace city;
+    if(style==2&&!previousTown){
+        V flag=chronos::world({3.09f,chronos::level+6.38f,8.85f});
+        return {flag-chronos::axis*away-chronos::across*(.298f*away)-up(1.29f),flag,49};
+    }
+    if(style==1&&!previousTown){
+        V flag=azurite::world({2.37f,azurite::level+5.66f,10.96f});
+        return {flag-azurite::axis*away-azurite::across*(.298f*away)-up(1.29f),flag,49};
+    }
     V door=style==1?S::azurite:style==2?S::chronos:S::ignis;
     V to=style==1?S::books:style==2?S::workshop:S::stairTop;
     V f=unit(flat(to-door)),n=rightOf(f);

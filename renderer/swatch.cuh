@@ -6,7 +6,7 @@ __constant__ int active;
 D float4 fetch(int id,float u,float v,float dx){
     auto m=loom::library[id];
     if(!m.handle)return make_float4(0,0,0,0);
-    float4 c=tex2DLod<float4>(m.handle,u,v,loom::level(m,dx,dx));
+    float4 c=tex2DLod<float4>(m.handle,u,v,loom::level(m,dx,dx)-m.first);
     if(m.opaque)c.w=1.f; // BC7 endpoint quantization can otherwise turn 255 into 254.
     return c;
 }

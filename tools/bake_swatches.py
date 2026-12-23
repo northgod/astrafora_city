@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from hashlib import sha256
 import json
+import os
 import re
 import subprocess
 import sys
@@ -18,10 +19,11 @@ target = Path(sys.argv[1]).resolve()
 assert target.parent == (root / "tmp").resolve() and re.fullmatch(r"build_r[0-9]{2,3}",target.name)
 assert len(rows) == len(set(t["id"] for t in rows)) == 120
 heroes = set("beech scullery huck plate tin barley post spines pole cloth rush bark ring bond".split())
-cache = root / "tmp" / "swatch_cache_r01"
-cache.mkdir(exist_ok=True)
-assert cache.resolve().parent == target.parent
+cache = root / "Lib" / "swatch_cache_r01"
 if mode != "restore":
+    if cache.resolve() != cache:
+        raise ValueError("Use a local texture cache")
+    cache.mkdir(parents=True, exist_ok=True)
     version = subprocess.check_output(["magick","-version"]).splitlines()[0]
 if mode in ("mixed", "bc7"):
     from importlib.metadata import version as package_version
@@ -81,24 +83,57 @@ def bake(t):
     suffix = ".png" if cut else ".jpg"
     args = ["-limit","thread","1","-resize",str(size)+"x"+str(size),"-strip"]
     args += ["-depth","8"] if cut else ["-alpha","off","-sampling-factor","4:4:4","-quality","94"]
+    cached = resize(src,digest,args,suffix)
+    fmt = codec(t, mode)
+    return compress(t, cached, size, fmt) if fmt else cached
+
+
+def resize(src, digest, args, suffix):
     key = sha256(version+str((digest,args,suffix)).encode()).hexdigest()
     cached = cache / (key+suffix)
     check = cache / (key+".sha256")
     if not (check.is_file() and cached.is_file() and sha256(cached.read_bytes()).hexdigest()==check.read_text("ascii")):
         subprocess.run(["magick", str(src), *args, str(cached)],check=True)
         check.write_text(sha256(cached.read_bytes()).hexdigest(),encoding="ascii")
-    fmt = codec(t, mode)
-    return compress(t, cached, size, fmt) if fmt else cached
+    return cached
+
+
+def river_atlas(source, expected=None):
+    # This separate UV sheet has no transparency. Keep its gradients and
+    # fine scale edges in BC7, even when the rest of the scene uses Mixed.
+    src = root / "resources/river_fish" / source
+    master = src.read_bytes()
+    if expected and sha256(master).hexdigest() != expected:
+        raise ValueError("Modified river master: " + source)
+    if master[:24] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x08\x00\x00\x00\x08\x00":
+        raise ValueError("Expected a 2048 square river atlas")
+    args = ["-resize", "1024x1024", "-depth", "8", "-alpha", "off", "-strip", "-define", "png:color-type=2"]
+    baked = resize(src, sha256(master).hexdigest(), args, ".png")
+    if mode == "standard":
+        return baked
+    return compress({"surface": "opaque"}, baked, 1024, 7)
 
 
 images = [f"sw_{i}.bin" for i in range(len(rows))]
 if mode == "restore":
-    mode = restore(root/"Astrafora.exe", json.loads((root/"release.json").read_bytes()), catalog, target)
+    mode = restore(root/"Astrafora.exe", json.loads((root/"release.json").read_bytes()), catalog, target,
+                   require_river=True, require_visitors=True)
+    river_image = "sw_120.bin"
+    visitor_image = "sw_121.bin"
 else:
     with ThreadPoolExecutor(5) as pool:
         paths = list(pool.map(bake,rows))
-    images = ["../swatch_cache_r01/"+path.name for path in paths]
-    (target/"swatches.json").write_bytes(index(mode, catalog, paths))
+    # rc.exe reads these paths from the numbered build directory.
+    def rc_path(path):
+        return Path(os.path.relpath(path, target)).as_posix()
+
+    images = [rc_path(path) for path in paths]
+    river = river_atlas("originals/river_fish_v001.png")
+    meta = json.loads((root/"resources/river_fish/visitors_v001/provenance.json").read_bytes())
+    visitors = river_atlas("visitors_v001/visitors.png", meta["sha256"])
+    river_image = rc_path(river)
+    visitor_image = rc_path(visitors)
+    (target/"swatches.json").write_bytes(index(mode, catalog, paths, river, visitors))
 print("Texture mode", mode)
 with (target/"swatches.rc").open("w",encoding="ascii") as rc, (target/"swatches.hpp").open("w",encoding="ascii") as h:
     print('499 RCDATA "swatches.json"',file=rc)
@@ -106,7 +141,9 @@ with (target/"swatches.rc").open("w",encoding="ascii") as rc, (target/"swatches.
     for i,(name,t) in enumerate(zip(images,rows)):
         print(f'{500+i} RCDATA "{name}"',file=rc)
         print(f'    {t["id"]} = loom::Total + {i},',file=h)
-    print("    End\n};\nconstexpr int First=loom::Total;",file=h)
+    print(f'620 RCDATA "{river_image}"',file=rc)
+    print(f'621 RCDATA "{visitor_image}"',file=rc)
+    print("    river_scales, visitor_skins, End\n};\nconstexpr int First=loom::Total;",file=h)
     for fn,field,rule in [("tiled","type","tile"),("black","surface","黒地"),("cutout","surface","透過")]:
         print("inline bool "+fn+"(int id){switch(id){",file=h)
         for t in rows:
@@ -116,8 +153,11 @@ with (target/"swatches.rc").open("w",encoding="ascii") as rc, (target/"swatches.
     print('inline const char* const names[] = {',file=h)
     for t in rows:
         print('    "' + t["id"] + '",', file=h)
+    print('    "river_scales",',file=h)
+    print('    "visitor_skins",',file=h)
     print('};',file=h)
     print('inline int target=-1,choice=-1;',file=h)
     print('inline int sourceId(int i){return i==target?choice:i;}',file=h)
     print("}",file=h)
-print("Swatches",len(images),"packed bytes",sum((target/n).stat().st_size for n in images))
+print("Swatches",len(images),"packed bytes",sum((target/n).stat().st_size for n in images),
+      "river bytes",(target/river_image).stat().st_size, "visitor bytes",(target/visitor_image).stat().st_size)

@@ -95,7 +95,19 @@ inline void check(const std::filesystem::path& dir){
     // Four tower faces and the reception clock must each have two hands.
     int perFace[5][2]={};
     for(const auto& hand:street->hands){
-        if(hand.door>=0||hand.door==city::ignis::observer||hand.door==city::ignis::libraryCopy)continue;
+        if(city::meridian::noon::isMarket(hand.door)){
+            require(hand.visibilityOnly&&hand.travel>=0,"Market span");
+            continue;
+        }
+        if(hand.door==city::meridian::clapper){
+            require(len(hand.hub-city::meridian::world(up(city::meridian::bellHeight+2.43f)))<.001f,
+                    "Tower clapper pivot");
+            continue;
+        }
+        if(hand.door==city::ignis::arrival::bob||hand.door==city::ignis::terrace::spray)continue;
+        if(hand.door<=city::ignis::terrace::firstPart&&
+           hand.door>city::ignis::terrace::firstPart-city::ignis::terrace::count)continue;
+        if(hand.visibilityOnly||hand.door>=0||hand.door==city::ignis::observer||hand.door==city::ignis::libraryCopy)continue;
         require(hand.door==-1,"Unknown clock pose");
         require(hand.period==12.f||hand.period==1.f,"Clock period");
         int side=-1;

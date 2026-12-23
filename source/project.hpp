@@ -1,5 +1,6 @@
 #pragma once
 #include "survey.hpp"
+#include "cut_flow.hpp"
 #include "wear.hpp"
 namespace city {
 namespace S=survey;
@@ -15,10 +16,34 @@ float bank(float x,float sign){
     return S::clock.z-sqrtf(fmaxf(0,r*r-dx*dx));
 }
 #include "field.hpp"
+#include "relay_plan.hpp"
+#include "sail_plan.hpp"
+#include "slip_plan.hpp"
+#include "ports_plan.hpp"
+#include "east_plan.hpp"
+#include "haven_plan.hpp"
+#include "northfair_plan.hpp"
+#include "wholesale_plan.hpp"
+#include "northgate_plan.hpp"
+#include "ostler_plan.hpp"
+#include "letters_plan.hpp"
+#include "print_plan.hpp"
+#include "bookcourt_plan.hpp"
+#include "care_plan.hpp"
+#include "welfare_plan.hpp"
+#include "riverbed.hpp"
+#include "cut_plan.hpp"
+#include "angling.hpp"
+#include "errand_plan.hpp"
+#include "backwater.hpp"
 #include "ignis.hpp"
+#include "azurite.hpp"
+#include "chronos.hpp"
+#include "meridian.hpp"
 #include "flora.hpp"
 #include "carving.hpp"
 #include "signs.hpp"
+#include "book_plan.hpp"
 #include "owners.hpp"
 inline V heroFlag;
 inline V moored[2],quayLamp[2],bowLine[2],cafePane,cafeFace,treeTop,treeBase;
@@ -247,12 +272,13 @@ struct Block:Mesh {
         beam(p,q+out*.72f,.065f,.07f,iron,f);globe(q+out*.72f,V(.083f),gold);
         standard(q-up(.024f),out,f,.98f,length,.32f,cloth,false);
     }
+    unsigned paneColour(){return pick(3)?(pick(2)?0xfb9843:0xac5629):0x33415e;}
     void window(V p,V f,float width,float h,bool fancy,bool rich,bool drape=false){
         V x=rightOf(f);auto panel=[&](float a,float b,float c,float w,float ht,float d,Paint m){
             box(p+x*a+up(b)+f*c,x*(w/2),up(ht/2),f*(d/2),m);
         };
         panel(0,0,.039f,width+.19f,h+.19f,.16f,dark);
-        unsigned pane=pick(3)?(pick(2)?0xfb9843:0xac5629):0x33415e;
+        unsigned pane=paneColour();
         panel(0,0,.128f,width,h,.031f,Paint(pane,Glass));
         if(legacyScene){
             panel(0,0,.156f,.063f,h,.05f,oak);
@@ -332,9 +358,10 @@ struct Block:Mesh {
         }
     }
 
+    #include "bookshop.hpp"
     #include "shopfront.hpp"
     // Origin is the shop threshold. Local f points out toward the street.
-    void house(V p,V f,float w,int floors,bool detail,int shop=0,int tenant=-1,int wharf=-1){
+    void house(V p,V f,float w,int floors,bool detail,int shop=0,int tenant=-1,int wharf=-1,const V* priorFront=nullptr){
         if(wharf<0&&shop!=2&&nearest(p-f*4.6f)<8.7f)return;
         if(tenant>=0){
             heroFront[tenant]={p,f,w};
@@ -363,9 +390,24 @@ struct Block:Mesh {
         auto wall=[&](float a,float b,float c,float W,float H,float D,Paint m){
             box(pos(a,b,c),x*(W/2),up(H/2),f*(D/2),m);};
         float pitch=w*R(.49f,.78f);
+        int bays=w>7.7f?4:3;
+        if(!previousTown&&!detail&&tenant<0&&wharf<0&&shop!=2&&azurite::reserved(p,f,w,depth)){
+            // Consume the same chimney, front windows and awning choices
+            // as an ordinary low-detail plot. Rear windows restore the seed.
+            advance(2);
+            for(int i=0;i<bays*floors-1;i++)paneColour();
+            if(shop)advance(1);
+            return;
+        }
         if(wharf==0||wharf==4)pitch*=.82f;
-        wall(0,.175f,-depth*.5f,w,4.2f,depth,stone);
-        wall(0,2.6f,-depth*.5f,w,1.1f,depth,wharf<0?stone:cladding);
+        bool bookStore=tenant==Bindery&&bookshop::enabled();
+        if(bookStore){
+            wall(0,bookshop::rise-1.28f,-depth*.5f,w,2.50f,depth,stone);
+            wall(0,1.52f,-(depth+bookshop::rear)*.5f,w,3.2f,depth-bookshop::rear,stone);
+        }else{
+            wall(0,.175f,-depth*.5f,w,4.2f,depth,stone);
+            wall(0,2.6f,-depth*.5f,w,1.1f,depth,wharf<0?stone:cladding);
+        }
         if(wharf>=0)wall(0,1.59f,.009f,w,2.915f,.027f,cladding);
         wall(0,(3.1f+h)/2,-depth*.5f+.11f,w,h-3.1f,depth+.22f,cladding);
         for(float c:{.215f,-depth})triangle(pos(-w*.5f,h,c),pos(w*.5f,h,c),pos(0,h+pitch,c),cladding);
@@ -399,11 +441,11 @@ struct Block:Mesh {
                 wall(w*.42f*e,1.71f,.107f,.216f,3.42f,.282f,timber);
                 wall(w*.46f*e,1.8f,.198f,.173f,3.6f,.25f,trim);
             }
-            wall(.095f*w,.36f,.13f,.72f*w,.13f,.38f,timber);
+            if(!bookStore)wall(.095f*w,.36f,.13f,.72f*w,.13f,.38f,timber);
             wall(0,2.812f,.173f,w,.191f,.34f,timber);
         }
         if(detail)window(pos(0,h+pitch*.324f,.332f),f,1,1.26f,false,true);
-        int bays=w>7.7f?4:3;float span=w/bays;
+        float span=w/bays;
         for(int j=1;j<floors;j++){
             wall(0,story*j,.251f,w+.23f,.248f,.50f,timber);
             wall(0,story*j+.53f,.285f,w,.11f,.128f,timber);
@@ -423,15 +465,20 @@ struct Block:Mesh {
         }
         float door=-.328f*w;
         if(tenant>=0)streetContacts.push_back({pos(door,0,.34f),.96f,.415f,Doorstep,f});
-        wall(door,1.32f,.072f,1.67f,2.7f,.21f,dark);
-        wall(door,1.27f,.201f,1.38f,2.52f,.128f,plank);
         wall(door,.062f,.34f,1.92f,.15f,.83f,trim);
-        if(detail){
-            for(int k=-2;k<3;k++)wall(door+k*.246f,1.24f,.277f,.026f,2.44f,.04f,oak);
-            for(float h:{.28f,2.12f})wall(door,h,.313f,1.4f,.089f,.048f,iron);
-            globe(pos(door+.525f,1.13f,.372f),V(.088f),gold);
+        if(bookStore){
+            // Keep the same window colour draws for subsequent houses.
+            for(int i=1;i<bays;i++)paneColour();
+        }else{
+            wall(door,1.32f,.072f,1.67f,2.7f,.21f,dark);
+            wall(door,1.27f,.201f,1.38f,2.52f,.128f,plank);
+            if(detail){
+                for(int k=-2;k<3;k++)wall(door+k*.246f,1.24f,.277f,.026f,2.44f,.04f,oak);
+                for(float h:{.28f,2.12f})wall(door,h,.313f,1.4f,.089f,.048f,iron);
+                globe(pos(door+.525f,1.13f,.372f),V(.088f),gold);
+            }
+            for(int i=1;i<bays;i++)window(pos(-w*.5f+(i+.5f)*span,1.58f,.029f),f,span*.83f,1.99f,false,detail);
         }
-        for(int i=1;i<bays;i++)window(pos(-w*.5f+(i+.5f)*span,1.58f,.029f),f,span*.83f,1.99f,false,detail);
         if(shop){
             Paint c(shop==2?0xb83f31:pick(2)?0x2a5776:0x288177,Fabric);
             if(previousTown)shade(pos(w*.128f,3.32f,.41f),f,w*.73f,c);
@@ -495,7 +542,7 @@ struct Block:Mesh {
         if(detail&&R()<.40f&&!merchant&&wharf<0)flag(pos(-w*.42f,5.48f,.34f),f,1.97f,indigo);
         if(merchant){
             uint32_t keepLayout=seed;
-            shopfront({p,f,w},h,pitch,depth,tenant,detail);
+            shopfront({p,f,w},h,pitch,depth,tenant,detail,priorFront?*priorFront:p);
             seed=keepLayout;
         }
         int trade=merchant?addresses.back().id:-1;
@@ -721,11 +768,12 @@ struct Block:Mesh {
             }
         }
         V square=flat(S::basin);
-        for(int i=0;i<11;i++){
+        for(int i=1;i<=8;i++){
             float t=.88f+i*.336f;
-            if(i==0||i>=9)continue;
+            V prior=square+disk(t)*23.5f;
+            if(care::enabled())t+=care::fan[i];
             V dir=disk(t);V a=square+dir*23.5f;
-            house(ground(a.x,a.z),-dir,6.64f,2+pick(2),true,pick(2));
+            house(ground(a.x,a.z),-dir,6.64f,2+pick(2),true,pick(2),-1,-1,&prior);
         }
         for(int s:{-1,1})for(int j=0;j<6;j++){
             float z=87+10.8f*j,xc= -2+(z-64)*.144f;

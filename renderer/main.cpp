@@ -7,16 +7,29 @@
 #include <fstream>
 #include <sstream>
 #include <array>
+#include <atomic>
 #include "core.hpp"
 #include "ink.hpp"
 #include "project.hpp"
+
+// The surveyed water and the actual bed decide which side of the interface
+// the lens occupies. Evaluated once per sample, never by every CUDA thread.
+extern "C" float westImmersion(V eye){return city::riverbed::enabled?city::riverbed::immersion(eye):-1.f;}
 
 using Microsoft::WRL::ComPtr;
 using namespace std::chrono;
 #include "playback.hpp"
 #include "twilight.hpp"
 extern "C" void bindHearth(V,V);
-extern "C" void bindLodge(V,V,V,V);
+extern "C" void bindLodge(V,V,V,V,int);
+extern "C" void bindBookCourt(V,V);
+extern "C" void bindInn(V,V);
+extern "C" void bindWorkshop(V,V);
+extern "C" void bindIntake(V,V,int,int,const V*,int);
+extern "C" void bindLanding(V,V,V,V);
+extern "C" void bindRace(V,float,V,V);
+extern "C" void bindOldChannel(const oldChannel::Chart*);
+extern "C" void bindCivicStone(V,V);
 #include "loom_io.hpp"
 extern "C" bool swatchSlot(int);
 extern "C" void swatchMode(bool);
@@ -30,38 +43,159 @@ extern "C" void bindCloth(const Thread *,int,const Stitch *,int,const unsigned s
 extern "C" void bindStreet(const MovingPart *,int,int);
 bool flexibleWind=true,windowLife=true;
 static const Mesh *street=nullptr;
+namespace city::visitors {constexpr int tag=-196;inline Pose motion(const Mesh::Hand&,float);
+    inline void appendCentres(std::vector<V>&);}
 static std::vector<Pose> streetPoses;
-extern "C" const Pose *evaluateStreet(float t,float hour){
+loom::waterworks::DrawOff loom::waterworks::rinse{};
+extern "C" float terraceAperture(){return city::ignis::open[city::ignis::terraceDoor];}
+extern "C" void yardFrame(Film& f,float hour){
+    namespace yard=city::ostler;
+    if(previousTown||!yard::enabled())return;
+    f.yardWater=yard::waterAt;f.yardAxis=city::northgate::X;
+    if(yard::awake(yard::Forge,hour)&&city::sq(f.eye-yard::coalAt)<900)
+        f.yardHeat=yard::coalAt;
+    if(yard::awake(yard::Breakfast,hour)&&city::sq(f.eye-yard::brothAt)<100)
+        f.yardSteam=yard::brothAt;
+}
+extern "C" void lockFrame(V& o,V& axis,V& run){
+    const auto &s=city::eastlock::live;
+    if(city::eastlock::bare||previousTown)return;
+    o=city::eastlock::o;axis=city::eastlock::X;
+    run=V(s.boat,s.velocity,s.outward?s.flow:-s.flow);
+}
+extern "C" bool errandToday();
+extern "C" const Pose *evaluateStreet(float t,float hour,int season){
+    city::eastlock::live=city::eastlock::sample(t,hour);
     street->poseAt(t,streetPoses.data(),flexibleWind,squall::current);
+    city::ignis::terrace::Gait cat(city::ignis::terrace::time);
+    city::angling::Motion fishing,guest;
+    bool lessonDay=errandToday();
+    city::backwater::Swim fish;
     for(size_t j=0;j<street->hands.size();j++){
         const auto& h=street->hands[j];
         auto &pose=streetPoses[street->rigs.size()+j];
         // Keep the actor out of normal takes, including shadows. Its rest
         // position is under the stair, within the same conservative BVH bound.
-        if(h.door==city::ignis::observer)
+        if(h.door==city::ostler::shiftTag||h.door==city::ostler::staffTag||h.door==city::ostler::lanternTag){
+            pose=city::ostler::state(h,hour,city::meridian::noon::people);
+        }else if(h.door==city::care::shiftTag||h.door==city::care::staffTag){
+            pose=city::care::state(h,hour,city::meridian::noon::people);
+        }else if(h.door==city::bookcourt::tag){
+            pose=city::bookcourt::state(h,hour);
+        }else if(h.door==city::bookshop::tag){
+            pose=city::bookshop::state(h,hour);
+        }else if(h.door==city::imprint::dayTag||h.door==city::imprint::peopleTag){
+            pose=city::imprint::state(h,hour,city::meridian::noon::people);
+        }else if(h.door==city::letters::dayTag||h.door==city::letters::peopleTag){
+            pose=city::letters::state(h,hour,city::meridian::noon::people);
+        }else if(h.door==city::errand::propertyTag){
+            pose=city::errand::prop(h,hour,lessonDay);
+        }else if(h.door==city::angling::guestTackle){
+            if(city::errand::visible(city::errand::Lesson,hour,lessonDay)){
+                if(!guest.ready)guest.evaluate(t,squall::current,city::angling::Cast::Apprentice);
+                pose=guest.joints[int(h.initial)];
+            }else pose.hidden=true;
+        }else if(h.door==city::northgate::bushels||h.door==city::northgate::staff){
+            pose=city::northgate::state(h,hour);
+            if(h.door==city::northgate::staff&&!city::meridian::noon::people)pose.hidden=true;
+        }else if(h.door==city::wholesale::signal||h.door==city::wholesale::porter){
+            pose=city::wholesale::state(h,hour);
+            if(h.door==city::wholesale::porter&&!city::meridian::noon::people)pose.hidden=true;
+        }else if(h.door==city::northfair::goods||h.door==city::northfair::staff){
+            pose=city::northfair::state(h,hour,city::meridian::noon::people);
+        }else if(h.door==city::haven::lampRig){
+            pose=city::haven::switchLamp(h,hour);
+        }else if(city::eastlock::active(h.door)){
+            pose=city::eastlock::motion(h,city::eastlock::live);
+        }else if(h.door==city::mills::drive||h.door==city::mills::stamp||h.door==city::mills::stoneRig){
+            pose=city::mills::motion(h,t);
+        }else if(h.door==city::angling::tackle){
+            if(!fishing.ready)fishing.evaluate(t,squall::current);
+            pose=fishing.joints[int(h.initial)];
+        }else if(h.door==city::visitors::tag){
+            pose=city::visitors::motion(h,t);
+        }else if(city::backwater::active(h.door)){
+            pose=city::backwater::move(h,t,fish);
+        }else if(city::meridian::noon::isMarket(h.door)){
+            pose=city::meridian::noon::pose(h,t,hour);
+        }else if(h.door==city::meridian::clapper){
+            pose=city::meridian::strike(h.hub,hour);
+        }else if(h.door==city::ignis::arrival::bob){
+            pose=city::ignis::arrival::pendulum(t);
+        }else if(h.door==city::ignis::terrace::spray){
+            float phase=dot(h.hub,city::ignis::axis)*2.85f;
+            float air=squall::current.power(h.hub,t,.14f);
+            float a=air*(.171f*sinf(t*2.718f+phase)+.081f*sinf(4.72f*t+.39f*phase));
+            V pole=unit(h.normal+city::ignis::across*.52f);
+            pose={h.hub,V(),turn(side(),pole,a),turn(up(),pole,a),turn(along(),pole,a)};
+        }else if(h.door<=city::ignis::terrace::firstPart&&h.door>city::ignis::terrace::firstPart-city::ignis::terrace::count)
+            pose=cat.part[city::ignis::terrace::firstPart-h.door];
+        else if(h.door==city::ignis::observer)
             pose={h.hub,up(city::ignis::encounter?0:-5.f),side(),up(),along()};
         else if(h.door==city::ignis::libraryCopy)
             pose={h.hub,up(city::ignis::borrowed?0:-4.f),side(),up(),along()};
         else if(h.visibilityOnly){
             pose={V(),V(),side(),up(),along()};
-            pose.hidden=city::ignis::tablePhase(hour)!=h.door;
+            if(city::ignis::isMantel(h.door))pose.hidden=h.door!=city::ignis::mantelBoughs(season);
+            else if(h.door==city::ignis::diningService)pose.hidden=!city::ignis::diningNow(hour,city::ignis::welcome);
+            else pose.hidden=city::ignis::tablePhase(hour)!=h.door;
         }else pose=h.at(hour,h.door<0?0:city::ignis::open[h.door]);
     }
     return streetPoses.data();
 }
 #include "bouquet.hpp"
 #include "rooms.hpp"
+#include "clock_weather.hpp"
+#include "bed_cycle.hpp"
+#include "climate_panel.hpp"
 extern "C" void setCafeDoor(int lot,float aperture);
 void startup(const Mesh& mesh){
     upload(mesh.tris.data(),int(mesh.tris.size()),mesh.tree.data(),int(mesh.tree.size()),mesh.lamps.data(),int(mesh.lamps.size()),mesh.atlas.data(),mesh.parts.data(),int(mesh.parts.size()));
     garden::upload(mesh);
     if(!previousTown)rooms::prepare(false);
-    if(!previousTown){bindLodge(city::ignis::datum,city::ignis::across,city::ignis::benchCentre(0),city::ignis::benchCentre(1));loom::uploadSheets(mesh);}
+    if(!previousTown){bindLodge(city::ignis::datum,city::ignis::across,city::ignis::benchCentre(0),city::ignis::benchCentre(1),city::ignis::welcome);loom::uploadSheets(mesh);}
     if(!previousTown){
+        bindBookCourt(city::azurite::datum+up(city::azurite::level),city::azurite::across);
+        bindInn(city::haven::guest(city::haven::fire),city::haven::enabled()?city::haven::bank().x:V());
+        bindWorkshop(city::chronos::datum+up(city::chronos::level),city::chronos::across);
+        int cork=-1,guest=-1;
+        for(size_t j=0;j<mesh.hands.size();j++)if(mesh.hands[j].initial==0){
+            if(mesh.hands[j].door==city::angling::tackle)cork=int(mesh.rigs.size()+j);
+            if(mesh.hands[j].door==city::angling::guestTackle)guest=int(mesh.rigs.size()+j);
+        }
+        // Request the same fish sheet at the actual shoals, including when
+        // prefetching on a camera cut. No new texture per stretch of river.
+        namespace b=city::backwater;
+        int groups=city::riverbed::enabled?b::reaches:1;
+        std::vector<V> centres(groups);int n[b::reaches]{};
+        for(auto& a:b::schools)if(a.reach<groups){
+            centres[a.reach]+=city::intake::at(a.x,0,a.z);n[a.reach]++;
+        }
+        for(int j=0;j<groups;j++)centres[j]=centres[j]/float(n[j]);
+        city::visitors::appendCentres(centres);
+        bindIntake(city::intake::gate,city::intake::D,cork,guest,centres.data(),int(centres.size()));
+        namespace s=city::sail;
+        bindLanding(s::point({}),s::bare?V():city::relay::upstream,
+                    {s::start,s::end,s::halfWidth},{s::post,s::spacing,s::datum+s::water});
+        bindRace(city::mills::at(0,0,0),city::mills::bare?-1:city::mills::opening,
+                 city::cut::dyeBank.point(city::cut::firstPan),city::cut::heading(city::cut::dyeBank.s));
+        bindOldChannel(&city::cut::chart);
+        bindCivicStone(city::S::clock,city::S::civic);
         city::honeyShop.address=city::shopLots[city::Bakery];
         bake::bind(city::honeyShop,mesh.shopFaces.data(),int(mesh.shopFaces.size()));
     }
     bindUpkeep(city::properties.data(),int(city::properties.size()));
+    bookseller::bindBookseller(city::bookshop::at({0,1.5f,-3}),city::bookshop::enabled());
+    for(int i=0;i<city::bookcourt::Yard;i++){
+        namespace bc=city::bookcourt;
+        auto s=bc::sites[i];
+        booklight::bindCourt(i,bc::at(i,{}),bc::axisX(i),bc::axisZ(i),s.half,s.depth,s.opens,s.closes,bc::enabled());
+    }
+    for(int i=0;i<city::care::Outside;i++){
+        namespace c=city::care;
+        auto s=c::sites[i];
+        booklight::bindCourt(3+i,c::base[i],c::axisX(i),c::axisZ(i),s.half,s.depth,7,i==c::Home?19:17,c::enabled());
+    }
     setCafeDoor(previousTown?-1:city::shopLots[city::MilkCafe],0);
     bindContacts(city::streetContacts.data(),int(city::streetContacts.size()));
     bindCloth(mesh.threads.data(),int(mesh.threads.size()),mesh.seams.data(),int(mesh.seams.size()),inks.data(),winds);
@@ -98,12 +232,13 @@ void png(const std::wstring& path,int w,int h,const unsigned* image){
     encodePNG(fac.Get(),stream.Get(),w,h,image);
 }
 #include "export.hpp"
-void shoot(Camera c,int w,int h,int samples,float dusk,float time,const std::wstring& path){
+std::vector<unsigned> shoot(Camera c,int w,int h,int samples,float dusk,float time,const std::wstring& path){
     std::vector<unsigned> img(w*h);
     auto start=steady_clock::now();
     for(int j=0;j<samples;j++)draw(c,w,h,dusk,time,j,false,j==samples-1?img.data():nullptr);
     png(path,w,h,img.data());
     printf("PNG %dx%d, %d spp, %.2fs\n",w,h,samples,duration<float>(steady_clock::now()-start).count());fflush(stdout);
+    return img;
 }
 #include "study.hpp"
 #include "aging.hpp"
@@ -186,6 +321,9 @@ void materialPlates(int width,int spp,const std::filesystem::path& folder){
 #include "avenue.hpp"
 #include "window_study.hpp"
 #include "weather.hpp"
+#include "visitors.hpp"
+#include "visitor_set.hpp"
+#include "boil.hpp"
 #include "rain_study.hpp"
 #include "drift_study.hpp"
 #include "eaves_study.hpp"
@@ -204,6 +342,57 @@ void materialPlates(int width,int spp,const std::filesystem::path& folder){
 #include "audio_device.hpp"
 #include "gust_study.hpp"
 #include "ignis_study.hpp"
+#include "azurite_study.hpp"
+#include "chronos_study.hpp"
+#include "meridian_study.hpp"
+#include "island_views.hpp"
+extern "C" bool errandToday(){
+    const auto& e=rain::skyClock;
+    return rain::active&&e.cycle&&std::floor(e.day)==std::floor(astro::fullDate);
+}
+static_assert(climatePanel::errandStart==city::estuary::firstErrand,"Check breakfast run start");
+static_assert(climatePanel::pressStart==city::estuary::firstPress,"Check printworks start");
+static_assert(climatePanel::bookshopStart==city::estuary::firstBookshop,"Check bookshop start");
+static_assert(climatePanel::courtBooksStart==city::estuary::firstBookcourt,"Check book court start");
+static_assert(climatePanel::careStart==city::estuary::firstCare,"Check care start");
+static_assert(climatePanel::districtStart==city::estuary::firstDistrict,"Check welfare start");
+static_assert(city::welfare::plots[25].kind==1&&city::welfare::plots[40].kind==2,"Check welfare groups");
+static_assert(climatePanel::letterStart==city::estuary::firstLetter,"Check letter court start");
+static_assert(climatePanel::craftStart==city::estuary::firstCraft,"Check the craft court launch points");
+static_assert(climatePanel::relayStart==city::estuary::firstRelay,"Check the relay workshop launch points");
+static_assert(climatePanel::diveStart==city::estuary::firstDive,"Check the riverbed launch points");
+static_assert(climatePanel::slipStart==city::estuary::firstSlip,"Check the boatyard launch points");
+static_assert(climatePanel::loftStart==city::estuary::firstLoft,"Check the sail loft launch points");
+#include "west_study.hpp"
+#include "keeper_study.hpp"
+#include "backwater_study.hpp"
+#include "bed_study.hpp"
+#include "cut_study.hpp"
+#include "boil_study.hpp"
+#include "visitor_study.hpp"
+#include "sail_study.hpp"
+#include "slip_study.hpp"
+static_assert(climatePanel::portStart==city::estuary::firstPort,"Check trading port presets");
+#include "ports_study.hpp"
+static_assert(climatePanel::lockStart==city::estuary::firstLock,"Check lock presets");
+#include "lock_study.hpp"
+static_assert(climatePanel::innStart==city::estuary::firstInn,"Check seafarer presets");
+#include "haven_study.hpp"
+static_assert(climatePanel::fairStart==city::estuary::firstFair,"Check upriver market presets");
+#include "northfair_study.hpp"
+static_assert(climatePanel::tradeStart==city::estuary::firstTrade,"Check wholesale presets");
+#include "wholesale_study.hpp"
+static_assert(climatePanel::northStart==city::estuary::firstNorthGate,"Check north gate presets");
+#include "northgate_study.hpp"
+#include "ostler_study.hpp"
+#include "errand_study.hpp"
+#include "letters_study.hpp"
+#include "press_study.hpp"
+#include "bookshop_study.hpp"
+#include "bookcourt_study.hpp"
+#include "care_study.hpp"
+#include "errand_caption.hpp"
+#include "mill_study.hpp"
 #include "folio.hpp"
 #include "market_study.hpp"
 #include "guild_study.hpp"
@@ -291,6 +480,245 @@ struct Editor{
         restore(city::ignis::swatchTake(view,0));
         breeze=true;status=title[view];refresh=true;
     }
+    int cleanStop=-1;
+    void cleaningStatus(bool showLocation){
+        const wchar_t* label[]={L"燭台と鉄輪",L"壁灯の傘",L"アルの戸棚",L"植木鉢の間",L"杖掛け",L"練習場の吊り灯",L"灯りの列",L"夕食前",L"長机の星",L"柱の補修",L"アルの書き机"};
+        static_assert(std::size(label)==city::ignis::cleanCount);
+        status=settledDust?L"日々の掃除　":L"大掃除のあと　";
+        if(showLocation&&cleanStop>=0)status+=label[cleanStop];
+        status+=L"　Ctrl+Shift+K 次の視点　Ctrl+Shift+Delete 埃の比較";
+        if(!livedIn||!detailedMaterials)status+=(!livedIn?L"　Delete で年月を有効に":L"　Backspace で材質を有効に");
+        dirty=refresh=true;samples=preview.phase=0;
+    }
+    void enterCleaning(){
+        cleanStop=(cleanStop+1)%city::ignis::cleanCount;
+        restore(city::ignis::ageTake(cleanStop,true));
+        cleaningStatus(true);
+    }
+    void switchCleaning(){
+        settledDust=!settledDust;
+        cleaningStatus(false);
+    }
+    int ageStop=-1;
+    void enterAge(){
+        ageStop=(ageStop+1)%city::ignis::ageCount;
+        sound.reset();restore(city::ignis::ageTake(ageStop));
+        dorm=true;inKitchen=false;listeningPost=-1;stroll=-1.f;
+        refreshDoors();if(!listen)headphones=true;
+        listen=true;breeze=false;daySpeed=3;
+        const wchar_t* stop[]={L"柱の蝶千切り",L"食堂の木組み",L"アルの書き机",L"練習場の杖掛け",
+            L"アルの部屋",L"レティシアの部屋",L"夕方の練習場",L"階段の手すり",L"夕食前",L"長机の星",L"書物の擦れ",L"暖炉",L"踏み込みの跡"};
+        static_assert(std::size(stop)==city::ignis::ageCount);
+        status=std::wstring(L"イグニス寮　")+stop[ageStop]+L"　Ctrl+Shift+J 次の視点　Delete 年月";
+        refresh=true;
+    }
+    int diningStop=-1;
+    int arrivalStop=-1;
+    int waterStop=-1,waterWing=loom::waterworks::east;
+    void washAt(int id,int wingId=loom::waterworks::east){
+        using namespace city::ignis;
+        sound.reset();restore(baths::shot(id,0,wingId));waterStop=id;waterWing=wingId;
+        baths::setTake(id,wingId);
+        dorm=true;listeningPost=-1;stroll=-1;daySpeed=3;
+        if(!listen)headphones=true;
+        listen=breeze=true;setPortal(0);refreshDoors();
+        status=std::wstring(L"イグニス寮 ")+wchar_t(L'A'+wingId)+L"棟　"+baths::views[id].name+
+               L"　Ctrl+Shift+B 次の視点　Ctrl+Shift+←/→ 棟";
+        if(id==7||id==14)status+=L"　Space で開閉";
+        refresh=true;
+    }
+    int chronosStop=-1,azureStop=-1,towerStop=-1;
+    int islandStop=-1;
+    bool atBed()const{
+        return islandStop>=city::estuary::firstDive&&!city::riverbed::history.empty()&&
+               cam.eye.y<4&&city::riverbed::within(city::riverbed::local(cam.eye));
+    }
+    void afterSounding(){
+        // Raise a free lens only when it would otherwise be buried.
+        float floor;
+        if(city::riverbed::level(city::riverbed::local(cam.eye),floor)&&cam.eye.y<floor+.052f){
+            float shift=floor+.052f-cam.eye.y;
+            cam.eye+=up(shift);cam.look+=up(shift);
+        }
+        dirty=refresh=true;samples=preview.phase=0;
+    }
+    void changeBed(WPARAM key){
+        namespace bed=city::riverbed;
+        int t=bed::elapsed();
+        if(key==VK_UP)bed::seek(bed::landmark(t),false);
+        else if(key==VK_END)bed::seek(120,false);
+        else if(key==VK_PRIOR)bed::fishery::changeDepth();
+        else if(key==VK_NEXT){
+            constexpr int lens[]={2,5,6,7,11};
+            static_assert(std::size(lens)==city::backwater::reaches);
+            int r=bed::fishery::nearest(bed::local(cam.eye));
+            bool playing=breeze;
+            enterIsland(city::estuary::firstDive+lens[(r+1)%std::size(lens)]);
+            breeze=playing;
+        }
+        else if(key==VK_DOWN)bed::seek(t,!bed::idle());
+        else bed::seek(std::clamp(t+(key==VK_RIGHT?1:-1),0,bed::limit));
+        afterSounding();
+    }
+    int shoalView=-1;
+    void enterFish(int shot){
+        shoalView=shot;
+        sound.reset();restore(city::visitors::shot(shot,0));
+        listeningPost=-1;stroll=-1;daySpeed=3;
+        locked=following=false;
+        if(!listen)headphones=true;
+        listen=breeze=refresh=true;
+        status=std::wstring(city::visitors::titles[shot])+L"　Ctrl+Shift+F 次へ　Ctrl+Shift+R 再演　Y 停止";
+    }
+    void enterBoil(){
+        sound.reset();restore(city::boil::shot(0));
+        listeningPost=-1;stroll=-1;daySpeed=3;
+        locked=following=false;
+        if(!listen)headphones=true;
+        listen=breeze=refresh=true;
+        status=L"西門橋の夕まずめ　Ctrl+Shift+Home もう一度　Y 停止";
+    }
+    void enterIsland(int id){
+        sound.reset();restore(city::estuary::take(id));islandStop=id;
+        listeningPost=-1;stroll=-1;daySpeed=3;
+        if(!listen)headphones=true;
+        listen=breeze=true;
+        status=std::wstring(city::estuary::stop(id).name)+L"　Ctrl+Shift+L 次へ　WASD 飛行　QE 上下";
+        if(id>=city::estuary::firstCare){
+            locked=following=false;
+            if(!city::care::enabled()||(id>=city::estuary::firstDistrict&&!city::welfare::enabled()))status+=L"　建造前";
+        }else if(id>=city::estuary::firstBookcourt){
+            locked=following=false;
+            if(!city::bookcourt::enabled())status+=L"　建造前";
+        }else if(id>=city::estuary::firstBookshop){
+            locked=following=false;
+            if(!city::bookshop::enabled())status+=L"　建造前";
+        }else if(id>=city::estuary::firstPress){
+            locked=following=false;
+            if(!city::imprint::enabled())status+=L"　建造前";
+            else status+=L"　Ctrl+Shift+H 人物・人声";
+        }else if(id>=city::estuary::firstLetter){
+            locked=following=false;
+            if(!city::letters::enabled())status+=L"　建造前";
+            else status+=city::northgate::shut?L"　門外の集配はお休み":L"　Ctrl+Shift+H 人物・人声";
+        }else if(id>=city::estuary::firstErrand){
+            locked=following=false;
+            if(city::northgate::shut)status=L"北門閉鎖中　西への朝の便はお休み　Ctrl+Shift+L 次へ";
+            else if(!city::errand::enabled())status=L"朝の便のない景色　Ctrl+Shift+L 次へ";
+        }else if(id>=city::estuary::firstNorthGate){
+            locked=following=false;
+            status+=city::northgate::shut?L"　北門 閉鎖時の試作":L"　問屋街　Ctrl+Shift+H 人物・人声";
+        }else if(id>=city::estuary::firstTrade){
+            locked=following=false;
+            status+=city::wholesale::dense?L"　大卸市場　38万人の試算":L"　大卸市場　20.3万人の試算";
+        }else if(id>=city::estuary::firstFair){
+            locked=following=false;
+            status+=L"　北西の荷揚げ場　Ctrl+Shift+H 人物・人声";
+        }else if(id>=city::estuary::firstInn){
+            locked=following=false;
+            status+=L"　南東の外河岸　Shift 加速";
+        }else if(id>=city::estuary::firstLock){
+            locked=following=false;
+            status+=L"　東閘門　Shift 加速";
+        }else if(id>=city::estuary::firstPort){
+            locked=following=false;
+            status+=L"　河港　Shift 加速";
+        }else if(id>=city::estuary::firstSlip){
+            locked=following=false;
+            status+=id==city::estuary::firstSlip+11?L"　帆布仕立て場　Shift 加速":L"　東港の舟修理場　Shift 加速";
+        }else if(id>=city::estuary::firstLoft){
+            locked=following=false;
+            status+=L"　東港の帆布仕立て場　Shift 加速";
+        }else if(id>=city::estuary::firstDive){
+            locked=following=false;
+            status+=L"　西取水口から沈砂池　Shift 加速";
+        }else if(id>=city::estuary::firstRelay){
+            locked=following=false;
+            status+=L"　織工町から東港へ　中洲の対岸";
+        }else if(id>=city::estuary::firstMill){
+            locked=following=false;
+            auto bank=city::estuary::workStop(id).bank;
+            if(bank){
+                status+=bank->turn<0?L"　古川筋右岸":L"　古川筋左岸";
+                status+=L"　沈砂池から "+std::to_wstring(int(bank->s))+L" m";
+            }
+            else status+=L"　分水 "+std::to_wstring(int(city::mills::opening*100))+L"%";
+        }else if(id>=city::estuary::firstCut){
+            route=10;dir=1;walk=city::cut::zero+city::estuary::stop(id).eye.x;
+            locked=true;following=false;status+=L"　Space ここから川下り";
+        }
+        refresh=true;
+    }
+    void enterTower(int id){
+        sound.reset();restore(city::meridian::view(id));towerStop=id;
+        listeningPost=-1;stroll=-1;daySpeed=3;
+        if(!listen)headphones=true;
+        listen=breeze=true;
+        status=std::wstring(L"中央時計塔　")+city::meridian::stops[id].name+
+               (city::meridian::walking(id)?L"　WASD 歩く":L"　WASD 飛行　QE 上下")+
+               (id>=city::meridian::weatherStart?L"　Ctrl+Shift+X 方角　Ctrl+Shift+Z 経年":
+                id>=city::meridian::marketStart?L"　Ctrl+Shift+M 次へ　Ctrl+Shift+H 人物":L"　Ctrl+Shift+T 次へ");
+        if(id>=city::meridian::weatherStart)status+=L"　街の歳月 "+std::to_wstring(clockRain::yearOf(clockRain::age))+L"年";
+        refresh=true;
+    }
+    void enterChronos(int id){
+        sound.reset();restore(city::chronos::view(id));chronosStop=id;
+        listeningPost=-1;stroll=-1;daySpeed=3;
+        if(!listen)headphones=true;
+        listen=breeze=true;
+        status=std::wstring(L"クロノス寮　")+city::chronos::stops[id].name+L"　WASD 歩く　Ctrl+Shift+I 次へ　Ctrl+Shift+9 三寮";
+        refresh=true;
+    }
+    void nextCourt(){
+        if(chronosStop>=0){
+            sound.reset();restore(city::chronos::view(city::chronos::visits));
+            arrivalStop=12;dorm=true;listeningPost=-1;stroll=-1;daySpeed=3;
+            if(!listen)headphones=true;
+            listen=breeze=true;setPortal(0);refreshDoors();
+            status=L"イグニス寮　噴水のある前庭　Ctrl+Shift+9 三寮";refresh=true;
+        }else if(arrivalStop>=0)enterAzure(0);
+        else enterChronos(0);
+    }
+    void enterAzure(int id){
+        sound.reset();restore(city::azurite::view(id));azureStop=id;
+        listeningPost=-1;stroll=-1;daySpeed=3;
+        if(!listen)headphones=true;
+        listen=breeze=true;
+        status=std::wstring(L"アズライト寮　")+city::azurite::stops[id].name+L"　WASD 歩く　Ctrl+Shift+U 次の視点";
+        refresh=true;
+    }
+    void arriveAt(int id){
+        using namespace city::ignis;
+        sound.reset();restore(arrival::view(id));arrivalStop=id;
+        dorm=true;listeningPost=-1;stroll=-1;daySpeed=3;
+        if(!listen)headphones=true;
+        listen=breeze=true;setPortal(0);refreshDoors();
+        status=std::wstring(L"イグニス寮　")+arrival::stops[id].name+L"　Ctrl+Shift+G 次の視点";
+        refresh=true;
+    }
+    bool meeting=false;
+    void enterBalcony(){
+        using namespace city::ignis;
+        sound.reset();restore(terrace::shot(0));
+        dorm=meeting=true;listeningPost=-1;stroll=0;terrace::setPose(0);
+        if(!listen)headphones=true;
+        listen=breeze=true;daySpeed=3;
+        status=L"第5話　夜風と十一時の鐘　Ctrl+Shift+Enter でもう一度";refresh=true;
+    }
+    void enterDining(int view){
+        diningStop=view;
+        sound.reset();restore(city::ignis::diningTake(city::ignis::diningStops[view]));
+        dorm=true;inKitchen=false;listeningPost=-1;stroll=-1.f;
+        refreshDoors();if(!listen)headphones=true;
+        listen=breeze=true;daySpeed=3;
+        const wchar_t* stop[]={L"入口",L"迎えの暖炉",L"配膳口",L"窓辺",L"食器返却口",
+            L"長卓越しの絵画",L"窓から眺める六枚",L"百合",L"天球儀と一番星",
+            L"雨上がりの帰り道",L"掲示板と落とし物",L"窓辺の青い花",L"長机の星",
+            L"暖炉の花　Shift + PageUp / PageDown で季節",L"朝食",L"朝の窓台",L"蜂蜜パンと麦畑",L"消灯後"};
+        static_assert(std::size(stop)==std::size(city::ignis::diningStops));
+        status=std::wstring(city::ignis::welcome?L"イグニス寮　歓迎会　":L"イグニス寮　食堂　")+stop[view]+L"　Ctrl+Enter 次の視点";
+        refresh=true;
+    }
     int kitchenStop=0;
     void enterKitchen(int view){
         using namespace city::ignis;
@@ -353,7 +781,7 @@ struct Editor{
         status=view?L"訓練場　Ctrl+2 分岐　3 鏡　4 扉　5 本":L"アルの部屋から夕方の稽古へ";
         refresh=true;
     }
-    int onLaunch=0;
+    int onLaunch=0,launchWing=loom::waterworks::east,launchCourt=0;
     void depart(int mode){
         using namespace city::ignis;
         sound.reset();
@@ -387,6 +815,20 @@ struct Editor{
     void dormDoor(){
         using namespace city::ignis;
         V p=local(cam.eye);
+        int head=baths::nearestRose(p);
+        if(head>=0){
+            auto& valve=loom::waterworks::rinse;
+            int i=loom::waterworks::bayWing(p);
+            if(valve.owner!=i){valve={};valve.owner=i;}
+            if(valve.toggle(head,clock)){
+                breeze=true;status=L"シャワー　18秒で止まります　Space で止水";
+            }else status=L"シャワーを止める";
+            dirty=refresh=true;samples=0;return;
+        }
+        if(fabsf(p.x-terrace::x)<2.97f&&fabsf(p.z-terrace::z)<2.36f){
+            requested[terraceDoor]=!requested[terraceDoor];
+            status=requested[terraceDoor]?L"バルコニーへ":L"夜風を閉め出す";refresh=true;return;
+        }
         if((fabsf(p.x-officeX)<2.26f&&fabsf(p.z-officeZ)<1.03f)||
             (fabsf(p.x-staffX)<1.63f&&fabsf(p.z-staffZ)<2.24f)){
             int j=p.x<9?officeEntry:officeExit;
@@ -416,21 +858,24 @@ struct Editor{
             status=requested[j]?L"扉を開く":L"扉を閉じる";refresh=true;
             return;
         }
-        status=L"玄関・個室・訓練場・談話室・寮母室の扉の近くで Space";refresh=true;
+        status=L"玄関・個室・訓練場・談話室・寮母室・バルコニーの扉の近くで Space";refresh=true;
     }
     void advanceDorm(float dt){
         using namespace city::ignis;
         for(int j=0;j<doorCount;j++){
             float &a=city::ignis::open[j];
             float target=requested[j]?1.f:0.f;
-            if(stroll>=0)target=inKitchen?0.f:onDuty?dutyOpening(j,stroll):lounging?(j==commonDoor?commonOpening(stroll):0.f):
+            if(stroll>=0&&meeting)target=j==terraceDoor?terrace::openingAt(stroll):0.f;
+            else if(stroll>=0&&j==terraceDoor)
+                target=goingOut||practising||lounging||onDuty||inKitchen?0.f:terraceApproach(stroll);
+            else if(stroll>=0)target=inKitchen?0.f:onDuty?dutyOpening(j,stroll):lounging?(j==commonDoor?commonOpening(stroll):0.f):
                 j==entrance?(goingOut?gateAt(stroll):0.f):
                 j==studio?(practising?studioOpening(stroll):0.f):(j?0:opening(stroll));
             if(a==target)continue;
             float speed=j==entrance?.95f:1.36f;
             float step=stroll<0?std::clamp(target-a,-dt*speed,dt*speed):target-a;
             float next=a+step;
-            if(stroll<0&&!(j==entrance?gateClear(local(cam.eye),next):
+            if(stroll<0&&!(j==terraceDoor?terrace::canSwing(local(cam.eye),a,next):j==entrance?gateClear(local(cam.eye),next):
                 j==studio?hallClear(local(cam.eye),next):j==commonDoor?commonClear(local(cam.eye),next):
                 (j==officeEntry||j==officeExit)?officeClear(local(cam.eye),j,next):clearOfLeaf(local(cam.eye),j,next))){
                 status=L"扉から一歩離れてください";refresh=true;continue;
@@ -512,14 +957,19 @@ struct Editor{
             q.manualDoor=lastOpening;q.entry=arrival;q.shopAudition=true;
         }
         if(dorm){
+            auto& taps=loom::waterworks::rinse;
+            q.showerMask=taps.owner==loom::waterworks::bayWing(city::ignis::local(q.camera.eye))?taps.at(clock):0;
             q.gate=city::ignis::open[city::ignis::entrance];
             q.practiceDoor=city::ignis::open[city::ignis::studio];
             q.commonLeaf=city::ignis::open[city::ignis::commonDoor];
             q.officeFront=city::ignis::open[city::ignis::officeEntry];
             q.officeRear=city::ignis::open[city::ignis::officeExit];
+            q.terraceDoor=terraceAperture();
+            if(meeting)q.meeting=stroll;
         }
         if(dorm)q.dormDoor=city::ignis::open[city::ignis::local(cam.eye).z<44.8f?0:1];
         q.headphones=headphones;q.citySound=true;q.bypass=directOnly;
+        q.squareVoices=city::meridian::noon::people;
         if(!cycling())q.hour=dusk>.8f?22:dusk>.48f?17:8;
         if(sound){
             if(sound->post(q)){
@@ -792,9 +1242,17 @@ struct Editor{
         return std::wstring(rain::painted?L"  積雲の空":rain::clearing?L"  雲と陽射し":L"  従来の空")+std::wstring(rain::model.solar?L"  日照乾燥":L"  雲量乾燥")+std::wstring(rain::detailed?L"  雫あり":L"  雫なし")+(rain::model.leaves?std::wstring(L"  落ち葉あり"):std::wstring(L"  落ち葉なし"))+label;
     }
     void leaveRoom(){
+        towerStop=-1;
+        chronosStop=-1;
+        azureStop=-1;
+        loom::waterworks::rinse={};
+        waterStop=-1;
+        waterWing=loom::waterworks::east;
+        arrivalStop=-1;
         if(dorm){
             for(int j=0;j<city::ignis::doorCount;j++){requested[j]=false;city::ignis::open[j]=0;}
             city::ignis::encounter=city::ignis::borrowed=false;goingOut=practising=lounging=onDuty=inKitchen=false;
+            meeting=false;city::ignis::terrace::time=-1;
             setPortal(0);dorm=false;stroll=-1;
         }
         if(listeningPost==rooms::visitID){stroll=-1;listeningPost=-1;}
@@ -830,9 +1288,23 @@ struct Editor{
             int d=int(radius*s);Ellipse(dc,mx-d,my-d,mx+d,my+d);
             SelectObject(dc,fill);SelectObject(dc,old);DeleteObject(pen);
         };
-        circle(1780,RGB(42,107,139),6);circle(1680,RGB(171,157,124),1);
-        circle(945,RGB(55,128,157),3);circle(400,RGB(96,109,115),1);
-        for(int k=-1;k<routeCount;k++){
+        if(previousTown){
+            circle(1780,RGB(42,107,139),6);circle(1680,RGB(171,157,124),1);
+            circle(945,RGB(55,128,157),3);circle(400,RGB(96,109,115),1);
+        }else{
+            int save=SaveDC(dc);IntersectClipRect(dc,x,y,x+size,y+size);
+            auto coast=CreatePen(PS_SOLID,2,RGB(52,142,177));SelectObject(dc,coast);
+            auto stroke=[&](V a,V b){
+                POINT u=pos(a),v=pos(b);
+                if(u.x!=v.x||u.y!=v.y){MoveToEx(dc,u.x,u.y,nullptr);LineTo(dc,v.x,v.y);}
+            };
+            for(auto& q:island.edge)stroke(island.vertices[int(q[0])],island.vertices[int(q[1])]);
+            auto wall=CreatePen(PS_SOLID,1,RGB(202,180,135));SelectObject(dc,wall);
+            for(auto& q:island.curtain)stroke(world(q[0],q[1]),world(q[2],q[3]));
+            for(auto& q:island.gates)stroke(world(q[0],q[1]),world(q[2],q[3]));
+            RestoreDC(dc,save);DeleteObject(wall);DeleteObject(coast);
+        }
+        for(int k=previousTown?-1:0;k<routeCount;k++){
             auto pen=CreatePen(PS_SOLID,k<0?1:2,k<0?RGB(95,126,140):k==route?RGB(255,203,88):RGB(151,161,158));
             auto old=SelectObject(dc,pen);
             if(k<0){
@@ -859,9 +1331,12 @@ struct Editor{
         int width=std::min(int(r.right),int(r.bottom)*w/h),height=width*h/w,left=(r.right-width)/2,top=(r.bottom-height)/2;
         SetStretchBltMode(dc,COLORONCOLOR);
         StretchDIBits(dc,left,top,width,height,0,0,w,h,bitmap.data(),&info,DIB_RGB_COLORS,SRCCOPY);
-        if(hud){
+        if(hud&&!map&&city::errand::inShot(islandStop,cam.eye)){
+            city::errand::lettering(dc,left,top,width,height,islandStop,true);
+        }else if(hud){
             SetBkColor(dc,RGB(28,31,39));SetTextColor(dc,RGB(255,237,190));
-            HFONT font=CreateFontW(-17,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Yu Gothic UI");
+            int fontSize=atBed()?std::clamp((width-24)/62,11,17):17;
+            HFONT font=CreateFontW(-fontSize,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Yu Gothic UI");
             auto old=SelectObject(dc,font);
             std::wstring title=L"  ASTRAFORA    /    "+(dayView>=0?std::wstring(dayView==watch::infirmary?L"医務室の夜番":daybook::names[dayView]):observationView>=0?std::wstring(observatory::names[observationView]):nightView>=0?std::wstring(vigil::names[nightView]):sunView>=0?std::wstring(sunbreak::names[sunView]):skyView>=0?std::wstring(clearing::names[skyView]):dripView>=0?std::wstring(eaves::names[dripView]):fallenView>=0?std::wstring(autumn::names[fallenView]):rainView>=0?std::wstring(rain::names[rainView]):windowView>=0?std::wstring(windows::names[windowView]):windView>=0?std::wstring(avenue::windNames[windView]):treeView>=0?std::wstring(avenue::names[treeView]):locked?std::wstring(L"ROUTE"):std::wstring(1,wchar_t('A'+index/9))+std::to_wstring(index%9+1)+L"   "+city::shots[index].name)+
                 std::wstring(cycling()?L"    太陽と月":lightingName(dusk))+(detailMode==Adaptive?L"   距離連動":detailMode==Solid?L"   全立体":L"   薄型")+L"    FOV "+std::to_wstring(int(cam.fov))+L"°    "+status+L"  ";
@@ -887,12 +1362,22 @@ struct Editor{
             title+=showUpkeep?L"  手入れ":L"  手入れなし";
             title+=L"  "+std::to_wstring(w)+L" px";
             title+=breeze||following?L"  "+std::to_wstring(int(preview.fps+.5f))+L" fps":L"  停止中";
+            if(atBed())title=std::wstring(L"  西取水口　管理人の測深帳　／　")+city::estuary::stop(islandStop).name+
+                (breeze?L"　再生中":L"　停止中")+L"　"+std::to_wstring(int(preview.fps+.5f))+L" fps";
             TextOutW(dc,left+12,top+12,title.c_str(),int(title.size()));
             std::wstring chosen=rain::active?skyText():(route==12?std::wstring(L"  B"):std::wstring(L"  F")+std::to_wstring(route+1))+L"   "+city::routes[route].title+(dir<0?L"   逆方向  ":L"  ");
+            if(atBed())chosen=L"  "+city::riverbed::reading();
             TextOutW(dc,left+12,top+39,chosen.c_str(),int(chosen.size()));
+            if(atBed()){
+                auto water=city::riverbed::fishery::reading(cam.eye);
+                auto catchLine=city::riverbed::fishery::diary(cam.eye);
+                TextOutW(dc,left+12,top+66,water.c_str(),int(water.size()));
+                TextOutW(dc,left+12,top+93,catchLine.c_str(),int(catchLine.size()));
+            }
             if(map&&width>=620&&height>=360)chart(dc,left+width-216,top+12,204);
             const bool stargazing=rain::active&&dusk>.84f&&(nightView>=0||rain::night);
-            const std::wstring keys=cycling()?
+            const std::wstring keys=atBed()?
+                L"  Ctrl+Shift ＋　↑ 砂さらい　← → 月　End 10年　↓ 手入れ　PgDn 釣り場　PgUp 釣る深さ　Z 年　L 構図　　Y 再生　H 表示":cycling()?
                 L"  Y 再生/停止    Shift ＋ F1〜6 視点   T パン屋   F10 時計   F11 医務室   F12 気象   Space 速度   , . 時刻   ← → 日付   C 石畳   P 記録    H 表示  ":observing()?
                 L"  Y 再生/停止   Shift ＋  Home 視点   PgUp/Dn 四季   , . 時刻   End 22時   Ins 星見   Backspace 古今   Space 速度   P 記録   M 呼出    H 表示  ":stargazing?
                 L"  Y 再生/停止    Shift+Enter 視点    Shift+Y 星空    Shift+Tab 雲の光    Shift+0 見どころ    Shift+P 記録    Shift+M 呼出    P 撮影    H 表示  ":
@@ -912,6 +1397,7 @@ struct Editor{
         waterSettings(preview.classic?0:2,-1);
         preview.phase=0;
         shoot(cam,1920,1080,12,dusk,clock,(folder/name).wstring());
+        if(preview.streaming)loom::primePreview();
         if(rain::active){
             auto path=folder/name;path.replace_extension(L".rain");
             try{take().write(path);}catch(const std::exception&){status=L"画像のみ保存";dirty=true;return;}
@@ -965,6 +1451,74 @@ struct Editor{
         if(msg==WM_KEYDOWN&&!(lp&0x40000000)){
             if(wp==VK_ESCAPE)quit=true;
             if(!previousTown&&(GetKeyState(VK_CONTROL)&0x8000)){
+                if((wp=='F'||wp=='R')&&(GetKeyState(VK_SHIFT)&0x8000)&&!city::visitors::pools.empty()){
+                    enterFish(wp=='F'?(shoalView+1)%5:shoalView<0?3:shoalView);return 0;
+                }
+                if(wp==VK_HOME&&(GetKeyState(VK_SHIFT)&0x8000)&&!city::boil::lies.empty()){
+                    enterBoil();return 0;
+                }
+                if(atBed()&&(GetKeyState(VK_SHIFT)&0x8000)&&
+                   (wp==VK_LEFT||wp==VK_RIGHT||wp==VK_UP||wp==VK_DOWN||wp==VK_END||wp==VK_NEXT||wp==VK_PRIOR)){
+                    changeBed(wp);return 0;
+                }
+                if(wp==VK_BACK&&(GetKeyState(VK_SHIFT)&0x8000)&&islandStop>=city::estuary::firstErrand){
+                    int start=islandStop>=city::estuary::firstCare?city::estuary::firstCare:
+                        islandStop>=city::estuary::firstBookcourt?city::estuary::firstBookcourt:
+                        islandStop>=city::estuary::firstBookshop?city::estuary::firstBookshop:
+                              islandStop>=city::estuary::firstPress?city::estuary::firstPress:
+                              islandStop>=city::estuary::firstLetter?city::estuary::firstLetter:city::estuary::firstErrand;
+                    enterIsland(std::max(start,islandStop-1));return 0;
+                }
+                if(wp=='L'&&(GetKeyState(VK_SHIFT)&0x8000)){
+                    int next=(islandStop+1)%city::estuary::count;
+                    enterIsland(next==city::estuary::endErrand?0:next);return 0;
+                }
+                if(wp=='X'&&(GetKeyState(VK_SHIFT)&0x8000)){
+                    using namespace city::meridian;
+                    enterTower(towerStop<weatherStart||towerStop+1>=visits?weatherStart:towerStop+1);
+                    return 0;
+                }
+                if(wp=='Z'&&(GetKeyState(VK_SHIFT)&0x8000)){
+                    clockRain::selectAge(clockRain::nextAge());
+                    if(atBed())afterSounding();
+                    status=L"街の歳月　"+std::to_wstring(clockRain::yearOf(clockRain::age))+L"年";
+                    SetWindowTextW(window,(L"学園都市アストラフォラ    |    "+status).c_str());
+                    if(!livedIn||!detailedMaterials)status+=L"　材質と年月の表示を有効にしてください";
+                    dirty=refresh=true;samples=preview.phase=0;return 0;
+                }
+                if(wp=='M'&&(GetKeyState(VK_SHIFT)&0x8000)){
+                    using namespace city::meridian;
+                    enterTower(towerStop<marketStart||towerStop+1>=weatherStart?marketStart:towerStop+1);
+                    return 0;
+                }
+                if(wp=='H'&&(GetKeyState(VK_SHIFT)&0x8000)){
+                    auto& show=city::meridian::noon::people;show=!show;
+                    refreshDoors();dirty=refresh=true;samples=preview.phase=0;
+                    status=show?L"広場に人が集まる":L"広場の人物と人声を隠す";return 0;
+                }
+                if(wp=='T'&&(GetKeyState(VK_SHIFT)&0x8000)){enterTower((towerStop+1)%city::meridian::visits);return 0;}
+                if(wp=='J'&&(GetKeyState(VK_SHIFT)&0x8000)){enterAge();return 0;}
+                if(wp=='I'&&(GetKeyState(VK_SHIFT)&0x8000)){enterChronos((chronosStop+1)%city::chronos::visits);return 0;}
+                if(wp=='9'&&(GetKeyState(VK_SHIFT)&0x8000)){nextCourt();return 0;}
+                if(wp=='U'&&(GetKeyState(VK_SHIFT)&0x8000)){enterAzure((azureStop+1)%city::azurite::visits);return 0;}
+                if(wp=='G'&&(GetKeyState(VK_SHIFT)&0x8000)){arriveAt((arrivalStop+1)%city::ignis::arrival::visits);return 0;}
+                if(wp=='B'&&(GetKeyState(VK_SHIFT)&0x8000)){
+                    int next=(waterStop+1)%city::ignis::baths::count;
+                    if(waterWing!=loom::waterworks::east&&city::ignis::baths::cellar(next))next=13;
+                    washAt(next,waterWing);return 0;
+                }
+                if(waterStop>=0&&(wp==VK_LEFT||wp==VK_RIGHT)&&(GetKeyState(VK_SHIFT)&0x8000)){
+                    constexpr int count=loom::waterworks::wingCount;
+                    int next=(waterWing+(wp==VK_LEFT?count-1:1))%count;
+                    washAt(city::ignis::baths::cellar(waterStop)?0:waterStop,next);return 0;
+                }
+                if(wp=='K'&&(GetKeyState(VK_SHIFT)&0x8000)){enterCleaning();return 0;}
+                if(wp==VK_DELETE&&(GetKeyState(VK_SHIFT)&0x8000)){switchCleaning();return 0;}
+                if(wp==VK_RETURN){
+                    if((GetKeyState(VK_SHIFT)&0x8000)&&city::ignis::welcome){enterBalcony();return 0;}
+                    enterDining((diningStop+1)%city::ignis::stopCount());
+                    return 0;
+                }
                 if(wp=='M'){
                     extraPaint=!extraPaint;swatchMode(extraPaint);
                     status=extraPaint?L"近景の素材あり":L"近景の素材なし";
@@ -1025,7 +1579,7 @@ struct Editor{
             if(wp==VK_NEXT){preset(135);dusk=city::sceneDusk(index);}
             if(wp==VK_OEM_2||wp==VK_DIVIDE){materialLight=!materialLight;dirty=true;samples=0;preview.phase=0;status.clear();}
             if(wp==VK_OEM_MINUS||wp==VK_SUBTRACT){showUpkeep=!showUpkeep;dirty=true;samples=0;status.clear();}
-            if(wp==VK_DELETE){livedIn=!livedIn;dirty=true;samples=0;status.clear();}
+            if(wp==VK_DELETE){livedIn=!livedIn;dirty=true;samples=0;preview.phase=0;status.clear();}
             if(wp==VK_BACK){detailedMaterials=!detailedMaterials;dirty=true;samples=0;status.clear();}
             if(wp=='I'){
                 preset(99);cam=city::riverClip(1,.5f,dusk);V f=unit(cam.look-cam.eye);
@@ -1083,10 +1637,22 @@ struct Editor{
     }
     void run(bool test){
         const bool measuring=replay.count>0;
+        if(!previousTown&&!test&&!measuring)preview.enableStreaming();
         breeze=!test||measuring;
         preset(test?0:45);
         if(!test){
-            if(onLaunch>=23)enterKitchen(onLaunch-23);else if(onLaunch>=18)enterDuty(onLaunch-18);else if(onLaunch==17)enterCraft();else if(onLaunch==16)enterMarket(1);else if(onLaunch==15)enterPlate(1);else if(onLaunch==14)enterInsert(0);else if(onLaunch>=9)enterLounge(onLaunch-9);else if(onLaunch>=4)enterPractice(onLaunch-4);else if(onLaunch)depart(onLaunch);else if(startDorm)enterDorm(false);
+            if(onLaunch==46&&!city::visitors::pools.empty())enterFish(launchCourt);
+            else if(onLaunch==45)enterBoil();
+            else if(onLaunch==44)enterIsland(launchCourt);
+            else if(onLaunch==43)enterTower(launchCourt);
+            else if(onLaunch==42)enterChronos(launchCourt);
+            else if(onLaunch==41)enterAzure(0);
+            else if(onLaunch==40)arriveAt(city::ignis::arrival::gardenStart);
+            else if(onLaunch==39)washAt(0,launchWing);
+            else if(onLaunch==38)arriveAt(0);
+            else if(onLaunch==37)enterBalcony();
+            else if(onLaunch==36)enterDining(0);
+            else if(onLaunch>=23)enterKitchen(onLaunch-23);else if(onLaunch>=18)enterDuty(onLaunch-18);else if(onLaunch==17)enterCraft();else if(onLaunch==16)enterMarket(1);else if(onLaunch==15)enterPlate(1);else if(onLaunch==14)enterInsert(0);else if(onLaunch>=9)enterLounge(onLaunch-9);else if(onLaunch>=4)enterPractice(onLaunch-4);else if(onLaunch)depart(onLaunch);else if(startDorm)enterDorm(false);
             else if(recalled)restore(initial);
             else if(!previousTown){
                 restore(bakery::town(0,astro::autumn,17.5));pointDay(0);breeze=true;
@@ -1099,6 +1665,8 @@ struct Editor{
         if(!RegisterClassW(&wc))throw std::runtime_error("Window class failed");
         window=CreateWindowW(wc.lpszClassName,L"学園都市アストラフォラ    |    Scarlet Renderer",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,1296,762,nullptr,nullptr,wc.hInstance,this);
         if(!window)throw std::runtime_error("Window failed");
+        if(!previousTown)SetWindowTextW(window,(L"学園都市アストラフォラ    |    街の歳月　"+
+            std::to_wstring(clockRain::yearOf(clockRain::age))+L"年").c_str());
         if(!test)ShowWindow(window,SW_SHOW);
         auto prev=steady_clock::now();auto last=prev;
         MSG msg{};int step=0;
@@ -1109,7 +1677,7 @@ struct Editor{
             auto key=[&](int code){return GetForegroundWindow()==window&&(GetAsyncKeyState(code)&0x8000)?1.f:0.f;};
             V f(sinf(yaw)*cosf(pitch),sinf(pitch),cosf(yaw)*cosf(pitch));
             V v=f*(key('W')-key('S'))+unit(cross(up(),f))*(key('D')-key('A'))+up(key('E')-key('Q'));
-            if(dorm)v.y=0;
+            if(dorm||azureStop>=0||chronosStop>=0||city::meridian::walking(towerStop))v.y=0;
             if(dorm&&stroll>=0&&len(v)>.01f)requested[0]=city::ignis::open[0]>.2f;
             if(len(v)>.01f||dragging){stroll=-1;following=false;locked=false;status.clear();}
             if(listeningPost==rooms::visitID&&stroll<0&&!roomWalk)handOver();
@@ -1122,17 +1690,66 @@ struct Editor{
             if(following){
                 if(!IsIconic(window)){
                     float limit=city::routes[route].length;
-                    walk+=dir*dt*(city::routes[route].boatRadius>0?(key(VK_SHIFT)?130.f:15.f):(key(VK_SHIFT)?49.f:4.8f));
+                    bool boat=city::routes[route].afloat||city::routes[route].boatRadius>0;
+                    walk+=dir*dt*(boat?(key(VK_SHIFT)?130.f:15.f):(key(VK_SHIFT)?49.f:4.8f));
                     travel(walk,dir>0?walk<limit:walk>0);
                     f=unit(cam.look-cam.eye);
                 }
             }
+            if(city::meridian::walking(towerStop)&&len(v)<=.01f){
+                float hour=cycling()?float(rain::skyClock.hour):12.f;
+                bool people=city::meridian::noon::people;
+                if(!city::meridian::noon::clear(city::meridian::local(cam.eye),hour,people)){
+                    cam.eye=city::meridian::glide(cam.eye,{},hour,people);
+                    cam.look=cam.eye+f;dirty=true;
+                }
+            }
             if(len(v)>.01f){
                 float speed=(key(VK_SHIFT)?58.f:5.f)*(1+sat((cam.eye.y-80.f)/800.f)*14);
-                if(dorm)cam.eye=city::ignis::glide(cam.eye,unit(v)*dt*(key(VK_SHIFT)?3.5f:1.57f));
+                if(city::meridian::walking(towerStop))cam.eye=city::meridian::glide(cam.eye,unit(v)*dt*(key(VK_SHIFT)?4.8f:1.61f),
+                    cycling()?float(rain::skyClock.hour):12.f,city::meridian::noon::people);
+                else if(chronosStop>=0)cam.eye=city::chronos::glide(cam.eye,unit(v)*dt*(key(VK_SHIFT)?3.5f:1.57f));
+                else if(azureStop>=0)cam.eye=city::azurite::glide(cam.eye,unit(v)*dt*(key(VK_SHIFT)?3.5f:1.57f));
+                else if(dorm)cam.eye=city::ignis::glide(cam.eye,unit(v)*dt*(key(VK_SHIFT)?3.5f:1.57f));
                 else if(roomWalk){
                     float rate=key(VK_SHIFT)?.57f:1.408f;
                     cam.eye=rooms::glide(cam.eye,unit(v)*(dt*rate),smooth(0,1,leafPhase));
+                }else if(!previousTown&&city::riverbed::enabled&&cam.eye.y<2&&city::eastlock::beside(cam.eye)&&
+                         city::eastlock::channel(city::eastlock::local(cam.eye))){
+                    V next=cam.eye+unit(v)*(fminf(.08f,dt)*(key(VK_SHIFT)?6.2f:city::riverbed::immersion(cam.eye)>0?.96f:2.18f));
+                    next.y=fmaxf(next.y,city::eastlock::bed+.116f);cam.eye=next;
+                }else if(!previousTown&&islandStop>=city::estuary::firstLoft&&city::riverbed::enabled&&
+                         cam.eye.y<2&&city::ports::reach(cam.eye)>=0){
+                    namespace quay=city::ports;
+                    V next=cam.eye+unit(v)*(fminf(.08f,dt)*(key(VK_SHIFT)?6.2f:quay::immersion(cam.eye)>0?.96f:2.18f));
+                    int bank=quay::reach(next);
+                    if(bank>=0){
+                        const auto& b=quay::banks[bank];V p=b.local(next);
+                        next.y=fmaxf(next.y,b.o.y+quay::bed(bank,p.x,p.z)+.116f);
+                    }
+                    cam.eye=next;
+                }else if(!previousTown&&islandStop>=city::estuary::firstLoft&&city::riverbed::enabled&&
+                         cam.eye.y<2&&city::slip::wetBox(city::slip::local(cam.eye))){
+                    namespace yard=city::slip;
+                    V next=cam.eye+unit(v)*(fminf(.08f,dt)*(key(VK_SHIFT)?6.2f:yard::immersion(cam.eye)>0?.96f:2.18f));
+                    V p=yard::local(next);
+                    if(yard::wetBox(p))next.y=fmaxf(next.y,city::sail::datum+yard::bed(p.x,p.z)+.116f);
+                    cam.eye=next;
+                }else if(!previousTown&&islandStop>=city::estuary::firstLoft&&city::riverbed::enabled&&
+                         cam.eye.y<2&&city::sail::reach(city::sail::local(cam.eye))){
+                    namespace loft=city::sail;
+                    bool submerged=loft::immersion(cam.eye)>.001f;
+                    V next=cam.eye+unit(v)*(fminf(.08f,dt)*(key(VK_SHIFT)?6.2f:submerged?.96f:2.18f));
+                    V p=loft::local(next);
+                    if(loft::reach(p))next.y=fmaxf(next.y,loft::datum+loft::bed(p.x,p.z)+.09f);
+                    cam.eye=next;
+                }else if(!previousTown&&islandStop>=city::estuary::firstDive&&city::riverbed::enabled&&
+                         cam.eye.y<3&&city::riverbed::within(city::riverbed::local(cam.eye))){
+                    bool wet=city::riverbed::immersion(cam.eye)>0;
+                    V next=cam.eye+unit(v)*(fminf(dt,.08f)*(key(VK_SHIFT)?7.5f:(wet?.48f:1.6f)));
+                    float h;
+                    if(city::riverbed::level(city::riverbed::local(next),h))next.y=fmaxf(next.y,h+.052f);
+                    cam.eye=next;
                 }else cam.eye+=unit(v)*(dt*speed);
                 dirty=true;
             }
@@ -1147,7 +1764,20 @@ struct Editor{
                 if(animate&&!slow)minute=std::min(rain::duration,minute+dt*rates[tempo]);
                 rain::fixedMinute=minute;
             }
-            if(stroll>=0&&animate&&!measuring){
+            if(meeting&&stroll<0){
+                meeting=false;city::ignis::terrace::time=-1;refreshDoors();dirty=true;
+            }
+            if(meeting&&animate&&!measuring){
+                stroll=std::min(stroll+dt,city::ignis::terrace::duration);
+                city::ignis::terrace::time=stroll;
+                setLens(city::ignis::terrace::camera(stroll));
+                rain::skyClock.hour=city::ignis::terrace::hourAt(stroll);
+                dirty=true;last=now;
+                if(stroll>=city::ignis::terrace::duration){
+                    meeting=false;stroll=-1;city::ignis::terrace::time=-1;
+                    status=L"バルコニー　扉のそばで Space　Ctrl+Shift+Enter 再演";refresh=true;
+                }
+            }else if(stroll>=0&&animate&&!measuring){
                 if(dorm){
                     stroll+=dt;setLens(inKitchen?city::ignis::breakfastCamera(stroll):onDuty?city::ignis::dutyCamera(stroll):lounging?city::ignis::commonCamera(stroll):practising?city::ignis::practiceCamera(stroll):goingOut?city::ignis::morning(stroll):city::ignis::tour(stroll));dirty=true;last=now;
                     requested[0]=city::ignis::open[0]>.2f;
@@ -1223,6 +1853,8 @@ struct Editor{
                 }
             }
             bool live=moving||animate;
+            city::visitors::speed=cycling()?dayRates[daySpeed]*3600.:1.;
+            preview.prepare(cam,moving,animate,dt,cycling());
             int width=preview.resolution(moving,animate);
             auto startDraw=steady_clock::now();
             if(dirty||w!=width||animate||(!live&&samples<20)){
@@ -1540,6 +2172,141 @@ struct Editor{
                         if(!city::ignis::encounter||!city::ignis::inside(city::ignis::local(cam.eye)))throw std::runtime_error("Black cat");
                         preset(45);listen=headphones=false;
                         if(dorm||city::ignis::encounter||city::ignis::open[city::ignis::entrance])throw std::runtime_error("Portal exit");
+                        for(int id=0;id<city::estuary::count;id++){
+                            enterIsland(id);
+                            if(id>=city::estuary::firstMill&&locked)throw std::runtime_error("Mill viewpoint locked");
+                            if(id>=city::estuary::firstCut&&id<city::estuary::firstMill&&(!locked||route!=10||dir!=1||
+                               fabsf(walk-city::cut::zero-city::estuary::stop(id).eye.x)>.01f))
+                                throw std::runtime_error("School reach start");
+                            if(dorm||!listen||!breeze||stroll>=0||towerStop>=0||islandStop!=id||!cycling()||
+                               len(cam.eye-city::estuary::take(id).camera.eye)>.01f)
+                                throw std::runtime_error("Island flight controls");
+                        }
+                        printf("ISLAND %d free flight lookouts PASS\n",city::estuary::count);
+                        if(!city::visitors::pools.empty()){
+                            for(int i=0;i<5;i++){
+                                enterFish(i);
+                                if(!listen||!breeze||locked||following||len(cam.eye-city::visitors::shot(i,0).camera.eye)>.002f)
+                                    throw std::runtime_error("Missing canal wildlife lens");
+                            }
+                            printf("WELS camera selection PASS\n");
+                        }
+                        if(!city::boil::lies.empty()){
+                            enterBoil();
+                            if(!listen||!breeze||locked||following||len(cam.eye-city::boil::lens(0).eye)>.001f||
+                               fabsf(clock-(city::boil::contact-city::boil::lead))>.001f)
+                                throw std::runtime_error("West bridge replay failed");
+                            printf("BOIL camera and sound PASS\n");
+                        }
+                        if(!city::riverbed::history.empty()){
+                            namespace bed=city::riverbed;
+                            enterIsland(city::estuary::firstDive+7);
+                            V eye=cam.eye;
+                            if(!atBed())throw std::runtime_error("Missing river controls");
+                            bed::seek(0,false);changeBed(VK_UP);changeBed(VK_UP);
+                            if(bed::elapsed()!=bed::firstWork-1||!bed::current().waiting)
+                                throw std::runtime_error("No inspection before work");
+                            changeBed(VK_RIGHT);
+                            if(bed::current().works!=1||bed::clumps(bed::current()))
+                                throw std::runtime_error("Uncleared channel");
+                            changeBed(VK_DOWN);
+                            if(!bed::idle()||bed::current().works||!bed::clumps(bed::current()))
+                                throw std::runtime_error("No-work comparison");
+                            changeBed(VK_LEFT);changeBed(VK_UP);changeBed(VK_UP);
+                            if(bed::idle()||bed::elapsed()!=bed::firstWork+12||!bed::clumps(bed::current())||
+                               len(cam.eye-eye)>.001f)throw std::runtime_error("Fixed lens regrowth");
+                            changeBed(VK_END);changeBed(VK_DOWN);
+                            breeze=false;
+                            auto census=bed::fishery::reading(cam.eye);
+                            float oldPull=city::angling::pull;
+                            changeBed(VK_PRIOR);
+                            if(!bed::fishery::raised||bed::fishery::diary(eye).find(L"浅く探る")==std::wstring::npos||
+                               bed::fishery::reading(cam.eye)!=census)
+                                throw std::runtime_error("Line did not rise");
+                            for(int r=0;r<city::backwater::reaches;r++){
+                                changeBed(VK_NEXT);
+                                int at=(city::backwater::Basin+1+r)%city::backwater::reaches;
+                                if(!atBed()||breeze||bed::elapsed()!=120||!bed::idle()||
+                                   !bed::fishery::raised||bed::fishery::nearest(bed::local(cam.eye))!=at||
+                                   bed::fishery::reading(cam.eye).find(bed::fishery::names[at])==std::wstring::npos||
+                                   bed::fishery::diary(cam.eye).find(L"前年同月")==std::wstring::npos)
+                                    throw std::runtime_error("Keeper's angling round lost its date or lens");
+                            }
+                            changeBed(VK_PRIOR);
+                            if(oldPull!=city::angling::pull||bed::fishery::reading(cam.eye)!=census)
+                                throw std::runtime_error("Changing the bait disturbed the shoal");
+                            changeBed(VK_DOWN);
+                            if(len(cam.eye-eye)>.001f||bed::idle()||bed::fishery::raised)throw std::runtime_error("Fishing return lens");
+                            printf("FISHERY five lenses, two rigs, 10y, same-month comparison PASS\n");
+                            bed::seek(clockRain::yearOf(clockRain::age)*12,false);
+                            printf("KEEPER controls and fixed lens PASS\n");
+                        }
+                        for(int id=0;id<city::meridian::visits;id++){
+                            enterTower(id);
+                            if(dorm||!listen||!breeze||stroll>=0||towerStop!=id||!cycling()||
+                               (city::meridian::walking(id)&&!city::meridian::inside(city::meridian::local(cam.eye))))
+                                throw std::runtime_error("Civic terrace controls");
+                        }
+                        for(int id=0;id<city::chronos::visits;id++){
+                            enterChronos(id);
+                            if(dorm||!listen||!breeze||stroll>=0||towerStop>=0||chronosStop!=id||!cycling()||
+                               !city::chronos::inside(city::chronos::local(cam.eye)))
+                                throw std::runtime_error("Chronos controls");
+                        }
+                        nextCourt();
+                        if(!dorm||arrivalStop!=12||chronosStop>=0)throw std::runtime_error("Chronos to Ignis");
+                        nextCourt();
+                        if(dorm||azureStop!=0||arrivalStop>=0)throw std::runtime_error("Ignis to Azurite");
+                        nextCourt();
+                        if(dorm||azureStop>=0||chronosStop!=0)throw std::runtime_error("Azurite to Chronos");
+                        printf("CHRONOS workshop and three courtyards PASS\n");
+                        for(int id=0;id<city::azurite::visits;id++){
+                            enterAzure(id);
+                            if(dorm||!listen||!breeze||stroll>=0||azureStop!=id||!cycling()||
+                               !city::azurite::inside(city::azurite::local(cam.eye)))
+                                throw std::runtime_error("Azurite controls");
+                        }
+                        printf("AZURITE court and reading room PASS\n");
+                        for(int id=0;id<city::ignis::arrival::visits;id++){
+                            arriveAt(id);
+                            if(azureStop>=0||!dorm||!listen||!breeze||stroll>=0||arrivalStop!=id||!cycling()||
+                               !city::ignis::inside(city::ignis::local(cam.eye)))
+                                throw std::runtime_error("Arrival controls");
+                        }
+                        printf("IGNIS entrance, clock and cloisters PASS\n");
+                        for(int i=0;i<city::ignis::baths::count;i++){
+                            washAt(i);
+                            if(!dorm||waterStop!=i||!breeze||!listen||stroll>=0||
+                                !city::ignis::inside(city::ignis::local(cam.eye)))throw std::runtime_error("Washroom controls");
+                            const auto& taps=loom::waterworks::rinse;
+                            if(taps.at(clock)!=(i==7?1u:i==14?15u:0u))
+                                throw std::runtime_error("Shower preset");
+                            if(i==7||i==14){
+                                unsigned mask=taps.at(clock);
+                                int id=city::ignis::baths::nearestRose(city::ignis::local(cam.eye));
+                                dormDoor();
+                                if(id<0||taps.at(clock)!=(mask^(1u<<id)))throw std::runtime_error("Shower shut");
+                                dormDoor();
+                                if(taps.at(clock)!=mask||taps.at(clock+18.5f))throw std::runtime_error("Shower timer");
+                            }
+                        }
+                        for(int wingId=0;wingId<loom::waterworks::east;wingId++){
+                            for(int id:{0,7,14,18,19}){
+                                washAt(id,wingId);
+                                V p=city::ignis::local(cam.eye);
+                                if(!dorm||waterWing!=wingId||waterStop!=id||!city::ignis::inside(p))
+                                    throw std::runtime_error("Wing preset");
+                                if(id==7||id==14){
+                                    const auto& taps=loom::waterworks::rinse;
+                                    unsigned before=taps.at(clock);
+                                    dormDoor();
+                                    if(taps.owner!=wingId||taps.at(clock)==before)
+                                        throw std::runtime_error("Wing shower");
+                                }
+                            }
+                        }
+                        printf("IGNIS washrooms, stair and works controls PASS (A-E)\n");
+                        preset(45);listen=headphones=false;
                         enterPractice(0);
                         if(!practising||!dorm||stroll!=0||goingOut)throw std::runtime_error("Practice");
                         enterPractice(1);
@@ -1580,6 +2347,42 @@ struct Editor{
                             enterKitchen(i);
                             if(!city::ignis::inside(city::ignis::local(cam.eye)))throw std::runtime_error("Kitchen stop");
                         }
+                        for(int i=0;i<city::ignis::stopCount();i++){
+                            enterDining(i);
+                            if(inKitchen||stroll>=0||!dorm||!city::ignis::inside(city::ignis::local(cam.eye)))
+                                throw std::runtime_error("Dining stop");
+                            if(city::ignis::diningStops[i]==28){
+                                auto original=take();
+                                for(int season:{3,0,1,2}){
+                                    if(!rainKey(VK_NEXT)||rain::skyClock.season()!=season||breeze||
+                                       rain::skyClock.hour!=original.observation.hour||
+                                       len(cam.eye-original.camera.eye)>.001f||len(cam.look-original.camera.look)>.001f)
+                                        throw std::runtime_error("Dining calendar moved the camera or time");
+                                }
+                                printf("IGNIS mantel: four seasonal dates at a locked camera and hour\n");
+                            }
+                        }
+                        printf("IGNIS dining: %d stops, free walk and kitchen exit OK\n",city::ignis::stopCount());
+                        city::ignis::checkDesks();
+                        for(int i=0;i<city::ignis::ageCount;i++){
+                            enterAge();
+                            if(ageStop!=i||!dorm||inKitchen||breeze||!city::ignis::inside(city::ignis::local(cam.eye)))
+                                throw std::runtime_error("Interior camera "+std::to_string(i));
+                        }
+                        printf("IGNIS interior: %d walkable views, clock paused\n",city::ignis::ageCount);
+                        for(int i=0;i<city::ignis::cleanCount;i++){
+                            enterCleaning();
+                            auto a=city::ignis::ageTake(i,true);
+                            if(cleanStop!=i||dorm||breeze||len(cam.eye-a.camera.eye)>.001f)
+                                throw std::runtime_error("Cleaning viewpoint "+std::to_string(i));
+                            switchCleaning();
+                            if(settledDust||!livedIn||len(cam.eye-a.camera.eye)>.001f||
+                               len(cam.look-a.camera.look)>.001f||rain::skyClock.hour!=a.observation.hour)
+                                throw std::runtime_error("Cleaning switch moved the camera or changed the finish");
+                            switchCleaning();
+                            if(!settledDust)throw std::runtime_error("Cleaning restore");
+                        }
+                        printf("IGNIS cleaning: %d locked views, dust only PASS\n",city::ignis::cleanCount);
                         enterDuty(0);
                         if(inKitchen)throw std::runtime_error("Kitchen leave");
                         printf("IGNIS kitchen and twelve viewpoints PASS\n");
@@ -1727,6 +2530,239 @@ static void swatchPairs(int width,int spp,const std::filesystem::path& dir,bool 
     swatchMode(true);
 }
 static bool runRecentStudies(const std::wstring& mode,int argc,wchar_t** argv){
+    if(!previousTown&&mode==L"--riverfilm"&&argc==5){
+        city::backwater::preview(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);return true;
+    }
+    if(!previousTown&&mode==L"--riverproof"&&argc==5){
+        city::backwater::proof(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);return true;
+    }
+    if(!previousTown&&mode==L"--keeperfilm"&&argc==5){
+        city::angling::preview(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);return true;
+    }
+    if(!previousTown&&mode==L"--cutfilm"&&argc==5){
+        city::cut::preview(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);return true;
+    }
+    if(!previousTown&&mode==L"--millfilm"&&argc==5&&!city::mills::bare){
+        city::mills::preview(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);return true;
+    }
+    if(!previousTown&&mode==L"--westfilm"&&argc==5){
+        city::intake::preview(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);return true;
+    }
+    if(!previousTown&&mode==L"--riverbed"&&argc==2&&city::riverbed::enabled){
+        Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstDive;viewer.run(false);return true;
+    }
+    if(!previousTown&&!city::visitors::pools.empty()){
+        namespace wild=city::visitors;
+        if(mode==L"--shoals"&&argc==3){
+            int i=_wtoi(argv[2]);if(i<1||i>5)throw std::runtime_error("Use --shoals 1..5");
+            Editor viewer;viewer.onLaunch=46;viewer.launchCourt=i-1;viewer.run(false);return true;
+        }
+        if(mode==L"--shoalviews"&&argc==5){wild::views(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);return true;}
+        if(mode==L"--shoalfilm"&&argc==5){wild::film(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);return true;}
+    }
+    if(!previousTown&&!city::boil::lies.empty()){
+        if(mode==L"--boil"&&argc==2){Editor viewer;viewer.onLaunch=45;viewer.run(false);return true;}
+        if(mode==L"--boilviews"&&argc==5){city::boil::plates(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);return true;}
+        if(mode==L"--boilfilm"&&argc==5){city::boil::preview(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);return true;}
+    }
+    if(!previousTown&&mode==L"--oldriver"&&argc==2){
+        Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstCut;viewer.run(false);return true;
+    }
+    if(!previousTown&&!city::sail::bare&&mode==L"--sailfilm"&&argc==5){
+        city::sail::film(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);return true;
+    }
+    if(!previousTown&&!city::slip::bare&&mode==L"--slipfilm"&&argc==5){
+        city::slip::film(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);return true;
+    }
+    if(!previousTown&&!city::eastlock::bare&&mode==L"--lockfilm"&&argc==5){
+        city::eastlock::film(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);return true;
+    }
+        if(!previousTown&&argc==2&&mode==L"--welfare"){
+            Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstDistrict;
+            viewer.run(false);return true;
+        }
+        if(!previousTown&&argc==2&&(mode==L"--care"||mode==L"--orphanage"||mode==L"--clinic"||mode==L"--firewatch")){
+            Editor viewer;viewer.onLaunch=44;
+            viewer.launchCourt=city::estuary::firstCare+(mode==L"--clinic"?5:mode==L"--firewatch"?10:mode==L"--orphanage"?1:0);
+            viewer.run(false);return true;
+        }
+        if(!previousTown&&(mode==L"--bookcourt"||mode==L"--library")&&argc==2){
+            Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstBookcourt+(mode==L"--library"?6:0);
+            viewer.run(false);return true;
+        }
+        if(!previousTown&&mode==L"--bookshop"&&argc==2){
+            Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstBookshop;viewer.run(false);return true;
+        }
+        if(!previousTown&&mode==L"--press"&&argc==2){
+            Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstPress;viewer.run(false);return true;
+        }
+        if(!previousTown&&mode==L"--letters"&&argc==2){
+            Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstLetter;viewer.run(false);return true;
+        }
+        if(!previousTown&&mode==L"--errand"&&argc==2){
+            Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstErrand;viewer.run(false);return true;
+        }
+        if(!previousTown&&(mode==L"--mews"||mode==L"--breakfast")&&argc==2){
+            Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstMews+(mode==L"--mews"?6:9);viewer.run(false);return true;
+        }
+        if(!previousTown&&(mode==L"--northgate"||mode==L"--factors")&&argc==2){
+        Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstNorthGate+(mode==L"--factors"?6:0);viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--wholesale"&&argc==2){
+        Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstTrade;viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--upriver"&&argc==2){
+        Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstFair;viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--seainn"&&argc==2){
+        Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstInn;viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--eastlock"&&argc==2){
+        Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstLock;viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--ports"&&argc==2){
+        Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstPort;viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--slip"&&argc==2){
+        Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstSlip;viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--sail"&&argc==2){
+        Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstLoft;viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--relay"&&argc==2){
+        Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstRelay;viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--craft"&&argc==2&&!city::cut::bare&&!city::cut::noCourt){
+        Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstCraft;viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--mills"&&argc==2&&!city::mills::bare){
+        Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstMill;viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--island"&&(argc==2||argc==3)){
+        int id=argc==3?_wtoi(argv[2]):0;
+        if(id<0||id>=city::estuary::count||(argc==3&&std::to_wstring(id)!=argv[2]))throw std::runtime_error("Invalid lookout");
+        Editor viewer;viewer.onLaunch=44;viewer.launchCourt=id;viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--errandviews"&&argc==5&&city::errand::enabled()&&!city::northgate::shut){
+        city::errand::captioned(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);return true;
+    }
+    if(!previousTown&&mode==L"--islandviews"&&argc>=6){city::estuary::views(argc,argv);return true;}
+    if(!previousTown&&mode==L"--bedbench"&&argc==2){city::riverbed::benchmark();return true;}
+    if(!previousTown&&mode==L"--bedviews"&&argc>=7&&city::riverbed::enabled){
+        city::riverbed::views(argc,argv);return true;
+    }
+    if(!previousTown&&mode==L"--agecheck"&&argc==2){
+        climatePanel::check();
+        clockRain::checkSelection();
+        return true;
+    }
+    if(!previousTown&&mode==L"--yearviews"&&argc>=6){
+        city::meridian::yearViews(argc,argv);
+        return true;
+    }
+    if(!previousTown&&mode==L"--towerclimate"){
+        if(argc==2)return true;
+        if(argc!=5)throw std::runtime_error("Use --towerclimate [width spp new-folder]");
+        city::meridian::climateStudy(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);
+        return true;
+    }
+    if(!previousTown&&mode==L"--square"&&argc==2){
+        Editor viewer;viewer.onLaunch=43;viewer.launchCourt=city::meridian::marketStart;
+        viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--squarepair"&&argc==6){
+        int id=_wtoi(argv[2]),width=_wtoi(argv[3]),spp=_wtoi(argv[4]);
+        if(id<0||id>=city::meridian::visits||std::to_wstring(id)!=argv[2])
+            throw std::runtime_error("Invalid square stop");
+        std::filesystem::path dir(argv[5]);
+        if(!std::filesystem::create_directory(dir))throw std::runtime_error("Use a new square view folder");
+        bool before=livedIn;
+        for(bool aged:{false,true}){
+            livedIn=aged;
+            city::meridian::still(id,width,spp,dir/(aged?L"aged.png":L"clean.png"),1.25f);
+        }
+        livedIn=before;
+        return true;
+    }
+    if(!previousTown&&mode==L"--tower"&&(argc==2||argc==3)){
+        Editor viewer;viewer.onLaunch=43;
+        if(argc==3){
+            int id=_wtoi(argv[2]);
+            if(id<0||id>=city::meridian::visits||std::to_wstring(id)!=argv[2])
+                throw std::runtime_error("Invalid tower start");
+            viewer.launchCourt=id;
+        }
+        viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--towerstill"&&(argc==6||argc==7)){
+        city::meridian::still(_wtoi(argv[2]),_wtoi(argv[3]),_wtoi(argv[4]),argv[5],argc==7?float(_wtof(argv[6])):0.f);
+        return true;
+    }
+    if(!previousTown&&mode==L"--towerviews"&&argc>=6){
+        std::filesystem::path dir(argv[4]);
+        if(!std::filesystem::create_directory(dir))throw std::runtime_error("Use a new tower view folder");
+        for(int i=5;i<argc;i++){
+            int id=_wtoi(argv[i]);
+            city::meridian::still(id,_wtoi(argv[2]),_wtoi(argv[3]),dir/(std::to_wstring(id)+L".png"),1.25f);
+        }
+        return true;
+    }
+    if(!previousTown&&mode==L"--chronos"&&(argc==2||argc==3)){
+        Editor viewer;viewer.onLaunch=42;
+        if(argc==3){
+            int id=_wtoi(argv[2]);
+            if(id<0||id>=city::chronos::visits||std::to_wstring(id)!=argv[2])
+                throw std::runtime_error("Invalid Chronos walking start");
+            viewer.launchCourt=id;
+        }
+        viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--chronosstill"&&(argc==6||argc==7)){
+        city::chronos::still(_wtoi(argv[2]),_wtoi(argv[3]),_wtoi(argv[4]),argv[5],argc==7?float(_wtof(argv[6])):0.f);
+        return true;
+    }
+    if(!previousTown&&mode==L"--chronosviews"&&argc>=6){
+        std::filesystem::path dir(argv[4]);
+        if(!std::filesystem::create_directory(dir))throw std::runtime_error("Use a new Chronos view folder");
+        for(int i=5;i<argc;i++){
+            int id=_wtoi(argv[i]);
+            city::chronos::still(id,_wtoi(argv[2]),_wtoi(argv[3]),dir/(std::to_wstring(id)+L".png"),1.25f);
+        }
+        return true;
+    }
+    if(!previousTown&&mode==L"--azurite"&&argc==2){
+        Editor viewer;viewer.onLaunch=41;viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--azuritestill"&&(argc==6||argc==7)){
+        city::azurite::still(_wtoi(argv[2]),_wtoi(argv[3]),_wtoi(argv[4]),argv[5],argc==7?float(_wtof(argv[6])):0.f);
+        return true;
+    }
+    if(!previousTown&&mode==L"--azuriteviews"&&argc>=6){
+        std::filesystem::path dir(argv[4]);
+        if(!std::filesystem::create_directory(dir))throw std::runtime_error("Use a new Azurite view folder");
+        for(int i=5;i<argc;i++){
+            int id=_wtoi(argv[i]);
+            city::azurite::still(id,_wtoi(argv[2]),_wtoi(argv[3]),dir/(std::to_wstring(id)+L".png"),1.25f);
+        }
+        return true;
+    }
+    if(!previousTown&&mode==L"--focuscheck"&&argc==2){
+        stability::checkFocus();return true;
+    }
+    if(!previousTown&&mode==L"--bath"&&(argc==2||argc==3)){
+        Editor viewer;viewer.onLaunch=39;
+        if(argc==3)viewer.launchWing=city::ignis::baths::wingFrom(argv[2]);
+        viewer.run(false);return true;
+    }
+    if(!previousTown&&mode==L"--bathstill"&&argc>=6&&argc<=8){
+        bool named=iswalpha(argv[2][0])!=0;
+        int j=named?3:2;
+        if(argc!=j+4&&argc!=j+5)throw std::runtime_error("--bathstill [A..E] view width spp file.png [seconds]");
+        int i=named?city::ignis::baths::wingFrom(argv[2]):loom::waterworks::east;
+        city::ignis::baths::wingStill(i,_wtoi(argv[j]),_wtoi(argv[j+1]),_wtoi(argv[j+2]),argv[j+3],
+            argc==j+5?float(_wtof(argv[j+4])):0.f);
+        return true;
+    }
     if(mode==L"--swatchpairs"&&argc==5&&!previousTown)swatchPairs(_wtoi(argv[2]),_wtoi(argv[3]),argv[4],false);
     else if(mode==L"--swatchbench"&&argc==3&&!previousTown)swatchPairs(960,4,argv[2],true);
     else if(mode==L"--swatchproof"&&argc==3&&!previousTown){
@@ -1768,6 +2804,17 @@ static bool runRecentStudies(const std::wstring& mode,int argc,wchar_t** argv){
 int wmain(int argc,wchar_t** argv){
     CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
     int ret=0;try{
+        climatePanel::Settings opening;
+        bool choose=argc==1||(argc==2&&std::wstring(argv[1])==L"--choose-years");
+        if(choose){
+            if(!climatePanel::ask(opening)){CoUninitialize();return 0;}
+            clockRain::requested=opening.years;
+            city::mills::opening=opening.flow*.01f;
+        }else if(argc>1&&std::wstring(argv[1])==L"--years"){
+            if(argc<3||(clockRain::requested=climatePanel::parse(argv[2]))<0)
+                throw std::runtime_error("Use --years 0..1000 [command]");
+            argc-=2;argv+=2;
+        }
         if(argc>1){
             std::wstring policy=argv[1];
             if(policy==L"--legacy"||policy==L"--solid"||policy==L"--flat"||policy==L"--v004"){
@@ -1776,6 +2823,87 @@ int wmain(int argc,wchar_t** argv){
                 detailMode=policy==L"--solid"?Solid:policy==L"--flat"?Flat:Adaptive;
                 --argc;++argv;
             }
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--barefish"){
+            city::visitors::bare=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--barebed"){
+            city::riverbed::enabled=false;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--fullwharf"){
+            city::wholesale::dense=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--oldwelfare"){
+            city::welfare::before=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--oldcare"){
+            city::care::bare=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--oldbookcourt"){
+            city::bookcourt::bare=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--oldbookshop"){
+            city::bookshop::bare=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--oldpress"){
+            city::imprint::bare=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--oldletters"){
+            city::letters::bare=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--noerrand"){
+            city::errand::bare=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--oldmews"){
+            city::ostler::bare=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--oldnorth"){
+            city::northgate::bare=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--shutnorth"){
+            city::northgate::shut=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--baretrade"){
+            city::ports::bareTrade=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--barefair"){
+            city::ports::bareFair=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--bareinn"){
+            city::haven::bare=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--barelock"){
+            city::eastlock::bare=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--bareports"){
+            city::ports::bare=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--bareslip"){
+            city::ports::bare=city::slip::bare=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--baresail"){
+            city::ports::bare=city::slip::bare=city::sail::bare=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--barerelay"){
+            city::relay::bare=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--barecourt"){
+            city::cut::noCourt=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--freshcourt"){
+            city::cut::footfall=0;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--barecut"){
+            city::cut::bare=city::mills::bare=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--baremill"){
+            city::mills::bare=true;--argc;++argv;
+        }
+        if(argc>1&&std::wstring(argv[1])==L"--millflow"){
+            if(argc<4||previousTown||city::mills::bare)throw std::runtime_error("--millflow 0..100 --mills");
+            int pct=_wtoi(argv[2]);
+            if(pct<0||pct>100||std::to_wstring(pct)!=argv[2])throw std::runtime_error("Use an integer from 0 to 100");
+            city::mills::opening=pct*.01f;argc-=2;argv+=2;
         }
         // Audition any of the 120 sheets on a live surface, without
         // changing files, the baked UVs, or the material's light response.
@@ -1804,11 +2932,133 @@ int wmain(int argc,wchar_t** argv){
         std::wstring mode=argc>1?argv[1]:L"--view";
         if(sw::target>=0&&(mode==L"--swatchproof"||mode==L"--glb"))
             throw std::runtime_error("Use swatch overrides for rendered views only");
+        const bool balcony=mode==L"--balcony"||mode==L"--balconycheck"||mode==L"--balconystill"||
+            mode==L"--balconyfilm"||mode==L"--balconypreview"||mode==L"--balconywav";
+        city::ignis::welcome=!previousTown&&(balcony||mode==L"--welcome"||mode==L"--welcomestill"||
+            mode==L"--welcomecheck"||mode==L"--welcomebench");
+        city::ignis::expedition=!previousTown&&(mode==L"--expedition"||mode==L"--expeditionstill"||mode==L"--expeditioncheck");
         city::Block cityMesh;cityMesh.staticExport=mode==L"--glb";cityMesh.construct();city::shopShots();city::details();
+        if(!previousTown&&!cityMesh.staticExport&&city::riverbed::enabled)city::riverbed::init();
+        if(!previousTown&&!cityMesh.staticExport){
+            city::boil::survey();
+            city::visitors::stock(cityMesh);
+        }
         city::reportHomes();
         if(!previousTown)lane::acoustic::town.build();
+        if(mode==L"--shoalcheck"&&(argc==2||argc==3)&&!city::visitors::pools.empty()){
+            city::visitors::checkBodies(cityMesh);
+            cityMesh.build(argc==3);street=&cityMesh;
+            city::visitors::check(argc==3?argv[2]:nullptr);return 0;
+        }
+        if(mode==L"--boilcheck"&&(argc==2||argc==3)&&!previousTown&&!city::cut::bare){
+            cityMesh.build(argc==3);street=&cityMesh;
+            city::boil::check(cityMesh,argc==3?argv[2]:nullptr);return 0;
+        }
+        if(mode==L"--carecheck"&&argc==2&&!previousTown&&city::care::enabled()){
+            cityMesh.build(true);street=&cityMesh;city::care::check(cityMesh);return 0;
+        }
+        if(mode==L"--bookcourtcheck"&&argc==2&&!previousTown&&city::bookcourt::enabled()){
+            cityMesh.build(true);street=&cityMesh;
+            city::bookcourt::check(cityMesh);return 0;
+        }
+        if(mode==L"--bookshopcheck"&&argc==2&&!previousTown&&city::bookshop::enabled()){
+            cityMesh.build(true);street=&cityMesh;
+            city::bookshop::check(cityMesh);return 0;
+        }
+        if(mode==L"--presscheck"&&argc==2&&!previousTown&&city::imprint::enabled()){
+            cityMesh.build(true);street=&cityMesh;
+            city::imprint::check(cityMesh);return 0;
+        }
+        if(mode==L"--letterscheck"&&argc==2&&!previousTown&&city::letters::enabled()){
+            cityMesh.build(true);street=&cityMesh;
+            city::letters::check(cityMesh);return 0;
+        }
+        if(mode==L"--errandcheck"&&argc==2&&!previousTown&&city::errand::enabled()){
+            cityMesh.build(true);street=&cityMesh;
+            city::errand::check(cityMesh);return 0;
+        }
+        if(mode==L"--mewscheck"&&argc==2&&!previousTown&&city::ostler::enabled()){
+            cityMesh.build(true);street=&cityMesh;
+            city::ostler::checkYard(cityMesh);return 0;
+        }
+        if(mode==L"--northcheck"&&argc==2&&!previousTown&&city::northgate::enabled()){
+            cityMesh.build(true);street=&cityMesh;
+            city::northgate::check(cityMesh);return 0;
+        }
+        if(mode==L"--wholesalecheck"&&argc==2&&!previousTown&&city::wholesale::enabled()){
+            cityMesh.build(true);street=&cityMesh;
+            city::wholesale::check(cityMesh);return 0;
+        }
+        if(mode==L"--faircheck"&&argc==2&&!previousTown&&!city::ports::bareFair){
+            cityMesh.build(true);street=&cityMesh;
+            city::northfair::check(cityMesh);return 0;
+        }
+        if(mode==L"--inncheck"&&argc==2&&!previousTown&&!city::haven::bare){
+            cityMesh.build(false);street=&cityMesh;
+            city::haven::check(cityMesh);return 0;
+        }
+        if(mode==L"--lockcheck"&&(argc==2||argc==3)&&!previousTown&&!city::eastlock::bare){
+            cityMesh.build(argc==3);street=&cityMesh;
+            city::eastlock::check(cityMesh,argc==3?argv[2]:nullptr);return 0;
+        }
+        if(mode==L"--portcheck"&&argc==2&&!previousTown&&!city::ports::bare){
+            cityMesh.build(false);street=&cityMesh;city::ports::check(cityMesh);return 0;
+        }
+        if(mode==L"--slipcheck"&&(argc==2||argc==3)&&!previousTown&&!city::slip::bare){
+            cityMesh.build(argc==3);street=&cityMesh;
+            city::slip::check(cityMesh,argc==3?argv[2]:nullptr);return 0;
+        }
+        if(mode==L"--sailcheck"&&(argc==2||argc==3)&&!previousTown&&!city::sail::bare){
+            cityMesh.build(argc==3);street=&cityMesh;
+            city::sail::check(cityMesh,argc==3?argv[2]:nullptr);return 0;
+        }
+        if(mode==L"--relaycheck"&&argc==2&&!previousTown&&!city::relay::bare){
+            cityMesh.build();city::estuary::checkRelay(cityMesh);return 0;
+        }
+        if(mode==L"--craftcheck"&&argc==2&&!previousTown&&!city::cut::bare&&!city::cut::noCourt){
+            cityMesh.build();city::estuary::checkCourt(cityMesh);return 0;
+        }
+        if(mode==L"--millcheck"&&(argc==2||argc==3)&&!previousTown&&!city::mills::bare){
+            cityMesh.build();city::mills::check(cityMesh,argc==3?argv[2]:nullptr);return 0;
+        }
+        if(mode==L"--cutcheck"&&(argc==2||argc==3)&&!previousTown&&!city::cut::bare){
+            cityMesh.build();city::cut::check(cityMesh,argc==3?argv[2]:nullptr);return 0;
+        }
+        if(mode==L"--bedcheck"&&argc==2&&!previousTown&&city::riverbed::enabled){
+            city::riverbed::verify(cityMesh);return 0;
+        }
+        if(mode==L"--rivercheck"&&(argc==2||argc==3)&&!previousTown){
+            city::backwater::check(cityMesh,argc==3?argv[2]:nullptr);return 0;
+        }
+        if(mode==L"--keepercheck"&&(argc==2||argc==3)&&!previousTown){
+            city::angling::check(cityMesh,argc==3?argv[2]:nullptr);return 0;
+        }
+        if(mode==L"--weircheck"&&(argc==2||argc==3)&&!previousTown){
+            city::intake::verify(argc==3?argv[2]:nullptr);return 0;
+        }
+        if(mode==L"--towercheck"&&(argc==2||argc==3)&&!previousTown){
+            cityMesh.build(true);city::meridian::check(cityMesh,argc==3?argv[2]:nullptr);return 0;
+        }
+        if(mode==L"--chronoscheck"&&argc==2&&!previousTown){
+            cityMesh.build(true);city::chronos::check(cityMesh);return 0;
+        }
+        if(mode==L"--azuritecheck"&&argc==2&&!previousTown){
+            cityMesh.build(true);city::azurite::check(cityMesh);return 0;
+        }
+        if(mode==L"--bathcheck"&&argc==2&&!previousTown){
+            cityMesh.build(true);city::ignis::baths::check(cityMesh);return 0;
+        }
+        if((mode==L"--entrycheck"||mode==L"--expeditioncheck")&&argc==2&&!previousTown){
+            cityMesh.build(true);city::ignis::arrival::check(cityMesh);return 0;
+        }
+        if(mode==L"--balconycheck"&&argc==2&&!previousTown){
+            cityMesh.build(true);city::ignis::terrace::check(cityMesh);return 0;
+        }
         if(mode==L"--housebook"){listHousebook();return 0;}
         if(mode==L"--kitchencheck"&&argc==2&&!previousTown){cityMesh.build(true);city::ignis::checkKitchen(cityMesh);return 0;}
+        if((mode==L"--diningcheck"||mode==L"--welcomecheck")&&argc==2&&!previousTown){
+            cityMesh.build(true);city::ignis::checkDining(cityMesh);return 0;
+        }
         if(mode==L"--dutycheck"&&argc==2&&!previousTown){cityMesh.build(true);city::ignis::checkOffice(cityMesh);return 0;}
         if(mode==L"--loungecheck"&&argc==2&&!previousTown){cityMesh.build(true);city::ignis::checkCommon(cityMesh);return 0;}
         if(mode==L"--practicecheck"&&argc==2&&!previousTown){cityMesh.build(true);city::ignis::checkPractice(cityMesh);return 0;}
@@ -1853,8 +3103,16 @@ int wmain(int argc,wchar_t** argv){
         if(mode==L"--glb"&&argc==3){exportGLB(cityMesh,argv[2]);return 0;}
         if(mode==L"--doorways"&&argc==3){cityMesh.build();autumn::doorways(cityMesh,argv[2]);return 0;}
         cityMesh.build(true);startup(cityMesh);
+        if(!previousTown)clockRain::bake(cityMesh,mode==L"--towerclimate",mode==L"--agecheck");
+        if(choose){
+            Editor viewer;
+            auto where=climatePanel::places[opening.place];
+            viewer.onLaunch=where.launch;viewer.launchCourt=where.stop;
+            viewer.run(false);
+            release();CoUninitialize();return 0;
+        }
         if(runRecentStudies(mode,argc,argv)){release();CoUninitialize();return 0;}
-        else if(mode==L"--hues"&&argc==2&&!previousTown){Editor viewer;viewer.onLaunch=15;viewer.run(false);}
+        if(mode==L"--hues"&&argc==2&&!previousTown){Editor viewer;viewer.onLaunch=15;viewer.run(false);}
         else if((mode==L"--weavequick"||mode==L"--weavefilm")&&argc==5&&!previousTown)
             city::ignis::swatchBook(_wtoi(argv[2]),_wtoi(argv[3]),argv[4],mode==L"--weavefilm");
         else if(mode==L"--weave"&&argc==2&&!previousTown){Editor viewer;viewer.onLaunch=14;viewer.run(false);}
@@ -1883,6 +3141,43 @@ int wmain(int argc,wchar_t** argv){
             city::ignis::soundTrack(dir/"open.wav",true,1);
         }
         else if(mode==L"--departurewav"&&argc==3&&!previousTown)city::ignis::soundTrack(argv[2],true);
+        else if(mode==L"--entrance"&&argc==2&&!previousTown){
+            Editor viewer;viewer.onLaunch=38;viewer.run(false);
+        }
+        else if((mode==L"--court"||mode==L"--expedition")&&argc==2&&!previousTown){
+            Editor viewer;viewer.onLaunch=40;viewer.run(false);
+        }
+        else if((mode==L"--entrystill"||mode==L"--expeditionstill")&&(argc==6||argc==7)&&!previousTown){
+            city::ignis::arrival::still(_wtoi(argv[2]),_wtoi(argv[3]),_wtoi(argv[4]),argv[5],argc==7?float(_wtof(argv[6])):0.f);
+        }
+        else if(mode==L"--balcony"&&argc==2&&!previousTown){
+            Editor viewer;viewer.onLaunch=37;viewer.run(false);
+        }
+        else if(mode==L"--balconystill"&&argc==6&&!previousTown)
+            city::ignis::terrace::render(_wtoi(argv[3]),_wtoi(argv[4]),argv[5],float(_wtof(argv[2])));
+        else if(mode==L"--balconywav"&&argc==3&&!previousTown)
+            city::ignis::soundTrack(argv[2],false,-1,false,false,false,false,true);
+        else if((mode==L"--balconyfilm"||mode==L"--balconypreview")&&argc==5&&!previousTown)
+            city::ignis::terrace::render(_wtoi(argv[2]),_wtoi(argv[3]),argv[4],0,mode==L"--balconyfilm"?24:12);
+        else if((mode==L"--dining"||mode==L"--welcome")&&argc==2&&!previousTown){
+            Editor viewer;viewer.onLaunch=36;viewer.run(false);
+        }
+        else if((mode==L"--woodbench"||mode==L"--cleanbench")&&argc==2&&!previousTown)
+            city::ignis::ageBenchmark(mode==L"--cleanbench");
+        else if((mode==L"--woodproof"||mode==L"--cleanproof")&&argc>=6&&!previousTown){
+            std::vector<int> ids;
+            for(int i=5;i<argc;i++){
+                wchar_t* end=nullptr;
+                long id=wcstol(argv[i],&end,10);
+                if(end==argv[i]||*end)throw std::runtime_error("Expected interior view number");
+                ids.push_back(int(id));
+            }
+            city::ignis::ageProof(_wtoi(argv[2]),_wtoi(argv[3]),argv[4],ids,mode==L"--cleanproof");
+        }
+        else if((mode==L"--diningbench"||mode==L"--welcomebench")&&argc==2&&!previousTown)
+            city::ignis::diningBenchmark();
+        else if((mode==L"--diningstill"||mode==L"--welcomestill")&&(argc==6||argc==7)&&!previousTown)
+            city::ignis::diningStill(_wtoi(argv[2]),_wtoi(argv[3]),_wtoi(argv[4]),argv[5],argc==7?float(_wtof(argv[6])):0.f);
         else if((mode==L"--ignisfilm"||mode==L"--ignisquick"||mode==L"--ignispreview")&&argc==5&&!previousTown)
             city::ignis::film(_wtoi(argv[2]),_wtoi(argv[3]),argv[4],mode==L"--ignisquick",mode==L"--ignispreview"?12:24);
         else if(mode==L"--igniswav"&&argc==3&&!previousTown)city::ignis::soundTrack(argv[2]);

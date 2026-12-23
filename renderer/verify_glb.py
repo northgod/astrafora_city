@@ -33,6 +33,10 @@ def test(path, atlas, paint):
     vertices = faces = 0
     meshes = manifest["meshes"]
     tiles_ignis = "standard hearth rug chessrug volume folio logbook notice sketch door oak walnut lime damask wool boards limestone hide brick roof relief balcony azurite chronos provisions stock".split()
+    tiles_ignis.extend(("hall_cycle_v001", "homeward_v001", "fortis_v001"))
+    court_png = {"ignis_windrose_v001": (1024, 1024), "ignis_passage_v001": (1280, 896),
+                 "ignis_clover_v001": (1024, 1024)}
+    tiles_ignis.extend(court_png)
     assert len(meshes) == 21 and len(meshes[0]["primitives"]) == 3 + len(tiles_ignis)
     assert len(manifest["images"]) == len(manifest["textures"]) == 2 + len(tiles_ignis)
     assert len(manifest["materials"]) == 3 + len(tiles_ignis)
@@ -117,25 +121,44 @@ def test(path, atlas, paint):
             k = p['material'] - 3
             name = tiles_ignis[k]
             mat = manifest['materials'][k+3]
-            assert mat['name'] == ('Kitchen / ' if k>=24 else 'Houses / ' if k>=22 else 'Ignis / ')+name and mat['doubleSided']
+            portrait = name == 'fortis_v001'
+            png = portrait or name in court_png
+            section = 'Ignis' if png or k<22 else 'Houses' if k<24 else 'Kitchen' if k<26 else 'Dining'
+            assert mat['name'] == f'{section} / {name}' and mat['doubleSided']
             assert mat['pbrMetallicRoughness']['baseColorTexture']['index'] == k+2
             tex = manifest['textures'][k+2]
-            mapped = k<10 or name in ('relief','balcony','azurite','chronos','provisions','stock')
+            mapped = k<10 or (k>=20 and name!='ignis_clover_v001')
             assert tex['source'] == k+2 and tex['sampler'] == (1 if mapped else 2)
             wrap=manifest['samplers'][tex['sampler']]
             assert wrap['minFilter']==9987 and wrap['wrapS']==wrap['wrapT']==(33071 if mapped else 33648)
             img = manifest['images'][tex['source']]
-            assert img['mimeType']=='image/jpeg'
+            assert img['mimeType']==('image/png' if png else 'image/jpeg')
             b=manifest["bufferViews"][img["bufferView"]]
             data_start=b["byteOffset"]
-            jpeg=bytes(raw[data_start:data_start+b['byteLength']])
-            assert jpeg == (Path(__file__).resolve().parents[1]/'resources'/('kitchen' if k>=24 else 'air' if k>=22 else 'ignis')/(name+'.jpg')).read_bytes()
-            pixels=Image.open(BytesIO(jpeg))
-            assert min(pixels.size)>=384 and pixels.mode=='RGB'
+            encoded=bytes(raw[data_start:data_start+b['byteLength']])
+            folder = {'Ignis':'ignis', 'Houses':'air', 'Kitchen':'kitchen', 'Dining':'kitchen'}[section]
+            filename = name + ('.png' if png else '.jpg')
+            assert encoded == (Path(__file__).resolve().parents[1]/'resources'/folder/filename).read_bytes()
+            pixels=Image.open(BytesIO(encoded))
+            # The generated paving original has a fourth channel. Both the
+            # renderer and glTF use the unassociated RGB as opaque stone.
+            if name == 'ignis_windrose_v001':
+                assert pixels.mode == 'RGBA' and mat.get('alphaMode', 'OPAQUE') == 'OPAQUE'
+            else:
+                assert pixels.mode == 'RGB'
+            assert min(pixels.size)>=384
             pixels.load()
             uv=read(attr['TEXCOORD_0'])
             assert len(xyz)==len(uv)>0 and np.isfinite(uv).all()
             assert (np.ptp(uv,axis=0)>.1).all()
+            if name in court_png:
+                assert pixels.size == court_png[name]
+                assert (np.ptp(uv, axis=0) > .97).all()
+            if portrait:
+                assert len(indices) == 6 and pixels.size == (1408,768)
+                assert uv[:,0].min()>.26 and uv[:,0].max()<.84
+                assert np.isclose(np.ptp(uv[:,0])*1408 / (np.ptp(uv[:,1])*768),1.94/1.88,atol=.003)
+                assert xyz[uv[:,1]<.5,1].min()>xyz[uv[:,1]>.5,1].max()
             if mapped:
                 assert uv.min()>=0 and uv.max()<=1
                 a,b,c=uv[indices.flatten()].reshape(-1,3,2).transpose(1,0,2)

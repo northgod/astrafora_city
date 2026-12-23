@@ -2,7 +2,7 @@
 // Local metres, on the entrance floor. Only the staff arch connects the
 // halls at foot level. The three pass windows are for trays and sightlines.
 constexpr float serviceX=28.22f;
-constexpr float passX[]={25.85f,31.f,36.56f};
+constexpr float passX[]={dining::passI,dining::passII,dining::passIII};
 constexpr float potX[]={30.32f,32.06f};
 constexpr float potZ=loom::hearthZ;
 enum class BenchLayout { Pair, Apart, Row };

@@ -1,0 +1,16 @@
+{
+  "sample_rate": 48000,
+  "bits": 24,
+  "clips": [
+    {
+      "file": "falls.wav",
+      "source": "weir.mp3",
+      "samples": 624000,
+      "channels": 1,
+      "edits": "Decode mono 48 kHz with ffmpeg. Crop [0.5,14.5), equal power 1 s wrap at start, order 3 Butterworth bandpass 55–12400 Hz over two periods, retain last, peak 0.705. Round float × 32767 for s16le.",
+      "peakDb": -3.04,
+      "sha256": "60c2dbfe26a7c4adf758c1bea6dc4fca176d54c16fcd4002dce04362df5e0365",
+      "pcm_sha256": "ca85e41bddfd550b0c8d781a681fe3c3770f27c254764703ed6b363b05b0e008"
+    }
+  ]
+}

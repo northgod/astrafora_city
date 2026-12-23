@@ -46,5 +46,27 @@
       },
       "total_tokens": 1215
     }
+  },
+  {
+    "prompt": "../../採用記録/resources__kitchen__originals__hall_cycle_v001.png/prompt.txt",
+    "source": "originals/hall_cycle_v001.png",
+    "sha256": "e87d56c153ed7bd5ceaf09b68fbf01f9f41bf83bbdd82645ac25f7a8e99f9576",
+    "asset": "hall_cycle_v001.jpg",
+    "size": "1254x1254",
+    "asset_sha256": "54b9e33fb2a31d13af03d8e5ac1f45451aef5a1001a5a362e2803d6c934a6eba",
+    "generator": "image_gen",
+    "encoding": "ImageMagick JPEG 4:4:4 Q94 -strip",
+    "panels": [["蜂蜜パン", "麦畑", "百合"], ["天球儀", "夕暮れの運河", "一番星"]]
+  },
+  {
+    "prompt": "../../採用記録/resources__kitchen__originals__homeward_v001.png/prompt.txt",
+    "source": "originals/homeward_v001.png",
+    "sha256": "4330d20a328aa18dd0004aa4e8e7ff02f1eafcb40be81819724bbb34a781fe2f",
+    "asset": "homeward_v001.jpg",
+    "size": "1774x887",
+    "asset_sha256": "401e34c63f720df9cd6477e5476c85b00a867e3d2cd0460e4ed191b920e137b7",
+    "generator": "image_gen",
+    "encoding": "ImageMagick JPEG 4:4:4 Q94 -strip",
+    "title": "雨上がりの帰り道"
   }
 ]

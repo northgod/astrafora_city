@@ -1,0 +1,16 @@
+{
+  "sample_rate": 48000,
+  "bits": 24,
+  "clips": [
+    {
+      "file": "voices.wav",
+      "source": "market.mp3",
+      "samples": 576000,
+      "channels": 1,
+      "edits": "Mono 48000 Hz. Crop [0.32,6.82) and [10.81,15.31), wrap each with equal power 0.50 s splice. Repeat 2 and 3 times, mix 0.81 and 0.43, delay second by 79153 samples modulo length. Butterworth order 3 bandpass 165-2330 Hz on two periods, retain last. Normalize to 0.393.",
+      "peakDb": -8.11,
+      "sha256": "05914219249c0a143379c8c4e36cacf1254e52be5faec1dfbecb8bc96f3f4d35",
+      "pcm_sha256": "52b33f913bc89479540f7a0379b01b40bce28c9247ac2c4dce6198fcda0604ae"
+    }
+  ]
+}

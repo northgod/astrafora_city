@@ -1,0 +1,28 @@
+{
+  "sample_rate": 48000,
+  "bits": 24,
+  "clips": [
+    {
+      "file": "watcher.wav",
+      "source": "watcher.mp3",
+      "samples": 54720,
+      "ffmpeg_filter": "aresample=48000,asetrate=34400,aresample=48000,highpass=f=70,lowpass=f=6700",
+      "start_after_filter_s": 0.108,
+      "fade_in_s": 0.015,
+      "fade_out_s": 0.15,
+      "peakDb": -6.02,
+      "sha256": "77cd95fc5fc8f78ceff36623eb4e27e897312de71bb7b01b249b8e84114af368"
+    },
+    {
+      "file": "hour.wav",
+      "source": "hour.mp3",
+      "samples": 185280,
+      "ffmpeg_filter": "aresample=48000,asetrate=40200,aresample=48000,highpass=f=70,lowpass=f=6700",
+      "start_after_filter_s": 0.075,
+      "fade_in_s": 0.015,
+      "fade_out_s": 0.52,
+      "peakDb": -6.02,
+      "sha256": "a81a520aba09876579b108bf3aa9edca1065c79e0b2eec4fe3da1cab48064a38"
+    }
+  ]
+}

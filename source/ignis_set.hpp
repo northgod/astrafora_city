@@ -54,7 +54,12 @@ struct Lodge {
         for(size_t i=first;i<m.tris.size();i++){
             while(next<m.hands.size()&&i>=m.hands[next].end)next++;
             Paint& p=m.tris[i].mat;
-            if(p.mode==IgnisSilk){mappedCount[loom::index(p.albedo)]++;continue;}
+            if(p.mode==IgnisSilk){
+                int layer=loom::index(p.albedo);
+                if(layer<Count)mappedCount[layer]++;
+                else if(!scales(layer))throw std::runtime_error("Unknown mapped surface");
+                continue;
+            }
             if(next<m.hands.size()&&i>=m.hands[next].first)continue;
             const Tri& t=m.tris[i];
             float area=len(cross(t.e,t.f));
@@ -186,7 +191,9 @@ struct Lodge {
     void roomDetails(int id,float c){
         float y=roomY;
         flowers({56.819f,y+.753f,c+1.409f},id==1);
-        float x=id?61.147f:59.24f,z=c+(id?.535f:1.293f);
+        V desk=loom::writing::centre(id==1);
+        float x=desk.x,z=desk.z;
+        flowers(loom::writing::flowers(id==1),id==1);
         // Left unfinished at the dining bell.
         for(int i=-3;i<=3;i++){
             float d=.173f+.013f*(i%3);
@@ -194,7 +201,6 @@ struct Lodge {
         }
         beam({x-.124f,y+.853f,z+.087f},{x+.166f,y+.853f,z+.129f},.013f,bronze);
         if(!id){
-            flowers({60.013f,y+.818f,c+1.373f},false);
             for(float h:{.23f,.538f}){
                 box(60.735f,y+h,c+.214f,.043f,.268f,.978f,panel);
                 orb({60.681f,y+h,c+.214f},.033f,gold);
@@ -212,7 +218,6 @@ struct Lodge {
                 beam({58.056f,y+.901f,c+1.177f},{58.056f+s*.112f,y+.907f,c+1.301f},.027f,piping);
                 beam({58.056f+s*.112f,y+.907f,c+1.301f},{58.056f+s*.049f,y+.962f,c+1.318f},.032f,wine);
             }
-            flowers({61.115f,y+.826f,c+.044f},true);
             for(int j=0;j<3;j++){
                 for(int i=0;i<5;i++){
                     float u=59.046f+.226f*i;
@@ -329,7 +334,8 @@ struct Lodge {
         box(60.51f,y+.647f,a,.207f,.054f,1.142f,linen);
         for(float dx:{59.36f,59.42f})box(dx,y+.647f,a,.025f,.01f,1.15f,piping);
         // Desk, bound books, blotter and taper.
-        float x=silk?61.147f:59.24f,z=c+(silk?.535f:1.293f);
+        V desk=loom::writing::centre(silk);
+        float x=desk.x,z=desk.z;
         box(x,y+.768f,z,silk?.634f:1.51f,.094f,silk?1.46f:.643f,ash);
         for(float u:{-1.f,1.f})for(float v:{-1.f,1.f})
             box(x+u*(silk?.242f:.67f),y+.37f,z+v*(silk?.65f:.255f),.081f,.741f,.081f,walnut);
@@ -340,7 +346,7 @@ struct Lodge {
         box(x,y+.823f,z,.414f,.016f,.294f,green);
         box(x,y+.837f,z,.316f,.01f,.234f,ivory);
         books(x+(silk?0:-.55f),y+.82f,z+(silk?.29f:-.16f),6);
-        V candle(x+(silk?0:.463f),y+.816f,z-(silk?.48f:0));
+        V candle=loom::writing::candle(silk);
         cone(candle,.053f,.08f,.045f,bronze);cone(candle+up(.05f),.205f,.036f,.033f,ivory);
         cone(candle+up(.25f),.076f,.026f,0,lampGlass);
         box(58.07f,y+.992f,c-1.342f,1.296f,1.984f,.656f,walnut);
@@ -384,30 +390,39 @@ struct Lodge {
             float y=(i==0||i==4||k)?13.6f:17.2f,top=y+14.4f;
             if(i==4){
                 // Hollow space over the third floor for landing, staircase and rooms.
-                box(x,12.26f,z,14,16.56f,b-a,plaster);
+                // The east half of the landing has a service level below
+                // the baths. Leave all thirteen actual room bays intact.
+                float lo=k?26.8f:a,hi=k?b:17.6f;
+                box(x,12.26f,(lo+hi)*.5f,14,16.56f,hi-lo,plaster);
+                if(!k){
+                    box(52.18f,12.26f,22.2f,8.36f,16.56f,9.2f,plaster);
+                    constexpr float ceiling=loom::waterworks::works+3.47f;
+                    box(59.18f,(ceiling+20.54f)*.5f,22.2f,5.64f,20.54f-ceiling,9.2f,plaster);
+                    box(59.18f,6.57f,22.2f,5.64f,4.58f,9.2f,stone);
+                }
                 box(x,20.66f,z,14,.28f,b-a,ash);
                 box(x,27.935f,z,14,.166f,b-a,plaster);
                 if(!k){
                     box(x,24.345f,z-2.37f,14,7.09f,b-a-4.74f,plaster);
-                    box(x+3.99f,24.332f,b-2.37f,6.02f,7.06f,4.74f,plaster);
                     box(x-4.215f,26.11f,b-2.37f,5.57f,3.575f,4.74f,plaster);
                 }else{
                     box(x-4.21f,24.345f,z,5.58f,7.09f,b-a,plaster);
-                    box(x+4.206f,22.48f,z,5.59f,3.36f,b-a,plaster);
+                    box(x+4.206f,22.48f,(26.8f+b)*.5f,5.59f,3.36f,b-26.8f,plaster);
                     for(float j:{0.f,1.f}){
-                        float s=j?48.4f:a,t=j?b:41.2f;
+                        float s=j?48.4f:26.8f,t=j?b:41.2f;
                         box(x+4.21f,26.138f,(s+t)*.5f,5.58f,3.499f,t-s,plaster);
                     }
-                    box(x,24.26f,(26.3f+b)*.5f,14,.28f,b-26.3f,ash);
-                    box(x,22.45f,(26.3f+b)*.5f,3,3.32f,b-26.3f,plaster);
+                    box(x,24.26f,(26.8f+b)*.5f,14,.28f,b-26.8f,ash);
+                    box(x,24.26f,(baths::landing+26.8f)*.5f,2.8f,.28f,26.8f-baths::landing,ash);
+                    box(x,22.45f,(baths::landing+b)*.5f,2.8f,3.32f,b-baths::landing,plaster);
                 }
-            }else box(x,(top+4)*.5f,z,14,top-4,b-a,plaster);
+            }else if(!k)wingShell(i);
             gable(x,top,z,14,b-a,5.38f);
             for(int sideSign:{-1,1}){
                 float e=x+7*sideSign;
                 for(int f=0;f<4;f++){
                     float h=y+3.6f*f;
-                    if(!(i==4&&!k&&sideSign<0&&f==2))
+                    if(!((i==4&&sideSign<0||i==0&&sideSign>0)&&!k&&f==2))
                         box(e,h+.078f,z,.42f,.304f,b-a,trim);
                     for(int r=0;r<(k?7:6);r++){
                         float c=v+(k?37.2f:6.4f)+3.6f*(r+.5f);
@@ -416,6 +431,18 @@ struct Lodge {
                         box(e,h+.756f,c,.412f,.145f,2.01f,trim);
                         box(e,h+1.779f,c,.273f,2.03f,.083f,pale);
                         box(e,h+2.391f,c,.278f,.077f,1.82f,pale);
+                        if(i==4&&!k&&sideSign<0&&r<4&&f>=1){
+                            // The first four bays across the narrow court are
+                            // close enough to see sill drips and timber tracery.
+                            for(float side:{-1.f,1.f}){
+                                box(e-.14f,h+1.801f,c+.93f*side,.122f,2.165f,.091f,walnut);
+                                box(e-.143f,h+1.588f,c+.442f*side,.053f,1.56f,.031f,ash);
+                                beam({e-.144f,h+2.421f,c+.845f*side},{e-.144f,h+2.77f,c+.526f*side},.038f,ash);
+                                box(e-.184f,h+.563f,c+.678f*side,.25f,.252f,.142f,trim);
+                            }
+                            box(e-.144f,h+2.85f,c,.24f,.156f,2.105f,trim);
+                            box(e-.146f,h+1.613f,c,.073f,.044f,1.77f,walnut);
+                        }
                     }
                 }
                 for(int j=0;j<=6;j++){
@@ -431,22 +458,26 @@ struct Lodge {
             if(!k){
                 for(int j=-2;j<=2;j++){
                     float u=x+2.57f*j;
-                    box(u,y+6.86f,a,.212f,13.72f,.473f,walnut);
-                    for(int f=0;f<4;f++)if(j||f)box(u,y+1.59f+3.6f*f,a,1.523f,2,.213f,blue);
+                    bool passage=i>0&&i<4&&j==(i==2?-1:0);
+                    if(passage){
+                        box(u,y+1.79f,a,.212f,3.58f,.473f,walnut);
+                        box(u,y+10.46f,a,.212f,6.52f,.473f,walnut);
+                    }else box(u,y+6.86f,a,.212f,13.72f,.473f,walnut);
+                    for(int f=0;f<4;f++)if((j||f)&&!(passage&&f==1))box(u,y+1.59f+3.6f*f,a,1.523f,2,.213f,blue);
                 }
                 box(x,y+1.74f,a,2.46f,3.51f,.273f,panel);
                 banner(x,top-2.31f,a-.31f,2.19f,4.96f,-1);
             }
         }
     }
-    void upper(){
-        for(int i=0;i<2;i++)privateRoom(i);
+    void upper(bool furnished=true){
+        if(furnished)for(int i=0;i<2;i++)privateRoom(i);
         float y=roomY;
         for(int j=0;j<7;j++){
             float c=firstBay+bay*(j+.5f);
             for(int s:{-1,1}){
                 float x=55+s*1.397f;
-                if(s<0||(j!=4&&j!=5)){
+                if(!furnished||s<0||(j!=4&&j!=5)){
                     // Leave the other twelve closed; no nameplates.
                     float door=c+(s>0?-.2f:1.05f);
                     leaf(x-s*.069f,y,door);
@@ -476,21 +507,26 @@ struct Lodge {
         for(int sign:{-1,1})box(55+sign*.751f,y+.24f,53,.13f,.481f,.464f,panel);
         pot(56,y,52.91f);
         for(int j=0;j<20;j++){
-            float z=20.1f+(j+.5f)*.31f,h=.18f*(j+1);
-            box(55,hallY+h*.5f,z,2.761f,h,.31f,walnut);
-            box(55,hallY+h-.029f,z-.018f,2.821f,.058f,.33f,ash);
-            box(55,hallY+h+.006f,z,1.424f,.012f,.311f,wine);
-            box(55,hallY+h-.083f,z-.184f,1.427f,.173f,.022f,wine);
+            float z=baths::stairFoot+(j+.5f)*baths::tread,h=.18f*(j+1);
+            box(55,hallY+h*.5f,z,2.761f,h,baths::tread,walnut);
+            box(55,hallY+h-.029f,z-.018f,2.821f,.058f,baths::tread+.02f,ash);
+            box(55,hallY+h+.006f,z,1.424f,.012f,baths::tread+.001f,wine);
+            box(55,hallY+h-.083f,z-.184f+.02f,1.427f,.173f,.022f,wine);
             if(j%2==0)for(float u:{53.829f,56.17f})
                 cone({u,hallY+h,z},.914f,.054f,.041f,walnut);
         }
         for(float u:{53.829f,56.17f}){
-            beam({u,21.747f,20.1f},{u,25.347f,26.3f},.121f,ash);
+            beam({u,21.747f,baths::stairFoot},{u,25.347f,baths::landing},.121f,ash);
             cone({u,20.8f,20.09f},1.11f,.103f,.087f,walnut);
             orb({u,21.93f,20.09f},.123f,gold);
         }
-        box(55,24.314f,17.589f,3.258f,7.159f,.163f,plaster);
-        banner(55,24.232f,17.755f,2.22f,4.51f,1);
+        if(furnished||waterWing==0){
+            box(55,24.314f,17.589f,3.258f,7.159f,.163f,plaster);
+            banner(55,24.232f,17.755f,2.22f,4.51f,1);
+        }else{
+            box(55,25.761f,17.589f,3.258f,4.262f,.163f,plaster);
+            banner(55,25.677f,17.755f,1.732f,3.298f,1);
+        }
         lamp(55,25.624f,22.57f,2.31f,.249f);
     }
     // Reception is between two galleries. Their only connection is the hall.
@@ -505,12 +541,21 @@ struct Lodge {
             float step=w/spans,u=a+(j+.5f)*step,l=z-d*.5f,r=z+d*.5f;
             box(u,y+3.42f,z,.202f,.33f,d+.24f,walnut);
             for(float v:{l,r}){
+                if(rear&&j==6&&v==r)continue; // D is framed by the two bridge jambs.
                 if(!rear&&v==l&&fabsf(u-31)<2)continue;
                 box(u,y+1.776f,v,.236f,3.552f,.385f,walnut);
                 beam({u,y+2.623f,v},{u,y+3.333f,z+(v-z)*.451f},.137f,panel);
             }
             if(j%2==0)lamp(u,y+2.677f,z,.66f);
-            if(rear){
+            if(rear&&j==6){
+                // Bay six is aligned with D. Keep both lintels, open the sill.
+                box(u,y+3.142f,r,step,.963f,.27f,plaster);
+                for(float sign:{-1.f,1.f}){
+                    float w=step*.5f-1.164f;
+                    box(u+sign*(1.164f+w*.5f),y+1.34f,r,w,2.68f,.264f,panel);
+                }
+                box(u+step*.5f,y+1.8f,r,.321f,2.186f,.324f,walnut);
+            }else if(rear){
                 box(u,y+.445f,r,step,.89f,.28f,panel);
                 box(u,y+.89f,r,step,.092f,.41f,ash);
                 box(u,y+3.2f,r,step,.83f,.27f,plaster);
@@ -528,6 +573,9 @@ struct Lodge {
         }
         if(!rear)box(40,y+1.811f,z,.281f,3.629f,d,plaster);
     }
+    #include "arrival_set.hpp"
+    #include "wash_set.hpp"
+    #include "wing_set.hpp"
     void reception(){
         float y=hallY;
         gallery(true);gallery(false);
@@ -537,7 +585,10 @@ struct Lodge {
         box(-14.5f,y+6.21f,19.93f,17,2.59f,8.14f,plaster);
         box(-14.5f,y+5.705f,13.93f,17,3.6f,3.86f,plaster);
         box(-14.04f,y+1.909f,12,16.04f,3.818f,.303f,plaster);
-        box(0,y+3.75f,23.985f,12,7.5f,.342f,plaster);
+        // A narrow return to C passes to the left of the portrait and clock.
+        box(-4.75f,y+3.75f,23.985f,2.5f,7.5f,.342f,plaster);
+        box(2.25f,y+3.75f,23.985f,7.5f,7.5f,.342f,plaster);
+        box(-2.5f,y+5.094f,23.985f,2.f,4.812f,.342f,plaster);
         box(27.745f,y+2,16.75f,24.48f,4,2.41f,plaster);
         box(6,y+5.403f,18,.204f,3.65f,12,plaster);
         box(6,y+1.847f,22.5f,.23f,3.695f,3,plaster);
@@ -566,7 +617,12 @@ struct Lodge {
                 beam({u,y+4.08f,v},{s*1.52f,y+7.14f,v},.245f,ash);
                 box(0,y+7.117f,v,12,.31f,.44f,walnut);
             }
-            banner(s*3.583f,y+4.607f,23.692f,2.43f,5.18f,-1);
+            // Hang the rod from the tie beam, in front of its diagonal brace.
+            banner(s*3.583f,y+4.746f,23.071f,2.286f,3.693f,-1);
+            for(float off:{-1.158f,1.158f}){
+                float x=s*3.583f+off;
+                beam({x,y+6.5925f,23.02f},{x,y+6.991f,23.367f},.041f,bronze);
+            }
         }
         box(0,y+5.6f,12,4,3.77f,.298f,plaster);
         box(0,y+5.462f,11.794f,3.65f,2.653f,.394f,blue);
@@ -577,61 +633,41 @@ struct Lodge {
         box(-4.077f,y+.542f,18,1.075f,1.083f,5.333f,panel);
         box(-4.077f,y+1.127f,18,1.252f,.155f,5.451f,ash);
         books(-4.085f,y+1.215f,17,13);
-        box(-4.102f,y+1.231f,18.63f,.441f,.044f,.659f,ivory);
+        box(-3.794f,y+1.231f,18.63f,.396f,.044f,.592f,ivory);
+        onTop(loom::Folio);
         pot(-4.295f,y,22.275f);pot(-4.653f,y,12.89f);
         box(0,y+2.22f,23.35f,1.959f,4.44f,.753f,walnut);
         for(int s:{-1,1})box(.723f*s,y+1.861f,22.914f,.151f,3.722f,.192f,ash);
         box(0,y+4.45f,23.35f,2.24f,.179f,.94f,ash);
-        box(0,y+1.917f,22.92f,.081f,1.874f,.073f,gold);
-        orb({0,y+.964f,22.891f},{.319f,.319f,.088f},gold);
-        V p(0,y+3.312f,22.838f);
+        arrivalHall();
+        V p=arrival::dial;
         m.rod(world(p),world(p-along(.092f)),.868f,bronze,24);
         m.rod(world(p-along(.092f)),world(p-along(.122f)),.748f,ceramic,24);
-        for(int j=0;j<12;j++){
-            float a=j*pi/6;
-            box(.648f*sinf(a),p.y+.648f*cosf(a),22.697f,.069f,.078f,.028f,walnut);
-        }
+        clockRing();
         for(int hand=0;hand<2;hand++){
             size_t start=m.tris.size();
-            beam(p,p+up(hand?.566f:.41f),.036f,iron);
-            m.hands.push_back({start,m.tris.size(),world(p),-axis,0,hand?1.f:12.f,.178f+hand*.041f});
+            V h=p-along(.178f+hand*.041f);
+            beam(h-up(.103f),h+up(hand?.573f:.386f),hand?.021f:.043f,iron);
+            float l=hand?.468f:.321f;
+            for(float s:{-1.f,1.f}){
+                V tip=h+up(l)+side(s*(hand?.032f:.048f));
+                beam(tip,h+up(l-.07f),.018f,iron);beam(tip,h+up(l+.084f),.018f,iron);
+            }
+            if(!exporting)m.hands.push_back({start,m.tris.size(),world(p),-axis,0,hand?1.f:12.f,0});
         }
-        for(float u:{-2.72f,2.72f})for(float v:{14.f,20.f})lamp(u,y+3.97f,v,3.31f,.337f);
+        for(float u:{-3.77f,3.77f})for(float v:{14.f,20.f})lamp(u,y+4.11f,v,3.18f,.274f);
         gable(0,y+7.975f,18,46,12,4.92f);
     }
-    void table(float x,float z){
-        float y=hallY;
-        for(int j=-1;j<=1;j++)box(x+j*.369f,y+.795f,z,.364f,.119f,10.4f,ash);
-        for(int j=-2;j<=2;j++){
-            box(x,y+.387f,z+2.38f*j,.153f,.774f,.177f,walnut);
-            box(x,y+.135f,z+2.38f*j,.931f,.151f,.203f,panel);
-            box(x,y+.667f,z+2.38f*j,1.006f,.136f,.173f,walnut);
-        }
-        box(x,y+.868f,z,.349f,.024f,10.478f,wine);
-        for(float s:{-1.f,1.f}){
-            box(x,y+.543f,z+s*5.234f,.347f,.691f,.027f,wine);
-            box(x+s*.146f,y+.886f,z,.013f,.01f,10.426f,piping);
-            for(int j=0;j<16;j++){
-                float c=z+(j-7.5f)*.65f;
-                seat(x+s*.938f,y,c,s);
-                cone({x+s*.353f,y+.856f,c},.037f,.094f,.138f,ceramic,10);
-                cone({x+s*.241f,y+.858f,c+.199f},.124f,.045f,.053f,teal);
-            }
-        }
-        for(int j=-1;j<=1;j++){
-            float a=z+j*3.24f;
-            cone({x,y+.884f,a},.194f,.083f,.037f,bronze);
-            cone({x,y+1.062f,a},.207f,.044f,.042f,ivory);
-            cone({x,y+1.268f,a},.106f,.037f,0,lampGlass);
-            for(int i=0;i<3;i++)
-                orb({x,y+.931f,a+.31f+i*.14f},{.113f,.065f,.082f},Paint(0xe59848,Plain));
-        }
-    }
+#include "refectory_details.hpp"
+#include "refectory_set.hpp"
     void feast(){
         float y=hallY;
         box(31,13.402f,-5,18,14.796f,34,stone);
         box(31,y+11.3f,-5,18,.33f,34,plaster);
-        box(22,y+5.57f,-5,.364f,11.14f,34,plaster);
+        // The inner ends of the courtyard buttresses reach 22.2545 m.
+        // Carry the plaster across them, leaving the exterior face fixed.
+        constexpr float lining=22.27f,outer=21.818f;
+        box((outer+lining)*.5f,y+5.57f,-5,lining-outer,11.14f,34,plaster);
         serviceWall();
         box(31,y+7.237f,12,18,7.89f,.362f,plaster);
         for(float s:{-1.f,1.f})box(31+5.233f*s,y+1.692f,12,7.52f,3.384f,.33f,plaster);
@@ -642,7 +678,7 @@ struct Lodge {
         for(float u:{24.77f,27.69f,31.f,34.31f,37.23f})
             box(u,y+10.915f,-5,.266f,.44f,34,walnut);
         for(int j=0;j<8;j++){
-            float c=-19.875f+j*4.25f;
+            float c=dining::firstWindow+j*dining::bayStep;
             for(float s:{-1.f,1.f}){
                 float x=31+s*8.798f;
                 box(x,y+5.641f,c-2.125f,.697f,11.28f,.704f,walnut);
@@ -653,55 +689,69 @@ struct Lodge {
                 if(s<0){
                     box(22.21f,y+1.235f,c,.22f,2.466f,4.25f,panel);
                     box(22.32f,y+2.461f,c,.36f,.209f,4.29f,walnut);
-                    box(22.23f,y+5.058f,c,.202f,4.49f,2.499f,wine);
-                    // The hall repeats the common-room weave between timber bays.
-                    using loom::pack;
-                    printPair(m.tris.size()-6,loom::Mantel,pack(0,1),pack(0,0),pack(1,0),pack(1,1));
-                    box(22.344f,y+7.296f,c,.089f,.088f,2.766f,bronze);
+                    if(j==0||j==7){
+                        box(22.23f,y+5.058f,c,.202f,4.49f,2.499f,wine);
+                        using loom::pack;
+                        printPair(m.tris.size()-6,loom::Mantel,pack(0,1),pack(0,0),pack(1,0),pack(1,1));
+                        box(22.344f,y+7.296f,c,.089f,.088f,2.766f,bronze);
+                    }
                 }
             }
             box(31,y+9.266f,c-2.125f,18,.28f,.403f,walnut);
             // Leaded windows with stone mullions and a pointed head. One full-height opening.
-            bool balcony=j==5;
-            box(40,y+9.495f,c,.404f,3.295f,4.25f,plaster);
-            if(!balcony)box(40,y+.543f,c,.42f,1.086f,4.25f,plaster);
-            for(float s:{-1.f,1.f}){
-                box(40,y+4,c+s*1.906f,.432f,8,.445f,trim);
-                beam({40,y+6.123f,c+s*1.631f},{40,y+7.931f,c},.243f,trim);
-                if(!balcony)box(40,y+3.741f,c+s*.614f,.175f,5.616f,.111f,walnut);
+            if(j!=dining::fireBay){
+                bool balcony=j==dining::terraceBay;
+                box(40,y+9.495f,c,.404f,3.295f,dining::bayStep,plaster);
+                if(!balcony)box(40,y+.543f,c,.42f,1.086f,dining::bayStep,plaster);
+                for(float s:{-1.f,1.f}){
+                    box(40,y+4,c+s*1.906f,.432f,8,.445f,trim);
+                    beam({40,y+6.123f,c+s*1.631f},{40,y+7.931f,c},.243f,trim);
+                    if(!balcony)box(40,y+3.741f,c+s*.614f,.175f,5.616f,.111f,walnut);
+                }
                 if(!balcony)box(40,y+3.938f,c,.27f,.091f,3.514f,ash);
+                box(40,y+6.128f,c,.245f,.154f,3.713f,walnut);
+                roseWindow(c,balcony);
+                studentSill(j,c);
             }
-            box(40,y+6.128f,c,.245f,.154f,3.713f,walnut);
-            if(j%2==1){
-                float v=c-2.125f;
-                cone({31,y+5.12f,v},4.08f,.041f,.041f,iron);
-                for(int n=0;n<8;n++){
-                    V p(31,y+4.514f,v),l=p+disk(n*pi/4)*1.597f;
-                    beam(l,p+disk((n+1)*pi/4)*1.597f,.097f,bronze);
-                    if(n%2==0)beam(l,p+up(1.727f),.05f,iron);
-                    lamp(l.x,l.y+.173f,l.z,.12f,.188f);
+            if(j%2==1)pendant(c-2.125f);
+            for(float s:{-1.f,1.f}){
+                float x=31+8.264f*s;
+                // On the picture wall keep the lamp arm within the pier's
+                // profile. A broad shelf hides the mill from across the hall.
+                if(s<0&&j>0)box(x-.078f,y+4.55f,c-2.125f,.347f,.144f,.344f,walnut);
+                else box(x,y+4.55f,c-2.125f,.43f,.187f,.8f,ash);
+                if(j>0)lamp(x,dining::wallLightY,c-2.125f,.514f,dining::wallLightR);
+                if(welcome){
+                    if(j%2==0)garland({x,y+(s<0?7.67f:6.618f),c-2.125f},{31,y+5.86f,c},1.47f,18,false);
+                    // Hang the paper flowers above the portraits, clear of faces.
+                    float rail=s<0?7.67f:4.72f;
+                    garland({x,y+rail,c-2.125f},{x,y+rail,c+2.125f},s<0?.47f:1.16f,21,true);
+                }
+                if(s<0){
+                    for(int k=-1;k<=1;k++){
+                        float v=c+k*1.069f;
+                        for(float d:{-.467f,.467f})box(22.34f,y+1.31f,v+d,.111f,1.98f,.059f,ash);
+                        for(float h:{.32f,2.302f})box(22.34f,y+h,v,.111f,.058f,.989f,ash);
+                    }
                 }
             }
         }
-        for(float u:passX){
-            banner(u,y+6.041f,-21.59f,3.14f,5.471f,1);
-            lamp(u,y+2.428f,-20.72f,1.79f,.184f);
+        for(int i=0;i<int(std::size(hallPictures));i++){
+            const auto& p=hallPictures[i];
+            framedCanvas({lining,y+p.height,p.z()},i,p.width,p.rail,p.trim);
         }
-        // Stone chimney, iron grate, glowing coals.
-        box(39.9f,y+5.523f,5.68f,1.487f,11.044f,3.218f,stone);
-        box(39.143f,y+1.316f,5.68f,.37f,2.627f,2.481f,dark);
-        box(39.231f,y+2.687f,5.68f,1.261f,.356f,3.532f,trim);
-        for(float v:{4.328f,7.032f})box(39.143f,y+1.304f,v,.734f,2.608f,.436f,trim);
-        for(float v:{4.53f,6.83f})lamp(38.68f,y+2.052f,v,.581f,.147f);
-        for(int j=0;j<14;j++){
-            float z=4.758f+j*.143f;
-            cone({38.929f,y+.183f,z},.315f+.13f*(j%5),.114f,0,lampGlass);
-            box(38.79f,y+.232f,z,.061f,.464f,.037f,iron);
-        }
-        box(38.79f,y+.387f,5.69f,.05f,.06f,2.299f,iron);
+        gallery();
+        diningHearth();
         // Open terrace at the end of the window aisle.
-        box(41.5f,y-.19f,.5f,3,.38f,9,stone);
-        box(43,y+1.051f,.5f,.226f,.175f,9.18f,trim);
+        box(41.5f,y-.214f,.5f,3,.332f,9,stone);
+        // Narrow drainage joints, staggered courses, one replacement slab.
+        for(int i=0;i<6;i++)for(int j=0;j<10+(i&1);j++){
+            float a=std::max(-4.f,-4.f+.9f*(j-.5f*(i&1)));
+            float b=std::min(5.f,-4.f+.9f*(j+1-.5f*(i&1)));
+            box(40.25f+.5f*i,y-.025f,(a+b)*.5f,.495f,.05f,b-a-.005f,
+                stone*((i==2&&j==6)?1.12f:.94f+.024f*((3*i+7*j)%5)));
+        }
+        box(43,y+.993f,.5f,.218f,.075f,9.18f,trim);
         for(float z:{-4.f,5.f})box(41.5f,y+1.051f,z,3,.175f,.211f,trim);
         for(int j=0;j<=30;j++){
             cone({43,y,-4.f+j*.3f},1,.082f,.058f,trim);
@@ -710,15 +760,30 @@ struct Lodge {
         // Keep a cat-width ledge. The greenery hangs outside the walking line.
         for(float z:{-3.2f,-1.8f,-.4f,3.3f,4.5f}){
             box(43.259f,y+.794f,z,.397f,.41f,1.118f,clay);
-            for(int i=0;i<4;i++)flowers({43.259f,y+.99f,z-.376f+i*.25f},i%2==0);
+            balconyBlooms(z);
         }
         for(int j=0;j<2;j++){
             float x=j?37.02f:25.31f;
             box(x,y+3.26f,11.711f,4.28f,2.133f,.121f,walnut);
-            for(int k=0;k<10;k++)
-                box(x+(k%5-2)*.778f,y+3.25f+(k%2?-.431f:.432f),11.619f,.489f,.661f,.096f,k%3?ivory:linen);
+            // Long-lived teaching prints are high enough to read from the tables.
+            box(x,y+3.26f,11.646f,4.046f,1.916f,.023f,panel);
+            auto pin=[&](float u,float h,float w,int id,int page=-1){
+                float a=x+u,b=y+h,d=w*1.365f;
+                box(a,b,11.624f,w,d,.023f,linen);
+                onFront(id,-1,page);
+                for(float s:{-.396f,.396f}){
+                    V p=world({a+w*s,b+d*.429f,11.619f});
+                    m.rod(p,p-axis*.033f,.026f,brass,7);
+                }
+            };
+            float s=j?1.f:-1.f;
+            pin(-1.383f*s,3.217f,1.031f,j?loom::Sketch:loom::Folio);
+            pin(-.08f*s,3.387f,.769f,loom::Notice,j?1:2);
+            pin(1.298f*s,3.197f,.903f,loom::Notice,j?3:0);
             banner(x,y+7.421f,11.634f,2.391f,4.99f,-1);
         }
+        diningPortal();
+        studentNotices();
         gable(31,y+11.448f,-5,18,34,5.78f);
     }
     void arch(float x,float y,float z,float r,float w,Paint p){
@@ -810,17 +875,22 @@ struct Lodge {
             beam({s*5.22f,34.73f,10.461f},{0,36.74f,10.461f},.206f,walnut);
         box(0,36.78f,10.452f,3.38f,.22f,.379f,walnut);
     }
+#include "court_garden.hpp"
+#include "court_bench.hpp"
 #include "ignis_court.hpp"
 #include "practice_set.hpp"
 #include "common_set.hpp"
 #include "office_set.hpp"
 #include "kitchen_set.hpp"
+    #include "terrace_set.hpp"
     void build(){
         size_t first=m.tris.size(),oldHands=m.hands.size();
         for(int i=0;i<5;i++)residence(i);
         upper();reception();feast();facade();threshold();court();
         practice();commonRoom();office();
-        kitchen();
+        kitchen();terraceJoinery();cloisters();sharedWater();
+        wingLinks();
+        for(int i=0;i<loom::waterworks::east;i++)wingInterior(i);
         bindSurfaces(first,oldHands);
     }
 };

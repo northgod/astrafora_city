@@ -15,13 +15,19 @@ def codec(row, mode):
                  row["id"].startswith("sign_") or row["id"] in FINE) else 1
 
 
-def index(mode, catalog, images):
-    return json.dumps(dict(schema=1, mode=mode, catalog=sha256(catalog).hexdigest(),
-                           images=[sha256(p.read_bytes()).hexdigest() for p in images]),
-                      sort_keys=True).encode("ascii")
+def index(mode, catalog, images, river=None, visitors=None):
+    info = dict(schema=1, mode=mode, catalog=sha256(catalog).hexdigest(),
+                images=[sha256(p.read_bytes()).hexdigest() for p in images])
+    if river is not None:
+        info["river_scales"] = sha256(river.read_bytes()).hexdigest()
+    if visitors is not None:
+        if river is None:
+            raise ValueError("Visitor skins require the river atlas")
+        info["visitor_skins"] = sha256(visitors.read_bytes()).hexdigest()
+    return json.dumps(info, sort_keys=True).encode("ascii")
 
 
-def restore(viewer, release, catalog, output=None):
+def restore(viewer, release, catalog, output=None, *, require_river=False, require_visitors=False):
     import ctypes as ct
     from ctypes import wintypes as win
     viewer = Path(viewer).resolve()
@@ -67,6 +73,20 @@ def restore(viewer, release, catalog, output=None):
                     (bc and data[:5] != b"ASW1"+bytes([bc])) or
                     (not bc and not data.startswith((b"\x89PNG", b"\xff\xd8")))):
                 raise ValueError(f"Invalid texture {i}")
+            items.append(data)
+        # Separate from the original 12x10 contact sheet. Older releases
+        # have no fish resource and keep their original manifest and IDs.
+        if (require_river or "visitor_skins" in info) and "river_scales" not in info:
+            raise ValueError("Viewer is missing the river atlas")
+        if require_visitors and "visitor_skins" not in info:
+            raise ValueError("Viewer is missing the visitor atlas")
+        for number, key in ((620, "river_scales"), (621, "visitor_skins")):
+            if key not in info:
+                continue
+            data = resource(number)
+            signature = b"\x89PNG" if info["mode"] == "standard" else b"ASW1\x07\x0a\x00\x00"
+            if not data.startswith(signature) or sha256(data).hexdigest() != info[key]:
+                raise ValueError("Invalid texture " + key)
             items.append(data)
         if output:
             (output / "swatches.json").write_bytes(raw)

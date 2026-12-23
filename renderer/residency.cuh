@@ -8,8 +8,6 @@ struct Sheet {
     cudaMipmappedArray_t device=nullptr;
     cudaTextureObject_t sampler=0;
     int first=-1;
-    V lower,upper;
-    float density=0;
     size_t bytes=0,full=0;
     int codec=0;
     float3 originalMean{};
@@ -17,14 +15,14 @@ struct Sheet {
 };
 static Sheet shelf[sw::End];
 // Block pointers reference immutable RCDATA for the lifetime of the module.
-void bindBlocks(int id,const unsigned char* data,size_t bytes){
+void bindBlocks(int id,const unsigned char* data,size_t bytes,Sheet* staging){
     if(id<Total||id>=sw::End||bytes<12||data[5]<9||data[5]>10||data[7]!=0)
         throw std::runtime_error("Invalid swatch header");
     const int source=sw::sourceId(id);
     const bool alpha=sw::black(source)||sw::cutout(source);
     if(data[6]!=int(alpha)||(data[4]!=7&&(alpha||data[4]!=1)))
         throw std::runtime_error("Swatch format mismatch");
-    auto& b=shelf[id];
+    auto& b=staging?*staging:shelf[id];
     if(b.device||!b.mip.empty())throw std::runtime_error("Duplicate compressed swatch");
     b.codec=data[4];b.opaque=!alpha;
     b.originalMean=make_float3(data[8]/255.f,data[9]/255.f,data[10]/255.f);
@@ -96,9 +94,9 @@ static void resident(int id,int first){
     check(cudaMemcpyToSymbol(library,&item,sizeof(item),sizeof(item)*id));
     b.first=first;edits++;traffic+=b.bytes;
 }
-void bindSwatch(int id,int w,int h,const unsigned* data){
+void bindSwatch(int id,int w,int h,const unsigned* data,Sheet* staging){
     if(id<0||id>=sw::End)throw std::runtime_error("Invalid texture ID");
-    auto& b=shelf[id];
+    auto& b=staging?*staging:shelf[id];
     if(!b.mip.empty()){
         if((id>=Count&&id<MarketOak)||!b.mip[0].bits.empty()||b.mip[0].w!=w||b.mip[0].h!=h)
             throw std::runtime_error("Duplicate sheet or bad dimensions");
@@ -135,6 +133,7 @@ void bindSwatch(int id,int w,int h,const unsigned* data){
         }
         x=u;y=v;
     }
+    if(staging)return;
     if(id>=Count&&id<MarketOak){
         resident(id,0);
         // These six light maps never need to be restaged.
@@ -142,11 +141,14 @@ void bindSwatch(int id,int w,int h,const unsigned* data){
     }
     if(id==Total-1)ready=true;
 }
-void stageBounds(int id,V low,V high,float gradient){
+struct Placement {V lower,upper;float density;};
+static std::vector<Placement> campuses[Count];
+void stageBounds(int id,V low,V high,float gradient,bool append){
     auto& b=shelf[id];
-    b.lower=low;b.upper=high;
-    b.density=gradient*min(b.mip[0].w,b.mip[0].h);
-    if(!(b.density>0&&b.density<1.e7f))throw std::runtime_error("Swatch UV footprint");
+    float rate=gradient*min(b.mip[0].w,b.mip[0].h);
+    if(!(rate>0&&rate<1.e7f))throw std::runtime_error("Swatch UV footprint");
+    if(!append)campuses[id].clear();
+    campuses[id].push_back({low,high,rate});
 }
 extern "C" void clothBudget(bool reference,bool paint){pinned=reference;colour=paint;}
 void warmSheets(const int* ids,int count);
@@ -221,7 +223,104 @@ extern "C" size_t marketReport(int capture){
            capture,approach,gpu,full,host,appliedMarket);
     return gpu;
 }
-static void selectLevels(Camera cam,int height,bool live){
+// A demand list lasts for one view only. Reversing direction cannot leave a
+// long queue of invisible uploads in front of the new foreground. Only three
+// private CPU chains may outlive a frame. The render thread publishes maps.
+void decodePreview(int id,Sheet* staging);
+bool packedSheet(int id);
+namespace stream {
+using Clock=std::chrono::steady_clock;
+struct Job {int id,first;float rank;bool upgrade;};
+static Job jobs[sw::End];
+static int count;
+static Clock::time_point stamp,lastUsed[sw::End];
+struct Decoder {int id=-1;std::future<Sheet> work;};
+static Decoder lanes[3];
+static void begin(){count=0;stamp=Clock::now();}
+static void request(int id,int first,float rank){
+    auto& b=shelf[id];
+    bool finer=b.first<0?first>=0:first>=0&&first<b.first;
+    if(finer||first==b.first){
+        lastUsed[id]=stamp;
+        if(!finer)return;
+    }else{
+        // Keep the room just left available during a glance back.
+        if(stamp-lastUsed[id]<std::chrono::milliseconds(850))return;
+        rank+=10000;
+    }
+    jobs[count++]={id,first,rank,finer};
+}
+static bool missing(const Job& j){
+    auto& b=shelf[j.id];
+    return j.first>=0&&(b.mip.empty()||(!b.codec&&b.mip[j.first].bits.empty()));
+}
+static void discardFine(Sheet& b,int keep){
+    for(int k=0;k<keep;k++)std::vector<unsigned char>().swap(b.mip[k].bits);
+}
+static void pump(FocusFrame& frame){
+    std::sort(jobs,jobs+count,[](const Job& a,const Job& b){
+        return a.rank==b.rank?a.id<b.id:a.rank<b.rank;
+    });
+    for(auto& lane:lanes)if(lane.id>=0&&
+        lane.work.wait_for(std::chrono::seconds(0))==std::future_status::ready){
+        int id=lane.id;lane.id=-1;
+        auto staged=lane.work.get();
+        for(int i=0;i<count;i++)if(jobs[i].id==id&&missing(jobs[i])){
+            auto& b=shelf[id];
+            b.mip=std::move(staged.mip);b.full=staged.full;b.codec=staged.codec;
+            b.originalMean=staged.originalMean;b.opaque=staged.opaque;
+            break;
+        }
+    }
+    for(int i=0;i<count;i++){
+        auto& j=jobs[i];
+        if(j.upgrade)++frame.waiting;
+        if(!missing(j))continue;
+        Decoder* free=nullptr;bool decoding=false;
+        for(auto& lane:lanes){
+            if(lane.id<0)free=&lane;
+            else if(lane.id==j.id)decoding=true;
+        }
+        if(!free||decoding)continue;
+        free->id=j.id;
+        free->work=std::async(std::launch::async,[id=j.id]{
+            Sheet result;decodePreview(id,&result);return result;
+        });
+    }
+    // One map is atomic. Cut the batch on both elapsed time and transfer
+    // count. Do not hitch on a large number of concurrent evictions either.
+    int changes=0;
+    for(int i=0;i<count;i++){
+        auto& j=jobs[i];
+        if(missing(j))continue;
+        if(changes&&(changes>=5||std::chrono::duration<float,std::milli>(Clock::now()-stamp).count()>=frame.textureMs))break;
+        auto& b=shelf[j.id];
+        if(j.first<0){
+            Map blank{};check(cudaMemcpyToSymbol(library,&blank,sizeof(blank),sizeof(blank)*j.id));
+            drop(b);b=Sheet{};
+        }else{
+            resident(j.id,j.first);
+            if(j.id<Total)discardFine(b,j.first==3?3:1);
+            else if(!b.codec)std::vector<Level>().swap(b.mip);
+        }
+        if(j.upgrade){--frame.waiting;++frame.promoted;}
+        ++changes;
+    }
+}
+static void close(){
+    for(auto& lane:lanes)if(lane.id>=0){lane.work.wait();lane.work={};lane.id=-1;}
+    count=0;
+}
+}
+// The base artwork must exist before the first ray.
+static void primeSurfaces(){
+    if(!ready)return;
+    for(int i=0;i<Total;i++)if((i<Count||i>=MarketOak)&&shelf[i].first<0){
+        resident(i,3);
+        stream::discardFine(shelf[i],3);
+    }
+}
+static void selectLevels(Camera cam,int height,bool live,FocusFrame* frame=nullptr){
     if(!ready)return;
     if(applied!=int(colour)){
         applied=int(colour);check(cudaMemcpyToSymbol(glaze,&applied,sizeof(applied)));
@@ -243,11 +342,23 @@ static void selectLevels(Camera cam,int height,bool live){
         check(cudaMemcpyToSymbol(market::enabled,&show,sizeof(show)));appliedMarket=show;
     }
     float nearest[11];for(float& r:nearest)r=1.e18f;
+    float upcoming[11];for(float& r:upcoming)r=1.e18f;
+    float nextMarket=approach;
+    if(frame&&frame->predicting)for(auto& block:markets){
+        V p=frame->ahead;
+        nextMarket=fminf(nextMarket,len(hi(hi(block.low-p,p-block.high),V(0))));
+    }
     for(const auto& zone:district){
         V d=hi(hi(zone.box.low-cam.eye,cam.eye-zone.box.high),V(0));
         float r=dot(d,d);
         nearest[0]=fminf(nearest[0],r);
         nearest[zone.area]=fminf(nearest[zone.area],r);
+        if(frame&&frame->predicting){
+            V p=frame->ahead;
+            float a=len(hi(hi(zone.box.low-p,p-zone.box.high),V(0)));
+            upcoming[0]=fminf(upcoming[0],a);
+            upcoming[zone.area]=fminf(upcoming[zone.area],a);
+        }
     }
     int detail=elaborate&&(pinned||nearest[0]<17*17);
     if(appliedGuild!=detail){
@@ -256,12 +367,33 @@ static void selectLevels(Camera cam,int height,bool live){
     float spans[Count];
     for(int i=0;i<Count;i++){
         auto& b=shelf[i];
-        float range=len(hi(hi(b.lower-cam.eye,cam.eye-b.upper),V(0)));
-        float span=range*pixel*b.density*(mapped(i)?.63f:.85f);
+        float span=1.e20f,urgency=1.e20f,future=1.e20f;
+        for(const auto& site:campuses[i]){
+            float range=len(hi(hi(site.lower-cam.eye,cam.eye-site.upper),V(0)));
+            float scale=pixel*site.density*(mapped(i)?.63f:.85f);
+            span=fminf(span,range*scale);
+            if(!frame)continue;
+            V f=unit(cam.look-cam.eye),centre=(site.lower+site.upper)*.5f;
+            float forward=dot(f,unit(centre-cam.eye)),extent=len(site.upper-site.lower)*.5f;
+            float coverage=extent/(extent+range+1);
+            urgency=fminf(urgency,range+3*(1-forward)+4*(1-coverage));
+            if(frame->predicting){
+                V p=frame->ahead;
+                float d=len(hi(hi(site.lower-p,p-site.upper),V(0)));
+                if(d<range){
+                    future=fminf(future,d*scale);
+                    urgency=fminf(urgency,d+6);
+                }
+            }
+        }
         int cut=0;
         if(!pinned)for(int k=1;k<=3;k++){
             float threshold=(1<<k)*(b.first>=k?1.15f:1.53f);
             if(span>=threshold)cut=k;
+        }
+        if(frame){
+            if(future<span)while(cut>0&&future<(1<<cut)*1.53f)--cut;
+            stream::request(i,cut,urgency);continue;
         }
         // Keep only the mip tail on the host at long range. One early
         // decode per preview frame spreads the work on a normal approach.
@@ -280,11 +412,17 @@ static void selectLevels(Camera cam,int height,bool live){
         // for a given lens regardless of the route used to get there.
         bool active=i<Trowel?stocked:pinned||distance<(live&&b.first==0?23.f:16.f);
         cutsLocal[i]=active?0:3;
+        if(frame){
+            float next=i<Trowel?nextMarket:upcoming[areaFor(i)];
+            stream::request(i,active||next<16.f?0:3,fminf(distance,next+6)+2);
+            continue;
+        }
         if(b.mip.front().bits.empty()&&b.first!=0&&
            (active||(live&&!prefetched&&distance<29.f))){
             requested[needed++]=i;prefetched=true;
         }
     }
+    if(frame)return;
     warmSheets(requested,needed);
     for(int i=MarketOak;i<Total;i++){
         auto& b=shelf[i];resident(i,cutsLocal[i]);
@@ -324,6 +462,7 @@ extern "C" size_t clothReport(const char* label){
     return swatches;
 }
 static void dispose(){
+    stream::close();
     for(auto& b:shelf){
         drop(b);
         b=Sheet{};

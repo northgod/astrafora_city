@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>橋の向こうの灯り ｜ アストラフォラ 福祉地図</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#162e35;--sea:#173e4b;--paper:#faf6ec;--rule:#ded4bc;--gold:#e5c183;--faint:#506568}
+body{margin:0;background:#eae4d6;color:var(--ink);font:15px/1.65 "Yu Gothic UI","Meiryo",sans-serif}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,.serif,strong{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.05em}
+main,header>div{max-width:1440px;margin:auto;padding:0 max(16px,3vw)}
+header{background:#122e39;border-bottom:3px double #b09760;color:#fff8e9}
+header>div,.bar,.split,nav,.modes,.titleRow,.place,.row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header>div{padding-block:16px}
+.titleRow{justify-content:start}
+#mark{width:53px;flex:none}h1{font-size:27px;line-height:1.45}
+.eyebrow,.cap{font:600 11px/1.6 Georgia,serif;letter-spacing:.23em;color:var(--gold)}
+.cap{color:#7c5b31}
+.headnote{color:#dbd0b6;font-size:13px;text-align:right}
+.bar{flex-wrap:wrap;padding:17px 0}
+.bar label{font-weight:700}
+button,select{font:inherit;font-size:14px;font-weight:600;color:inherit;cursor:pointer;background:var(--paper);border:1px solid #b9b39e;padding:6px 14px;border-radius:4px}
+select{margin-left:10px}
+button:focus-visible,select:focus-visible{outline:3px solid #d39428}
+button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+.modes{gap:4px}
+.layout{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(345px,1fr);gap:16px}
+.sheet{background:var(--paper);border:1px solid #d9cdb5;border-radius:6px;overflow:hidden;box-shadow:0 3px 8px #543c2310}
+.map{background:#163f50;color:#f5eacd;display:flex;flex-direction:column;border-color:#143a48}
+nav{gap:1px;background:#294d58}
+nav button{border:0;background:#173544;color:#eee6d3;border-radius:0;flex:1;padding:9px 2px;border-bottom:3px solid transparent}
+nav button[aria-pressed=true]{background:#255668;border-bottom:3px solid var(--gold)}
+nav button span{font:700 19px Georgia,serif;margin-left:8px}
+nav button::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--dot);margin-right:6px}
+#scene{display:block;width:100%;height:100%;position:absolute;inset:0;cursor:crosshair;touch-action:manipulation}
+.paper{position:relative;min-height:450px;flex:1;aspect-ratio:1.32}
+#tip{position:absolute;padding:5px 10px;background:#0d2530ed;border:1px solid #b2a17b;border-radius:3px;font-size:13px;pointer-events:none}
+.foot{padding:10px 15px;font-size:12px;line-height:1.8;background:#132e39}
+.story{padding:20px 23px;display:flex;flex-direction:column;gap:12px}
+h2{font-size:22px}h3{font-size:17px}
+p{font-size:14px}
+small,.note{font-size:12px;color:var(--faint);line-height:1.7}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{padding:6px 5px;border-bottom:1px solid var(--rule);text-align:right;font-size:13px}
+td:first-child,th:first-child{text-align:left}
+th{font-size:12px;font-weight:500;color:var(--faint)}
+tr:last-child td{border-bottom:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding-block:11px;border-block:1px solid var(--rule)}
+.stats b{display:block;font:700 28px/1.3 Georgia,serif;color:#155564}
+.stats span{font-size:12px}
+.stats i{font:400 12px "Yu Gothic UI";padding-left:3px}
+#focusBox{border-left:3px solid #bc8c4a;padding:9px 13px;background:#eee8d8;margin-top:auto}
+#focusBox button{padding:1px 8px;font-size:13px}
+#more{margin-top:17px;padding:23px;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+#more h2{font-size:20px;margin-bottom:6px}
+#more h3{margin:12px 0 4px}
+#more p{margin-bottom:9px}
+#load{display:flex;gap:2px;height:19px;margin:10px 0}
+#load i{flex:1;background:#e1d5be}
+#load i.taken{background:#226774}
+#load i.high{background:#be8454}
+#load i:nth-child(8n+1){margin-left:5px}
+#load i:first-child{margin-left:0}
+details{margin-top:15px;padding:14px 20px}summary{cursor:pointer;font-weight:bold}
+details p{margin:8px 0}
+a{color:#17586b;text-decoration-thickness:1px;text-underline-offset:3px}
+footer{padding:17px 0 27px;font-size:12px;color:#596759}
+@media(max-width:930px){.layout,#more{grid-template-columns:1fr}.paper{min-height:0;aspect-ratio:1.18}header .headnote{display:none}#mark{width:42px}h1{font-size:23px}}
+@media(max-width:580px){main,header>div{padding-inline:10px}.bar{gap:9px;padding:12px 0}.paper{aspect-ratio:1}.modes{width:100%}.modes button{flex:1;font-size:13px}nav button{font-size:12px}nav button span{margin-left:4px;font-size:15px}nav button:before{display:none}.story,#more{padding:14px}.foot{font-size:11px}.stats b{font-size:23px}h1{font-size:20px}.eyebrow{font-size:9px}.headnote{display:none}.titleRow{gap:7px}td,th{padding-inline:3px}}
+</style>
+<header><div><div class="titleRow">
+<svg id="mark" viewBox="-30 -30 60 60" stroke="#eac792" fill="none"><circle r="23"/><circle r="19" stroke-dasharray="1 4"/><path d="M0-29L4-5 25 0 4 5 0 29-4 5-25 0-4-5Z" fill="#eac792"/><path d="M-17-17 17 17M-17 17 17-17"/><circle r="4" fill="#12323c"/></svg>
+<div><div class="eyebrow">ASTRAFORA &nbsp; / &nbsp; CIVIC ATLAS &nbsp; · &nbsp; 01</div><h1>橋の向こうの灯り</h1></div></div>
+<div class="headnote">アストラフォラ市街　福祉施設配置図<br>アルヴィナの時代　｜　都市設計 v002 用の試案</div></div></header>
+<main>
+<div class="bar">
+<label>市壁内の人口<select id="pop" aria-label="人口案"><option value="3">7万人　庭の多い街</option><option value="2">12.3万人　住商混在</option><option value="0" selected>20.3万人　基準案</option><option value="1">38万人　旧地図案</option></select></label>
+<div class="modes"><button id="open" aria-pressed="true">橋を使える日</button><button id="closed" aria-pressed="false">市内の全橋を閉鎖</button></div>
+</div>
+<div class="layout">
+<section class="sheet map">
+<nav aria-label="施設種別"></nav>
+<div class="paper"><canvas id="scene" aria-label="市壁内の五つの陸地と福祉施設。下の拠点一覧でも個別に選択できます。"></canvas><div id="tip" hidden></div></div>
+<div class="foot" id="key"></div>
+</section>
+<aside class="story sheet">
+<div><div class="cap" id="caption"></div><h2 id="heading"></h2></div>
+<div id="stats" class="stats"></div><p id="story"></p>
+<div><table><thead><tr><th>陸地</th><th>住民</th><th>診療</th><th>消防</th><th>園</th></tr></thead><tbody id="places"></tbody></table></div>
+<p id="explain" class="note"></p>
+<div id="focusBox"></div></aside>
+</div>
+<section class="sheet" id="more">
+<div><div class="cap">01 &nbsp; / &nbsp; CHILDHOOD</div><h2>親を亡くした子の行き先</h2><div id="life"></div></div>
+<div><div class="cap">02 &nbsp; / &nbsp; CAPACITY</div><h2>八床の家をいくつ用意するか</h2><div class="row"><label for="risk">暮らしの条件</label><select id="risk"><option value="house">平時</option><option value="stress">困難が続く時期</option></select></div><div id="beds"></div></div>
+</section>
+<details id="listing" class="sheet"><summary>拠点一覧から地図で選ぶ</summary><table><thead><tr><th>名称</th><th>東 m</th><th>北 m</th><th>視点</th></tr></thead><tbody id="rows"></tbody></table></details>
+<details class="sheet"><summary>計算の前提と読み方</summary>
+<p>五つの陸地を20 m格子に分け、水面は登録した15本の橋でだけ渡る。主街路から14 mを越す裏道は距離に1.23を掛け、坂の負担と橋の取り付きを加算。街区内の細い通路や建物ごとの戸口には誤差がある。診療所は徒歩毎秒1.1 m、消防は準備90秒と毎秒2 mで計算した。ここでの分数は創作上の比較値。</p>
+<p>受診は年2.4回、1軒で1日80件を年330日、通常枠を8割と仮定。遠い世帯から代わりの利きにくい希望先へ割り当てる。消防は年千人あたり3件、各詰所1組、拘束90分の40年間。工房の多い場所を重くし、先着できる空き班を探した。施設を選ぶと、診療は主な受け持ち、消防は平時に最寄りの場所、孤児園は相談の最寄り圏を示す。</p>
+<p>孤児園は市全体で年間の月末最大人数の99パーセンタイルに予備一軒を加える。陸地ごとの月末在園数の95パーセンタイルも収める。兄弟の同時入居や災害直後の日ごとの集中は別枠。家族と暮らせる道を優先する。</p>
+<p>人口を変えると地図の候補が変わる。3Dに採用したのは20.3万人案。今回増設した45軒は外観。 <a href="README.md">計算仕様</a>　<a href="../../ARCHITECTURE_REFERENCES.md#五つの陸地の福祉網">出典</a></p></details>
+<footer>ASTRAFORA　／　市街の制作資料　　時計塔を原点とする平面図。人口・施設数・事故率はいずれも現代の都市や実際の医療・消防の基準を示すものではありません。</footer></main>
+<script src="survey.js"></script><script src="map.js"></script></html>

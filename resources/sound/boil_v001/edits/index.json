@@ -1,0 +1,14 @@
+{
+  "sample_rate": 48000,
+  "bits": 24,
+  "clips": [
+    {
+      "file": "boil.wav",
+      "source": "strike.mp3",
+      "samples": 34560,
+      "channels": 1,
+      "edits": "prepare.py decodes mono at 48 kHz, trims 0.285–1.005 s and filters at 90–11500 Hz. Layer a short band-limited slap and 64 seeded droplets (710438). Fade, scale peak to 0.75, round × 32767 to s16le for playback.",
+      "peakDb": -2.5
+    }
+  ]
+}

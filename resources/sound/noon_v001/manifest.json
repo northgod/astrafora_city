@@ -1,0 +1,27 @@
+{
+  "service": "ElevenLabs Sound Effects",
+  "collection": "noon_v001",
+  "status": "in_renderer",
+  "in_renderer": true,
+  "clips": [
+    {
+      "name": "昼市の遠い話し声",
+      "file": "market.mp3",
+      "role": "environment",
+      "parameters": {
+        "model_id": "eleven_text_to_sound_v3",
+        "duration_seconds": 16,
+        "prompt_influence": 0.36,
+        "text": "Continuous distant outdoor market crowd walla. A small friendly crowd of adult shoppers chatting among cloth stalls in a quiet old European stone square on a mild afternoon. Overlapping low male and female conversational murmurs blended at a distance, soft and indistinct throughout. Steady, gentle open-air ambience, no intelligible words or close voices, no music, traffic, bell or birds."
+      },
+      "response": {
+        "status": 200,
+        "request_id": null,
+        "date": null,
+        "content_type": "audio/mpeg",
+        "bytes": 257087,
+        "sha256": "c94c78dd30525d2d43195d97bc0f6de8a3f98a7d31434b09b3345af2aac92c1c"
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "prompt": "One single measured strike of a large antique wooden grandfather clock on its mellow low bronze gong. Clear soft felted hammer attack, one rounded resonant bronze note with a long natural shimmering decay to silence. Close isolated dry recording. No ticking, melody, repeat or other sounds.",
+  "parameters": {
+    "text": "One single measured strike of a large antique wooden grandfather clock on its mellow low bronze gong. Clear soft felted hammer attack, one rounded resonant bronze note with a long natural shimmering decay to silence. Close isolated dry recording. No ticking, melody, repeat or other sounds.",
+    "duration_seconds": 4.4,
+    "prompt_influence": 0.42,
+    "loop": false,
+    "model_id": "eleven_text_to_sound_v3"
+  }
+}

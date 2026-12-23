@@ -22,6 +22,8 @@ def digest(data):
 
 
 CATALOG = "resources/weaves_v001/provenance.json"
+RIVER = "resources/river_fish"
+VISITORS = RIVER + "/visitors_v001"
 
 
 def verify_library(commit):
@@ -66,6 +68,34 @@ def source_zip(commit, embedded):
             return git("ls-tree", "--name-only", "-z", tree).decode().split("\0")[:-1]
         roots = [n for n in children(commit) if n != "resources"]
         resources = ["resources/"+n for n in children(commit+":resources") if n not in ("weaves_v001", "kitchen")]
+        if RIVER in resources:
+            # Omit only the atlas that the current viewer can restore.
+            # Validate the tagged originals, never the artist's working tree.
+            meta = json.loads(git("show", f"{commit}:{RIVER}/provenance.json"))
+            name = meta["source"]
+            if (not re.fullmatch(r"originals/river_fish_v[0-9]+\.png", name)
+                    or meta["prompt"] != name + ".prompt.txt"):
+                raise ValueError("Invalid river atlas paths")
+            original = git("show", f"{commit}:{RIVER}/{name}")
+            if (len(original) != meta["generation"]["bytes"] or not original.startswith(b"\x89PNG\r\n\x1a\n")
+                    or not git("show", f"{commit}:{RIVER}/{name}.prompt.txt").strip()):
+                raise ValueError("Incomplete river atlas in Git")
+            resources.remove(RIVER)
+            river_items = children(commit+":"+RIVER)
+            resources.extend(RIVER+"/"+n for n in river_items if n not in ("originals","visitors_v001"))
+            if "visitors_v001" in river_items:
+                subtree = commit+":"+VISITORS
+                skins = json.loads(git("show", subtree+"/provenance.json"))
+                for asset in ("visitors.png", "visitors.png.prompt.txt"):
+                    data = git("show", subtree+"/"+asset)
+                    prompt = asset.endswith(".txt")
+                    actual = digest(data.replace(b"\r\n", b"\n") if prompt else data)
+                    if not data or actual != skins["prompt_sha256" if prompt else "sha256"]:
+                        raise ValueError("Incomplete visitor atlas in Git")
+                resources.extend(VISITORS+"/"+n for n in children(subtree)
+                                 if n not in ("visitors.png","visitors.png.prompt.txt"))
+            resources.extend(RIVER+"/originals/"+n for n in children(commit+":"+RIVER+"/originals")
+                             if "originals/"+n not in (name, meta["prompt"]))
         resources.extend("resources/kitchen/"+n for n in children(commit+":resources/kitchen")
                          if n != "originals")
         args.extend(["--", *roots, *resources, CATALOG])
@@ -129,7 +159,8 @@ def pack(tag, viewer, mesh, stage=None):
         from swatch_bundle import restore
         total = verify_library(commit.decode())
         print(f"Verified {total} PNG masters in Git")
-        restore(viewer, release, files[CATALOG])
+        restore(viewer, release, files[CATALOG], require_river=RIVER+"/provenance.json" in files,
+                require_visitors=VISITORS+"/provenance.json" in files)
     for name in runtime_files(release["sha256"]):
         path = {"Astrafora.exe": viewer, "Astrafora.glb": mesh}.get(name, viewer.parent / name)
         data = path.read_bytes()

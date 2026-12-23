@@ -2,6 +2,9 @@
 /tmp/
 /archive/
 
+# Machine-local SDKs, Python environment and texture cache
+/Lib/
+
 # Build directories, including numbered runs (build_r01 to build_r999)
 build/
 build_r[0-9][0-9]/

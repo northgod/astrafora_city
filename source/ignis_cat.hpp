@@ -4,7 +4,8 @@
 struct Observer {
     Mesh &m;
     V f=unit(-rail+down*.37f),x=rightOf(f);
-    V pt(V p)const{return post+x*p.x+up(p.y)+f*p.z;}
+    V base=post;
+    V pt(V p)const{return base+x*p.x+up(p.y)+f*p.z;}
     Paint coal{0x13131d,ShortFur},fur{0x202334,ShortFur},soft{0x302f40,ShortFur},edge{0x524858},
         ear{0x674a50},ink{0x020105},brass{0xe29032,Gilt},sun{0xffc647},
         rim{0x915325,Metal};

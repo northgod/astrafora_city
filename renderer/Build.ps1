@@ -11,7 +11,21 @@ param(
 $ErrorActionPreference = 'Stop'
 $Project = (Resolve-Path -LiteralPath $Project).ProviderPath
 $work = Join-Path $Project 'tmp'
+$library = Join-Path $Project 'Lib'
 $build = Join-Path $work $Run
+if (!$PhysicsOnly -and (Test-Path -LiteralPath $build)) {
+  $item = Get-Item -LiteralPath $build -Force
+  if (!$item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    throw "Expected a local build directory: $Run"
+  }
+  $entries = @(Get-ChildItem -LiteralPath $build -Force)
+  if ($entries.Count -ne 1 -or $entries[0].Name -cne '.in_use' -or
+      $entries[0].PSIsContainer -or ($entries[0].Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    throw "Build exists: $Run"
+  }
+} elseif (!$PhysicsOnly) {
+  New-Item -ItemType Directory -Path $build | Out-Null
+}
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if (!$vs) { throw 'Visual Studio C++ toolset missing.' }
@@ -23,9 +37,9 @@ foreach ($line in $lines) {
     [Environment]::SetEnvironmentVariable($Matches[1],$Matches[2],'Process')
   }
 }
-$physics=Join-Path $work 'jolt_r01/lib02'
+$physics=Join-Path $library 'jolt_r01/lib02'
 if (!$KernelOnly) {
-  $root=(Resolve-Path -LiteralPath (Join-Path $work 'jolt_r01/src')).ProviderPath
+  $root=(Resolve-Path -LiteralPath (Join-Path $library 'jolt_r01/src')).ProviderPath
   $tools= & $vswhere -prerelease -latest -products * -requires Microsoft.VisualStudio.Component.VC.CMake.Project -property installationPath
   if (!$tools) { $tools=$vs }
   $cmake=Join-Path $tools 'Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe'
@@ -38,19 +52,29 @@ if (!$KernelOnly) {
 }
 $nvcc = (Get-Command nvcc.exe).Source
 $cudaLib = Join-Path (Split-Path (Split-Path $nvcc)) 'lib\x64'
-if (Test-Path -LiteralPath $build) { throw 'Choose a new run number.' }
-New-Item -ItemType Directory -Path $build | Out-Null
 foreach ($name in @('light.cu','swatch.cuh','swatch_host.cuh','swatch_surface.cuh','loom.hpp','loom.cuh','air.cuh','residency.cuh','market.cuh','guild.cuh','loom_io.hpp','squall.hpp','bakehouse.hpp','oven.cuh','rain.hpp','rain.cuh','drift.hpp','drift.cuh','eaves.hpp','eaves.cuh','plant_light.cuh','window.cuh','parlour.cuh','water.cuh','atmosphere.cuh','breaks.cuh','firmament.cuh','sidereal.hpp','orbits.hpp','materials.cuh','reflections.cuh','patina.cuh','wear.hpp','upkeep.hpp','upkeep.cuh','core.hpp','tree.cpp')) {
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Physics/Wind.h') -Destination $build
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'riverbed.cuh') -Destination $build
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'bookseller.cuh') -Destination $build
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'bookcourt.cuh') -Destination $build
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'boil.cuh') -Destination $build
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ignis_age.cuh') -Destination $build
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'civic_age.cuh') -Destination $build
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'tower_map.hpp') -Destination $build
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'clock_bake.cuh') -Destination $build
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'city_age.cuh') -Destination $build
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'city_bake.cuh') -Destination $build
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'housekeeping.cuh') -Destination $build
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'wash.cuh') -Destination $build
 if ($TextureMode -eq 'Auto') {
   $fromZip = (Test-Path -LiteralPath (Join-Path $Project 'Astrafora.exe') -PathType Leaf) -and
     !(Test-Path -LiteralPath (Join-Path $Project 'resources/weaves_v001/originals'))
   $TextureMode = if ($fromZip) { 'Restore' } else { 'Mixed' }
 }
 if (!$TexturePython) {
-  $venv = Join-Path $work 'texture_env_r01/Scripts/python.exe'
+  $venv = Join-Path $library 'texture_env_r01/Scripts/python.exe'
   $TexturePython = if ($TextureMode -in 'Mixed','BC7' -and (Test-Path -LiteralPath $venv -PathType Leaf)) { $venv } else { 'python' }
 }
 if ($TextureMode -in 'Mixed','BC7') {
@@ -60,7 +84,7 @@ if ($TextureMode -in 'Mixed','BC7') {
 & $TexturePython -B -X utf8 (Join-Path $Project 'tools/bake_swatches.py') $build $TextureMode
 if ($LASTEXITCODE) { throw 'Swatch staging failed.' }
 if (!$KernelOnly) {
-  foreach ($name in @('main.cpp','folio.hpp','market_study.hpp','guild_study.hpp','gust_study.hpp','footway.hpp','foley.hpp','spatial.hpp','spatial_study.hpp','acoustics.hpp','echo_study.hpp','sound.hpp','sound_study.hpp','audio_device.hpp','baking.hpp','bakery_study.hpp','weather.hpp','forecast.hpp','watch_study.hpp','windfall.hpp','drift_study.hpp','showers.hpp','eaves_study.hpp','clearing_study.hpp','sunbreak_study.hpp','night_study.hpp','observatory.hpp','day_study.hpp','rain_study.hpp','export.hpp','avenue.hpp','window_study.hpp','flex.hpp','breeze.hpp','ink.hpp','playback.hpp','twilight.hpp','study.hpp','aging.hpp','house_study.hpp','preview_check.hpp')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build }
+  foreach ($name in @('main.cpp','errand_caption.hpp','folio.hpp','market_study.hpp','guild_study.hpp','gust_study.hpp','footway.hpp','foley.hpp','spatial.hpp','spatial_study.hpp','acoustics.hpp','echo_study.hpp','sound.hpp','sound_study.hpp','audio_device.hpp','baking.hpp','bakery_study.hpp','weather.hpp','forecast.hpp','watch_study.hpp','windfall.hpp','drift_study.hpp','showers.hpp','eaves_study.hpp','clearing_study.hpp','sunbreak_study.hpp','night_study.hpp','observatory.hpp','day_study.hpp','rain_study.hpp','export.hpp','avenue.hpp','window_study.hpp','flex.hpp','breeze.hpp','ink.hpp','playback.hpp','twilight.hpp','study.hpp','aging.hpp','house_study.hpp','preview_check.hpp')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build }
   Get-ChildItem -LiteralPath (Join-Path $Project 'source') -Filter '*.hpp' -File | Copy-Item -Destination $build
   & python -B -X utf8 (Join-Path $Project 'tools\steam_audio.py') $build
   if ($LASTEXITCODE) { throw 'Steam Audio staging failed.' }
@@ -78,8 +102,18 @@ try {
   $hash += (Get-FileHash 'drift.hpp').Hash + (Get-FileHash 'drift.cuh').Hash
   $hash += (Get-FileHash 'eaves.hpp').Hash + (Get-FileHash 'eaves.cuh').Hash + (Get-FileHash 'breaks.cuh').Hash + (Get-FileHash 'firmament.cuh').Hash + (Get-FileHash 'sidereal.hpp').Hash + (Get-FileHash 'orbits.hpp').Hash
   $hash += (Get-FileHash 'air.cuh').Hash + (Get-FileHash 'residency.cuh').Hash + (Get-FileHash 'market.cuh').Hash + (Get-FileHash 'guild.cuh').Hash
-  $hash += (Get-FileHash 'loom.hpp').Hash + (Get-FileHash 'loom.cuh').Hash
+  $hash += (Get-FileHash 'loom.hpp').Hash + (Get-FileHash 'loom.cuh').Hash + (Get-FileHash 'ignis_age.cuh').Hash
+  $hash += (Get-FileHash 'housekeeping.cuh').Hash
+  $hash += (Get-FileHash 'riverbed.cuh').Hash
+  $hash += (Get-FileHash 'boil.cuh').Hash
+  $hash += (Get-FileHash 'civic_age.cuh').Hash
+  $hash += (Get-FileHash 'tower_map.hpp').Hash + (Get-FileHash 'clock_bake.cuh').Hash
+  $hash += (Get-FileHash 'city_age.cuh').Hash + (Get-FileHash 'city_bake.cuh').Hash
+  $hash += (Get-FileHash 'wash.cuh').Hash
+  $hash += (Get-FileHash 'cut_flow.hpp').Hash
   $hash += (Get-FileHash 'bakehouse.hpp').Hash + (Get-FileHash 'oven.cuh').Hash
+  $hash += (Get-FileHash 'bookseller.cuh').Hash
+  $hash += (Get-FileHash 'bookcourt.cuh').Hash
   foreach ($extra in 'swatches.hpp','swatch.cuh','swatch_host.cuh','swatch_surface.cuh') { $hash += (Get-FileHash $extra).Hash }
   $cache = Get-ChildItem -LiteralPath $work -Directory -Filter 'build_r*' | Where-Object {
      (Test-Path -LiteralPath (Join-Path $_.FullName 'kernel.hash')) -and
@@ -93,12 +127,26 @@ try {
   }
   if (!$KernelOnly) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ignis.rc') -Destination $build
+    $island = Join-Path $Project 'resources/island_v002.bin'
+    if (Test-Path -LiteralPath $island -PathType Leaf) {
+      Copy-Item -LiteralPath $island -Destination (Join-Path $build 'island.bin')
+    } else {
+      & python -B -X utf8 (Join-Path $Project 'tools/landform.py') (Join-Path $build 'island.bin')
+      if ($LASTEXITCODE) { throw 'Island survey failed.' }
+    }
     Get-ChildItem -LiteralPath (Join-Path $Project 'resources/ignis') -File -Filter '*.jpg' | Copy-Item -Destination $build
+    Copy-Item -LiteralPath (Join-Path $Project 'resources/ignis/fortis_v001.png') -Destination $build
+    Copy-Item -LiteralPath (Join-Path $Project 'resources/ignis/ignis_windrose_v001.png') -Destination $build
+    Copy-Item -LiteralPath (Join-Path $Project 'resources/ignis/ignis_passage_v001.png') -Destination $build
+    Copy-Item -LiteralPath (Join-Path $Project 'resources/ignis/ignis_clover_v001.png') -Destination $build
     Get-ChildItem -LiteralPath (Join-Path $Project 'resources/air') -File -Filter '*.jpg' | Copy-Item -Destination $build
     Get-ChildItem -LiteralPath (Join-Path $Project 'resources/market') -File -Filter '*.jpg' | Copy-Item -Destination $build
     Get-ChildItem -LiteralPath (Join-Path $Project 'resources/guild') -File -Filter '*.jpg' | Copy-Item -Destination $build
     Get-ChildItem -LiteralPath (Join-Path $Project 'resources/kitchen') -File -Filter '*.jpg' | Copy-Item -Destination $build
     Copy-Item -LiteralPath (Join-Path $Project 'resources/sound/kitchen_v001/edits/simmer.pcm') -Destination $build
+    Copy-Item -LiteralPath (Join-Path $Project 'resources/sound/noon_v001/edits/voices.pcm') -Destination $build
+    Copy-Item -LiteralPath (Join-Path $Project 'resources/sound/west_v001/edits/falls.pcm') -Destination $build
+    Copy-Item -LiteralPath (Join-Path $Project 'resources/sound/boil_v001/edits/boil.pcm') -Destination $build
     & rc.exe /nologo /fo ignis.res ignis.rc
     if ($LASTEXITCODE) { throw 'Ignis texture resources failed.' }
     & cl.exe /nologo /O2 /EHsc /MT /std:c++17 /utf-8 /DNOMINMAX /W3 main.cpp tree.cpp light.obj ignis.res /Fe:Astrafora.exe /link "$physics/AstraWind.lib" "$physics/library/Jolt.lib" "/LIBPATH:$cudaLib" cudart_static.lib user32.lib gdi32.lib windowscodecs.lib ole32.lib avrt.lib /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup

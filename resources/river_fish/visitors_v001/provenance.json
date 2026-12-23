@@ -1,0 +1,14 @@
+{
+  "id": "visitors_v001",
+  "source": "visitors.png",
+  "sha256": "0e984ac73ef670f0680b184c65afa934b69db8674fd7fd0079b66c6f6fade3c5",
+  "prompt": "visitors.png.prompt.txt",
+  "prompt_sha256": "80c16d9d89607d356476cb98e7c457704d3a5a6a53b9c9bda33c86650470406e",
+  "request": "visitors_request.json",
+  "response": "visitors_response.json",
+  "bands_y_exclusive": [
+    {"species":"Wels", "y":[0,1119]},
+    {"species":"Bleak", "y":[1119,1596]},
+    {"species":"Stickle", "y":[1596,2048]}
+  ]
+}

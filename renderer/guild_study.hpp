@@ -52,7 +52,9 @@ inline Camera lens(int i){
     case 13:return wharf(0,{-2.74f,.882f,2.916f},{-2.16f,.021f,1.049f},39);
     case 14:return wharf(2,{1.66f,.06f,1.48f},{1.08f,-.235f,.15f},34);
     case 15:return shop(Bakery,{.88f,1.478f,.984f},{.746f,1.433f,.521f},28);
-    case 16:return shop(Bindery,{.455f,2.143f,1.718f},{.080f,1.062f,1.361f},46);
+    case 16:
+        if(bookshop::enabled())return shop(Bindery,{1.66f,1.597f,2.224f},{1.884f,1.163f,.898f},36);
+        return shop(Bindery,{.455f,2.143f,1.718f},{.080f,1.062f,1.361f},46);
     case 17:return shop(Guild,{2.476f,1.868f,2.873f},{2.741f,1.71f,.69f},47);
     case 18:return shop(Orrery,{1.97f,1.952f,2.716f},{1.625f,1.911f,1.288f},36);
     case 19:return shop(Orrery,{.736f,.464f,3.02f},{.705f,.435f,1.761f},37);

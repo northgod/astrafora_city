@@ -6,7 +6,7 @@ import sys
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE = ROOT / "tmp/phonon_r01"
+CACHE = ROOT / "Lib/phonon_r01"
 VERSION = "4.8.1"
 SDK = f"steamaudio_{VERSION}.zip"
 DLL_HASH = "ca3dbc01dbc24492717011e80f6a51404ca143ae344ca660971d2c983f1e058d"
@@ -36,9 +36,9 @@ def acquire(name, url, digest):
 def stage(build):
     if build.resolve() != build or build.parent != ROOT / "tmp" or not build.is_dir():
         raise ValueError("Use a fresh local build under tmp")
-    CACHE.mkdir(exist_ok=True)
     if CACHE.resolve() != CACHE:
         raise ValueError("Use a local SDK cache")
+    CACHE.mkdir(parents=True, exist_ok=True)
     sdk = acquire(SDK, f"https://github.com/ValveSoftware/steam-audio/releases/download/v{VERSION}/{SDK}",
         "4a0aa5ec1176f38f0b0993a37c2259d9e86f27e22d5e24f83ec4c3cb9a1d5449")
     license_file = acquire("SteamAudio-LICENSE.txt",

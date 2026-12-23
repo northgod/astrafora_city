@@ -8,6 +8,12 @@
 
 このフォルダ内の HTML をブラウザーで開きます。サーバーやビルドは不要です。GitHub ではソースが表示されます。Git で取得する場合は専用リポジトリを clone してください。モデル用のソース ZIP からはガイド全体を除外しています。
 
+## 別冊　十一時、欄干の上に。
+
+**[歓迎会の夜を訪ねる](library/ignis_hall_v001/index.html)**　／　[バルコニーから見えるもの](library/ignis_hall_v001/index.html#bell)　／　[撮影台帳](records/ignis_hall_v001/files.json)
+
+イグニス寮の食堂とバルコニーを撮り下ろした八枚の写真です。手作りの飾りを掛けた食堂と普段の夕食、十一時の鐘の前と振り返ったあとの欄干を、同じ場所から見比べられます。翌朝は窓際の席へ。
+
 ## 別冊　六人の仕事台。
 
 **[三通りの並べ方を見る](library/ignis_v049/index.html#layout)**　／　[配置の比較写真](library/ignis_v049/arrangements.jpg)　／　[映像と動く平面図](library/ignis_v049/index.html#walk)　／　[映像・20秒](library/ignis_v049/pair/Tables.mp4)　／　[設計と検証](../tools/ignis/README.md)　／　[台帳](records/ignis_v049/files.json)

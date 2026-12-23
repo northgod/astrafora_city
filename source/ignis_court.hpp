@@ -123,34 +123,67 @@
         }
         // Sign-out lectern, register and a pen, beside the returning students.
         deskInk();
-        flowers({-4.132f,22.009f,19.83f},true);
+        flowers({-3.888f,22.009f,20.16f},true);
     }
 
     void fountain(){
         V a=spring+up(terrain.floor(world(spring)));
         int mode=exporting?Metal:JetWater;
-        Paint wet(0x547577,Stone),pool(0x448b96,mode),drop(0xaed7d4,mode);
+        Paint wet(0x728881,Stone),pool(0x4f8585,mode),drop(0xaed7d4,mode);
         cone(a-up(.49f),.61f,2.02f,2.02f,stone,24);
         cone(a+up(.12f),.13f,1.935f,1.845f,trim,24);
         cone(a+up(.25f),.195f,1.778f,1.76f,wet,24);
         cone(a+up(.445f),.107f,1.744f,1.744f,pool,24);
         for(int i=0;i<24;i++){
             V u=disk(i*tau/24),v=disk((i+1)*tau/24);
-            for(int k=0;k<2;k++){
-                float y=k?.651f:.453f;
-                beam(a+u*1.768f+up(y),a+v*1.768f+up(y),k?.197f:.261f,k?trim:stone*(.92f+.04f*(i%3)));
-            }
+            // Each coping stone is a wedge. Its two ends meet the next
+            // sector without the deep triangular notches of straight beams.
+            auto ring=[&](float r,float y,float rr,float yy,Paint c){
+                m.quad(world(a+u*r+up(y)),world(a+v*r+up(y)),
+                       world(a+v*rr+up(yy)),world(a+u*rr+up(yy)),c);
+            };
+            Paint slab=trim*(.91f+.035f*((i*7)%5));
+            ring(1.765f,.251f,1.868f,.322f,stone);
+            ring(1.868f,.322f,1.868f,.508f,stone*(.94f+.037f*(i%3)));
+            ring(1.868f,.508f,1.892f,.536f,bronze);
+            ring(1.892f,.536f,1.912f,.579f,slab);
+            ring(1.912f,.579f,1.912f,.696f,slab);
+            ring(1.912f,.696f,1.875f,.733f,slab);
+            ring(1.875f,.733f,1.671f,.733f,slab);
+            ring(1.671f,.733f,1.637f,.702f,slab);
+            ring(1.637f,.702f,1.637f,.364f,stone*.86f);
+            beam(a+u*1.673f+up(.731f),a+u*1.877f+up(.731f),.009f,stone*.67f);
+            if(i>=6&&i<=9||i>=15&&i<=18)
+                gardenSprig(gardenPoint(a.x+u.x*2.088f,a.z+u.z*2.088f,.012f),
+                    .132f+.031f*(i%3),i%3?14:11,scramble(i+21));
         }
         cone(a+up(.55f),.23f,.49f,.345f,stone,12);
         cone(a+up(.78f),.696f,.29f,.17f,trim,12);
+        cone(a+up(.774f),.063f,.368f,.358f,trim,16);
+        cone(a+up(.851f),.041f,.304f,.296f,bronze,16);
+        cone(a+up(1.316f),.116f,.208f,.324f,trim,16);
+        cone(a+up(1.43f),.033f,.351f,.351f,bronze,16);
         cone(a+up(1.46f),.267f,.295f,.855f,wet,16);
-        cone(a+up(1.717f),.136f,.868f,.874f,trim,16);
+        cone(a+up(1.717f),.116f,.868f,.874f,trim,16);
+        cone(a+up(1.833f),.015f,.878f,.877f,brass,16);
         cone(a+up(1.844f),.039f,.819f,.814f,pool,16);
         cone(a+up(1.85f),.33f,.25f,.116f,bronze);
-        orb(a+up(2.26f),.186f,gold);
-        cone(a+up(2.344f),.366f,.114f,.003f,bronze);
+        // Three small armillary hoops around a gilded ball, on the axis
+        // of the old finial. All silhouettes, no extra lights.
+        V hub=a+up(2.309f);
+        cone(a+up(2.18f),.257f,.042f,.042f,bronze,12);
+        m.globe(world(hub),V(.113f),gold,14,9);
+        for(int k=0;k<3;k++){
+            V x=disk(k*1.68f+.31f),z=cross(x,up());
+            V y=k==0?up():k==1?z:unit(up()+z*.77f);
+            auto hoop=[&](int j){return hub+(x*cosf(j*tau/32)+y*sinf(j*tau/32))*(.259f+.016f*k);};
+            for(int j=0;j<32;j++)beam(hoop(j),hoop(j+1),k==1?.026f:.017f,k==2?gold:brass);
+        }
+        cone(hub+up(.26f),.169f,.057f,.004f,brass,12);
         for(int i=0;i<8;i++){
             V r=disk((i+.5f)*tau/8);
+            beam(a+r*.269f+up(1.462f),a+r*.819f+up(1.722f),.069f,trim);
+            m.rod(world(a+r*.718f+up(1.868f)),world(a+r*.845f+up(1.902f)),.048f,bronze,9,.032f);
             auto jet=[&](float t){return a+r*(.726f+.625f*t)+up(1.892f+.254f*t-1.601f*t*t);};
             for(int j=0;j<10;j++)
                 m.rod(world(jet(j*.1f)),world(jet((j+1)*.1f)),.022f-j*.0013f,drop,5);
@@ -165,14 +198,16 @@
         }
     }
     void court(){
+        courtyardGarden();
         fountain();
         float l=5.975f;
         for(float s:{-1.f,1.f}){
             float x=l*s,z=-17,y=terrain.floor(world({x,0,z}));
+            if(s>0&&expedition)departureBench({x,y+.5065f,z});
             for(float b:{-1.f,1.f}){
                 box(x,y+.127f,z+1.291f*b,.62f,.651f,.264f,stone);
                 box(x+s*.318f,y+.577f,z+1.291f*b,.075f,1.039f,.125f,iron);
-                pot(x,y,z+2.125f*b);
+                gardenUrn(x,z+2.125f*b,b>0?8:12);
             }
             for(int k=-1;k<=1;k++){
                 box(x+s*k*.178f,y+.463f,z,.167f,.087f,3.117f,ash*(1-.066f*k));
@@ -200,7 +235,15 @@
         }
         box(l,y+1.574f,z,.098f,1.404f,2.893f,panel);
         box(l,y+2.416f,z,.687f,.118f,3.453f,slate);
-        for(int i=0;i<6;i++){
+        if(!expedition){
+            // The outward route comes off the notice board for the excursion.
+            V p(l-.069f,y+1.61f,z+.926f);
+            box(p.x,p.y,p.z,.021f,.63f,.90f,ivory);
+            using loom::pack;
+            printPair(m.tris.size()-2,loom::FieldMap,pack(0,1),pack(0,0),pack(1,0),pack(1,1));
+            for(float s:{-1.f,1.f})orb(p+V(-.019f,.282f,.409f*s),.017f,brass);
+        }
+        for(int i=0;i<(expedition?6:4);i++){
             float u=z-1.165f+.465f*i,v=y+1.497f+.16f*((3*i)%5-2);
             box(l-.062f,v,u,.016f,.581f,.392f,i%3?ivory:linen);
             // Looking along +X from the fountain, screen right is -Z.

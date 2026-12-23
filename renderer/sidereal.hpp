@@ -38,12 +38,12 @@ HD V rotate(V ray,float c,float s){
 } // namespace astro
 #include "orbits.hpp"
 namespace astro {
-struct Dial {float c,s;int era;float guide;int fine;Orbit sky;};
+struct Dial {float c,s;int era;float guide;int fine;Orbit sky;int season;};
 inline Dial dial(Epoch t){
     // The integer daily turn drops out. Date may have a fractional offset
     // for phase-exact quarter years. Midnight adds a day in advance().
     double a=turn*(t.day/year+(t.hour-22)*rate/24.);
-    return {float(std::cos(a)),float(std::sin(a)),t.era,t.guide,int(t.fine),orbit(t)};
+    return {float(std::cos(a)),float(std::sin(a)),t.era,t.guide,int(t.fine),orbit(t),t.season()};
 }
 HD V local(V ray,Dial d){return rotate(ray,d.c,d.s);}
 HD V fixed(V ray,Dial d){return rotate(ray,d.c,-d.s);}

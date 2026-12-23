@@ -10,11 +10,12 @@ void printAddresses() const{
            dot(d,E),dot(d,N),d.y,dot(e.m.f,E),dot(e.m.f,N),e.m.width);
     }
 }
-void shopfront(const Front& m,float h,float pitch,float depth,int anchor,bool detailed){
+void shopfront(const Front& m,float h,float pitch,float depth,int anchor,bool detailed,V identity){
     V p=m.origin,f=m.f,x=rightOf(f);
     float w=m.width;
     bool hero=anchor>=0;
-    unsigned stamp=scramble(unsigned(int(p.x*11))*15823u+unsigned(int(p.z*13))*1723u);
+    // Keep the shop and its sign when widening the lane to the watch.
+    unsigned stamp=scramble(unsigned(int(identity.x*11))*15823u+unsigned(int(identity.z*13))*1723u);
     // Reserve the named cafe and trade hall. Choose neighbours by district.
     const int belt[]={Kitchen,Smith,Bindery,Bakery,Orrery,Flowers,Remedies};
     const int high[]={Bindery,Orrery,Remedies,Kitchen,Flowers,Bakery};
@@ -75,11 +76,13 @@ void shopfront(const Front& m,float h,float pitch,float depth,int anchor,bool de
             boxAt(u,1.598f,.295f,.237f,3.19f,.285f,frame);
             for(float y:{.24f,2.96f})boxAt(u,y,.328f,.328f,.185f,.374f,hero?brass:trim);
         }
-        for(int i=0;i<5;i++){
-            float u=-.328f*w+(i-2)*.263f;
-            boxAt(u,1.239f,.279f,.248f,2.409f,.029f,frame*(.956f+.044f*(i%2)));
+        if(id!=Bindery||!hero||!bookshop::enabled()){
+            for(int i=0;i<5;i++){
+                float u=-.328f*w+(i-2)*.263f;
+                boxAt(u,1.239f,.279f,.248f,2.409f,.029f,frame*(.956f+.044f*(i%2)));
+            }
+            for(float y:{.293f,2.12f})boxAt(-.328f*w,y,.332f,1.39f,.096f,.062f,brass);
         }
-        for(float y:{.293f,2.12f})boxAt(-.328f*w,y,.332f,1.39f,.096f,.062f,brass);
         // Copper gutter with a swan-neck leader at the eaves, and a row of cast finials.
         for(float s:{-1.f,1.f}){
             float edge=s*(w*.5f+.327f);
@@ -362,7 +365,9 @@ void shopfront(const Front& m,float h,float pitch,float depth,int anchor,bool de
         lanternBox(a(3.077f,2.07f,1.51f),.543f,true);
         bar(a(3.077f,2.53f,1.51f),a(3.077f,2.827f,.12f),.026f,sable);
     }
-    if(id==Flowers||id==Remedies||id==Bindery){
+    if(id==Bindery&&hero&&bookshop::enabled()){
+        bookshopFloor(m);
+    }else if(id==Flowers||id==Remedies||id==Bindery){
         Paint leather[]={Paint(0x703432),Paint(0x255357),Paint(0x394161),Paint(0x522b36),Paint(0x784329),Paint(0x4a5639)};
         for(float u:{-1.68f,1.04f,3.802f}){
             boxAt(u,1.606f,.62f,.072f,1.897f,.288f,twig);

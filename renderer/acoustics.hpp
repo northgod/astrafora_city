@@ -132,7 +132,69 @@ inline float pier(V p,V q){
 struct Space {
     float indoors=0,vault=0,clearance=0;
     explicit Space(V eye){
+        if(!previousTown){
+            V p=city::meridian::local(eye);
+            if(p.x> -54&&p.x< -44&&fabsf(p.z)<30&&p.y> -1&&p.y<10){
+                vault=.64f*smooth(-44,-48,p.x);indoors=.16f*vault;clearance=8.11f;
+                return;
+            }
+            float rim=fmaxf(fabsf(p.x),fabsf(p.z));
+            if(rim<16.7f&&p.y> -1.f&&p.y<14.6f){
+                vault=.88f*smooth(16.7f,9.2f,rim);
+                indoors=.24f*vault;clearance=11.43f;
+                return;
+            }
+        }
+        if(!previousTown){
+            using namespace city::chronos;
+            V a=local(eye);
+            if(a.y>level&&a.y<level+4.8f&&a.z>entry-.4f&&a.z<back+.18f&&a.x> -7.11f&&a.x<11.69f){
+                float depth=smooth(entry-.4f,entry+2.53f,a.z);
+                if(a.x>7.11f){
+                    vault=.72f*depth*smooth(back+.18f,back-1.86f,a.z);
+                    indoors=.23f*vault;clearance=2.12f;
+                }else{
+                    float air=smooth(4.62f,7.1f,a.x)*smooth(3.1f,1.18f,fabsf(a.z-delivery));
+                    indoors=(.82f-.58f*air)*depth;vault=(.31f+.28f*air)*depth;clearance=2.76f;
+                }
+                return;
+            }
+        }
+        if(!previousTown){
+            using namespace city::azurite;
+            V a=local(eye);
+            if(a.y>level&&a.y<level+9.5f&&a.z>entry-.4f&&a.z<back+.18f){
+                float depth=smooth(entry-.4f,entry+2.41f,a.z);
+                if(fabsf(a.x)<7.13f){
+                    // Open doors and a carpet between walls of books.
+                    float draft=smooth(3.14f,1.28f,fabsf(a.z-sideDoor))*smooth(-4.18f,-7.13f,a.x);
+                    float rug=smooth(3.21f,2.38f,len(city::flat(a-along(deskZ))));
+                    indoors=(.76f+.16f*rug)*depth*(1-.62f*draft);
+                    vault=(.29f-.19f*rug)*depth;
+                    clearance=3.61f;
+                    return;
+                }
+                if(a.x> -12.91f&&a.x<= -7.13f&&a.y<level+4.8f){
+                    vault=.66f*depth*smooth(back+.18f,back-1.68f,a.z);
+                    indoors=.26f*vault;clearance=2.1f;
+                    return;
+                }
+            }
+        }
         V p=city::ignis::local(eye);
+        int bay=loom::waterworks::bayWing(p);
+        if(!previousTown&&bay>=0){
+            p=loom::waterworks::drawing(p,bay);
+            int tier=loom::waterworks::level(p.y);
+            float wet=tier==1?smooth(19.93f,21.64f,p.z):0.f;
+            indoors=.94f;
+            vault=tier==0?.715f:tier==2?.308f:.144f+.394f*wet;
+            clearance=tier==0?1.72f:tier==2?1.183f:1.33f+.54f*wet;
+            return;
+        }
+        if(!previousTown&&(loom::waterworks::newHall(p)||loom::waterworks::newStair(p))){
+            indoors=.84f;vault=.222f;clearance=1.42f;return;
+        }
         if(!previousTown&&p.y>=20.8f&&p.y<28.1f){
             if(p.x>=-40&&p.x<-6){
                 if(p.x> -23&&p.z>=16&&p.z<24&&p.y<25.67f){

@@ -1,0 +1,107 @@
+{
+  "title": "十一時、欄干の上に。",
+  "edition": "ignis_hall_v001",
+  "date": "2026-12-19",
+  "source": "イグニス寮の食堂・歓迎会とバルコニー。食堂の完成後にガイド専用に再撮影",
+  "renderer_sha256": "9a29c7535b78e3a571a3d30464e0c25ba035dc471a92df30fcb4ccf0a3bda911",
+  "captures": [
+    "Astrafora.exe --welcomestill 8 1440 14 welcome.png 2.15",
+    "Astrafora.exe --diningstill 8 1440 14 everyday.png 2.15",
+    "Astrafora.exe --diningstill 24 1280 14 star.png 4.1",
+    "Astrafora.exe --diningstill 29 1280 12 morning.png 1.33",
+    "Astrafora.exe --balconystill 7.44 1440 14 lanterns.png",
+    "Astrafora.exe --balconystill 12.97 1440 16 midnight.png",
+    "Astrafora.exe --balconystill 19.5 1440 16 empty.png",
+    "Astrafora.exe --diningstill 4 1440 12 breakfast.png 1.84"
+  ],
+  "cover": "lanterns.png",
+  "originals": [
+    [
+      "masters/ignis_hall_v001/breakfast.png",
+      2218039,
+      "0817de7527f2a603c13b3a2e8d9bb457dcb994c928963a0f3e5dc494950b7e64"
+    ],
+    [
+      "masters/ignis_hall_v001/empty.png",
+      1646725,
+      "3bf4faa5d51717f73e9d230bdf40113e1f1161d308cda165182aaa5cbef78024"
+    ],
+    [
+      "masters/ignis_hall_v001/everyday.png",
+      1985820,
+      "a8475716a9a0b31bd5aa147876528964ba2831a202a0eb2f5d8e1d799d843749"
+    ],
+    [
+      "masters/ignis_hall_v001/lanterns.png",
+      1779650,
+      "7c841d566338e7dc3a30c2963d8a9a8ee3d37f1d4027c5001dd1643bc382add9"
+    ],
+    [
+      "masters/ignis_hall_v001/midnight.png",
+      1658238,
+      "ea63709ecd7822ac0219a6da1682d06bb87a6375dd42df192262cdd58e8e3e77"
+    ],
+    [
+      "masters/ignis_hall_v001/morning.png",
+      1472934,
+      "db5b32e222ea785e9e76551688c10b34b065cb948bc22109e6e811a227f9b66a"
+    ],
+    [
+      "masters/ignis_hall_v001/star.png",
+      1467410,
+      "70abbe20d5e65c3bc73c92e83015f719924977c49afadcb6ce4f8f15fe06fdec"
+    ],
+    [
+      "masters/ignis_hall_v001/welcome.png",
+      2022377,
+      "c9dee7003f78beec2e355484d341bf0351a21b724fccf4a5874424bf8cb9899a"
+    ]
+  ],
+  "web": [
+    [
+      "library/ignis_hall_v001/breakfast.webp",
+      317100,
+      "794ba846b0485c4603c2301e840c5c94123a7f628e6cd5f9f6d2c28e689e9242"
+    ],
+    [
+      "library/ignis_hall_v001/cover.webp",
+      23238,
+      "6cc628d35e7aef88f1d46b6f3920ab5b8396256f132a90f013f4185bebfbfea4"
+    ],
+    [
+      "library/ignis_hall_v001/empty.webp",
+      112584,
+      "1fa8499c629d018c83eee2dd996ee4bd43749663bebea79af685dbd8d7c92dd7"
+    ],
+    [
+      "library/ignis_hall_v001/everyday.webp",
+      243238,
+      "292a398c837641bbca9bab526747a7b8a09daa5765e919a8a3ec4c7b6c96140f"
+    ],
+    [
+      "library/ignis_hall_v001/lanterns.webp",
+      139344,
+      "331e7859d3915acdb3ed0c356796c62106fbdd40296b3ac89b8aec76aee74743"
+    ],
+    [
+      "library/ignis_hall_v001/midnight.webp",
+      116488,
+      "b21e2aef77bd0d88c5d8aa41cfc168fbf60fdb4b05a346c3bab799b87ae6b912"
+    ],
+    [
+      "library/ignis_hall_v001/morning.webp",
+      141220,
+      "e4cb48f8f24589e6f9405dff2f500db1f0593aa2d26a1f4050dfb62f92a459a1"
+    ],
+    [
+      "library/ignis_hall_v001/star.webp",
+      140874,
+      "0b8ab04579c6d5e4425ff56aa6010ebc5d61d21b7e66b5663b69d0b88117767a"
+    ],
+    [
+      "library/ignis_hall_v001/welcome.webp",
+      255906,
+      "8f76d145ce1b0da54b6cd59100a54a06f93d24767c8ebe25daa981aef85b8d85"
+    ]
+  ]
+}

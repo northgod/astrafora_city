@@ -37,6 +37,14 @@ def main(out):
         lines.append("};")
     lines.append("} // namespace shop_pcm")
     out.write_text("\n".join(lines) + "\n", encoding="ascii")
+    # Keep only the 24-bit library masters in source control.
+    terrace = SOURCE.parents[1] / "terrace_v001/edits"
+    records = json.loads((terrace / "index.json").read_text("utf-8"))["clips"]
+    for name in ("watcher", "hour"):
+        entry = next(e for e in records if e["file"] == name + ".wav")
+        raw = samples(terrace / entry["file"], entry)
+        with (out.parent / (name + ".pcm")).open("xb") as file:
+            file.write(struct.pack("<%dh" % entry["samples"], *raw))
 
 
 if __name__ == "__main__":

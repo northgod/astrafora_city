@@ -125,4 +125,125 @@ static void run(const std::filesystem::path& dir){
     }
     puts("Preview stability PASS");
 }
+// No screenshots or video files needed. Exercise the same preview entry
+// points as a cut, a continuous walk, a reversal and a shutter mid-transfer.
+static void checkFocus(){
+    auto require=[](bool ok,const char* why){if(!ok)throw std::runtime_error(why);};
+    Editor v;
+    auto& p=v.preview;
+    p.enableStreaming();
+    Frame pixels(width*height);
+    auto bakeryView=[&]{v.restore(bakery::shot(0,bakery::cues[0]));};
+    auto bath=[&]{v.washAt(0,4);};
+    auto render=[&](bool moving,bool automatic=false,float dt=1.f/60){
+        auto started=steady_clock::now();
+        p.prepare(v.cam,moving,true,dt,v.cycling());
+        int w=automatic?p.resolution(moving,true):960,samples=0;
+        p.drawPreview(v.cam,w,w*9/16,v.dusk,v.clock,moving,true,pixels.data(),samples,v.cycling());
+        require(p.focus.promoted<=5,"Unbounded uploads");
+        double ms=millis(started);
+        if(automatic)p.regulate(ms,moving);
+        return ms;
+    };
+    auto pending=[&]{return p.focus.waiting||p.focus.weatherPending;};
+    auto report=[&](const char* name,const std::vector<double>& times){
+        auto sorted=times;std::sort(sorted.begin(),sorted.end());
+        printf("FOCUS %s n=%zu first=%.2f median=%.2f p95=%.2f max=%.2f ms\n",name,
+            sorted.size(),times.front(),sorted[sorted.size()/2],sorted[(sorted.size()*95-1)/100],sorted.back());
+        fflush(stdout);
+    };
+    auto settle=[&](const char* name,bool expectHit,bool automatic=false){
+        std::vector<double> times;
+        auto start=steady_clock::now();int uploads=0,steps=0;
+        float dt=1.f/60;
+        do{
+            auto frame=steady_clock::now();
+            bool moving=!automatic||millis(start)<140;
+            double ms=render(moving,automatic,dt);times.push_back(ms);
+            if(times.size()==1&&expectHit)require(p.focus.reused,"Missed weather bookmark");
+            steps+=p.focus.forecastSteps;uploads+=p.focus.promoted;
+            require(millis(start)<15000,"Preview did not settle");
+            if(pending())p.pace(ms,moving);
+            dt=float(millis(frame)/1000.);
+        }while(pending());
+        printf("SETTLED %s elapsed=%.2f ms maps=%d steps=%d\n",name,millis(start),uploads,steps);
+        report(name,times);
+    };
+    auto capture=[&]{
+        Frame f(960*540);
+        waterSettings(2,-1);p.phase=0;
+        for(int s=0;s<3;s++)draw(v.cam,960,540,v.dusk,v.clock,s,false,s<2?nullptr:f.data());
+        require(!rain::forecast::sky.pending(),"Shutter used an incomplete forecast");
+        loom::primePreview();
+        return f;
+    };
+    // Prime the independent short rain simulation and CUDA startup once.
+    bakeryView();auto shopReference=capture();
+    bath();settle("cold-bath",false,true);
+    auto bathReference=capture();
+    bakeryView();settle("cold-bakery",false,true);
+    std::vector<double> cuts;
+    for(int n=0;n<5;n++){
+        bath();cuts.push_back(render(true));
+        require(p.focus.reused&&!p.focus.weatherPending,"Bath time not restored");
+        bakeryView();render(true);
+        require(p.focus.reused&&!p.focus.weatherPending,"Bakery time not restored");
+    }
+    report("rapid-cuts-to-bath",cuts);
+    require(capture()==shopReference,"Interrupted shop exposure changed");
+    bath();settle("warm-bath",true);
+    require(capture()==bathReference,"Bath exposure changed");
+    // A time that has no exact bookmark. Interrupt the history pass with
+    // a photo and compare with an independent replay from the dry front.
+    v.arriveAt(12);render(true);
+    require(p.focus.weatherPending,"Cold time unexpectedly synchronous");
+    auto courtyard=capture();
+    rain::forecast::sky.ready=false;
+    v.arriveAt(12);
+    require(capture()==courtyard,"Interrupted forecast changed an exposure");
+    bath();settle("return",true);
+    p.choose(Balanced);
+    std::vector<double> walk,stop;
+    v.cam=city::ignis::fixedOut({59.52f,22.4f,18.85f},{59.52f,22.25f,25.625f},76.f);
+    V direction=unit(v.cam.look-v.cam.eye);
+    for(int i=0;i<32;i++){
+        if(i)v.cam.eye=city::ignis::glide(v.cam.eye,city::ignis::axis*.075f);
+        v.cam.look=v.cam.eye+direction;
+        walk.push_back(render(true,true));
+        if(!i)require(city::ignis::local(p.focus.ahead).z>22,"Missing bath lookahead");
+    }
+    require(city::ignis::local(v.cam.eye).z>21,"Blocked doorway");
+    report("walk",walk);
+    for(int i=0;i<38;i++){
+        int previous=p.previousWidth;
+        stop.push_back(render(false,true));
+        require(p.previousWidth<=previous+160,"Resolution jumped after a stop");
+    }
+    report("stop",stop);
+    require(!pending(),"Unfinished texture transfers");
+    // Compare the settled display to the synchronous renderer with the
+    // identical lens, optics, clock, sample and internal resolution.
+    Frame exact(width*height);
+    int w=p.previousWidth;
+    draw(v.cam,w,w*9/16,v.dusk,v.clock,0,false,exact.data());
+    require(std::equal(pixels.begin(),pixels.begin()+w*(w*9/16),exact.begin()),"Unresolved preview detail");
+    // Switch from the bath to the whole garden, then to the folded-map
+    // texture. Both must obey the same per-frame upload ceiling.
+    v.arriveAt(city::ignis::arrival::gardenStart);settle("courtyard",false,true);
+    v.arriveAt(16);settle("court-map",false,true);
+    require(!pending(),"Courtyard preview did not settle");
+    v.enterAzure(0);settle("azurite-yard",false,true);
+    v.enterAzure(4);settle("azurite-orrery",false,true);
+    require(!pending(),"Azurite preview did not settle");
+    v.enterChronos(0);settle("chronos-yard",false,true);
+    v.enterChronos(5);settle("chronos-bench",false,true);
+    require(!pending(),"Chronos preview did not settle");
+    v.enterTower(0);settle("clock-spire",false,true);
+    v.enterTower(10);settle("clock-arch",false,true);
+    require(!pending(),"Clock square preview did not settle");
+    v.enterTower(city::meridian::marketStart);settle("square-noon",false,true);
+    v.enterTower(city::meridian::marketStart+1);settle("square-evening",false,true);
+    require(!pending(),"Market preview did not settle");
+    printf("FOCUS PASS shutters=3 exact final_width=%d\n",w);
+}
 } // namespace stability

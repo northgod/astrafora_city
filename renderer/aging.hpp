@@ -1,6 +1,8 @@
 #pragma once
 // Preserve identical camera, time, water, AO seed and exposure inside a pair.
 bool livedIn=true;
+// A deep clean removes only the loose layer. The old finish stays in place.
+bool settledDust=true;
 void agingPlates(int w,int spp,const std::filesystem::path& folder,bool both){
     if(!std::filesystem::create_directory(folder))throw std::runtime_error("Use a fresh patina directory");
     waterSettings(2,-1);
