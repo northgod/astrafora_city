@@ -52,7 +52,7 @@ if (!$KernelOnly) {
 }
 $nvcc = (Get-Command nvcc.exe).Source
 $cudaLib = Join-Path (Split-Path (Split-Path $nvcc)) 'lib\x64'
-foreach ($name in @('light.cu','swatch.cuh','swatch_host.cuh','swatch_surface.cuh','loom.hpp','loom.cuh','air.cuh','residency.cuh','market.cuh','guild.cuh','loom_io.hpp','squall.hpp','bakehouse.hpp','oven.cuh','rain.hpp','rain.cuh','drift.hpp','drift.cuh','eaves.hpp','eaves.cuh','plant_light.cuh','window.cuh','parlour.cuh','water.cuh','atmosphere.cuh','breaks.cuh','firmament.cuh','sidereal.hpp','orbits.hpp','materials.cuh','reflections.cuh','patina.cuh','wear.hpp','upkeep.hpp','upkeep.cuh','core.hpp','tree.cpp')) {
+foreach ($name in @('light.cu','quarter.cuh','swatch.cuh','swatch_host.cuh','swatch_surface.cuh','loom.hpp','loom.cuh','air.cuh','residency.cuh','market.cuh','guild.cuh','loom_io.hpp','squall.hpp','bakehouse.hpp','oven.cuh','rain.hpp','rain.cuh','drift.hpp','drift.cuh','eaves.hpp','eaves.cuh','plant_light.cuh','window.cuh','parlour.cuh','water.cuh','atmosphere.cuh','breaks.cuh','firmament.cuh','sidereal.hpp','orbits.hpp','materials.cuh','reflections.cuh','patina.cuh','wear.hpp','upkeep.hpp','upkeep.cuh','core.hpp','tree.cpp')) {
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Physics/Wind.h') -Destination $build
@@ -113,7 +113,7 @@ try {
   $hash += (Get-FileHash 'cut_flow.hpp').Hash
   $hash += (Get-FileHash 'bakehouse.hpp').Hash + (Get-FileHash 'oven.cuh').Hash
   $hash += (Get-FileHash 'bookseller.cuh').Hash
-  $hash += (Get-FileHash 'bookcourt.cuh').Hash
+  $hash += (Get-FileHash 'bookcourt.cuh').Hash + (Get-FileHash 'quarter.cuh').Hash
   foreach ($extra in 'swatches.hpp','swatch.cuh','swatch_host.cuh','swatch_surface.cuh') { $hash += (Get-FileHash $extra).Hash }
   $cache = Get-ChildItem -LiteralPath $work -Directory -Filter 'build_r*' | Where-Object {
      (Test-Path -LiteralPath (Join-Path $_.FullName 'kernel.hash')) -and
@@ -149,8 +149,21 @@ try {
     Copy-Item -LiteralPath (Join-Path $Project 'resources/sound/boil_v001/edits/boil.pcm') -Destination $build
     & rc.exe /nologo /fo ignis.res ignis.rc
     if ($LASTEXITCODE) { throw 'Ignis texture resources failed.' }
-    & cl.exe /nologo /O2 /EHsc /MT /std:c++17 /utf-8 /DNOMINMAX /W3 main.cpp tree.cpp light.obj ignis.res /Fe:Astrafora.exe /link "$physics/AstraWind.lib" "$physics/library/Jolt.lib" "/LIBPATH:$cudaLib" cudart_static.lib user32.lib gdi32.lib windowscodecs.lib ole32.lib avrt.lib /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup
+    $linkInputs = @("$physics/AstraWind.lib", "$physics/library/Jolt.lib", "/LIBPATH:$cudaLib",
+        'cudart_static.lib','user32.lib','gdi32.lib','windowscodecs.lib','ole32.lib','avrt.lib','/SUBSYSTEM:WINDOWS','/ENTRY:wmainCRTStartup')
+    & cl.exe /nologo /O2 /EHsc /MT /std:c++17 /utf-8 /DNOMINMAX /W3 main.cpp tree.cpp light.obj ignis.res /Fe:RoomCompiler.exe /link @linkInputs
     if ($LASTEXITCODE) { throw 'Host compile failed.' }
+    $catalogue = Start-Process -FilePath (Join-Path $build 'RoomCompiler.exe') -WorkingDirectory $build -WindowStyle Hidden -Wait -PassThru -ArgumentList '--bake-rooms' -RedirectStandardOutput (Join-Path $build 'rooms.log') -RedirectStandardError (Join-Path $build 'rooms.err')
+    if ($catalogue.ExitCode -ne 0) {
+        Get-Content -LiteralPath 'rooms.err' -Tail 4
+        throw 'Room catalogue failed.'
+    }
+    Get-Content -LiteralPath 'rooms.log' -Tail 1
+    Set-Content -LiteralPath 'rooms.rc' -Value '8724 RCDATA "rooms.idx"' -Encoding ASCII
+    & rc.exe /nologo /fo rooms.res rooms.rc
+    if ($LASTEXITCODE) { throw 'Room resource failed.' }
+    & link.exe /NOLOGO /OUT:Astrafora.exe main.obj tree.obj light.obj ignis.res rooms.res @linkInputs
+    if ($LASTEXITCODE) { throw 'Viewer link failed.' }
   }
   Write-Output "Build $build"
 } finally { Pop-Location }

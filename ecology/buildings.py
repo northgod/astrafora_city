@@ -1,5 +1,6 @@
 """Read original town survey layers. Emit proposals, never observed species."""
 import csv
+import json
 import math
 import re
 import struct
@@ -18,6 +19,7 @@ TRADE = dict(zip(('bakery','milk_cafe','smith','guild','kitchen','bindery','reme
 SOURCE = {
     'point':'resources/coordinates.json', 'house':'resources/Housebook.csv', 'door':'resources/Doorways.csv',
     'wet':'source/west_plan.hpp', 'terrain':'resources/island_v002.bin',
+    'quarters':'tools/quarters/plan.js',
     'manual':'ecology/建築周辺.json','cut':'source/cut_rows.hpp','works':'source/cut_quays.hpp',
     'mill':'source/mill_yard.hpp','craft':'source/craft_court.hpp'
 }
@@ -306,8 +308,27 @@ def assemble(db, doc):
     for i,(x,y,u,v,*_) in enumerate(table['spans'][:original_spans],1):
         add(f'BR{i:02}', ('北','東','西','南')[i-1]+'門の外橋' if i<5 else f'水路橋 {i:02}',
             '橋',((x+u)/2,(y+v)/2),'terrain',detail='橋の中央が基準。橋脚は両端でも水際を確認。')
+    # The original housebook covers a separate set of hero addresses. Use P numbers
+    # for the new residential plots, including paired gables on a single lot.
+    plan=json.loads((ROOT/SOURCE['quarters']).read_text(encoding='utf8').split('=',1)[1].strip().rstrip(';'))
+    require(len(plan['rows'])==len(table['plots']),'Survey the residential blocks again')
     for i,(x,y,_,_,w,d,height,kind,period) in enumerate(table['plots'],1):
         rules = ['high' if height>=15 else 'edge','cut' if w>=12 else 'low']
+        row=plan['rows'][i-1]
+        if row and row[2]:
+            b,_,style,life,_,count,face,bank,_,_=row
+            code=f'P{i:04}'
+            require(code not in records and math.dist((x,y),plan['xy'][i-1][:2])<.01,code)
+            north=table['plots'][i-1][3]*face
+            label=plan['blocks'][b][0]+'・'+plan['shapes'][style]
+            label+='（'+plan['profiles'][life]+'）'
+            rules=['quarterWet' if bank else 'quarterShade' if north>.35 else 'quarterDry']
+            if life==2:rules.append('quarterBox')
+            if style==4:rules.append('high')
+            if style==2:rules.append('quarterJoint')
+            note=f'住宅外観 {count}棟。岸との距離と正面の向きから見た候補。'
+            add(code,label,'区画',(x,y),'quarters',rules,note)
+            continue
         add(f'P{i:04}', '地形区画', '区画',(x,y),'terrain',rules,f'街区の形成期 {int(period)}　幅 {w:.1f} m　奥行 {d:.1f} m　高さ案 {height:.1f} m')
     require(set(records)<=used,'Missing location: '+str(set(records)-used))
     require(all(p in records for p in pts),'New survey point needs review: '+str(set(pts)-set(records)))

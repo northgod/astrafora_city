@@ -433,7 +433,60 @@ inline const BookStop careStops[]={
     {care::Watch,{L"噴水へ抜ける車道",{14.438f,.958f,-5.525f},{30.893f,-.453f,-8.868f},60,9.77}},
 };
 constexpr int firstDistrict=firstCare+int(std::size(careStops));
-constexpr int count=firstDistrict+welfare::n;
+// Keep the existing district addresses stable. Positions are relative to the
+// shelter floor even in a pre-construction comparison.
+inline const ignis::Still bowerStops[]={
+    {L"学園坂・木端の東屋",{-6.38f,1.61f,-7.62f},{.13f,1.93f,.18f},57,10.05},
+    {L"木端の街・あと半分の橋",{-1.368f,1.591f,-1.44f},{-.095f,.77f,.029f},37,10.05},
+    {L"木端の街・橋の向こうへ",{-1.368f,1.591f,-1.44f},{-.095f,.77f,.029f},37,14.82},
+    {L"お茶の席から・迎えを待つ坂",{1.97f,1.184f,1.19f},{-.571f,.812f,-.284f},68,15.72},
+    {L"片付けのあと・舟の灯",{-5.61f,1.56f,-5.743f},{.077f,1.792f,.22f},61,18.62},
+    {L"糸星の家と東屋の間",{-4.443f,5.832f,-9.832f},{-.25f,1.01f,.455f},55,11.02},
+    {L"おしまいの舟・いちばん下の棚",{2.044f,.427f,-.036f},{2.669f,.391f,.077f},46,18.43},
+    {L"糸星の家へ・二本の手すり",{-4.365f,1.483f,2.684f},{-.126f,1.267f,2.49f},58,14.38}
+};
+constexpr int firstBower=firstDistrict+welfare::n;
+constexpr int firstRooms=firstBower+int(std::size(bowerStops));
+constexpr int firstDetails=firstRooms+welfare::n;
+struct RoomDetail {int lot;ignis::Still shot;};
+inline const RoomDetail details[]={
+    {40,{L"製本板の小劇場",{-1.482f,1.28f,1.556f},{-2.189f,1.201f,3.622f},47,10.68}},
+    {41,{L"二人でのばした丸パン",{-3.366f,1.489f,2.388f},{-2.214f,.762f,3.575f},46,10.53}},
+    {42,{L"二艘の帆舟",{-1.194f,1.149f,2.164f},{-2.232f,.987f,3.644f},44,13.78}},
+    {43,{L"端材の軸と紙の風車",{-2.806f,1.319f,1.823f},{-2.215f,1.343f,3.623f},47,14.35}},
+    {44,{L"三つ目の橋・迎えを待つ舟",{-5.366f,1.199f,-2.358f},{-4.294f,.634f,-.957f},44,15.35}},
+    {44,{L"八人の夕餉",{-4.89f,1.658f,1.564f},{-2.168f,.841f,3.697f},48,17.85}},
+    {40,{L"繕いの違う八つの箱",{-6.811f,1.347f,7.37f},{-3.212f,.699f,10.285f},58,16.64}},
+    {20,{L"南東低地・施術と見守り",{3.299f,1.59f,4.865f},{-.334f,1.358f,7.346f},61,14.47}},
+    {37,{L"北東河岸・出動口",{-.647f,1.56f,-5.275f},{.023f,1.651f,3.712f},58,9.42}},
+    {38,{L"河岸の救助具",{2.449f,1.575f,7.543f},{5.57f,1.377f,8.49f},58,10.34}}
+};
+constexpr int firstHousing=firstDetails+int(std::size(details));
+inline const RoomDetail residences[]={
+    {0,{L"織工町・糸巻きの家",{4.13f,2.361f,-14.334f},{0,4.203f,.21f},54,15.32}},
+    {0,{L"糸巻きの家・四人の食卓",{.58f,1.607f,1.12f},{-2.43f,1.181f,5.367f},62,15.32}},
+    {0,{L"窓辺の糸巻き",{-2.862f,1.402f,7.212f},{-4.58f,1.014f,8.264f},49,15.32}},
+    {0,{L"二階・小さな寝台の箱",{.286f,4.593f,7.581f},{-3.244f,3.738f,10.366f},58,16.5}},
+    {1,{L"織工町・細い間口の家",{2.591f,1.659f,-13.751f},{0,3.961f,0},53,10.67}},
+    {2,{L"向かいの子の小舟",{-.114f,1.431f,6.352f},{-3.103f,1.164f,8.294f},52,14.42}},
+    {2,{L"向かいの二階・布の川",{.256f,4.464f,3.85f},{-1.758f,3.896f,2.141f},52,14.42}},
+    {3,{L"北東河岸・工房帰りの集合住宅",{-6.786f,2.756f,-15.217f},{0,3.726f,.253f},55,16.82}},
+    {3,{L"一つの階段と四つの玄関",{.208f,1.582f,.284f},{0,1.768f,4.875f},68,16.82}},
+    {3,{L"一階・二人の食卓",{-2.941f,1.519f,3.086f},{-5.042f,1.02f,5.51f},63,16.82}},
+    {3,{L"二階・寝台の脇の一冊",{-3.673f,4.734f,6.471f},{-4.619f,4.261f,9.562f},62,16.82}},
+    {4,{L"細い棟・物干しと郵便受け",{2.53f,2.217f,-11.607f},{0,3.674f,.377f},58,11.67}},
+    {4,{L"細い棟・玄関から居間へ",{2.738f,1.613f,2.944f},{4.21f,1.061f,5.314f},58,11.67}},
+    {5,{L"旧市街の高台・双尖塔の邸宅",{6.43f,4.185f,-21.48f},{0,5.762f,1.364f},48,15.76}},
+    {5,{L"吹き抜けの小演奏会",{.422f,1.678f,.871f},{-.282f,2.492f,7.299f},65,15.76}},
+    {5,{L"回廊から見下ろす弦",{-3.987f,5.941f,6.048f},{0,1.214f,8.221f},54,15.76}},
+    {5,{L"弦と暖炉",{-2.842f,1.431f,6.834f},{.123f,1.273f,8.592f},54,15.76}},
+    {5,{L"回廊脇の書き物机",{-5.263f,5.564f,4.251f},{-7.298f,4.974f,6.738f},57,15.76}},
+    {0,{L"織工町・孤児園を挟んで",{13.3f,16.481f,-22.911f},{15.532f,3.239f,2.51f},65,15.32}},
+    {2,{L"迎えに行く道",{-.326f,1.623f,-2.165f},{-.221f,2.953f,-23.213f},52,15.32}},
+    {3,{L"干し物越しの河岸通り",{.06f,4.704f,-.408f},{-4.177f,4.465f,-1.916f},63,16.82}}
+};
+constexpr int count=firstHousing+int(std::size(residences));
+inline int roomLot(int id){return id<firstDetails?id-firstRooms:details[id-firstDetails].lot;}
 inline const ignis::Still& districtView(int k){
     struct Stops {
         std::wstring names[welfare::n];
@@ -457,6 +510,24 @@ inline const MillStop& workStop(int id){
     return id>=firstCraft?craftStops[id-firstCraft]:millStops[id-firstMill];
 }
 inline const ignis::Still& stop(int id){
+    if(id>=firstHousing)return residences[id-firstHousing].shot;
+    if(id>=firstDetails)return details[id-firstDetails].shot;
+    if(id>=firstRooms){
+        static const auto rooms=[]{
+            std::array<ignis::Still,welfare::n> set{};
+            for(int k=0;k<welfare::n;k++){
+                auto title=districtView(k).name;
+                switch(welfare::plots[k].kind){
+                case 0:set[k]={title,{.138f,1.622f,1.31f},{-.195f,1.339f,6.652f},68,14.33};break;
+                case 1:set[k]={title,{.041f,1.669f,.744f},{0,1.449f,6.18f},81,9.68};break;
+                case 2:set[k]={title,{.282f,1.448f,1.349f},{-1.943f,1.149f,4.612f},65,14.79};break;
+                }
+            }
+            return set;
+        }();
+        return rooms[id-firstRooms];
+    }
+    if(id>=firstBower)return bowerStops[id-firstBower];
     if(id>=firstDistrict)return districtView(id-firstDistrict);
     if(id>=firstCare)return careStops[id-firstCare].shot;
     if(id>=firstBookcourt)return courtBookStops[id-firstBookcourt].shot;
@@ -484,6 +555,9 @@ inline auto take(int id){
     if(id>=firstLock&&id<firstInn)a.time=lockStops[id-firstLock].time;
     if(id>=firstErrand+8&&id<endErrand)a.time=id==firstErrand+8?17.51f:21.98f;
     auto frame=[id](V p){
+        if(id>=firstHousing)return housing::homes[residences[id-firstHousing].lot].room(p);
+        if(id>=firstRooms)return welfare::frames[roomLot(id)].room(p);
+        if(id>=firstBower)return care::gardenPoint(p);
         if(id>=firstDistrict)return welfare::at(id-firstDistrict,p);
         if(id>=firstCare)return care::at(careStops[id-firstCare].site,p);
         if(id>=firstBookcourt)return bookcourt::at(courtBookStops[id-firstBookcourt].site,p);

@@ -31,6 +31,8 @@ float bank(float x,float sign){
 #include "bookcourt_plan.hpp"
 #include "care_plan.hpp"
 #include "welfare_plan.hpp"
+#include "housing_plan.hpp"
+#include "quarter_plan.hpp"
 #include "riverbed.hpp"
 #include "cut_plan.hpp"
 #include "angling.hpp"
@@ -51,8 +53,9 @@ inline V infirmaryLamp; // centre of the single duty room lancet in the existing
 inline bake::Site honeyShop{};
 inline float treeDistance=1e8f;
 static_assert(int(SignBase)==FirstBlade&&int(Trades)==BladeCount);
-inline std::vector<Contact> streetContacts;
+inline std::vector<Contact> streetContacts,quarterWalks;
 struct Block:Mesh {
+    std::vector<housing::Recipe> dwellings;
     // Group triangles by placement function, not by the grass material used on the terrain.
     enum Group{Sprays,Climbers,StreetTrees,Orchards,GroupCount};
     size_t amounts[GroupCount]{},instances[GroupCount]{},lastPlain=0;

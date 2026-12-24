@@ -45,7 +45,8 @@ int lots=0, alongRoad=0;
             }
         }
     }
-    void farHome(V base,V f,float w,float d,float h,bool noble,int era=0,int* replacement=nullptr){
+    #include "quarter_shell.hpp"
+    void farHome(V base,V f,float w,float d,float h,bool noble,int era=0,int* replacement=nullptr,int parcel=-1,int slot=0){
         // Only 16 triangles per massing. A real gable casts shadows on the neighbouring block.
         size_t shell=tris.size();
         ++lots;
@@ -63,6 +64,10 @@ int lots=0, alongRoad=0;
         // Retain the four original lot addresses and the town's random sequence.
         // Their detailed sheds are assigned to these lots after the other streets.
         if(replacement){*replacement=keepAddress(base,f,w,h,d,-2,-1,-1,noble);return;}
+        if(parcel>=0){
+            quarterShell(parcel,slot,base,f,w,d,h,top,wall,roof);
+            return;
+        }
         for(float g:{-1.f,1.f}){
             V m=a+z*g;
             quad(m-x,m+x,m+x-y,m-x-y,wall);

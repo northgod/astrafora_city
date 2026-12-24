@@ -236,13 +236,15 @@ void avenue(){
     #include "bookcourt.hpp"
     #include "care.hpp"
     #include "welfare.hpp"
+    #include "housing.hpp"
+    #include "bower.hpp"
     void construct(){
         setupWind();Printer{}.paint();
         if(!legacyScene)prepareOrnaments();
         if(!previousTown)prepareShops();
         Nursery{atlas}.bake();
         terrain.setup();
-        if(!previousTown){care::survey();welfare::survey();}
+        if(!previousTown){care::survey();welfare::survey();housing::survey();}
         if(!previousTown){cut::survey();ports::survey();}
         tris.reserve(2800000);
         land();seed=120814;landscape();viaduct(0,0,0,len(S::bridgeN-S::bridgeS)/31.32f,true);
@@ -284,6 +286,8 @@ void avenue(){
             if(bookcourt::enabled())BookCourt(*this).build();
             if(care::enabled())Care(*this).build();
             if(welfare::enabled())Welfare(*this).districts();
+            if(care::hasBower())Bower(*this).build();
+            if(housing::enabled())Housing(*this).build();
             // Detailed facades replace parcels out of survey order. Restore
             // the address index only once all ranges have been recorded.
             std::sort(frontage.begin(),frontage.end(),[](auto& l,auto& r){return l.id<r.id;});

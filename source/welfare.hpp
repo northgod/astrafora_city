@@ -1,5 +1,5 @@
 // The other neighbourhoods share the emblems but keep their rooflines.
-// These are exterior sets. Only the three prototypes have interior scenes.
+// The upper storeys stay scenic. Ground floors follow the lot survey.
 struct Welfare : Care {
     Welfare(Block& b):Care(b){}
     void lite(V p,float w,float h,bool warm){
@@ -49,7 +49,7 @@ struct Welfare : Care {
     }
     // A narrow stone apron fits the door. Paint the wheel lanes into the
     // paving itself so they stay attached on the hill.
-    void forecourt(float w,int area){
+    void forecourt(float w,int area,const welfare::Position& loc){
         auto groundLocal=[&](float x,float z){
             V p(x,0,z);
             return p+up(on(a.w(p)).y-a.o.y);
@@ -63,6 +63,10 @@ struct Welfare : Care {
         }
         std::sort(cuts.begin(),cuts.end());
         auto level=[&](int k,int j){
+            if(welfare::outfitted){
+                float z=loc.toe*j/6;
+                return V(cuts[k],loc.path(cuts[k],z).y-a.o.y,z);
+            }
             auto p=groundLocal(cuts[k],-.007f-j*.58f);
             p.y=.052f+p.y*(j/6.f);
             return p;
@@ -72,10 +76,19 @@ struct Welfare : Care {
             quad(level(i-1,j),level(i,j),level(i,j+1),level(i-1,j+1),stone);
         }
         for(float t:{-1.f,1.f}){
+            if(welfare::outfitted){
+                for(int j=0;j<6;++j){
+                    int i=t<0?0:int(cuts.size())-1;
+                    V b=level(i,j),c=level(i,j+1);
+                    quad(b,c,c-up(2),b-up(2),stoneBlue);
+                    beam(b,c,.104f,limestone);
+                }
+            }
             V foot(t*(w-.309f),0,-.362f);
             pin(foot-up(.12f),foot+up(6.339f),.102f,bronze,5);
             for(float y:{.687f,4.44f})pin(foot+up(y),foot+up(y+.122f),.136f,honey,6);
             V pot=groundLocal(t*(hw-.483f),-2.162f);
+            if(welfare::outfitted)pot.y=loc.path(pot.x,pot.z).y-a.o.y;
             if(watch()){
                 pin(pot-up(.188f),pot+up(.871f),.115f,iron,7);
                 pin(pot+up(.659f),pot+up(.748f),.123f,brass,7);
@@ -89,11 +102,12 @@ struct Welfare : Care {
             }
         }
     }
+    #include "district_rooms.hpp"
     void facade(int k,size_t& first){
         using namespace welfare;
         auto parcel=plots[k];
         auto loc=frames[k];
-        a.x=loc.x;a.z=loc.z;a.o=loc.door;
+        a.x=loc.x;a.z=loc.z;a.o=loc.room({});
         site=parcel.kind==0?care::Clinic:parcel.kind==1?care::Watch:care::Home;
         float w=loc.half,d=loc.depth;
         float e=watch()?7.82f:home()?6.63f:7.263f;
@@ -101,8 +115,11 @@ struct Welfare : Care {
         Paint lime[]={vellumWall,scrub,ochreLime,limeStone,wash};
         Paint wall=watch()?(parcel.area==2?russet:brick):home()?lime[(parcel.area+2)%5]:lime[parcel.area];
         Paint roof=home()?redRoof:watch()?(parcel.area%2?slate:verdigris):blueSlate;
-        box({0,e*.5f-2.5f,d*.5f},w*2,e+5.f,d,wall);
-        box({0,-1.649f,d*.5f},w*2+.148f,4.168f,d+.152f,stoneBlue);
+        if(outfitted)groundHall(w,d,e,wall);
+        else{
+            box({0,e*.5f-2.5f,d*.5f},w*2,e+5.f,d,wall);
+            box({0,-1.649f,d*.5f},w*2+.148f,4.168f,d+.152f,stoneBlue);
+        }
         box({0,e-.16f,d*.5f},w*2+.43f,.277f,d+.482f,stain());
         // On double plots preserve both entries in the house register.
         // One deed covers the masonry, the other the gables and joinery.
@@ -134,11 +151,14 @@ struct Welfare : Care {
             for(float u:{.22f,.675f})lite({t*w*u,e-1.604f,-.073f},1.453f,1.491f,u<.4f);
             if(watch()){
                 float x=t*2.243f;
+                if(outfitted)foldedGate(x);
+                else{
                 box({x,2.004f,-.104f},4.162f,4.082f,.208f,stoneBlue);
                 for(int j=0;j<6;j++)
                     box({x+(j-2.5f)*.642f,1.93f,-.259f},.616f,3.857f,.132f,berry*(j%2?.89f:1.f));
                 for(float y:{.593f,3.078f})box({x,y,-.341f},3.975f,.137f,.084f,iron);
                 for(float u:{-.184f,.184f})box({x+u,1.507f,-.379f},.091f,.36f,.131f,brass);
+                }
                 lite({t*(w+4.373f)*.5f,2.187f,-.054f},1.634f,1.986f,false);
                 for(float u:{-1.f,1.f}){
                     box({x+u*2.118f,2.103f,-.199f},.217f,4.21f,.339f,limestone);
@@ -153,7 +173,8 @@ struct Welfare : Care {
                 box(bench+V(0,.344f,.254f),2.237f,.422f,.136f,stain());
                 if(home()){
                     V cloth=bench+V(0,.057f,-.15f);
-                    box(cloth,.673f,.052f,.513f,rose);
+                    if(outfitted)box(cloth+up(.008f),.673f,.005f,.513f,rose);
+                    else box(cloth,.673f,.052f,.513f,rose);
                     box(cloth+V(0,-.155f,-.245f),.673f,.352f,.031f,rose);
                     patch(cloth+V(0,-.138f,-.267f),mint,.916f);
                 }
@@ -161,13 +182,19 @@ struct Welfare : Care {
         }
         if(watch())tower(w,d,e);
         else{
-            joinery(1.226f,3.141f);
+            if(!outfitted)joinery(1.226f,3.141f);
+            else if(home())shiftAt(care::HomeNight,[&]{joinery(1.226f,3.141f);});
             porch(home()?2.684f:2.931f);
             box({w*.483f,e+1.556f,d*.766f},.817f,4.181f,.94f,brick);
             box({w*.483f,e+3.62f,d*.766f},1.003f,.223f,1.078f,stoneBlue);
         }
         crest({0,e+(top-e)*.426f,-.417f},fminf(1.173f,w*.159f));
-        forecourt(w,parcel.area);
+        forecourt(w,parcel.area,loc);
+        if(outfitted){
+            if(home())household(w,d,parcel.area);
+            else if(watch())engineHouse(w,d,parcel.area);
+            else receiving(w,d,parcel.area);
+        }
     }
     void districts(){
         auto start=m.tris.size();auto saved=m.seed;

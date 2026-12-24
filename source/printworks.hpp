@@ -45,15 +45,18 @@ struct PrintWorks : LetterCourt {
     }
     // Deep reveals, real clear openings above the benches, no solid wall
     // behind the panes. Vertical bars are wider at the meeting stiles.
-    void daylight(V p,V u,float width,float ht,int n){
+    enum Grille { Outline=1,Transoms=2,Muntins=4,CompleteGrid=7 };
+    void daylight(V p,V u,float width,float ht,int n,int parts=CompleteGrid){
         V l=p-u*(width*.5f),r=p+u*(width*.5f);
-        clearPane(l,r,r+up(ht),l+up(ht));
+        if(parts&Outline)clearPane(l,r,r+up(ht),l+up(ht));
         for(int i=0;i<=n;i++){
+            if(!(parts&(i==0||i==n||i%3==0?Outline:Muntins)))continue;
             V b=mix(l,r,float(i)/n);
             beam(b,b+up(ht),i%3==0?.104f:.041f,i%3==0?pine:honey);
         }
         for(float y:{0.f,.37f,.738f,1.f})
-            beam(l+up(ht*y),r+up(ht*y),y==0||y==1?.14f:.062f,pine);
+            if(parts&(y==0||y==1?Outline:Transoms))
+                beam(l+up(ht*y),r+up(ht*y),y==0||y==1?.14f:.062f,pine);
     }
     void gable(int k){
         float x=bay*k,e=k?7.62f:9.36f,rise=k?4.32f:5.25f;

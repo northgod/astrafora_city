@@ -276,13 +276,17 @@ inline V motionMargin(const Thread& a){
 }
 #endif
 struct Camera {V eye,look;float fov;};
+// The static prefix never moves. A bounded tail holds selected subtrees.
+struct StageLayout {
+    int fixedTris=0,fixedNodes=0,roomTris=0,roomNodes=0,leaves=0;
+};
 // Present only on interactive preview draws. A capture, offline study or
 // reference render has no deadline and always resolves everything in full.
 struct FocusFrame {
     V ahead{};
     float textureMs=2,weatherMs=4;
     int waiting=0,promoted=0,forecastSteps=0;
-    bool predicting=false,weatherPending=false,reused=false;
+    bool predicting=false,weatherPending=false,reused=false,travelling=false;
 };
 // Balanced preview integrates this many views of a stationary camera.
 // The next frame measures the fixed ray. Later frames reuse the difference.
@@ -320,6 +324,8 @@ struct Pattern {
 enum Detail { Adaptive, Solid, Flat };
 #ifndef __CUDACC__
 #include <vector>
+#include <memory>
+#include <cstring>
 #include <algorithm>
 #include <stdexcept>
 #include <string>
@@ -354,6 +360,44 @@ inline V turn(V a,V axis,float angle){
 struct Mesh {
     std::vector<Tri> tris;
     struct Span {size_t first,end;int id;};
+    // Source spans precede BVH sorting. A page root lives in the short
+    // directory at the head of the tree, its descendants in a single run.
+    struct Page {int root,first,end,beginNode,endNode;};
+    std::vector<Span> roomSpans;
+    std::vector<Page> roomPages;
+    bool splitRooms=false;
+    // The room generator is owned by the scene, not by the CUDA renderer.
+    // Permutation and preorder leaf counts contain no vertex positions.
+    struct RoomIndex {
+        std::vector<uint32_t> order;
+        std::vector<uint16_t> leaves;
+        // The viewer reads its own embedded index in place. Build-time
+        // vectors only exist in the catalogue compiler.
+        Node bounds{};
+        uint32_t faces=0,nodes=0;
+        const unsigned char* packed=nullptr;
+        size_t faceCount()const{return packed?faces:order.size();}
+        size_t nodeCount()const{return packed?nodes:leaves.size();}
+        uint32_t rank(int i)const{
+            if(!packed)return order[i];
+            uint32_t value;std::memcpy(&value,packed+4*i,4);return value;
+        }
+        uint16_t leaf(int i)const{
+            if(!packed)return leaves.at(i);
+            if(unsigned(i)>=nodes)throw std::runtime_error("Missing BVH record");
+            uint16_t value;std::memcpy(&value,packed+4*faces+2*i,2);return value;
+        }
+    };
+    std::vector<RoomIndex> roomIndex;
+    bool fromCatalogue()const{return !roomIndex.empty()&&roomIndex.front().packed;}
+    void (*emitRoom)(const Mesh&,int,std::vector<Tri>&)=nullptr;
+    // One recent exact intersection mesh per layer. Interleaved rays
+    // through the sash and furniture must not evict each other.
+    mutable std::shared_ptr<const Mesh> lastRoom[3];
+    int roomKey=-1;
+    void rebuildRoom(int k,Mesh& out)const;
+    void checkRoomIndex(bool verify);
+    size_t indexBytes()const;
     std::vector<Span> frontage;
     std::vector<Span> trunks;
     std::vector<Span> goods;

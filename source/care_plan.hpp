@@ -7,6 +7,8 @@ struct Plot {float east,north,half,depth,edge;};
 constexpr Plot sites[]={{-179,-445,10.65f,15.32f,1.99f},{-141,-458,10.15f,12.84f,2.27f},{-254,-808,10.4f,11.9f,4.96f}};
 inline bool bare=false;
 inline bool enabled(){return !bare&&!previousTown;}
+inline bool beforeBower=false;
+inline bool hasBower(){return enabled()&&!beforeBower;}
 inline V axisX(int i){return i==Clinic?N:-N;}
 inline V axisZ(int i){return i==Clinic?E:-E;}
 inline V base[3];
@@ -16,6 +18,13 @@ inline V at(int i,V p){
 }
 inline V local(int i,V p){
     V q=p-base[i];return {dot(q,axisX(i)),q.y,dot(q,axisZ(i))};
+}
+// A neighbourhood shelter in the south half of the forecourt. Keep the
+// street entrance independent from the family rooms and their door schedule.
+constexpr float bowerX=7.46f,bowerZ=-5.36f;
+inline V bowerOrigin;
+inline V gardenPoint(V p){
+    return bowerOrigin+axisX(Home)*p.x+axisZ(Home)*p.z+up(p.y);
 }
 constexpr float lip=-1.86f,toe=-10.7f;
 // Keep all eight shops on the circular square. Borrow a little space from
@@ -55,6 +64,11 @@ inline void survey(){
         }
         base[i].y=top+.16f;
     }
+    bowerOrigin=on(at(Home,{bowerX,0,bowerZ}));
+    float high=bowerOrigin.y;
+    for(int x=-7;x<=7;x++)for(int z=-4;z<=4;z++)
+        high=fmaxf(high,on(gardenPoint({x*.46f,0,z*.45f})).y);
+    bowerOrigin.y=high+.049f;
 }
 inline V approach(int i,float x,float z){
     if(z>=lip)return at(i,{x,0,z});

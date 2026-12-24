@@ -114,7 +114,14 @@ void releaseClimate(){
 void cityInspect(int total,V clock,const V *sky,cityMap::Face* verify){
     using namespace cityMap;
     if(survey||total<=0)throw std::runtime_error("Invalid street weather survey");
-    survey=device<Face>(total);
+    // Movable addresses in the detail pool must never inherit the previous
+    // occupant's rain survey. Only the permanent envelope collects weather.
+    if(stagePool.leaves){
+        if(verify)throw std::runtime_error("Use permanent layout for full weather audit");
+        total=stagePool.fixedTris;
+    }
+    survey=device<Face>(total+stagePool.roomTris);
+    if(stagePool.roomTris)check(cudaMemset(survey+total,0,sizeof(Face)*stagePool.roomTris));
     towerMap::Workspace<V> light(seasons*hours);
     check(cudaMemcpy(light.ptr,sky,sizeof(V)*seasons*hours,cudaMemcpyHostToDevice));
     for(int i=0;i<total;i+=262144){

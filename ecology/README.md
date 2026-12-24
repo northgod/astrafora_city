@@ -149,6 +149,8 @@
 - 商店・住宅は通行の値が0.65以上なら敷石の隙間、ほかは石の表面を候補にする。花屋・薬草店では鉢土、手入れが0.45未満で経年が0.65を超える家では古い目地、それ以外は正面が北寄りなら壁脚、南寄りなら天端を優先する。
 - 地形区画では高さ案15 mと幅12 mを境に、天端と壁脚、平面と隙間を選び分ける。岸や樹木が近ければ、水際や樹皮、根元も検討する。これらは制作中の探し方の目安。実際の材質、淡水かどうか、日陰、濡れ方、清掃範囲は現場ごとに確かめる。
 
+[街区台帳](../tools/quarters/index.html)で一括建造した住宅は P 番号を維持する。個別記録のある場所は優先し、そのほかの住宅は [街区別の配分](../tools/quarters/plan.js)を索引作成時に参照して、[周辺の候補](建築周辺.json)を割り当てる。岸から 65 m 以内なら濡れた目地、それ以外で正面が北寄りなら基礎石の陰、ほかは舗石の縁を候補にした。これは上の 35 m 以内の距離表示より広く拾うための仮定。花台は鉢土、並び家は二軒の踏み筋の間も見る。入口の前は空ける。品種の同定や生物の実装とは別に扱う。
+
 ### 追加・移設のたびに
 
 1. [建築周辺.json](建築周辺.json)の `places` に一地点一件で書く。既存の地点は同じキーを更新する。測点の追加時は同じキーで記録する。地図の自動候補を個別記録にするときは元の ID を使う。
@@ -177,6 +179,7 @@
 | [樹木・低木](index.html#group=trees) | [シナノキ](index.html#id=T01)、[カエデ](index.html#id=T02)、[ナラ](index.html#id=T03)、[ヤナギ](index.html#id=T04)、[イチイの刈り込み](index.html#id=T05)、[植え桝と中庭の木](index.html#id=T06)、[遠景の針葉樹](index.html#id=T07)、[遠景の広葉樹](index.html#id=T08)、[セイヨウハンノキ](index.html#id=P01)、[プラタナス](index.html#id=T09) |
 | [つる植物](index.html#group=vines) | [壁面の蔦](index.html#id=V01)、[ホップ](index.html#id=V02)、[セイヨウキヅタ](index.html#id=V03) |
 | [草花・ハーブ](index.html#group=flowers) | [花壇と鉢の草花](index.html#id=H01)、[管理人の鉢植え](index.html#id=H02)、[窓台のハーブ](index.html#id=H03)、[花器の花](index.html#id=H04)、[スミレ](index.html#id=H05)、[ヒナゲシ](index.html#id=H06)、[ヒナギク](index.html#id=H07)、[ヒース](index.html#id=H08)、[ツタバウンラン](index.html#id=H09) |
+| [菜園・作物](index.html#group=crops) | [菜園の葉物](index.html#id=C01)、[木の格子に沿わせたつる野菜](index.html#id=C02) |
 | [芝・下草](index.html#group=ground) | [クローバーの芝](index.html#id=G01)、[近道の下草と小花](index.html#id=G02)、[シダ](index.html#id=G03)、[古壁の扇形のシダ](index.html#id=G04) |
 | [水草・湿地植物](index.html#group=wetland) | [ヨーロッパトチカガミ](index.html#id=P02)、[小さなウキクサ](index.html#id=P03)、[ヨシ](index.html#id=P04)、[アッケシソウの仲間](index.html#id=P05)、[アマモ](index.html#id=P06)、[帯状の沈水草](index.html#id=P07)、[石際の抽水草](index.html#id=P08) |
 | [苔（蘚苔類）](index.html#group=moss) | [石に付く苔](index.html#id=M01)、[壁の銀灰色の丸い苔](index.html#id=M02)、[目地に並ぶねじれ葉の苔](index.html#id=M03)、[敷石の銀色の苔](index.html#id=M04)、[下草に交じる羽状の苔](index.html#id=M05)、[流水に伏す苔](index.html#id=M06)、[鉢土の杯をもつ苔](index.html#id=M07) |

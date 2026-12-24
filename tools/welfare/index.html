@@ -30,7 +30,10 @@ nav{gap:1px;background:#294d58}
 nav button{border:0;background:#173544;color:#eee6d3;border-radius:0;flex:1;padding:9px 2px;border-bottom:3px solid transparent}
 nav button[aria-pressed=true]{background:#255668;border-bottom:3px solid var(--gold)}
 nav button span{font:700 19px Georgia,serif;margin-left:8px}
-nav button::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--dot);margin-right:6px}
+.badge{display:inline-block;vertical-align:middle;width:23px;height:23px;margin:-2px 6px 0 0}
+#key{display:flex;align-items:center;flex-wrap:wrap;gap:6px 15px}
+#key span:last-child{flex:1 0 120px}
+@media(max-width:580px){nav .badge{display:block;margin:0 auto 2px}nav button:first-child{align-self:stretch}#key{gap:5px 10px}#key .badge{width:19px;height:19px;margin-right:3px}#key span:last-child{flex-basis:100%}}
 #scene{display:block;width:100%;height:100%;position:absolute;inset:0;cursor:crosshair;touch-action:manipulation}
 .paper{position:relative;min-height:450px;flex:1;aspect-ratio:1.32}
 #tip{position:absolute;padding:5px 10px;background:#0d2530ed;border:1px solid #b2a17b;border-radius:3px;font-size:13px;pointer-events:none}
@@ -65,7 +68,7 @@ details p{margin:8px 0}
 a{color:#17586b;text-decoration-thickness:1px;text-underline-offset:3px}
 footer{padding:17px 0 27px;font-size:12px;color:#596759}
 @media(max-width:930px){.layout,#more{grid-template-columns:1fr}.paper{min-height:0;aspect-ratio:1.18}header .headnote{display:none}#mark{width:42px}h1{font-size:23px}}
-@media(max-width:580px){main,header>div{padding-inline:10px}.bar{gap:9px;padding:12px 0}.paper{aspect-ratio:1}.modes{width:100%}.modes button{flex:1;font-size:13px}nav button{font-size:12px}nav button span{margin-left:4px;font-size:15px}nav button:before{display:none}.story,#more{padding:14px}.foot{font-size:11px}.stats b{font-size:23px}h1{font-size:20px}.eyebrow{font-size:9px}.headnote{display:none}.titleRow{gap:7px}td,th{padding-inline:3px}}
+@media(max-width:580px){main,header>div{padding-inline:10px}.bar{gap:9px;padding:12px 0}.paper{aspect-ratio:1}.modes{width:100%}.modes button{flex:1;font-size:13px}nav button{font-size:12px}nav button span{margin-left:4px;font-size:15px}.story,#more{padding:14px}.foot{font-size:11px}.stats b{font-size:23px}h1{font-size:20px}.eyebrow{font-size:9px}.headnote{display:none}.titleRow{gap:7px}td,th{padding-inline:3px}}
 </style>
 <header><div><div class="titleRow">
 <svg id="mark" viewBox="-30 -30 60 60" stroke="#eac792" fill="none"><circle r="23"/><circle r="19" stroke-dasharray="1 4"/><path d="M0-29L4-5 25 0 4 5 0 29-4 5-25 0-4-5Z" fill="#eac792"/><path d="M-17-17 17 17M-17 17 17-17"/><circle r="4" fill="#12323c"/></svg>
@@ -93,11 +96,11 @@ footer{padding:17px 0 27px;font-size:12px;color:#596759}
 <div><div class="cap">01 &nbsp; / &nbsp; CHILDHOOD</div><h2>親を亡くした子の行き先</h2><div id="life"></div></div>
 <div><div class="cap">02 &nbsp; / &nbsp; CAPACITY</div><h2>八床の家をいくつ用意するか</h2><div class="row"><label for="risk">暮らしの条件</label><select id="risk"><option value="house">平時</option><option value="stress">困難が続く時期</option></select></div><div id="beds"></div></div>
 </section>
-<details id="listing" class="sheet"><summary>拠点一覧から地図で選ぶ</summary><table><thead><tr><th>名称</th><th>東 m</th><th>北 m</th><th>視点</th></tr></thead><tbody id="rows"></tbody></table></details>
+<details id="listing" class="sheet"><summary>拠点一覧から地図で選ぶ</summary><table><thead><tr><th>名称</th><th>東 m</th><th>北 m</th><th>外観 / 室内</th></tr></thead><tbody id="rows"></tbody></table></details>
 <details class="sheet"><summary>計算の前提と読み方</summary>
 <p>五つの陸地を20 m格子に分け、水面は登録した15本の橋でだけ渡る。主街路から14 mを越す裏道は距離に1.23を掛け、坂の負担と橋の取り付きを加算。街区内の細い通路や建物ごとの戸口には誤差がある。診療所は徒歩毎秒1.1 m、消防は準備90秒と毎秒2 mで計算した。ここでの分数は創作上の比較値。</p>
 <p>受診は年2.4回、1軒で1日80件を年330日、通常枠を8割と仮定。遠い世帯から代わりの利きにくい希望先へ割り当てる。消防は年千人あたり3件、各詰所1組、拘束90分の40年間。工房の多い場所を重くし、先着できる空き班を探した。施設を選ぶと、診療は主な受け持ち、消防は平時に最寄りの場所、孤児園は相談の最寄り圏を示す。</p>
 <p>孤児園は市全体で年間の月末最大人数の99パーセンタイルに予備一軒を加える。陸地ごとの月末在園数の95パーセンタイルも収める。兄弟の同時入居や災害直後の日ごとの集中は別枠。家族と暮らせる道を優先する。</p>
-<p>人口を変えると地図の候補が変わる。3Dに採用したのは20.3万人案。今回増設した45軒は外観。 <a href="README.md">計算仕様</a>　<a href="../../ARCHITECTURE_REFERENCES.md#五つの陸地の福祉網">出典</a></p></details>
+<p>人口を変えると地図の候補が変わる。3Dに採用した20.3万人案では、全48軒の外観と室内を見られる。拠点を選び、表示された番号を <code>Astrafora.exe --island 443</code> の数字と入れ替えて起動する。 <a href="README.md">計算仕様</a>　<a href="../../ARCHITECTURE_REFERENCES.md#五つの陸地の福祉網">出典</a></p></details>
 <footer>ASTRAFORA　／　市街の制作資料　　時計塔を原点とする平面図。人口・施設数・事故率はいずれも現代の都市や実際の医療・消防の基準を示すものではありません。</footer></main>
 <script src="survey.js"></script><script src="map.js"></script></html>

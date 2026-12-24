@@ -393,6 +393,7 @@ D void botanical(const Tri& tri,unsigned value,V& n,Paint& mat){
 #include "reflections.cuh"
 #include "oven.cuh"
 #include "window.cuh"
+#include "quarter.cuh"
 // Pass an exterior doorway ray into the same fitted room as the window rays.
 __device__ __noinline__ bool swingDoor(const Geo& g,const Film& f,V d,V p,V& col){
     const auto& h=houseData[cafeDoor.lot];
@@ -1310,6 +1311,8 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         samplePos=roadRelief(pos,d,t,wear);
     float repair=0,seam=0;
     V color=(sprig||k==Textile)?mat.albedo*mat.albedo:streetFinish(tri,mat,samplePos,n,d,f,t,gloss,lot,response,repair,seam);
+    if(k==Leaf&&f.weathered&&f.finish&&!secondary&&geometric.y>.87f&&t<42.f&&localMarks.start)
+        color=gardenGround(color,pos,t*len(f.vertical)/(f.h*fmaxf(.19f,fabsf(dot(d,geometric)))),t);
     if(historic>=CivicBlock&&historic<=CivicLapis&&f.finish&&f.weathered&&t<280.f&&!secondary)
         color=civicStone(historic,color,pos,geometric,n,gloss,repair,seam,t,t*len(f.vertical)/(f.h*fmaxf(.18f,fabsf(dot(d,geometric)))));
     if(textile==RushMat)color=reedMat(lodgePoint(pos),t*len(f.vertical)/(f.h*fmaxf(.19f,fabsf(dot(n,d)))),f.finish&&f.weathered);
@@ -1447,7 +1450,12 @@ D V surface(const Geo& g,const Film& f,V d,V pos,V n,const Tri& tri,float t,uint
         if(survey.signedKey&&survey.signedKey*dot(geometric,cross(tri.e,tri.f))>0)
             color=cityMap::paint(survey,address,k,color,pos,geometric,gloss,seam,repair,t,t*len(f.vertical)/f.h);
     }
-    if(k==Town&&fabsf(n.y)<.16f){
+    if(k==Town&&address>=0&&houseData[address].style&&fabsf(geometric.y)<.16f&&t<440.f){
+        V glow(0);
+        float footprint=t*len(f.vertical)/(f.h*fmaxf(.18f,fabsf(dot(d,geometric))));
+        color=quarterWall(houseData[address],color,pos,geometric,footprint,lantern,glow);
+        if(glow.x>.004f)return color*.23f+glow;
+    }else if(k==Town&&fabsf(n.y)<.16f){
         // Timber frames and glazed bays on the simple houses outside the hero streets.
         float x=dot(pos,V(n.z,0,-n.x)), y=pos.y;
         float u=grid(x/2.84f),v=grid(y/3.3f);
@@ -2558,6 +2566,7 @@ int historyPixels=0;
 V *acc=nullptr,*tmp=nullptr,*glow=nullptr;unsigned* out=nullptr;int capacity=0;
 void check(cudaError_t code){if(code!=cudaSuccess)throw std::runtime_error(cudaGetErrorString(code));}
 size_t gpuAllocations=0;
+StageLayout stagePool{};
 template<class T> T* device(int n,const T* src=nullptr){
     T* p=nullptr;if(n>0){check(cudaMalloc((void**)&p,sizeof(T)*n));gpuAllocations+=sizeof(T)*n;if(src)check(cudaMemcpy(p,src,n*sizeof(T),cudaMemcpyHostToDevice));}return p;
 }
@@ -2683,7 +2692,7 @@ extern "C" void bindUpkeep(const Upkeep* data,int n){
     loom::shopBounds(data,n);
     // Index only actual ground-floor window fronts. Duplicate slot IDs from
     // hash collisions must not stack two pools of light from the same address.
-    std::vector<int> bins[ContactBins];
+    std::vector<std::vector<int>> bins(ContactBins);
     for(int j=0;j<n;j++){
         const auto& h=data[j];if(h.trade<0)continue;
         V c=h.p+h.f*2.3f;
@@ -2715,6 +2724,11 @@ extern "C" void bindContacts(const Contact* src,int count){
         ++kinds[s.kind];
         float margin=s.kind==Doorstep?2.5f:1.63f;
         float x=s.rx+margin,z=s.rz+margin;
+        if(s.kind>=YardSweep){
+            // An oriented ellipse, including a little extra for the frayed edge.
+            x=1.31f*(fabsf(s.out.x)*s.rx+fabsf(s.out.z)*s.rz);
+            z=1.31f*(fabsf(s.out.z)*s.rx+fabsf(s.out.x)*s.rz);
+        }
         for(int u=contactCell(s.p.x-x);u<=contactCell(s.p.x+x);++u)
             for(int v=contactCell(s.p.z-z);v<=contactCell(s.p.z+z);++v){
                 auto& a=bins[contactBin(u,v)];
@@ -2733,14 +2747,35 @@ extern "C" void bindContacts(const Contact* src,int count){
     printf("CONTACT pot %d bed %d cask %d threshold %d drains %d entries %zu bytes %zu\n",
            kinds[FlowerPot],kinds[FlowerBed],kinds[Cask],kinds[Doorstep],kinds[Drain],ids.size(),gpuAllocations-before);
 }
-extern "C" void upload(const Tri* triangles,int tris,const Node* nodes,int count,const Lamp* lights,int lamps,const unsigned* atlas,const MovingPart *parts,int nParts){
+// Default-stream copies. The CPU rebases complete subtrees in the reserved
+// tail. Only after all copies succeed does the new directory become visible.
+extern "C" void stageWrite(int t,int nt,const Tri* faces,int b,int nb,const Node* boxes){
+    const auto& s=stagePool;
+    if(t<0||b<0||nt<0||nb<0||nt>s.roomTris-t||nb>s.roomNodes-b)
+        throw std::runtime_error("Room cache overflow");
+    if(nt)check(cudaMemcpy(const_cast<Tri*>(gpu.tris)+s.fixedTris+t,faces,sizeof(Tri)*nt,cudaMemcpyHostToDevice));
+    if(nb)check(cudaMemcpy(const_cast<Node*>(gpu.tree)+s.fixedNodes+b,boxes,sizeof(Node)*nb,cudaMemcpyHostToDevice));
+}
+extern "C" void stagePublish(const Node* directory){
+    if(stagePool.leaves<1)throw std::runtime_error("No room directory");
+    check(cudaMemcpy(const_cast<Node*>(gpu.tree)+2,directory,sizeof(Node)*(2*stagePool.leaves-1),cudaMemcpyHostToDevice));
+}
+extern "C" void upload(const Tri* triangles,int tris,const Node* nodes,int count,const Lamp* lights,int lamps,const unsigned* atlas,const MovingPart *parts,int nParts,const StageLayout* layout){
+    stagePool=*layout;
+    if(layout->leaves){
+        tris=layout->fixedTris;count=layout->fixedNodes;
+    }
     int deviceId=0;check(cudaGetDevice(&deviceId));cudaDeviceProp p;check(cudaGetDeviceProperties(&p,deviceId));
     printf("CUDA %s\n",p.name);
-    std::vector<unsigned char> depth(count,0),active(tris,0);
-    for(int j=0;j<nParts;j++)active[parts[j].index]=1;
-    rigMask=device(tris,active.data());
+    std::vector<unsigned char> depth(count,0),active(tris+layout->roomTris,0);
+    for(int j=0;j<nParts;j++){
+        if(unsigned(parts[j].index)>=unsigned(tris))throw std::runtime_error("Moving part in room cache");
+        active[parts[j].index]=1;
+    }
+    rigMask=device(int(active.size()),active.data());
     std::vector<int> list[RefitPasses],work;
     for(int j=count-1;j>=0;--j){
+        if(layout->leaves&&j>=2&&j<=2*layout->leaves)continue;
         auto& b=nodes[j];
         int level=0;
         if(b.count){
@@ -2759,7 +2794,18 @@ extern "C" void upload(const Tri* triangles,int tris,const Node* nodes,int count
     }
     if(!work.empty())refitIDs=device(int(work.size()),work.data());
     printf("REFIT %zu nodes %zu bytes\n",work.size(),work.size()*sizeof(int));
-    gpu={device(tris,triangles),device(count,nodes),device(lamps,lights),lamps,device(AtlasWidth*AtlasWidth,atlas)};
+    if(!layout->leaves){
+        gpu={device(tris,triangles),device(count,nodes),device(lamps,lights),lamps,device(AtlasWidth*AtlasWidth,atlas)};
+        return;
+    }
+    Tri* faces=device<Tri>(tris+layout->roomTris);
+    Node* boxes=device<Node>(count+layout->roomNodes);
+    check(cudaMemcpy(faces,triangles,tris*sizeof(Tri),cudaMemcpyHostToDevice));
+    check(cudaMemcpy(boxes,nodes,count*sizeof(Node),cudaMemcpyHostToDevice));
+    gpu={faces,boxes,device(lamps,lights),lamps,device(AtlasWidth*AtlasWidth,atlas)};
+    // The weather bake sees the same permanent shells for every shot list.
+    std::vector<Node> empty(2*layout->leaves-1,Node{V(1.e10f),0,V(1.e10f),-1});
+    stagePublish(empty.data());
 }
 extern "C" void bindStreet(const MovingPart *parts,int count,int rigs){
     movingCount=count;poseCount=rigs;
@@ -2903,7 +2949,9 @@ void release(){
 extern bool detailedMaterials,livedIn,showUpkeep,materialLight,gardenDetail,treeDetail,lampShadows;
 extern bool settledDust;
 extern squall::Flow weatherAt(float,float,FocusFrame*);
+extern "C" void stageFrame(const Camera*,int,const FocusFrame*);
 void draw(Camera camera,int w,int h,float dusk,float time,int sample,bool live,unsigned* bgra,int quality,FocusFrame* focus){
+    if(stagePool.leaves&&sample==0)stageFrame(&camera,h,focus);
     if(focus)loom::stream::begin();
     loom::selectLevels(camera,h,live,focus);
     if(loom::ready)sw::apply(camera,false,live,focus);

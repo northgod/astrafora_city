@@ -511,7 +511,7 @@ bool validate(const Block& mesh){
         for(const auto& mark:streetContacts){
             ++sources[mark.kind];
             if(!(mark.rx>0&&mark.rz>0&&std::isfinite(dot(mark.p,mark.p))))ok=false;
-            if((mark.kind==Doorstep||mark.kind==Drain)&&fabsf(len(mark.out)-1)>.001f)ok=false;
+            if((mark.kind==Doorstep||mark.kind==Drain||mark.kind>=YardSweep)&&fabsf(len(mark.out)-1)>.001f)ok=false;
         }
         Camera drain=downspout();
         if(!mesh.clear(drain.eye,drain.eye+unit(drain.look-drain.eye)*1.32f,d))ok=false;

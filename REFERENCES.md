@@ -28,15 +28,30 @@
 
 | 作者・原典 | 関わり方 | 街で確かめられる場所 |
 |---|---|---|
-| 3merillon · [mote](https://github.com/3merillon/mote) | 描画の考え方を参照 | 西取水口から沈砂池の川底 |
+| 3merillon · [mote](https://github.com/3merillon/mote) | 描画の考え方を参照 | 西取水口から沈砂池の川底、住宅の詳細の読み込み |
+| NVlabs · [nano-code2video](https://github.com/NVlabs/nanolize/tree/main/nano-skill/nano-code2video) | カット表と見比べ方を参照 | [住宅の遠景から近景へ](#nano-code2video) |
 | Jorrit Rouwe ほか · [Jolt Physics](https://github.com/jrouwe/JoltPhysics) | 物理ライブラリをビルドして組み込み | 通学路の布、吊り看板、灯具、係留船 |
 | Valve · [Steam Audio](https://github.com/ValveSoftware/steam-audio) | Windows 用 SDK を使用 | 窓口や工房を通り過ぎるときの音の方向 |
+
+### nano-code2video
+
+[制作スキルの原文](https://github.com/NVlabs/nanolize/blob/main/nano-skill/nano-code2video/SKILL.md)は、映像をコードで作るときの記述量と作業の往復を減らす手順を示す。[C++ の例](https://github.com/NVlabs/nanolize/blob/main/nano-skill/nano-code2video/references/cpp.md)では、生成した各フレームを直接エンコーダーに渡す。
+
+**街での使い方**　同じ表からカメラを決め、共通の描画処理を使い、代表フレームを一枚に並べて構図を点検する考え方を採った。[住宅の比較撮影](source/stage_pages.hpp)では三つの住所と視点・高さ・寄り方を表にまとめた。建造では同じ窓の記述から常設の枠と細い桟を作り分ける。画素幅の判定と形状の復元は市街独自の実装。スキルやコードの組み込み、動画出力方式の変更は行っていない。
 
 ### mote
 
 原典は WebGPU 上で密度場からガウス粒子を描く仕組み。[作者の README](https://github.com/3merillon/mote#readme)に原理、デモ、作者自身の動画へのリンクがある。
 
 **街での使い方**　川底に近づいたときだけ小さな砂粒が見えるようにした。川床の起伏や大石は三角形で作り、見えている面に約125 mm から約1 mm まで8段階の粒を重ねる。水中を通る距離と画素の大きさで細部を減らす。[川底の CUDA 実装](renderer/riverbed.cuh)は市街側で書いたもの。mote のエンジンを取り込む手順はない。
+
+**住宅への応用**　[README の What is new](https://github.com/3merillon/mote#what-is-new) で小区画の親子をまとめて切り替える仕組み、[性能改善の記録](https://github.com/3merillon/mote/blob/main/docs/performance-pass.md) で不要になった情報を解放して同じ形に戻す考え方を参照した。原典で家のような硬い輪郭の建造物は未実装。市街では壁・屋根・窓を常時残し、カメラに映る寸法に応じて住宅の詳細を一棟ずつ揃えてから切り替える。原典の密度場、ガウス粒子、GPU での再生成や補間は移植していない。[選択と撮影前の固定](source/stage_pages.hpp)、[三角形と BVH の分割](renderer/tree.cpp)、[CUDA への転送](renderer/light.cu) は独自実装。撮影計画からの一括確保は作者との制作上の判断。動作確認は[住宅の撮影と散策](README.md#住宅の撮影と散策)を参照。
+
+**再訪したときの復元**　市街独自の[住宅の造形処理](source/housing.hpp)と[ビルド時の索引](source/room_catalogue.hpp)を組み合わせ、必要になった一棟の三角形と探索木を CPU で復元する。固定した乱数の開始値、探索順の保存、移動中の先読み、画面外の遮蔽検査も市街側の設計。詳細は[設計情報から住宅を復元する](README.md#設計情報から住宅を復元する)に記載した。
+
+**織工町の庭**　上の省略の考え方を[住宅の庭](source/weavers_yards.hpp)にも適用した。荷車の車輪、物干しの布や鉢は離れても残す。寄ると糸巻きやつぎ布が見える。足跡の代わりに踏み固めた帯やわだちを残す処理は既存の[接地位置の記録](renderer/wear.hpp)を拡張し、[地表の色](renderer/patina.cuh)に重ねる市街独自のもの。街の座標に変換した家ごとの向きと幅を用いる。地形の侵食や車輪の物理シミュレーションは行わない。
+
+**住宅を五地区へ広げる**　画面に残る大きさに合わせて形状を選ぶ方針を引き継いだ。[住宅の外形](source/quarter_shell.hpp)は三角形で常設し、[建具](renderer/quarter.cuh)の桟や鎧戸、扉の塗りと傷は建物ごとの座標と一画素の幅から描く。玄関の舗石は[織工町の接地処理](renderer/patina.cuh)を拡張。撮影の固定や退避ができる織工町の室内とは別の処理。外部のコードや図版を追加せず、既存の住所、明かりと材質の仕組みに結び付けた。[街区の設計](ARCHITECTURE_REFERENCES.md#三つの地区の住まい)も参照。
 
 ### Jolt Physics
 

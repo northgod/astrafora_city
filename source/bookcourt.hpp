@@ -90,8 +90,8 @@ struct BookCourt : PrintWorks {
             beam(p+v*.143f-up(.178f),p+v*.196f+up(.217f),.023f,iron);
         }
     }
-    void sash(V p,V u,float width,float ht,int n){
-        daylight(p,u,width,ht,n);
+    void sash(V p,V u,float width,float ht,int n,int parts=CompleteGrid){
+        daylight(p,u,width,ht,n,parts);
         V l=p-u*(width*.5f),r=p+u*(width*.5f);
         for(V q:{l,r})beam(q,q+up(ht),.201f,frameWood);
         beam(l,r,.278f,limestone);

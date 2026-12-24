@@ -91,24 +91,26 @@ struct Care : BookCourt {
             box(bench+V(.381f,.499f,-.188f),.669f,.018f,.097f,honey);
         }
     }
-    // The projecting gables turn each frontage into a distinct landmark.
+    // One civic emblem per service, shared by the main gable and its outbuildings.
+    // Smaller plaques keep the same silhouette with shallower relief.
     void crest(V c,float r){
-        pin(c+along(.19f),c,r,stain(),24);
-        ring(c-along(.019f),r*.946f,r*.074f,brass,28);
-        c=c-along(.064f);
+        const float relief=fminf(1.f,r/.94f);
+        pin(c+along(.19f*relief),c,r,stain(),24);
+        ring(c-along(.019f*relief),r*.946f,r*.074f,brass,28);
+        c=c-along(.064f*relief);
         if(watch()){
             for(float t:{-1.f,1.f})
-                beam(c+V(t*.273f*r,.384f*r,0),c+V(t*.463f*r,-.293f*r,0),.103f,sun);
+                beam(c+V(t*.273f*r,.384f*r,0),c+V(t*.463f*r,-.293f*r,0),.103f*relief,sun);
             pin(c+up(.442f*r),c-up(.289f*r),.241f*r,sun,10,.472f*r);
             pin(c-up(.277f*r),c-up(.38f*r),.54f*r,stamped,12);
             pin(c-up(.37f*r),c-up(.5f*r),.117f*r,brass);
         }else if(home()){
             for(float t:{-1.f,1.f}){
-                V l=c+V(0,.25f*r,-.069f),u=l+side(.584f*t*r);
+                V l=c+V(0,.25f*r,-.069f*relief),u=l+side(.584f*t*r);
                 tri(l,u,c+V(.532f*t*r,.613f*r,0),milk);
-                beam(c-up(.52f*r),u,.059f,sun);
+                beam(c-up(.52f*r),u,.059f*relief,sun);
             }
-            star(c-along(.121f),.421f*r,stamped);
+            star(c-along(.121f*relief),.421f*r,stamped);
         }else{
             star(c,.52f*r,milk);
             for(float t:{-1.f,1.f}){
@@ -116,8 +118,8 @@ struct Care : BookCourt {
                 for(int j=1;j<=8;j++){
                     float u=j*.123f;
                     V q=c+V(sinf(2.52f*u)*t*.658f*r,(u-.558f)*r,0);
-                    beam(p,q,.039f,brass);
-                    if(j%2==1)tri(q,q+V(t*.031f,.28f,0),q+V(t*.152f,.185f,0),milk);
+                    beam(p,q,.039f*relief,brass);
+                    if(j%2==1)tri(q,q+V(t*.031f,.28f,0)*relief,q+V(t*.152f,.185f,0)*relief,milk);
                     p=q;
                 }
             }
@@ -182,8 +184,21 @@ struct Care : BookCourt {
                 for(float v:{-1.f,1.f})box({u+v*(l*.25f-.116f),2.6f,0},.246f,3.103f,.343f,wall);
                 box({u,1.088f,-.198f},l*.5f-.255f,.124f,.593f,limestone);
                 if(home()){
-                    box({u,1.166f,-.56f},l*.439f,.296f,.391f,malachite);
-                    m.leaves(a.w({u,1.362f,-.536f}),{l*.195f,.19f,.187f},31,6);
+                    const bool turn=care::hasBower()&&t>0&&k<0;
+                    float center=u+(turn?.583f:0.f),length=l*.439f-(turn?1.166f:0.f);
+                    box({center,1.166f,-.56f},length,.296f,.391f,malachite);
+                    if(care::hasBower()){
+                        // The leaf patches use world axes. Lay small tufts along
+                        // the real sill so they cannot extend over the porch.
+                        auto original=m.seed;
+                        int n=turn?6:9;
+                        for(int j=0;j<n;j++){
+                            float x=center+length*((j+.5f)/n-.5f);
+                            m.leaves(a.w({x,1.362f,-.536f}),{.174f,.165f,.147f},4,6);
+                        }
+                        // Keep the random stream of all other plantings intact.
+                        m.seed=original;m.pick(7);m.oldSpray(31,6);
+                    }else m.leaves(a.w({u,1.362f,-.536f}),{l*.195f,.19f,.187f},31,6);
                 }
             }
             for(float k:{-1.f,0.f,1.f}){
@@ -197,7 +212,8 @@ struct Care : BookCourt {
             box({x,4.99f,d},l,1.269f,.321f,wall);
             for(float u:{-1.f,1.f})box({x+u*(l*.5f-.121f),3.136f,d},.251f,2.454f,.318f,frameWood);
             if(!watch()){
-                V b(t*2.24f,0,-1.427f);
+                // Tuck the south post into the edge of the new porch rail.
+                V b(t*2.24f,0,home()&&t>0&&care::hasBower()?-1.661f:-1.427f);
                 box(b+up(1.838f),.232f,3.68f,.239f,stain());
                 box(b+up(.265f),.381f,.53f,.381f,stoneBlue);
                 beam(b+up(2.64f),b+V(-t*.933f,3.636f,0),.161f,honey);

@@ -13,8 +13,14 @@ constexpr int bookshopStart=305;
 constexpr int courtBooksStart=318;
 constexpr int careStart=331;
 constexpr int districtStart=350;
+constexpr int bowerStart=395;
+constexpr int roomsStart=403,detailsStart=448;
+constexpr int homesStart=458;
 constexpr Place places[]={
     {L"通学路と運河",0,0},{L"星の広場の昼市",43,45},{L"時計塔の北面",43,55},
+    {L"織工町・糸巻きの家",44,homesStart},{L"北東河岸・集合住宅",44,homesStart+7},
+    {L"織工町・迎えに行く道",44,homesStart+19},
+    {L"高台の貴族邸",44,homesStart+13},{L"吹き抜けの小演奏会",44,homesStart+14},
     {L"市庁舎の玄関",43,8},{L"イグニス寮の中庭",40,0},
     {L"アズライト寮",41,0},{L"クロノス寮",42,0},{L"商店街",16,0},
     {L"エルネ川と全市　北が上",44,0},{L"南からの鳥瞰",44,1},{L"東港と水路",44,7},
@@ -41,6 +47,11 @@ constexpr Place places[]={
     {L"石橋消防詰所",44,careStart+10},{L"消防・二台の車",44,careStart+11},
     {L"全市・地区の診療所",44,districtStart},{L"全市・消防詰所",44,districtStart+25},
     {L"全市・地区の孤児園",44,districtStart+40},
+    {L"地区の診療所・施術室",44,roomsStart},{L"地区の消防・車庫",44,roomsStart+25},
+    {L"五つの孤児園・団らん",44,roomsStart+40},{L"五つの孤児園・遊び",44,detailsStart},
+    {L"織工町・三つ目の橋",44,detailsStart+4},{L"河岸の消防・出動口",44,detailsStart+8},
+    {L"学園坂・木端の東屋",44,bowerStart},{L"卓の上の小さな街",44,bowerStart+1},
+    {L"木端の街・橋が架かる午後",44,bowerStart+2},{L"片付けのあとの東屋",44,bowerStart+4},
     {L"問屋裏・車大工と装蹄場",44,northStart+16},{L"問屋裏・六馬房の厩舎",44,northStart+21},
     {L"問屋裏・水を飲む栗毛",44,northStart+22},{L"御者の朝食堂・夜明け",44,northStart+24},
     {L"北門・見張り廊から",44,northStart+5},{L"問屋街・荷を分ける朝",44,northStart+6},

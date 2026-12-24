@@ -1,0 +1,61 @@
+<!doctype html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>五つの岸、家々の灯り｜アストラフォラの街区台帳</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#193835;--cream:#f5f1e5;--gold:#d9b573;--rust:#a44930;--line:#c6c5b4}
+body{margin:0;background:var(--cream);color:var(--ink);font:14px/1.7 "Yu Gothic UI",Meiryo,sans-serif}
+header,main,footer{max-width:1540px;margin:auto;padding:18px 3.6vw}
+header{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+h1,h2,h3{font-family:"Yu Mincho",serif;margin:0;font-weight:600}
+h1{font-size:clamp(24px,2.15vw,34px);letter-spacing:.06em}
+h2{font-size:22px;line-height:1.35}h3{font-size:17px}
+.small,small{font-size:12px;color:#536a62}
+.kicker{font:600 11px/1.4 Georgia,serif;letter-spacing:.25em;color:var(--rust)}
+button,select,input{border:1px solid #adaf9f;border-radius:4px;color:var(--ink);background:#fbf9f0;padding:7px 10px;font:inherit;max-width:100%}
+button,select,a{cursor:pointer}button:hover,button[aria-pressed=true]{background:var(--ink);color:#fff}
+a{color:#8d3924;text-underline-offset:3px}
+main{padding-top:0}.panes{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,345px);gap:24px}
+#sea{position:relative;background:#12393d;min-height:572px;border:1px solid #274948;border-radius:8px;overflow:hidden;box-shadow:0 9px 25px #15333515}
+canvas{position:absolute;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#tools,#label{position:absolute;display:flex;gap:5px;left:14px;top:14px}
+#label{top:auto;bottom:10px;color:#ffefd5;background:#163937ed;padding:5px 10px;pointer-events:none;border-radius:3px}
+#tools button{background:#193c3eeb;color:#f6e9c6;border-color:#abb89675;padding:3px 11px}#tools button:hover{background:#8f4026}
+#compass{position:absolute;right:20px;top:16px;color:var(--gold);font:19px Georgia;text-align:center;pointer-events:none}
+#panel{padding:4px 0}.line{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.bar{height:12px;display:flex;overflow:hidden;border-radius:2px;margin:12px 0}
+hr{border:none;border-top:1px solid var(--line);margin:15px 0}
+b{font-weight:600}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+strong{font:600 25px/1.32 Georgia,serif;font-variant-numeric:tabular-nums}
+i{height:10px;width:10px;display:inline-block;margin-right:6px;border-radius:50%}
+p{margin:8px 0}#detail{min-height:145px}
+#legend{display:flex;gap:20px;flex-wrap:wrap;margin-top:10px}
+#search{display:flex;gap:4px}#addr{width:127px}#msg{color:#923721}
+code{background:#e6e3d4;display:inline-block;padding:2px 6px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+th,td{padding:7px 12px;border-bottom:1px solid #ceccbc}th:first-child,td:first-child{text-align:left;padding-left:0}
+#browse{overflow:auto;max-height:335px}thead{position:sticky;top:0;background:var(--cream)}
+td button{padding:2px 7px}tr.active{background:#e7dfc7}
+footer{padding-top:0;max-width:1540px;color:#4a605c}
+@media(max-width:800px){.panes{grid-template-columns:minmax(0,1fr);gap:12px}#panel{min-width:0}.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}#sea{min-height:0;height:54vh}#legend{gap:12px}header{gap:8px}#detail{min-height:0}#label{font-size:11px}#tools{left:8px;top:8px}}
+</style>
+<header><div><div class="kicker">ASTRAFORA　 /　 PARCEL REGISTER</div>
+<h1>五つの岸、家々の灯り</h1></div>
+<div class="line"><select id="district" aria-label="地域"></select>
+<form id="search"><input id="addr" placeholder="P5430・E003" aria-label="住所か街区番号" maxlength="7"><button>探す</button></form></div></header>
+<main>
+<div class="panes"><div id="sea"><canvas aria-label="北を上にした用途図。区画を選ぶと右の台帳に表示"></canvas>
+<div id="tools"><button id="reset">全市</button><button id="minus">−</button><button id="plus">＋</button><button id="zoom">街区へ</button></div>
+<div id="compass">N<br>↑</div><div id="label"></div></div>
+<div id="panel"><div class="kicker" id="area"></div>
+<div class="line"><h2 id="title"></h2><button id="up">一つ上へ</button></div>
+<div id="msg" role="status"></div><div id="fig"></div>
+<hr><div id="detail"></div><hr>
+<h3>荷を扱う場所が増えたら</h3>
+<div id="compare"></div><small>上から商い控えめ・採用案・商い多め。地図と建物は採用案。公共用地を維持し、残る区画を再配分。</small></div></div>
+<div id="legend"></div><hr>
+<div class="line"><h2>街区別の内訳</h2><small>面積は住宅用の延べ床概算。商いの上階を一部含む。</small></div>
+<div id="browse"><table><thead><tr><th>街区</th><th>住宅</th><th>商い・工房</th><th>公共・共用</th><th>新規外観</th><th>住宅用床</th><th>推定住民（寮別）</th></tr></thead><tbody></tbody></table></div>
+</main><footer>アルヴィナたちの時代を想定した試作。比率の分母は配分対象区画。住宅の屋根数と世帯数は異なります。専用敷地の学園や市場は配分外です。<br>
+<a href="README.md">計算条件</a>　<a href="../welfare/index.html">福祉圏</a>　<a href="../../ecology/buildings.html">建築と生態</a></footer>
+<script src="plan.js"></script><script src="map.js"></script></html>

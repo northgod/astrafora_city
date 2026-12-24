@@ -98,6 +98,56 @@ D V litter(V base,V p,float density,float fp){
     V petal=r<.09f?V(.86f,.267f,.132f):r<.15f?V(.99f,.691f,.424f):V(.389f,.286f,.047f);
     return mix(base,petal*(w<0?.71f:1.18f),mask);
 }
+// Scuff the existing grass surface in the local axes of a yard. A sweep,
+// a damp rim and a cart rut have different widths but never add a layer
+// of geometry above the ground. Keep the footprint stable during motion.
+__device__ __noinline__ V gardenGround(V base,V p,float fp,float distance){
+    int cell=contactBin(contactCell(p.x),contactCell(p.z));
+    float sweep=0,rut=0,soil=0,paving=0,stone=0;
+    int end=localMarks.start[cell+1];
+    for(int i=localMarks.start[cell];i<end;i++){
+        const Contact& m=localMarks.source[localMarks.ids[i]];
+        if(m.kind<YardSweep)continue;
+        V q=p-m.p;
+        if(m.kind==QuarterWalk){
+            if(fabsf(q.y)>1.7f)continue;
+            float u=dot(q,m.out),v=q.z*m.out.x-q.x*m.out.z;
+            if(v<-.11f||v>m.rz||fabsf(u)>m.rx)continue;
+            float edge=fminf(1.26f-fabsf(v-2.64f),m.rx-fabsf(u));
+            float entry=fminf(1.005f-fabsf(u),2.46f-v);
+            float mask=smooth(-.236f,.18f,fmaxf(edge,entry)+.24f*(noise(p.x*3.f,p.z*3.f)-.5f));
+            if(mask>paving){
+                // Stagger the small setts and retain an irregular grassy edge.
+                float row=fl(v*3.4f),col=fl(u*1.97f+.5f*row);
+                float joint=fmaxf(fabsf(fract(v*3.4f)-.5f),fabsf(fract(u*1.97f+.5f*row)-.5f));
+                float mortar=smooth(.408f,.486f,joint)*smooth(.065f,.012f,fp);
+                stone=.76f+.39f*noise(.792f*row,1.09f*col)-.352f*mortar;
+                paving=mask;
+            }
+            continue;
+        }
+        if(fabsf(q.y)>.14f)continue;
+        float x=dot(q,m.out)/m.rx,z=(q.z*m.out.x-q.x*m.out.z)/m.rz;
+        float d=x*x+z*z;
+        if(d>1.7f)continue;
+        float width=fminf(.35f,fp/fminf(m.rx,m.rz));
+        float fray=(noise(p.x*7.6f,p.z*6.5f)-.5f)*.54f;
+        float a=1-smooth(.23f-width,1.07f+width,d+fray);
+        if(m.kind==YardSweep)sweep=fmaxf(sweep,a);
+        if(m.kind==YardRut)rut=fmaxf(rut,a);
+        if(m.kind==YardSoil)soil=fmaxf(soil,a);
+    }
+    if(sweep+rut+soil+paving==0)return base;
+    float variation=noise(p.x*2.9f,p.z*3.1f)-.5f;
+    float grain=(noise(p.x*63,p.z*69)-.5f)*smooth(.028f,.003f,fp);
+    float flecks=noise(p.x*21,p.z*23)-.5f;
+    float tint=1+.41f*variation+.37f*flecks+.49f*grain;
+    float fade=1-smooth(17.f,42.f,distance);
+    base=mix(base,V(.405f,.334f,.251f)*stone*(.8f+.2f*tint),paving*.95f*fade);
+    V paint=mix(base,V(.454f,.344f,.181f)*tint,.69f*sweep*fade);
+    paint=mix(paint,V(.199f,.115f,.059f)*tint,.76f*rut*fade);
+    return mix(paint,V(.088f,.045f,.021f)*tint,.89f*soil*fade);
+}
 __device__ __noinline__ V contactFinish(int k,V base,V p,V n,float seam,float fp,float& gloss,V& normal,float range,bool garden=false){
     int cell=contactBin(contactCell(p.x),contactCell(p.z));
     int last=localMarks.start[cell+1];
@@ -107,6 +157,7 @@ __device__ __noinline__ V contactFinish(int k,V base,V p,V n,float seam,float fp
     bool street=n.y>.72f;
     for(int a=localMarks.start[cell];a<last;a++){
         const Contact& m=localMarks.source[localMarks.ids[a]];
+        if(m.kind>=YardSweep)continue;
         V q=p-m.p;
         if(q.y<-.32f||q.y>1.26f)continue;
         if(m.kind==Doorstep||m.kind==Drain){

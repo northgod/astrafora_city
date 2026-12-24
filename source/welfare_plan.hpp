@@ -6,11 +6,20 @@ constexpr Parcel plots[]={
 };
 constexpr int n=int(std::size(plots));
 inline bool before=false;
+inline bool outfitted=true;
 inline bool enabled(){return care::enabled()&&!before;}
 struct Position {
     V door,x,z;
     float half,depth;
+    float rise=0;
     V at(V q)const{return door+x*q.x+up(q.y)+z*q.z;}
+    V room(V q)const{return at(q+up(rise));}
+    static constexpr float toe=-3.487f;
+    V path(float u,float v)const{
+        V p=room({u,0,v});
+        if(v<0)p.y+=(on(at({u,0,toe})).y+.052f-p.y)*(v/toe);
+        return p;
+    }
 };
 inline Position frames[n];
 inline int address[n],annex[n],built[n];
@@ -51,7 +60,32 @@ inline void survey(){
                 frames[k]={door,sideway,-front,half,d};
             }
         }
+        // Set the sill by the street, not by the highest uphill corner.
+        auto& r=frames[k];
+        if(outfitted)r.rise=on(r.at(along(Position::toe))).y-r.door.y+.211f;
     }
 }
 inline V at(int k,V q){return frames[k].at(q);}
+// Excavate only the interior of the footings. Keep the surveyed terrain,
+// including the sill and wheel tracks, for all neighbouring street queries.
+template<class Lots>inline bool cutFoundations(Mesh& mesh,V a,V b,V c,Paint old,const Lots& lots){
+    for(auto& r:lots){
+        if(sq(a-r.door)>136*136)continue;
+        float w=r.half-.23f;
+        auto code=[&](V p){
+            float x=dot(p-r.door,r.x),z=dot(p-r.door,r.z);
+            return (x<-w?1:x>w?2:0)|(z<r.toe+.05f?4:z>r.depth-.15f?8:0);
+        };
+        if(code(a)&code(b)&code(c))continue;
+        northgate::Poly land;land.add(a);land.add(b);land.add(c);
+        auto trim=[&](V p,V n){land.cut(r.at(p),n).emit(mesh,old);return land.n<3;};
+        if(trim(side(-w),r.x)||trim(side(w),-r.x)||
+           trim(along(r.toe+.05f),r.z)||trim(along(r.depth-.15f),-r.z))return true;
+        return true;
+    }
+    return false;
+}
+inline bool foundation(Mesh& mesh,V a,V b,V c,Paint old){
+    return outfitted&&enabled()&&cutFoundations(mesh,a,b,c,old,frames);
+}
 }

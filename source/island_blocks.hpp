@@ -38,6 +38,8 @@
                     m=Paint(0x667f46,Leaf)*(.64f+.36f*sun+.19f*shade);
                 }
             }
+            if(t[3]<256&&welfare::foundation(*this,a,c,b,m))continue;
+            if(t[3]<256&&housing::enabled()&&welfare::cutFoundations(*this,a,c,b,m,housing::homes))continue;
             if(t[3]<256&&care::paving(*this,a,c,b,m))continue;
             if(t[3]<256&&ostler::pave(*this,a,c,b,m))continue;
             if(t[3]<256&&letters::pave(*this,a,c,b,m))continue;
@@ -179,8 +181,13 @@
             id++;
         }
     }
+    bool landScan=false;
+    int quarterPlots=0,quarterHouses=0;
+    size_t quarterFaces=0;
     void islandTown(){
         int built[7]={};
+        if(island.plots.size()!=std::size(quarter::plan))throw std::runtime_error("Re-survey parcels");
+        const bool expand=quarter::active();
         for(auto& p:island.plots){
             V b=on(world(p[0],p[1])),f=E*p[2]+N*p[3];
             int k=int(p[7]),era=int(p[8]);
@@ -192,6 +199,9 @@
                (fabsf(b.x)<84&&b.z>-108&&b.z<115)||sq(b-S::basin)<62*62||nearest(b)<31)continue;
             bool noble=k==2||era==1;
             int aid=welfare::refs.at(&p-island.plots.data());
+            int plot=int(&p-island.plots.data());
+            int house=housing::refs.at(plot);
+            bool newHome=expand&&quarter::plan[plot].style!=0;
             // Paired narrow gables along the early trade routes. Wider spans,
             // iron-red tiles and pale drying cloth over the looms in the north.
             int count=!noble&&w>(era==2||era==3?11.6f:14.5f)?2:1;
@@ -201,14 +211,27 @@
                 float height=h+(j?R(-1.6f,2.7f):0.f)+(era==5?2:0);
                 bool yardLot=ostler::lot(b),renew=yardLot||northgate::replot(b);
                 int ref=-1;
-                farHome(a,f,w/count-.07f,d,height,noble,era,(renew||aid>=0)?&ref:nullptr);
+                if(newHome&&(renew||aid>=0||house>=0))throw std::runtime_error("Occupied quarter lot");
+                size_t start=tris.size();
+                farHome(a,f,w/count-.07f,d,height,noble,era,(renew||aid>=0||house>=0)?&ref:nullptr,
+                        newHome?plot:-1,j);
                 if(lots==was)continue;
                 built[era]++;
+                if(landScan){
+                    int code=house>=0?1:aid>=0?2:renew?3:0;
+                    printf("PARCEL %d %d %d %d %.3f %.3f %.3f %.3f %.3f %.3f %.3f\n",
+                           int(&p-island.plots.data())+1,j,count,code,p[0],p[1],height,
+                           on(a+f*(d*.5f)).y-a.y,on(a-f*(d*.5f)).y-a.y,
+                           on(a+x*(w*.5f/count)).y-a.y,on(a-x*(w*.5f/count)).y-a.y);
+                }
                 // Keep the address stream and consume the original random draws
                 // without leaving a chimney or a wash line in mid-air.
-                if(renew||aid>=0){
-                    if(renew&&aid>=0)throw std::runtime_error("Two uses of welfare lot");
-                    if(aid>=0){
+                if(renew||aid>=0||house>=0){
+                    if(int(renew)+(aid>=0)+(house>=0)>1)throw std::runtime_error("Two uses of city lot");
+                    if(house>=0){
+                        auto& r=housing::homes[house];
+                        (r.address<0?r.address:r.annex)=ref;
+                    }else if(aid>=0){
                         if(welfare::address[aid]<0)welfare::address[aid]=ref;
                         else welfare::annex[aid]=ref;
                     }
@@ -216,6 +239,16 @@
                     if(noble)pick(9);
                     else pick(5);
                     if(era==5&&!noble&&p[1]>480&&pick(4)==0)pick(3);
+                    continue;
+                }
+                if(newHome){
+                    // The old chimney, finial and laundry have been replaced.
+                    // Consume the same draws to preserve every subsequent address.
+                    if(noble)pick(9);else pick(5);
+                    if(era==5&&!noble&&p[1]>480&&pick(4)==0)pick(3);
+                    quarterFaces+=tris.size()-start;
+                    quarterHouses++;
+                    quarterPlots+=j==0;
                     continue;
                 }
                 if(noble&&pick(9)==0){
@@ -231,6 +264,13 @@
                     rect(ledge+up(.96f),f,w/count*.62f,1.88f,.12f,pick(3)?cream:azure);
                 }
             }
+        }
+        if(expand){
+            int expected=0;
+            for(auto& spec:quarter::plan)expected+=spec.style!=0;
+            if(quarterPlots!=expected||quarterHouses!=quarter::roofs)
+                throw std::runtime_error("Residential plan and built parcels disagree");
+            printf("QUARTERS %d plots %d houses %zu triangles\n",quarterPlots,quarterHouses,quarterFaces);
         }
         printf("Present-day roofs by district origin: %d %d %d %d %d %d\n",
             built[1],built[2],built[3],built[4],built[5],built[6]);

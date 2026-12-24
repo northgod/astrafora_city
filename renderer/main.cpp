@@ -37,7 +37,8 @@ extern "C" size_t swatchBytes();
 extern "C" void swatchProof(unsigned*,int);
 extern "C" void refreshDoors();
 extern "C" void setPortal(float a);
-extern "C" void upload(const Tri*,int,const Node*,int,const Lamp*,int,const unsigned*,const MovingPart*,int);
+extern "C" void upload(const Tri*,int,const Node*,int,const Lamp*,int,const unsigned*,const MovingPart*,int,const StageLayout*);
+namespace staging { StageLayout layout(const Mesh&); }
 extern "C" void sendForm(int,const Tri*,int,const Node*,int,const unsigned*,const unsigned*,int,int);
 extern "C" void bindCloth(const Thread *,int,const Stitch *,int,const unsigned short *,const WindSample *);
 extern "C" void bindStreet(const MovingPart *,int,int);
@@ -150,7 +151,8 @@ extern "C" const Pose *evaluateStreet(float t,float hour,int season){
 #include "climate_panel.hpp"
 extern "C" void setCafeDoor(int lot,float aperture);
 void startup(const Mesh& mesh){
-    upload(mesh.tris.data(),int(mesh.tris.size()),mesh.tree.data(),int(mesh.tree.size()),mesh.lamps.data(),int(mesh.lamps.size()),mesh.atlas.data(),mesh.parts.data(),int(mesh.parts.size()));
+    auto layout=staging::layout(mesh);
+    upload(mesh.tris.data(),int(mesh.tris.size()),mesh.tree.data(),int(mesh.tree.size()),mesh.lamps.data(),int(mesh.lamps.size()),mesh.atlas.data(),mesh.parts.data(),int(mesh.parts.size()),&layout);
     garden::upload(mesh);
     if(!previousTown)rooms::prepare(false);
     if(!previousTown){bindLodge(city::ignis::datum,city::ignis::across,city::ignis::benchCentre(0),city::ignis::benchCentre(1),city::ignis::welcome);loom::uploadSheets(mesh);}
@@ -197,7 +199,11 @@ void startup(const Mesh& mesh){
         booklight::bindCourt(3+i,c::base[i],c::axisX(i),c::axisZ(i),s.half,s.depth,7,i==c::Home?19:17,c::enabled());
     }
     setCafeDoor(previousTown?-1:city::shopLots[city::MilkCafe],0);
-    bindContacts(city::streetContacts.data(),int(city::streetContacts.size()));
+    {
+        auto marks=city::streetContacts;
+        marks.insert(marks.end(),city::quarterWalks.begin(),city::quarterWalks.end());
+        bindContacts(marks.data(),int(marks.size()));
+    }
     bindCloth(mesh.threads.data(),int(mesh.threads.size()),mesh.seams.data(),int(mesh.seams.size()),inks.data(),winds);
     street=&mesh;streetPoses.resize(mesh.rigs.size()+mesh.hands.size());
     bindStreet(mesh.parts.data(),int(mesh.parts.size()),int(streetPoses.size()));
@@ -356,6 +362,9 @@ static_assert(climatePanel::bookshopStart==city::estuary::firstBookshop,"Check b
 static_assert(climatePanel::courtBooksStart==city::estuary::firstBookcourt,"Check book court start");
 static_assert(climatePanel::careStart==city::estuary::firstCare,"Check care start");
 static_assert(climatePanel::districtStart==city::estuary::firstDistrict,"Check welfare start");
+static_assert(climatePanel::bowerStart==city::estuary::firstBower,"Check bower start");
+static_assert(climatePanel::homesStart==city::estuary::firstHousing,"Check residential start");
+static_assert(climatePanel::roomsStart==city::estuary::firstRooms&&climatePanel::detailsStart==city::estuary::firstDetails,"Check services start");
 static_assert(city::welfare::plots[25].kind==1&&city::welfare::plots[40].kind==2,"Check welfare groups");
 static_assert(climatePanel::letterStart==city::estuary::firstLetter,"Check letter court start");
 static_assert(climatePanel::craftStart==city::estuary::firstCraft,"Check the craft court launch points");
@@ -391,6 +400,11 @@ static_assert(climatePanel::northStart==city::estuary::firstNorthGate,"Check nor
 #include "bookshop_study.hpp"
 #include "bookcourt_study.hpp"
 #include "care_study.hpp"
+#include "housing_study.hpp"
+#include "room_catalogue.hpp"
+#include "stage_pages.hpp"
+#include "weave_study.hpp"
+#include "quarter_study.hpp"
 #include "errand_caption.hpp"
 #include "mill_study.hpp"
 #include "folio.hpp"
@@ -584,7 +598,16 @@ struct Editor{
         if(!listen)headphones=true;
         listen=breeze=true;
         status=std::wstring(city::estuary::stop(id).name)+L"　Ctrl+Shift+L 次へ　WASD 飛行　QE 上下";
-        if(id>=city::estuary::firstCare){
+        if(id>=city::estuary::firstHousing){
+            locked=following=false;
+            if(!city::housing::enabled())status+=L"　建造前";
+        }else if(id>=city::estuary::firstRooms){
+            locked=following=false;
+            if(!city::welfare::enabled()||!city::welfare::outfitted)status+=L"　内装前";
+        }else if(id>=city::estuary::firstBower){
+            locked=following=false;
+            if(!city::care::hasBower())status+=L"　建造前";
+        }else if(id>=city::estuary::firstCare){
             locked=following=false;
             if(!city::care::enabled()||(id>=city::estuary::firstDistrict&&!city::welfare::enabled()))status+=L"　建造前";
         }else if(id>=city::estuary::firstBookcourt){
@@ -781,6 +804,8 @@ struct Editor{
         status=view?L"訓練場　Ctrl+2 分岐　3 鏡　4 扉　5 本":L"アルの部屋から夕方の稽古へ";
         refresh=true;
     }
+    bool weaveStart=false;
+    int yardStart=-1,parcelStart=-1;
     int onLaunch=0,launchWing=loom::waterworks::east,launchCourt=0;
     void depart(int mode){
         using namespace city::ignis;
@@ -1462,7 +1487,10 @@ struct Editor{
                     changeBed(wp);return 0;
                 }
                 if(wp==VK_BACK&&(GetKeyState(VK_SHIFT)&0x8000)&&islandStop>=city::estuary::firstErrand){
-                    int start=islandStop>=city::estuary::firstCare?city::estuary::firstCare:
+                    int start=islandStop>=city::estuary::firstHousing?city::estuary::firstHousing:
+                              islandStop>=city::estuary::firstRooms?city::estuary::firstRooms:
+                              islandStop>=city::estuary::firstBower?city::estuary::firstBower:
+                              islandStop>=city::estuary::firstCare?city::estuary::firstCare:
                         islandStop>=city::estuary::firstBookcourt?city::estuary::firstBookcourt:
                         islandStop>=city::estuary::firstBookshop?city::estuary::firstBookshop:
                               islandStop>=city::estuary::firstPress?city::estuary::firstPress:
@@ -1643,7 +1671,12 @@ struct Editor{
         if(!test){
             if(onLaunch==46&&!city::visitors::pools.empty())enterFish(launchCourt);
             else if(onLaunch==45)enterBoil();
-            else if(onLaunch==44)enterIsland(launchCourt);
+            else if(onLaunch==44){
+                enterIsland(launchCourt);
+                if(weaveStart)setLens(staging::weaveCamera(-42.f));
+                if(yardStart>=0)setLens(city::housing::court(yardStart));
+                if(parcelStart>=0)setLens(staging::parcelCamera(parcelStart,0));
+            }
             else if(onLaunch==43)enterTower(launchCourt);
             else if(onLaunch==42)enterChronos(launchCourt);
             else if(onLaunch==41)enterAzure(0);
@@ -2577,6 +2610,29 @@ static bool runRecentStudies(const std::wstring& mode,int argc,wchar_t** argv){
     if(!previousTown&&!city::eastlock::bare&&mode==L"--lockfilm"&&argc==5){
         city::eastlock::film(_wtoi(argv[2]),_wtoi(argv[3]),argv[4]);return true;
     }
+        if(city::housing::enabled()&&mode==L"--parcel"&&argc==3){
+            Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstHousing;
+            viewer.parcelStart=staging::parcelId(argv[2]);
+            viewer.run(false);return true;
+        }
+        if(city::housing::enabled()&&mode==L"--yards"&&(argc==2||argc==3)){
+            Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstHousing;
+            viewer.yardStart=argc==3?staging::number(argv[2],int(std::size(city::housing::yardShots))):0;
+            viewer.run(false);return true;
+        }
+        if(!previousTown&&argc==2&&(mode==L"--housing"||(mode==L"--weavers"&&city::housing::enabled()))){
+            Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstHousing;
+            viewer.weaveStart=mode==L"--weavers";
+            viewer.run(false);return true;
+        }
+        if(!previousTown&&argc==2&&mode==L"--services"){
+            Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstRooms+40;
+            viewer.run(false);return true;
+        }
+        if(!previousTown&&argc==2&&mode==L"--bower"){
+            Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstBower;
+            viewer.run(false);return true;
+        }
         if(!previousTown&&argc==2&&mode==L"--welfare"){
             Editor viewer;viewer.onLaunch=44;viewer.launchCourt=city::estuary::firstDistrict;
             viewer.run(false);return true;
@@ -2833,6 +2889,18 @@ int wmain(int argc,wchar_t** argv){
         if(argc>2&&std::wstring(argv[1])==L"--fullwharf"){
             city::wholesale::dense=true;--argc;++argv;
         }
+        if(argc>2&&std::wstring(argv[1])==L"--oldquarters"){
+            city::quarter::before=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--oldhousing"){
+            city::housing::before=true;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--oldservices"){
+            city::welfare::outfitted=false;--argc;++argv;
+        }
+        if(argc>2&&std::wstring(argv[1])==L"--oldbower"){
+            city::care::beforeBower=true;--argc;++argv;
+        }
         if(argc>2&&std::wstring(argv[1])==L"--oldwelfare"){
             city::welfare::before=true;--argc;++argv;
         }
@@ -2929,6 +2997,13 @@ int wmain(int argc,wchar_t** argv){
             argc-=2;argv+=2;
             selectBenchCameras();
         }
+        bool keepRooms=argc>1&&std::wstring(argv[1])==L"--keep-rooms";
+        if(keepRooms){--argc;++argv;}
+        std::wstring stageOption;
+        if(argc>1&&std::wstring(argv[1])==L"--stage"){
+            if(argc<4||!*argv[2])throw std::runtime_error("Use --stage 464,472,P5467,W0|all|roam|steady|bold|legacy followed by a command");
+            stageOption=argv[2];argc-=2;argv+=2;
+        }
         std::wstring mode=argc>1?argv[1]:L"--view";
         if(sw::target>=0&&(mode==L"--swatchproof"||mode==L"--glb"))
             throw std::runtime_error("Use swatch overrides for rendered views only");
@@ -2937,13 +3012,31 @@ int wmain(int argc,wchar_t** argv){
         city::ignis::welcome=!previousTown&&(balcony||mode==L"--welcome"||mode==L"--welcomestill"||
             mode==L"--welcomecheck"||mode==L"--welcomebench");
         city::ignis::expedition=!previousTown&&(mode==L"--expedition"||mode==L"--expeditionstill"||mode==L"--expeditioncheck");
-        city::Block cityMesh;cityMesh.staticExport=mode==L"--glb";cityMesh.construct();city::shopShots();city::details();
+        city::Block cityMesh;cityMesh.staticExport=mode==L"--glb";
+        staging::Drain waitForRooms; // drain the speculative job before the city is destroyed
+        cityMesh.splitRooms=city::housing::enabled()&&stageOption!=L"legacy"&&
+            mode!=L"--agecheck"&&!cityMesh.staticExport;
+        // Exports and complete geometry audits still use the authored scene.
+        bool bakeRooms=mode==L"--bake-rooms";
+        bool audit=mode.find(L"check")!=std::wstring::npos&&mode!=L"--stagecheck"&&mode!=L"--housingcheck";
+        if(cityMesh.splitRooms&&!keepRooms&&!bakeRooms&&!audit&&mode!=L"--budget"&&mode!=L"--doorways")
+            staging::loadRooms(cityMesh);
+        cityMesh.landScan=mode==L"--landscan"&&argc==2&&city::housing::enabled();
+        cityMesh.construct();city::shopShots();city::details();
+        if(cityMesh.landScan)return 0;
         if(!previousTown&&!cityMesh.staticExport&&city::riverbed::enabled)city::riverbed::init();
         if(!previousTown&&!cityMesh.staticExport){
             city::boil::survey();
             city::visitors::stock(cityMesh);
         }
         city::reportHomes();
+        if(bakeRooms){
+            cityMesh.emitRoom=city::Block::Housing::replay;
+            cityMesh.build(true);
+            cityMesh.checkRoomIndex(true);
+            staging::compileRooms(cityMesh);
+            return 0;
+        }
         if(!previousTown)lane::acoustic::town.build();
         if(mode==L"--shoalcheck"&&(argc==2||argc==3)&&!city::visitors::pools.empty()){
             city::visitors::checkBodies(cityMesh);
@@ -2953,6 +3046,13 @@ int wmain(int argc,wchar_t** argv){
         if(mode==L"--boilcheck"&&(argc==2||argc==3)&&!previousTown&&!city::cut::bare){
             cityMesh.build(argc==3);street=&cityMesh;
             city::boil::check(cityMesh,argc==3?argv[2]:nullptr);return 0;
+        }
+        if(mode==L"--quartercheck"&&argc==2&&city::quarter::active()){
+            cityMesh.build(true);staging::parcelCheck(cityMesh);return 0;
+        }
+        if(mode==L"--housingcheck"&&argc==2&&city::housing::enabled()){
+            cityMesh.build(true);street=&cityMesh;cityMesh.checkRoomIndex(true);
+            city::housing::check(cityMesh);return 0;
         }
         if(mode==L"--carecheck"&&argc==2&&!previousTown&&city::care::enabled()){
             cityMesh.build(true);street=&cityMesh;city::care::check(cityMesh);return 0;
@@ -3102,8 +3202,40 @@ int wmain(int argc,wchar_t** argv){
         }
         if(mode==L"--glb"&&argc==3){exportGLB(cityMesh,argv[2]);return 0;}
         if(mode==L"--doorways"&&argc==3){cityMesh.build();autumn::doorways(cityMesh,argv[2]);return 0;}
-        cityMesh.build(true);startup(cityMesh);
-        if(!previousTown)clockRain::bake(cityMesh,mode==L"--towerclimate",mode==L"--agecheck");
+        cityMesh.build(true);
+        // The builder reserves two nodes per face. Return its unused
+        // capacity once, outside the frame loop, in both comparison modes.
+        cityMesh.tree.shrink_to_fit();
+        staging::configure(cityMesh,stageOption,mode,argc,argv);
+        startup(cityMesh);
+        cityMesh.checkRoomIndex(mode==L"--stagecheck");
+        if(!previousTown)clockRain::bake(cityMesh,mode==L"--towerclimate",mode==L"--agecheck",staging::pool);
+        staging::warm();
+        if(city::housing::enabled()&&mode==L"--parcelviews"&&argc>=4){
+            staging::parcelViews(argc,argv);release();CoUninitialize();return 0;
+        }
+        if(city::housing::enabled()&&mode==L"--yardviews"&&argc>=3){
+            auto light=city::estuary::take(city::estuary::firstHousing);
+            daybook::prepare(light);rain::skyClock=light.observation;
+            std::filesystem::path folder=argv[2];
+            if(!std::filesystem::create_directory(folder))throw std::runtime_error("Use a fresh yard folder");
+            constexpr int count=int(std::size(city::housing::yardShots));
+            for(int n=0;n<(argc==3?count:argc-3);n++){
+                int i=argc==3?n:staging::number(argv[n+3],count);
+                auto cam=city::housing::court(i);
+                auto path=folder/(std::to_string(i)+".png");
+                if(std::filesystem::exists(path))throw std::runtime_error("Duplicate yard view");
+                shoot(cam,1920,1080,12,light.dusk,light.time,path.wstring());
+                printf("YARD %d P%d\n",i,city::housing::yardShots[i].address);
+            }
+            release();CoUninitialize();return 0;
+        }
+        if((mode==L"--weaversbench"&&argc==2)||((mode==L"--weaversviews"||mode==L"--weaversfilm")&&argc==3)){
+            staging::weave(mode,argc==3?argv[2]:L"");release();CoUninitialize();return 0;
+        }
+        if(mode==L"--facadeviews"&&argc==3){staging::facadeViews(argv[2]);release();CoUninitialize();return 0;}
+        if(mode==L"--stagecheck"&&argc==2){staging::test();release();CoUninitialize();return 0;}
+        if(mode==L"--stagebench"&&argc==2){staging::benchmark();release();CoUninitialize();return 0;}
         if(choose){
             Editor viewer;
             auto where=climatePanel::places[opening.place];

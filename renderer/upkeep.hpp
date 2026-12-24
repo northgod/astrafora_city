@@ -1,6 +1,7 @@
 #pragma once
 // GPU address data, aligned with the existing gable orientation. No triangle
 // or texture coordinate is needed for the additional layers of paint.
+HD float quarterLevels(float h){return fmaxf(2.f,fminf(6.f,floorf(h/3.08f+.5f)));}
 struct Upkeep {
     V p,f;
     float width,height,depth;
@@ -8,6 +9,8 @@ struct Upkeep {
     int trade; // -1 private home, -2 distant massing, otherwise shop index
     unsigned char leaders=0; // 0 absent, 1 right side, 2 both sides
     signed char quay=-1;
+    unsigned char style=0,life=0,wardTone=0;
+    float landing=0;
     unsigned short pitchMM=0; // rise from the header, in mm
 };
 extern "C" void bindUpkeep(const Upkeep*,int);

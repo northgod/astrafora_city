@@ -151,7 +151,7 @@ inline void checkSelection(){
     selectAge(slot(requested));
     printf("CITY CLIMATE PASS %d steps from 0 to 1000, restored %d\n",steps,yearOf(age));
 }
-inline void bake(const Mesh& mesh,bool study,bool audit){
+inline void bake(const Mesh& mesh,bool study,bool audit,const StageLayout& pool){
     using Timer=std::chrono::steady_clock;
     auto begin=Timer::now();
     auto field=survey();
@@ -169,7 +169,8 @@ inline void bake(const Mesh& mesh,bool study,bool audit){
     clockUpload(report.pages.data());cityUpload(result.table.data());
     selectAge(slot(requested));
     double ms=std::chrono::duration<double,std::milli>(Timer::now()-begin).count();
-    size_t bytes=sizeof(Sample)*(report.pages.size()+result.table.size())+mesh.tris.size()*sizeof(cityMap::Face);
+    size_t fields=pool.leaves?size_t(pool.fixedTris+pool.roomTris):mesh.tris.size();
+    size_t bytes=sizeof(Sample)*(report.pages.size()+result.table.size())+fields*sizeof(cityMap::Face);
     printf("CITY BAKE years %d seed %u days %d bytes %zu survey %.2f ms total %.2f ms\n",yearOf(age),seed,days,bytes,
            std::chrono::duration<double,std::milli>(measured-begin).count(),ms);
     printf("REDUCTION 60 months -> 5 years city max absolute error %.9g tower %.9g\n",result.maxError,report.maxError);

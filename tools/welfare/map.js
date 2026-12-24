@@ -1,8 +1,27 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const {names,chart,cases,years}=window.WELFARE;
-const title=['診療所','消防詰所','孤児園','全施設'];
-const tint=['#17638d','#b34832','#247153','#f2c987'];
+// Same order and motifs as Welfare::facade and Care::crest. A facility's
+// name, district and selection state never change its identifying mark.
+const emblems=[
+ {title:'診療所',color:'#17638d',name:'導きの星',paths:[
+  ['#fff9e2','M0-8.7 1.3-3.1 3.9-4.5 2.7-1.5 6.4 0 2.7 1.2 3.9 4.2 1.3 2.8 0 7 -1.3 2.8 -3.9 4.2 -2.7 1.2 -6.4 0 -2.7-1.5 -3.9-4.5 -1.3-3.1Z'],
+  ['#f6d48d','M-1 8Q-12 4-7-5Q-7 4-1 8M1 8Q12 4 7-5Q7 4 1 8']]},
+ {title:'消防詰所',color:'#b34832',name:'鐘',paths:[
+  ['#ffdfa0','M-7.5 4.7V3.5C-4 1.8-7-5.5-1.3-6.5V-8H1.3V-6.5C7-5.5 4 1.8 7.5 3.5V4.7ZM-2.1 5.8A2.1 2.1 0 0 0 2.1 5.8Z']]},
+ {title:'孤児園',color:'#247153',name:'糸星',paths:[
+  ['#fff9e2','M-7.4-7.8 -1-3H-7ZM7.4-7.8 1-3H7Z'],
+  ['#ffdb81','M-7.3-2.5 -5.3-2.5 0 5.8 5.3-2.5 7.3-2.5 0 8.6Z M0-5.6 .8-1.9 2.6-2.6 1.9-.8 5.3 0 1.9 .8 2.6 2.6 .8 1.9 0 5 -.8 1.9 -2.6 2.6 -1.9 .8 -5.3 0 -1.9-.8 -2.6-2.6 -.8-1.9Z']]}
+];
+const title=[...emblems.map(e=>e.title),'全施設'];
+const tint=[...emblems.map(e=>e.color),'#f2c987'];
+const glyphs=emblems.map(e=>e.paths.map(([fill,d])=>[fill,new Path2D(d)]));
+function badge(s){
+ const e=emblems[s];
+ if(!e)return '';
+ return '<svg class="badge" aria-hidden="true" viewBox="-12 -12 24 24"><circle r="11" fill="'+e.color+'" stroke="#f9e8c7"/>'+
+  e.paths.map(([color,d])=>'<path fill="'+color+'" d="'+d+'"/>').join('')+'</svg>';
+}
 const ink='#133441';
 const num=n=>n.toLocaleString('ja-JP');
 const round=n=>Math.round(n*10)/10;
@@ -11,12 +30,17 @@ const data=()=>cases[pick];
 const canvas=$('scene'),ct=canvas.getContext('2d');
 const digits=(v,unit,caption)=>'<div><b>'+v+'<i>'+unit+'</i></b><span>'+caption+'</span></div>';
 const siteId=(s,i)=>pick===0||!i?(i?[349,374,389][s]+i:[336,341,332][s]):'案';
+function viewsFor(s,i){
+ const street=siteId(s,i);
+ if(street==='案')return null;
+ return [street,i?street+53:[337,343,333][s]];
+}
 function render(){
  const {sites,wards,views,house,pop}=data();
  const v=views[mode],n=sites.map(a=>a.length),total=n.reduce((a,b)=>a+b);
  $('open').setAttribute('aria-pressed',String(!mode));
  $('closed').setAttribute('aria-pressed',String(!!mode));
- document.querySelector('nav').innerHTML=[3,0,1,2].map(s=>'<button aria-pressed="'+(s===category)+'" style="--dot:'+tint[s]+'" data-group="'+s+'">'+title[s]+'<span>'+(n[s]||total)+'</span></button>').join('');
+ document.querySelector('nav').innerHTML=[3,0,1,2].map(s=>'<button aria-pressed="'+(s===category)+'" data-group="'+s+'">'+badge(s)+title[s]+'<span>'+(n[s]??total)+'</span></button>').join('');
  $('caption').textContent=['01  /  HEALING','02  /  FIRE WATCH','03  /  CHILDREN','00  /  THE FIVE BANKS'][category];
  $('heading').textContent=['歩いて通える診療所','一番近い班が出動中なら','家を離れるときの受け皿',mode?'橋が閉じた日の五つの陸地':'五つの陸地で支え合う'][category];
  const mean=house.mean;
@@ -35,8 +59,12 @@ function render(){
  ][category];
  $('places').innerHTML=wards.map((r,i)=>'<tr><td>'+names[i]+'</td><td>'+num(r[0])+'</td>'+r.slice(1,4).map((x,k)=>'<td'+(k===category?' style="color:'+tint[k]+';font-weight:bold"':'')+'>'+x+'</td>').join('')+'</tr>').join('');
  $('explain').textContent='住民数は四捨五入。通院は受診枠を考慮した片道、消防は出動中の班も考慮した推計。色の付いた印を選ぶと、受け持つ範囲が分かります。';
- $('key').textContent=category===3?'● 青　診療所　　◆ 朱　消防詰所　　■ 緑　孤児園　　金縁は既存の三施設':category===2?'■ 緑　孤児園　　家を選ぶと最寄りの相談圏を表示。入居先は個々に決める。':'濃い点は'+(category===0?'通院に12分':'最寄りの消防に8分')+'を超える区画。施設を選ぶとその担当圏を表示。';
- $('rows').innerHTML=sites.map((g,s)=>g.map((item,i)=>'<tr><td><button data-site="'+s+','+i+'">'+item.name+'</button></td><td>'+item.xy[0]+'</td><td>'+item.xy[1]+'</td><td>'+siteId(s,i)+'</td></tr>').join('')).join('');
+ const legend=emblems.map((e,s)=>category===3||s===category?
+  '<span>'+badge(s)+e.title+'の'+e.name+'</span>':'').join('');
+ $('key').innerHTML=legend+'<span>'+(category===3?'金縁は既存の三施設':category===2?
+  '家を選ぶと最寄りの相談圏を表示。入居先は個々に決める。':
+  '濃い点は'+(category===0?'通院に12分':'最寄りの消防に8分')+'を超える区画。施設を選ぶとその担当圏を表示。')+'</span>';
+ $('rows').innerHTML=sites.map((g,s)=>g.map((item,i)=>'<tr><td><button data-site="'+s+','+i+'">'+item.name+'</button></td><td>'+item.xy[0]+'</td><td>'+item.xy[1]+'</td><td>'+(viewsFor(s,i)?.join(' / ')??'案')+'</td></tr>').join('')).join('');
  details();draw();capacity();
 }
 function details(){
@@ -49,8 +77,10 @@ function details(){
   return;
  }
  const [s,i]=focusSite,item=data().sites[s][i],a=data().views[mode][s].load[i];
- const address=siteId(s,i);
- $('focusBox').innerHTML='<div class="place"><h3>'+item.name+'</h3><button id="clear">解除</button></div><p>'+['一日約'+round(a)+'件の受診','年約'+round(a)+'件の第一応援先','相談圏からの平均在園需要 '+a+'人'][s]+'　'+(address==='案'?'配置試案':'3D視点 '+address)+'</p><small>東 '+item.xy[0]+' m　北 '+item.xy[1]+' m　'+(i?'区画 P'+String(item.plot+1).padStart(4,'0'):'既存の拠点')+'</small>';
+ const pair=viewsFor(s,i);
+ const address=pair?'外観 '+pair[0]+'　室内 '+pair[1]:'配置試案';
+ $('focusBox').innerHTML='<div class="place"><h3>'+item.name+'</h3><button id="clear">解除</button></div><p>'+['一日約'+round(a)+'件の受診','年約'+round(a)+'件の第一応援先','相談圏からの平均在園需要 '+a+'人'][s]+'　'+address+'</p><small>東 '+item.xy[0]+' m　北 '+item.xy[1]+' m　'+(i?'区画 P'+String(item.plot+1).padStart(4,'0'):'既存の拠点')+'</small>';
+ if(pair&&s===2&&i)$('focusBox').insertAdjacentHTML('beforeend','<p>遊びの視点 '+(447+i)+'　'+['製本板の小劇場','二人でのばした丸パン','二艘の帆舟','端材の軸と紙の風車','三つ目の橋'][i-1]+'</p>');
  $('clear').onclick=()=>{focusSite=null;draw();details()};
 }
 function capacity(){
@@ -123,23 +153,27 @@ function draw(){
     pins.push({x,y,s,i,v});
    });
  });
- const r=Math.max(4.1,Math.min(8.4,scale*43));
- // Keep the two gold-edged sites at the school gate separately selectable.
- for(let k=1;k<pins.length;k++)for(let j=0;j<k;j++){
-  const p=pins[k],q=pins[j];if(Math.hypot(p.x-q.x,p.y-q.y)<r*2.18){
-   const tx=p.x,ty=p.y; p.x=q.x+(tx>q.x?1:-1)*r*2.2;
-   bar(tx,ty,p.x,p.y,'#77674c',1.45);
+ const r=Math.max(5.8,Math.min(9.4,scale*50));
+ // On a narrow map, keep each mark legible and draw a leader to the true site.
+ // Check every earlier mark after each move, including the school gate pair.
+ for(let k=1;k<pins.length;k++){
+  const p=pins[k],placed=pins.slice(0,k),ox=p.x,oy=p.y;
+  const free=(x,y)=>placed.every(q=>Math.hypot(q.x-x,q.y-y)>=2*r+1.2+(!q.i?2.4:0)+(!p.i?2.4:0));
+  if(free(ox,oy))continue;
+  search:for(let offset=1;offset<=6*r;offset++)for(let n=0;n<16;n++){
+   const a=n*Math.PI/8,x=ox+offset*Math.cos(a),y=oy+offset*Math.sin(a);
+   if(free(x,y)){p.x=x;p.y=y;break search}
   }
+  bar(ox,oy,p.x,p.y,'#77674c',1.45);
  }
  for(const {x,y,s,i} of pins){
   const sel=focusSite&&s===focusSite[0]&&i===focusSite[1];
   ct.globalAlpha=focusSite&&!sel?.44:1;
   if(sel||!i){dot(x,y,r+(sel?5.3:2.4));fill(sel?'#fff1ce':'#fbc463');stroke('#503d27',1)}
-  ct.save();ct.translate(x,y);
-  if(s===0)dot(0,0,r);
-  else {if(s===1)ct.rotate(Math.PI/4);ct.beginPath();let q=r*(s===1?.832:.916);ct.rect(-q,-q,q*2,q*2)}
-  fill(tint[s]);stroke('#fff7d9',1.15);ct.restore();
-  if(sel||!i){dot(x,y,r*.31);fill('#ffdf8b')}
+  dot(x,y,r);fill(tint[s]);stroke('#fff7d9',1.05);
+  ct.save();ct.translate(x,y);ct.scale(r/11,r/11);
+  for(const [color,shape] of glyphs[s]){ct.fillStyle=color;ct.fill(shape)}
+  ct.restore();
   ct.globalAlpha=1;
  }
  label('N',31,24,13,'#f3d4a2');bar(31,30,31,64,'#f8dfa8',1);

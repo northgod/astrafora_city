@@ -58,7 +58,7 @@ struct Preview {
         float travel=len(delta);
         V gaze=unit(c.look-c.eye);
         V direction=previousWidth&&travel>.001f&&travel<1.5f?unit(delta):gaze;
-        focus.predicting=moving;
+        focus.travelling=moving;focus.predicting=moving;
         focus.ahead=c.eye+direction*4.5f;
         // Anticipate a turn through a doorway, including the staggered
         // changing-room entrance where a straight ray would hit a wall.

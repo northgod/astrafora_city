@@ -2,6 +2,7 @@
 #include "flex.hpp"
 #include <atomic>
 #include <future>
+#include <cstring>
 namespace {
 struct Bounds {
     V low=1e15f, high=-1e15f;
@@ -303,7 +304,93 @@ void Mesh::build(bool decorate){
         bounds.low=bounds.low-V(.0002f);bounds.high=bounds.high+V(.0002f);
         b.items.push_back({bounds,(bounds.low+bounds.high)*.5f,i++});
     }
-    b.split(0,0,i,0);tree.resize(b.used.load());
+    roomPages.clear();
+    if(!fromCatalogue())roomIndex.clear();
+    auto join=[&](int at,int left){
+        auto &l=tree[left],&r=tree[left+1];
+        tree[at]={lo(l.low,r.low),left,hi(l.high,r.high),0};
+    };
+    if(fromCatalogue()){
+        if(!splitRooms||!emitRoom||!roomSpans.empty())throw std::runtime_error("Mixed room storage");
+        int n=int(roomIndex.size());
+        if(n%std::size(lastRoom))throw std::runtime_error("Missing detail bank");
+        b.used=2*n+1;
+        b.split(1,0,i,1);
+        int base=i,nextNode=b.used.load();
+        for(int k=0;k<n;k++){
+            const auto& r=roomIndex[k];
+            int root=n+1+k,end=base+int(r.faces),endNode=nextNode+int(r.nodes)-1;
+            tree[root]={r.bounds.low,0,r.bounds.high,-1-k};
+            roomPages.push_back({root,base,end,nextNode,endNode});
+            base=end;nextNode=endNode;
+        }
+        for(int j=n;j>=2;j--)join(j,2*j-1);
+        join(0,1);
+    }else if(!splitRooms||roomSpans.empty())b.split(0,0,i,0);
+    else{
+        // Keep the original order until material stamping is complete.
+        // Static room runs are the tail of both sorted arrays.
+        std::vector<std::vector<Item>> rooms;
+        size_t prev=0;
+        for(auto span:roomSpans){
+            if(span.first<prev||span.end>tris.size()||span.first>=span.end||span.id<0||
+               size_t(span.id)>=roomSpans.size())throw std::runtime_error("Invalid static room span");
+            if(span.id>=int(rooms.size()))rooms.resize(span.id+1);
+            for(size_t j=span.first;j<span.end;j++){
+                if((!owner.empty()&&owner[j]>=0)||tris[j].mat.mode<0||tris[j].mat.mode>=Card||
+                   tris[j].mat.mode==RiverBed)throw std::runtime_error("Non-static room detail");
+            }
+            for(auto& hand:hands)if(hand.first<span.end&&hand.end>span.first)
+                throw std::runtime_error("Animated room detail");
+            rooms[span.id].insert(rooms[span.id].end(),b.items.begin()+span.first,b.items.begin()+span.end);
+            prev=span.end;
+        }
+        int base=int(roomSpans.front().first),tail=base;
+        for(auto span:roomSpans){
+            for(;tail<int(span.first);tail++)b.items[base++]=b.items[tail];
+            tail=int(span.end);
+        }
+        for(;tail<i;tail++)b.items[base++]=b.items[tail];
+        // 0 = union, 1 = city, 2..2n = breadth-first page directory.
+        int n=int(rooms.size());
+        b.used=2*n+1;
+        b.split(1,0,base,1);
+        for(int k=0;k<n;k++){
+            if(rooms[k].empty())throw std::runtime_error("Missing residential detail layer");
+            int root=n+1+k,end=base+int(rooms[k].size()),first=b.used.load();
+            std::copy(rooms[k].begin(),rooms[k].end(),b.items.begin()+base);
+            int level=1;for(int a=root-1;a>1;a/=2)++level;
+            b.split(root,base,end,level);
+            roomPages.push_back({root,base,end,first,b.used.load()});
+            if(emitRoom){
+                // Map a replay's emission order to the exact production
+                // BVH order. The original spans increase monotonically.
+                auto& index=roomIndex.emplace_back();
+                index.order.reserve(end-base);
+                const auto& raw=rooms[k];
+                for(int j=base;j<end;j++){
+                    auto it=std::lower_bound(raw.begin(),raw.end(),b.items[j].index,
+                        [](const Item& a,int id){return a.index<id;});
+                    if(it==raw.end()||it->index!=b.items[j].index)
+                        throw std::runtime_error("Lost room primitive");
+                    index.order.push_back(uint32_t(it-raw.begin()));
+                }
+                index.leaves.reserve(1+b.used.load()-first);
+                auto save=[&](auto&& visit,int at)->void{
+                    const auto& node=tree[at];
+                    if(node.count>65535)throw std::runtime_error("Room leaf too large");
+                    index.leaves.push_back(uint16_t(node.count));
+                    if(!node.count){visit(visit,node.start);visit(visit,node.start+1);}
+                };
+                save(save,root);
+            }
+            base=end;
+        }
+        if(base!=i)throw std::runtime_error("Incomplete room partition");
+        for(int j=n;j>=2;j--)join(j,2*j-1);
+        join(0,1);
+    }
+    tree.resize(b.used.load());
     std::vector<Tri> ordered;ordered.reserve(i);
     for(auto& item:b.items)ordered.push_back(tris[item.index]);tris.swap(ordered);
     if(!owner.empty()){
@@ -397,6 +484,77 @@ void Mesh::build(bool decorate){
     }
     printf("%d primitives (%zu leaf patches), %zu nodes, depth %d, %zu lamps\n",i,patches,tree.size(),b.depth.load(),lamps.size());
 }
+size_t Mesh::indexBytes()const{
+    size_t bytes=roomIndex.capacity()*sizeof(RoomIndex);
+    // Include the resource header, plot, lengths and both corners per lot.
+    if(fromCatalogue())bytes+=8+roomIndex.size()*(12+2*sizeof(V));
+    for(auto& r:roomIndex)
+        bytes+=r.faceCount()*sizeof(uint32_t)+r.nodeCount()*sizeof(uint16_t);
+    return bytes;
+}
+void Mesh::rebuildRoom(int k,Mesh& out)const{
+    auto& index=roomIndex.at(k);
+    std::vector<Tri> emitted;
+    emitRoom(*this,k,emitted);
+    if(emitted.size()!=index.faceCount())throw std::runtime_error("Room recipe changed triangle count");
+    out.roomKey=k;
+    out.tris.resize(emitted.size());
+    out.tree.resize(index.nodeCount());
+    int next=1,token=0,face=0;
+    auto fit=[&](auto&& visit,int at)->void{
+        int count=index.leaf(token++);
+        auto& q=out.tree.at(at);
+        if(count){
+            if(face+count>int(emitted.size()))throw std::runtime_error("Room leaf beyond buffer");
+            q.start=face;q.count=count;
+            Bounds box;
+            for(int j=0;j<count;j++,face++){
+                auto& t=out.tris[face]=emitted.at(index.rank(face));
+                box.add(t.a);box.add(t.a+t.e);box.add(t.a+t.f);
+            }
+            q.low=box.low-V(.0002f);q.high=box.high+V(.0002f);
+        }else{
+            int a=next;next+=2;
+            visit(visit,a);visit(visit,a+1);
+            auto& l=out.tree[a];auto& r=out.tree[a+1];
+            q={lo(l.low,r.low),a,hi(l.high,r.high),0};
+        }
+    };
+    fit(fit,0);
+    if(face!=int(out.tris.size())||next!=int(out.tree.size())||token!=next||
+       (index.packed&&(len(out.tree[0].low-index.bounds.low)>.00001f||len(out.tree[0].high-index.bounds.high)>.00001f)))
+        throw std::runtime_error("Incomplete room replay");
+}
+void Mesh::checkRoomIndex(bool verify){
+    if(!emitRoom||roomPages.empty())return;
+    if(fromCatalogue()){
+        if(verify)for(int k=0;k<int(roomIndex.size());k++){Mesh unit;rebuildRoom(k,unit);}
+        printf("RECIPE catalogue %zu pages, 0 detail triangles at startup, %zu permanent\n",roomPages.size(),tris.size());
+        return;
+    }
+    if(roomIndex.size()!=roomPages.size()||int(tris.size())!=roomPages.back().end||
+       int(tree.size())!=roomPages.back().endNode)throw std::runtime_error("Invalid room tails");
+    if(verify){
+        // Before eviction check every stamped primitive and every BVH node,
+        // including leaves hidden from the review cameras.
+        for(int k=int(roomPages.size());k-->0;){
+            const auto& p=roomPages[k];
+            Mesh replay;rebuildRoom(k,replay);
+            for(int j=0;j<p.end-p.first;j++)
+                if(std::memcmp(&tris[p.first+j],&replay.tris[j],sizeof(Tri)))
+                    throw std::runtime_error("Room "+std::to_string(k)+" changed face "+std::to_string(j));
+            for(int j=0;j<=p.endNode-p.beginNode;j++){
+                Node q=replay.tree[j];
+                q.start+=q.count?p.first:p.beginNode-1;
+                auto& expected=tree[j?p.beginNode+j-1:p.root];
+                if(std::memcmp(&q,&expected,sizeof(Node)))
+                    throw std::runtime_error("Room "+std::to_string(k)+" changed bound "+std::to_string(j));
+            }
+        }
+        printf("RECIPE source match %zu pages %zu triangles %zu nodes PASS\n",roomPages.size(),
+               tris.size()-roomPages.front().first,tree.size()-roomPages.front().beginNode+roomPages.size());
+    }
+}
 // Use the same geometry as the GPU for the longer street inspections.
 bool Mesh::clear(V a,V b,float &distance)const{
     V d=unit(b-a);distance=len(b-a);
@@ -407,6 +565,21 @@ bool Mesh::clear(V a,V b,float &distance)const{
         const auto& node=tree[stack[--n]];
         V u=(node.low-a)*inv,v=(node.high-a)*inv,l=lo(u,v),h=hi(u,v);
         if(fmaxf(0,fmaxf(l.x,fmaxf(l.y,l.z)))>fminf(distance,fminf(h.x,fminf(h.y,h.z))))continue;
+        if(node.count<0){
+            // Off-camera shadows and collisions can visit an evicted house.
+            // Keep one immutable mesh per layer for adjacent queries, independent
+            // of the shot list. Concurrent readers keep their own lifetime.
+            int k=-node.count-1;
+            auto& recent=lastRoom[k/(roomPages.size()/std::size(lastRoom))];
+            auto room=std::atomic_load(&recent);
+            if(!room||room->roomKey!=k){
+                auto made=std::make_shared<Mesh>();rebuildRoom(k,*made);
+                room=made;std::atomic_store(&recent,room);
+            }
+            float local;
+            if(!room->clear(a,b,local)&&local<distance){distance=local;visible=false;}
+            continue;
+        }
         if(!node.count){stack[n++]=node.start;stack[n++]=node.start+1;continue;}
         for(int j=node.start;j<node.start+node.count;j++){
             const auto& tri=tris[j];
